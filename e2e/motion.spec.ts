@@ -12,6 +12,10 @@ const DAMAGE = 24;
 const HALBERD_BONUS = 8;
 /** Long enough for any of the app's movements (the longest, the rest's dots, is about 0.7 s). */
 const SETTLED = 1_200;
+/** A press near a button's edge, held until the press's shrink (90 ms) is done. */
+const EDGE_PX = 1.5;
+const PRESS_MS = 150;
+const HALF = 0.5;
 
 /** The paladin as a backup file, restored on the start page. */
 async function openPaladin(page: Page): Promise<void> {
@@ -97,6 +101,19 @@ test.describe('with motion', () => {
       await page.waitForTimeout(SETTLED);
       expect(await page.evaluate(INK_OFF)).toBeLessThan(1);
     }
+
+    // M8's press shrinks the button: a press held 1.5 px inside its edge ends outside it, and the click went to the
+    // card around it (review of #120). src/press.ts hands it back to the button.
+    const heal = await page.getByRole('button', { name: 'Heal', exact: true }).boundingBox();
+    if (!heal) throw new Error('no Heal button');
+    const middleY = heal.y + heal.height * HALF;
+    await page.mouse.move(heal.x + EDGE_PX, middleY);
+    await page.mouse.down();
+    await page.waitForTimeout(PRESS_MS);
+    await page.mouse.up();
+    await expect(page.getByRole('dialog', { name: 'Heal' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Heal' })).toBeHidden();
 
     // The dice: a few numbers, then the real total (the die plus the halberd's bonus).
     await page.getByRole('button', { name: '+2 Halberd attack roll +8', exact: true }).click();
