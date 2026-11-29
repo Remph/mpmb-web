@@ -629,11 +629,13 @@
    * text slides down from its name (.rule below).
    */
   @media (prefers-reduced-motion: no-preference) {
+    /* The same "▸ " as without motion, so the names stay where they were; it turns about the arrow's middle. */
     button.name.read::before,
     button.name.read[aria-expanded='true']::before {
-      content: '▸';
+      content: '▸ ';
       display: inline-block;
-      width: 0.875em;
+      white-space: pre;
+      transform-origin: 0.25em 55%;
       transition: transform 180ms ease-out;
     }
 
