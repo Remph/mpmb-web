@@ -13,6 +13,7 @@
   import type { RollMode } from '../../dice/dice.ts';
   import { TOP_SLOT, damageText, dice, isCritical, titleOf, totalOf } from '../../play/dice.svelte.ts';
   import Stepper from './Stepper.svelte';
+  import Tumble from './Tumble.svelte';
   import type { HealShown, Shown } from '../../play/dice.svelte.ts';
 
   interface Props {
@@ -43,7 +44,6 @@
     return shown.roll ? shown.roll.formula.bonus : 0;
   });
   /** A drunk potion's total is healing: "+7". */
-  const totalText = $derived(shown.kind === 'heal' ? `+${total}` : String(total));
   /** "d20 + 8 · with advantage" under the dice. */
   const line = $derived.by(() => {
     if (shown.kind === 'damage') {
@@ -141,7 +141,9 @@
 
   {#key dice.count}
     <div class="result">
-      <span class="total" class:heal={shown.kind === 'heal'}>{totalText}</span>
+      <span class="total" class:heal={shown.kind === 'heal'}
+        ><Tumble {total} prefix={shown.kind === 'heal' ? '+' : ''} /></span
+      >
       <span class="what">
         <span class="dice">
           {#if shown.kind === 'd20'}
@@ -307,6 +309,34 @@
     font-weight: 800;
     line-height: 1;
     font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * M2 (motion, 2026-11-29): the card rises from the bottom edge, the total tumbles (Tumble.svelte), and the dice and
+   * the line come in as it lands. `translate`, not `transform`: the card is centred with a transform of its own.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .card {
+      animation: card-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes card-rise {
+      from {
+        opacity: 0;
+        translate: 0 1.5rem;
+      }
+    }
+
+    .what {
+      animation: dice-what 220ms ease-out 380ms backwards;
+    }
+
+    @keyframes dice-what {
+      from {
+        opacity: 0;
+        translate: -0.375rem 0;
+      }
+    }
   }
 
   .what {

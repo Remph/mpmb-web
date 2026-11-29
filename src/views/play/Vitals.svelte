@@ -8,7 +8,10 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import { Tween } from 'svelte/motion';
+  import { cubicOut } from 'svelte/easing';
+  import { motionOn } from '../../motion.ts';
   import { AGAINST, arrowOf, edgeOf, edgeWord as wordOf, isDouble } from '../../play/edge.ts';
   import type { DoubleMarks } from '../../play/edge.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
@@ -92,6 +95,30 @@
   const toggles = $derived(readToggles(fields));
   const top = $derived(maxNow(hp));
   const current = $derived(hp.current ?? top ?? 0);
+
+  /*
+   * M1 (motion, 2026-11-29): the big number counts to its new value and the card glows once, red for damage and green
+   * for healing, so everyone at the table sees that the hit points changed and by how much. Only the number on
+   * screen counts; every rule still reads `current`. The first value and a device set to reduce motion jump at once.
+   */
+  const shownHp = new Tween(0, { duration: 450, easing: cubicOut });
+  let flash: 'hurt' | 'healed' | null = $state(null);
+  let flashKey = $state(0);
+  let hpBefore: number | null = null;
+  $effect(() => {
+    const now = current;
+    // Only `current` is tracked: the flash counter and the tween's own state would re-run this and stop the count.
+    untrack(() => {
+      const animate = hpBefore !== null && now !== hpBefore && motionOn();
+      if (animate) {
+        flash = now < (hpBefore ?? now) ? 'hurt' : 'healed';
+        flashKey++;
+      }
+      void shownHp.set(now, { duration: animate ? 450 : 0 });
+      hpBefore = now;
+    });
+  });
+  const hpOnScreen = $derived(Math.round(shownHp.current));
   const temp = $derived(hp.temp ?? 0);
   /** The bar shows hit points of the whole maximum; a lowered part is hatched at its end. */
   const percent = (n: number): string => `${hp.max ? Math.min(100, (n / hp.max) * 100) : 0}%`;
@@ -329,9 +356,10 @@
 {#if phone}
   <!-- Phones: one band with what every turn needs, sticky over every tab (mock-up pass 2). -->
   <section class="strip" aria-labelledby="hp-title">
+    {#key flashKey}{#if flash}<span class="flash {flash}" aria-hidden="true"></span>{/if}{/key}
     <h2 id="hp-title" class="sr">{form ? t.formHpTitle : t.hpTitle}</h2>
     <p class="numbers">
-      <span class="now">{current}</span>
+      <span class="now">{hpOnScreen}</span>
       {#if top !== null}<span class="max">/ {top}</span>{/if}
       <!-- The number alone, in the temp colour: "+5 temporär" didn't fit beside the buttons. -->
       {#if temp > 0}<span class="temp"
@@ -385,12 +413,13 @@
   </section>
 {:else}
   <section class="hp" aria-labelledby="hp-title">
+    {#key flashKey}{#if flash}<span class="flash {flash}" aria-hidden="true"></span>{/if}{/key}
     <div class="head">
       <h2 id="hp-title">{form ? t.formHpTitle : t.hpTitle}</h2>
       {#if temp > 0}<span class="temp">{fill(t.tempHp, { count: temp })}</span>{/if}
     </div>
     <p class="numbers">
-      <span class="now">{current}</span>
+      <span class="now">{hpOnScreen}</span>
       {#if top !== null}<span class="max">/ {top}</span>{/if}
     </p>
     <div class="bar" aria-hidden="true">
@@ -761,6 +790,43 @@
   .label {
     color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  /* M1: the glow over the card after a change (the strip on a phone is sticky, so already placed). */
+  .hp {
+    position: relative;
+  }
+
+  .flash {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .flash.hurt {
+    background: color-mix(in srgb, var(--hp) 24%, transparent);
+  }
+
+  .flash.healed {
+    background: color-mix(in srgb, var(--ok) 26%, transparent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .flash {
+      animation: hp-flash 700ms ease-out;
+    }
+
+    @keyframes hp-flash {
+      from {
+        opacity: 1;
+      }
+    }
+
+    .bar i {
+      transition: width 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
   }
 
   .hp {

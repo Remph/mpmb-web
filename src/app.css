@@ -509,3 +509,24 @@ summary:focus-visible {
     display: none !important;
   }
 }
+
+/*
+ * Motion (Nick picked all eight mock-ups, 2026-11-29): short movements that show what a tap just did. Every one sits
+ * inside prefers-reduced-motion: no-preference, so a device set to reduce motion gets the app without them; the
+ * scripted ones ask src/motion.ts. The rest live with their components (Vitals, DiceCard, Dots, Modal, tab-ink.ts,
+ * CharacterView, CombatTab).
+ *
+ * M8: a button sinks a little under the finger or the click, which a touch screen otherwise never shows. Buttons that
+ * move on their own (the dots) switch it off.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      transform 90ms ease-out,
+      background-color 120ms ease-out;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.96);
+  }
+}

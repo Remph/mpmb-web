@@ -70,7 +70,9 @@
   import { readUlt } from '../homebrew/ult.ts';
   import { readEffects } from '../play/effects.ts';
   import { readHitPoints, readLimitedFeatures, readSpellSlots, valueOf } from '../play/read.ts';
-  import { flushSync, onDestroy, tick } from 'svelte';
+  import { flushSync, onDestroy, tick, untrack } from 'svelte';
+  import { motionOn } from '../motion.ts';
+  import { tabInk } from './tab-ink.ts';
   import { dice, spokenOf } from '../play/dice.svelte.ts';
   import DiceCard from './play/DiceCard.svelte';
   import PrintSheet from './print/PrintSheet.svelte';
@@ -143,6 +145,7 @@
   /** The Spells tab only for a character with spell sheet pages. */
   const hasSpells = $derived(readSpells(open.fields).length > 0);
   const shownTab = $derived((wide && tab === 'checks') || (tab === 'spells' && !hasSpells) ? 'combat' : tab);
+
   const phoneTabs = $derived(tabs.filter(([key]) => !MORE_TABS.includes(key)));
 
   // Companion pages (Remph picked B, 2026-11-04): the bar under the top bar switches all three columns to a
@@ -450,6 +453,20 @@
   const canFold = $derived(!elsewhereOnly && !(companion && isEmptyCompanion(companion)));
   const formTabs = $derived(companionTabs.filter(([key]) => key !== 'notes'));
   const shownFormTab = $derived(shownCompanionTab === 'notes' ? 'combat' : shownCompanionTab);
+
+  /*
+   * M6: a tab's page fades in only once the player has switched tabs; opening the character doesn't animate. Any tab
+   * row counts (the character's, a companion's, a form's).
+   */
+  let tabMoved = $state(false);
+  let firstTabs: string | null = null;
+  $effect(() => {
+    const now = `${shownTab} ${shownCompanionTab}`;
+    untrack(() => {
+      if (firstTabs === null) firstTabs = now;
+      else if (now !== firstTabs) tabMoved = true;
+    });
+  });
   /** Phones always show their one-row top bar: nothing is folded there, so no unfold bar either. */
   const barFolded = $derived(folded && canFold && !phone);
 
@@ -462,6 +479,10 @@
     change(restSteps(dawn(fields, regained)));
   }
 
+  /** How long the dots of a rest fill one after another (M4): the longest row's delays plus its pop. */
+  const RESTING_MS = 1500;
+  let restingTimer: ReturnType<typeof setTimeout> | undefined;
+
   async function rest(kind: 'short' | 'long') {
     const long = kind === 'long';
     const answer = await session.popUps.choose({
@@ -473,8 +494,16 @@
       ],
       cancel: 'cancel',
     });
-    if (answer === 'rest')
+    if (answer === 'rest') {
+      // M4 (motion, 2026-11-29): for a moment after the rest, the dots that come back fill one after another (Dots).
+      // The rest writes each field on its own, so the dots can't tell a rest from single taps without this.
+      if (motionOn()) {
+        document.documentElement.setAttribute('data-resting', '');
+        clearTimeout(restingTimer);
+        restingTimer = setTimeout(() => document.documentElement.removeAttribute('data-resting'), RESTING_MS);
+      }
       change(restSteps(long ? longRest(open.fields) : shortRest(open.fields, homebrew.switches.shortRestHalfHp)));
+    }
   }
 </script>
 
@@ -491,7 +520,7 @@
   >
 {/snippet}
 
-<div class="screen-only">
+<div class="screen-only" class:tab-moved={tabMoved}>
   {#if !barFolded}
     <TopBar
       {open}
@@ -587,7 +616,7 @@
         {#if !isEmptyCompanion(companion)}
           <div class="middle">
             <div class="tabrow">
-              <div class="tabs" role="tablist">
+              <div class="tabs" role="tablist" use:tabInk>
                 {#each companionTabs as [key, label] (key)}
                   <button
                     type="button"
@@ -640,23 +669,26 @@
             onoptions={() => shownForm && change([{ click: formMenu(shownForm.prefix), menuTitle: t.formOptions }])}
             {t}
           />
-          <Vitals
-            {fields}
-            {disabled}
-            {change}
-            {effects}
-            oneffects={(list) => void session.setEffects(list)}
-            {acEdge}
-            onacedge={(edge) => void session.setAcEdge(edge)}
-            {doubles}
-            {ondouble}
-            form={formShape}
-            {t}
-          />
+          <!-- Anew for each form, so stepping to another form's page doesn't count and glow as damage (M1). -->
+          {#key formKey(shownForm)}
+            <Vitals
+              {fields}
+              {disabled}
+              {change}
+              {effects}
+              oneffects={(list) => void session.setEffects(list)}
+              {acEdge}
+              onacedge={(edge) => void session.setAcEdge(edge)}
+              {doubles}
+              {ondouble}
+              form={formShape}
+              {t}
+            />
+          {/key}
         </div>
         <div class="middle">
           <div class="tabrow">
-            <div class="tabs" role="tablist">
+            <div class="tabs" role="tablist" use:tabInk>
               {#each formTabs as [key, label] (key)}
                 <button
                   type="button"
@@ -723,7 +755,7 @@
         <div class="middle">
           {#if !phone}
             <div class="tabrow">
-              <div class="tabs" role="tablist">
+              <div class="tabs" role="tablist" use:tabInk>
                 {#each tabs as [key, label] (key)}
                   <button
                     type="button"
@@ -1074,6 +1106,42 @@
     .tabrow:has(:global(.unfold)) .tabs button {
       padding: 0 0.25rem;
       font-size: 0.9375rem;
+    }
+  }
+
+  /* M6 (motion): tab-ink.ts slides its own line under the lit tab; this one stays for reduced motion. */
+  .tabs {
+    position: relative;
+  }
+
+  .tabs:global(.inked) button[aria-selected='true']::after {
+    display: none;
+  }
+
+  /*
+   * M6: a tab's page fades up as it comes in, and on phones the bar over the lit place grows from its middle. Only
+   * while it moves does the page carry a `translate` (a fixed element inside would follow it for those 180 ms).
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .tab-moved .tabbar button.lit::before {
+      animation: tab-lit 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .tab-moved #tab-panel > :global(*) {
+      animation: tab-in 180ms ease-out;
+    }
+
+    @keyframes tab-in {
+      from {
+        opacity: 0;
+        translate: 0 0.375rem;
+      }
+    }
+
+    @keyframes tab-lit {
+      from {
+        scale: 0 1;
+      }
     }
   }
 

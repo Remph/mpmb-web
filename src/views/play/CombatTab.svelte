@@ -624,6 +624,37 @@
     content: '▾ ';
   }
 
+  /*
+   * M7 (motion, 2026-11-29): one arrow that turns down as the text opens, instead of two characters swapped, and the
+   * text slides down from its name (.rule below).
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    /* The same "▸ " as without motion, so the names stay where they were; it turns about the arrow's middle. */
+    button.name.read::before,
+    button.name.read[aria-expanded='true']::before {
+      content: '▸ ';
+      display: inline-block;
+      white-space: pre;
+      transform-origin: 0.25em 55%;
+      transition: transform 180ms ease-out;
+    }
+
+    button.name.read[aria-expanded='true']::before {
+      transform: rotate(90deg);
+    }
+
+    .rule {
+      animation: rule-open 180ms ease-out;
+    }
+
+    @keyframes rule-open {
+      from {
+        opacity: 0;
+        translate: 0 -0.375rem;
+      }
+    }
+  }
+
   button.name.read small {
     padding-left: 0.875rem;
     color: var(--ink-muted);
