@@ -288,6 +288,65 @@
     }
   }
 
+  /*
+   * M5 (motion, 2026-11-29): a window rises and settles while the page behind dims in, so the eye sees where it came
+   * from. The Lager's panel comes in from the right edge it sits on, a phone's sheet from the bottom. Only opening
+   * moves: a window leaves the page at once when it closes. `translate` and `scale`, not `transform`, so nothing a
+   * window sets itself gets replaced while it moves.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    dialog[open]::backdrop {
+      animation: dim 200ms ease-out;
+    }
+
+    @media (min-width: 700px) {
+      dialog.side[open] {
+        animation: from-right 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+    }
+
+    @media (max-width: 699px) {
+      dialog[open] {
+        animation: from-bottom 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      /* The More sheet rises a little instead: from the bottom edge it would slide over the tab bar it sits on. */
+      dialog.above-bar[open] {
+        animation: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 0.75rem;
+      scale: 0.97;
+    }
+  }
+
+  @keyframes dim {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes from-right {
+    from {
+      translate: 100% 0;
+    }
+  }
+
+  @keyframes from-bottom {
+    from {
+      translate: 0 100%;
+    }
+  }
+
   .close svg {
     width: 1.25rem;
     height: 1.25rem;

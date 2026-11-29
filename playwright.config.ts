@@ -12,8 +12,20 @@ export default defineConfig({
   timeout: 180_000,
   expect: { timeout: 30_000 },
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}/`, locale: 'en-US', viewport: { width: 1440, height: 900 } },
-  projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } }],
+  // reducedMotion: the app's motion (the hit points counting, the dice tumbling) would make a test that reads a number
+  // right after a tap see one on its way. e2e/motion.spec.ts switches it back on and waits for the end values.
+  use: {
+    baseURL: `http://localhost:${PORT}/`,
+    locale: 'en-US',
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+  },
+  projects: [
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' },
+    },
+  ],
   webServer: {
     command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/`,
