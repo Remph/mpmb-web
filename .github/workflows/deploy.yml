@@ -1,5 +1,5 @@
 # Builds the app and uploads it to its folder on remph.de (remph.de/mpmb/) on every push to main.
-# Setup and what to do when it fails: "Deploy" in README.md. This repo is public, so its Actions
+# Setup and what to do when it fails: docs/deploy.md. This repo is public, so its Actions
 # minutes are free; pull requests from forks never see the secrets (the workflow doesn't run on them).
 name: Deploy to remph.de
 
@@ -142,7 +142,7 @@ jobs:
           node-version: 22
 
       # The live page must send the headers public/.htaccess sets (CSP, COOP, COEP), and a script of the build be there:
-      # a red step here means the upload went through but the app is unprotected or broken (README.md, "Deploy").
+      # a red step here means the upload went through but the app is unprotected or broken (docs/deploy.md).
       - name: Check the live headers
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         run: node tools/live-headers.ts https://remph.de/mpmb/ dist

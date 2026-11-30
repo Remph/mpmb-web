@@ -87,7 +87,7 @@ async function main(): Promise<void> {
   const found = perPage.flat();
   if (found.length) {
     console.error(`The live page doesn't send the headers public/.htaccess sets:\n${found.join('\n')}`);
-    console.error('See README.md, "Deploy": the upload went through, but the app may be unprotected or broken.');
+    console.error('See docs/deploy.md: the upload went through, but the app may be unprotected or broken.');
     process.exit(1);
   }
   console.log(`${pages.join(' and ')}: ${CHECKED.join(', ')} as in public/.htaccess; ${script} is there.`);
