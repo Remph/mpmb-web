@@ -33,7 +33,7 @@ a MySQL or MariaDB (`server/README.md`, "Tests"). `pnpm dev` serves the app loca
 - Stacked PRs (a PR whose base is another PR's branch): each PR body says the merge order. Merge them with
   merge commits only, never squash or rebase-merge: that rewrites the lower branch and breaks every PR above it.
 - A push to `main` (a merged pull request) deploys to <https://remph.de/mpmb/> in about a minute
-  (`.github/workflows/deploy.yml`; setup and safety nets in `README.md`, "Deploy"). Other branches never deploy.
+  (`.github/workflows/deploy.yml`; setup and safety nets in `docs/deploy.md`). Other branches never deploy.
 - The private repo `mpmb-web-dev` has its own rules (Claude merges there itself); see its `CLAUDE.md`.
 
 ## Checks (no CI on pull requests)
