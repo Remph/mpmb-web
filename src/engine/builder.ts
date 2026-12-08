@@ -32,6 +32,11 @@ export interface ClassInfo {
   subclasses: SubclassInfo[];
   /** The features a first level of this class brings, by name. */
   firstFeatures: string[];
+  /**
+   * What the class leans on, as MPMB writes it ("Strength or Dexterity", "Dexterity and Wisdom"); may be empty
+   * (an add-on class without it). The guide's ability score suggestion starts from it.
+   */
+  primary: string;
 }
 
 export interface KnownClass {
@@ -46,6 +51,8 @@ export interface KnownClass {
    * the features, in the class's `improvements` count per level.
    */
   nextFeat: boolean;
+  /** The feats its levels so far brought (Ability Score Improvements): the guide shows the Feats step then. */
+  feats: number;
 }
 
 export interface BuilderInfo {
@@ -72,6 +79,8 @@ export interface BuilderInfo {
    * those switched off in Source Selection. Build steps name them under their lists.
    */
   sources: string[];
+  /** How many spellcasting sources MPMB knows (CurrentSpells: classes, feats, species): the guide's Spells step. */
+  spellSources: number;
 }
 
 /**
@@ -127,7 +136,8 @@ const CLASSES_SCRIPT = `(function () {
     }
     out.classes.push({
       key: key, name: String(c.name), die: Number(c.die) || 0, source: source(c),
-      prereqs: typeof c.prereqs === 'string' ? c.prereqs : '', subclasses: subs, firstFeatures: featuresAt(c, 1)
+      prereqs: typeof c.prereqs === 'string' ? c.prereqs : '', subclasses: subs, firstFeatures: featuresAt(c, 1),
+      primary: typeof c.primaryAbility === 'string' ? c.primaryAbility : ''
     });
   }
   var order = [];
@@ -140,7 +150,8 @@ const CLASSES_SCRIPT = `(function () {
     out.known.push({
       key: order[j], level: kn.level, subclass: kn.subclass || '',
       nextFeatures: featuresAt(ClassList[order[j]], next).concat(kn.subclass ? featuresAt(ClassSubList[kn.subclass], next) : []),
-      nextFeat: next <= imp.length && Number(imp[next - 1]) > Number(imp[next - 2] || 0)
+      nextFeat: next <= imp.length && Number(imp[next - 1]) > Number(imp[next - 2] || 0),
+      feats: Number(imp[Math.min(kn.level, imp.length) - 1]) || 0
     });
   }
   for (var x = 0; x < ExperiencePointsList.length; x++) out.xpTable.push(Number(ExperiencePointsList[x]) || 0);
@@ -156,6 +167,9 @@ export const BUILDER_INFO_SCRIPT = `(function () {
   info.tools = JSON.parse(${TOOLS_SCRIPT});
   info.gear = JSON.parse(${GEAR_SCRIPT});
   info.sources = JSON.parse(${SOURCES_SCRIPT});
+  var spellSources = 0;
+  for (var src in CurrentSpells) if (CurrentSpells[src]) spellSources++;
+  info.spellSources = spellSources;
   return JSON.stringify(info);
 })()`;
 

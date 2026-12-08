@@ -4,7 +4,19 @@
   and for a new character. Every change goes through MPMB's own fields, as in the play view.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import { guide } from '../../guide/guide.svelte.ts';
+  import { guideSteps, mainAbilities, placeIn, suggestScores } from '../../guide/guide.ts';
+  import type { Books, GuideStep } from '../../guide/guide.ts';
+  import { backgroundAbilities, scoresDone, stepDone } from '../../guide/progress.ts';
+  import type { Facts } from '../../guide/progress.ts';
+  import type { ChangeKind } from '../../engine/guided.ts';
+  import { homebrew } from '../../homebrew/switches.svelte.ts';
+  import BooksStep from './guide/BooksStep.svelte';
+  import GuideCard from './guide/GuideCard.svelte';
+  import GuideSwitch from './guide/GuideSwitch.svelte';
+  import GuideWay from './guide/GuideWay.svelte';
+  import ReadyStep from './guide/ReadyStep.svelte';
   import { setCount } from '../../build/modifiers.ts';
   import { ARMOUR_FIELD, weaponField, weaponRows } from '../../build/gear.ts';
   import { openSkillPicks, readLangTools, readSkillSources, skillChoices } from '../../build/proficiencies.ts';
@@ -52,12 +64,23 @@
 
   // A restore point before the Build screen changes anything (Remph's pick, 2026-11-08); none when nothing
   // changed since the last one.
-  onMount(() => void session.takePoint('build'));
+  onMount(() => {
+    void session.takePoint('build');
+    // What MPMB filled in before this visit isn't news on this step.
+    session.filled = [];
+  });
 
   let step = $state<BuildStep>('class');
   $effect(() => {
     if (choice !== null) step = 'choices';
     else if (at !== null) step = at;
+    // With the guide on, the play view's way in (a feature's choice, "Change weapons") moves the guide there too.
+    const want = choice !== null ? 'choices' : at;
+    // Only `choice` and `at` may re-run this: guide.update reads and writes the guide's store, and open.meta is a new
+    // object after every save, so tracked they pulled the guide back to `want` on each Next (and looped for ever).
+    untrack(() => {
+      if (want !== null && want !== 'modifiers' && guided) guide.update(open.meta.id, { step: want });
+    });
   });
   let menuOpen = $state(false);
   /**
@@ -177,6 +200,252 @@
     spells: t.buildSpellsStep,
     modifiers: t.buildModifiers,
   });
+
+  // ---- The guide for new players (design A, Nick 2026-12-08) ----
+
+  /** The guide for this character (its step, the first step's answer), or null while it is off. */
+  const guided = $derived(guide.of(open.meta.id));
+  const gSteps = $derived(
+    guideSteps({
+      classChosen: !!info?.known.length,
+      spells: (info?.spellSources ?? 0) > 0,
+      choices: (info?.choices.length ?? 0) > 0,
+      feats: info?.known.some((k) => k.feats > 0) ?? false,
+    }),
+  );
+  const gStep = $derived<GuideStep>(placeIn(gSteps, guided?.step));
+  const gIndex = $derived(gSteps.indexOf(gStep));
+  const gPrev = $derived<GuideStep | undefined>(gSteps[gIndex - 1]);
+  const gNext = $derived<GuideStep | undefined>(gSteps[gIndex + 1]);
+  /** What the screen shows: the guide's step while it is on (two of them are the guide's own), else the Build step. */
+  const place = $derived<BuildStep | 'scripts' | 'ready'>(guided ? gStep : step);
+
+  /** Steps that offer MPMB's lists name their sources under them; the guide asks about books on its first step instead. */
+  const showLists = $derived(!guided && LIST_STEPS.includes(step));
+
+  const books = $derived<Books | null>(guided?.books ?? (scripts > 0 ? 'scripts' : null));
+  const anywhere = $derived(homebrew.switches.bgAnywhere);
+  const facts = $derived<Facts | null>(
+    info && {
+      books,
+      scripts,
+      classChosen: info.known.length > 0,
+      species: !!valueOf(fields, 'Race'),
+      background: !!valueOf(fields, 'Background'),
+      scores: scoresDone(info, anywhere),
+      skillsOpen,
+      choicesOpen: openChoices,
+      gear: filled([ARMOUR_FIELD, ...weaponRows(fields).map(weaponField)]).length > 0,
+      spells: readSpells(fields).length > 0 && unsent === 0,
+    },
+  );
+  const isDone = (key: GuideStep): boolean => (facts ? stepDone(key, facts) : false);
+
+  const guideTitles = $derived<Record<GuideStep, string>>({
+    ...stepTitles,
+    scripts: t.guideStepScripts,
+    class: t.guideStepClass,
+    ready: t.guideStepReady,
+  });
+  const notChosen = (text: string) => (text === t.buildNotChosen || text === t.buildNone ? '' : text);
+  const guideSummaries = $derived<Record<GuideStep, string>>({
+    ...summaries,
+    scripts:
+      books === 'free'
+        ? t.guideBooksFree
+        : scripts
+          ? counted(t.addOnCountOne, t.addOnCount, scripts)
+          : t.buildNotChosen,
+    class: [valueOf(fields, 'PC Name'), notChosen(summaries.class)].filter(Boolean).join(' · ') || t.buildNotChosen,
+    ready: '',
+  });
+  const stillOpen = (what: string) => fill(t.guideStillOpen, { what });
+  const stateLines = $derived<Record<GuideStep, string>>({
+    scripts:
+      books === 'free'
+        ? t.guideBooksFreeDone
+        : scripts
+          ? counted(t.guideScriptsOne, t.guideScripts, scripts)
+          : books === 'scripts'
+            ? stillOpen(t.guideOpenScripts)
+            : '',
+    class: facts?.classChosen ? fill(t.guideChosen, { what: summaries.class }) : stillOpen(t.guideOpenClass),
+    species: facts?.species ? fill(t.guideChosen, { what: summaries.species }) : stillOpen(t.guideOpenSpecies),
+    background: facts?.background
+      ? fill(t.guideChosen, { what: summaries.background })
+      : stillOpen(t.guideOpenBackground),
+    abilities: facts?.scores ? t.guideScoresDone : stillOpen(t.guideOpenScores),
+    // Before the class nothing is open, but nothing is done either: the class brings the picks.
+    skills: !facts?.classChosen ? stillOpen(t.guideOpenClass) : skillsOpen ? summaries.skills : t.guideSkillsDone,
+    feats: summaries.feats,
+    choices: !facts?.classChosen ? stillOpen(t.guideOpenClass) : openChoices ? summaries.choices : t.guideChoicesDone,
+    gear: facts?.gear ? `✓ ${summaries.gear}` : stillOpen(t.guideOpenGear),
+    spells: isDone('spells') ? t.guideSpellsDone : stillOpen(t.guideOpenSpells),
+    ready: '',
+  });
+
+  const listOf = (items: string[]) => new Intl.ListFormat(t.locale, { type: 'conjunction' }).format(items);
+  const abilityNames = $derived([t.abilityStr, t.abilityDex, t.abilityCon, t.abilityInt, t.abilityWis, t.abilityCha]);
+  const firstClass = $derived(info?.classes.filter((c) => c.key === info?.known[0]?.key)[0]);
+  const abilitiesTip = $derived.by(() => {
+    if (!firstClass) return t.guideAbilitiesTipNoClass;
+    const main = mainAbilities(firstClass.primary).map((i) => abilityNames[i] ?? '');
+    const background = valueOf(fields, 'Background');
+    return [
+      main.length
+        ? fill(t.guideAbilitiesTip, { class: firstClass.name, main: listOf(main) })
+        : t.guideAbilitiesTipPlain,
+      background ? fill(t.guideAbilitiesTipBackground, { background }) : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
+  // "for a Fighter", "for an Artificer" (an add-on class); German needs no article.
+  // A vowel at the start: matches "Artificer", not "Fighter". Try it: https://regex101.com/?regex=%5E%5BAEIOU%5D&flags=i&testString=Artificer
+  const suggestLabel = $derived(
+    firstClass
+      ? fill(/^[aeiou]/i.test(firstClass.name) ? t.guideSuggestAn : t.guideSuggest, { class: firstClass.name })
+      : '',
+  );
+  const cards = $derived<Record<GuideStep, { title: string; body?: string; tipHead?: string; tip?: string }>>({
+    scripts: { title: t.guideStepScripts },
+    class: { title: t.guideClassTitle, body: t.guideClassBody, tipHead: t.guideClassTipHead, tip: t.guideClassTip },
+    species: {
+      title: t.buildSpecies,
+      body: t.guideSpeciesBody,
+      tipHead: t.guideSpeciesTipHead,
+      tip: t.guideSpeciesTip,
+    },
+    background: {
+      title: t.buildBackground,
+      body: t.guideBackgroundBody,
+      tipHead: t.guideBackgroundTipHead,
+      tip: t.guideBackgroundTip,
+    },
+    abilities: {
+      title: t.buildAbilities,
+      body: t.guideAbilitiesBody,
+      tipHead: t.guideAbilitiesTipHead,
+      tip: abilitiesTip,
+    },
+    skills: { title: t.buildSkillsStep, body: t.guideSkillsBody, tipHead: t.guideSkillsTipHead, tip: t.guideSkillsTip },
+    feats: { title: t.buildFeats, body: t.guideFeatsBody, tipHead: t.guideFeatsTipHead, tip: t.guideFeatsTip },
+    choices: {
+      title: t.buildChoices,
+      body: t.guideChoicesBody,
+      tipHead: t.guideChoicesTipHead,
+      tip: t.guideChoicesTip,
+    },
+    gear: { title: t.buildGearStep, body: t.guideGearBody, tipHead: t.guideGearTipHead, tip: t.guideGearTip },
+    spells: { title: t.buildSpellsStep, body: t.guideSpellsBody, tipHead: t.guideSpellsTipHead, tip: t.guideSpellsTip },
+    ready: { title: t.guideStepReady },
+  });
+
+  const KIND_KEYS: Record<ChangeKind, keyof Texts> = {
+    chXP: 'guideKindXP',
+    chAS: 'guideKindAS',
+    chHP: 'guideKindHP',
+    chSP: 'guideKindSP',
+    chSK: 'guideKindSK',
+    chAT: 'guideKindAT',
+    chNO: 'guideKindNO',
+    chCO: 'guideKindCO',
+    chWS: 'guideKindWS',
+  };
+  /**
+   * In the guide, MPMB's Changes reminder doesn't pop up: one muted line under the step says what MPMB filled in,
+   * and how many skills that left to pick in the Skills step.
+   */
+  const filledLine = $derived.by(() => {
+    const said =
+      gStep === 'class' && facts?.classChosen
+        ? t.guideClassFilled
+        : session.filled.length
+          ? fill(t.guideFilled, { list: listOf(session.filled.map((kind) => t[KIND_KEYS[kind]])) })
+          : '';
+    const skillsAt = gSteps.indexOf('skills');
+    const wait =
+      said && skillsOpen && gIndex < skillsAt
+        ? counted(t.guideSkillsWaitOne, t.guideSkillsWait, skillsOpen, { n: skillsAt + 1 })
+        : '';
+    return [said, wait].filter(Boolean).join(' ');
+  });
+
+  /** The guide's Back and Next, the rail's steps: to that step's top, with the focus on the card's title. */
+  async function goGuide(key: GuideStep) {
+    guide.update(open.meta.id, { step: key });
+    session.filled = [];
+    stepsOpen = false;
+    window.scrollTo({ top: 0 });
+    await tick();
+    document.querySelector<HTMLElement>('.build .main h2[tabindex]')?.focus({ preventScroll: true });
+  }
+
+  /** The switch: on starts the guide from the step the player is on, off leaves them on that step without it. */
+  function switchGuide(on: boolean) {
+    if (on) {
+      guide.set(open.meta.id, true, placeIn(gSteps, step === 'modifiers' ? 'spells' : step));
+    } else {
+      if (gStep !== 'scripts' && gStep !== 'ready') step = gStep;
+      guide.set(open.meta.id, false);
+    }
+    session.setGuide(on);
+  }
+
+  /** "Leave the guide" and "Start playing": the guide ends for this character; the play view opens. */
+  function endGuide(next?: boolean) {
+    guide.finish(open.meta.id, next);
+    session.setGuide(false);
+    location.hash = playHref;
+  }
+
+  /**
+   * "Use the suggestion for a Fighter": the standard array and the background's +2/+1, straight into MPMB's columns.
+   * Read from a fresh look at the sheet: a tap right after taking a background comes while MPMB still works on it,
+   * and the information on screen doesn't know the background yet.
+   */
+  async function suggest() {
+    const fresh = (await session.builderInfo()) ?? info;
+    if (!fresh) return;
+    info = fresh;
+    const primary = fresh.classes.filter((c) => c.key === fresh.known[0]?.key)[0]?.primary ?? '';
+    const { base, background } = suggestScores(primary, backgroundAbilities(fresh, anywhere));
+    const hasBackground = !!fresh.origins.background.key;
+    const changes = fresh.scores.columns.flatMap((c, column) => {
+      if (c.type === 'base') return [{ column, scores: base }];
+      return c.type === 'background' && hasBackground ? [{ column, scores: background }] : [];
+    });
+    await session.setScores(changes);
+  }
+
+  const readyLine = $derived(
+    [summaries.class, summaries.species, summaries.background].map(notChosen).filter(Boolean).join(' · '),
+  );
+  const stillOpenSteps = $derived(
+    gSteps.filter((key) => key !== 'ready' && !isDone(key)).map((key) => guideTitles[key]),
+  );
+
+  // The phone's step picker shows the guide's steps while it is on.
+  const pickTitle = $derived(guided ? guideTitles[gStep] : stepTitles[step]);
+  const pickIndex = $derived(guided ? gIndex : index);
+  const pickTotal = $derived(guided ? gSteps.length : BUILD_STEPS.length);
+  const pickPrev = $derived(guided ? gPrev && guideTitles[gPrev] : prev && stepTitles[prev]);
+  const pickNext = $derived(guided ? gNext && guideTitles[gNext] : next && stepTitles[next]);
+  const pickBadge = $derived(guided ? 0 : (badges[step] ?? 0));
+  const pickSegments = $derived(
+    guided
+      ? gSteps.map((key) => ({ key: key as string, on: key === gStep, open: false }))
+      : BUILD_STEPS.map((key) => ({ key: key as string, on: key === step, open: !!badges[key] })),
+  );
+  function pickGo(delta: -1 | 1) {
+    if (guided) {
+      const to = delta < 0 ? gPrev : gNext;
+      if (to) void goGuide(to);
+    } else {
+      const to = delta < 0 ? prev : next;
+      if (to) go(to);
+    }
+  }
 </script>
 
 <svelte:window bind:innerWidth={width} />
@@ -209,27 +478,58 @@
   </ol>
 {/snippet}
 
+<!-- The guide's steps: a tick for each one that is done, what it holds so far, no red counts (the line says them). -->
+{#snippet guideList()}
+  <ol aria-label={t.guideSteps}>
+    {#each gSteps as key, i (key)}
+      {@const done = key !== gStep && key !== 'ready' && isDone(key)}
+      <li>
+        <button
+          type="button"
+          class="step"
+          class:on={gStep === key}
+          aria-current={gStep === key ? 'step' : undefined}
+          onclick={() => void goGuide(key)}
+        >
+          <span class="n" class:ticked={done}>{done ? '✓' : i + 1}</span>
+          <span class="t"
+            ><b>{guideTitles[key]}</b>{#if guideSummaries[key]}<small>{guideSummaries[key]}</small>{/if}</span
+          >
+        </button>
+      </li>
+    {/each}
+  </ol>
+{/snippet}
+
+{#snippet steps()}
+  <GuideSwitch on={!!guided} onchange={switchGuide} {t} />
+  {#if guided}{@render guideList()}{:else}{@render stepList()}{/if}
+{/snippet}
+
 {#if phone}
   <!--
-    Phones: one line for the ten steps, sticky while the step scrolls by. The arrows go one step at a time; the
-    middle opens the whole list as a sheet. A step with open picks gets its red count here too.
+    Phones: one line for the steps (the guide's while it is on), sticky while the step scrolls by. The arrows go one
+    step at a time; the middle opens the whole list as a sheet, with the guide's switch on top. A step with open
+    picks gets its red count here too.
   -->
   <nav class="picker" aria-label={t.buildSteps}>
     <button
       type="button"
       class="arrow"
-      disabled={!prev}
-      aria-label={prev ? fill(t.buildStepPrev, { step: stepTitles[prev] }) : t.buildStepFirst}
-      onclick={() => prev && go(prev)}><span aria-hidden="true">‹</span></button
+      disabled={!pickPrev}
+      aria-label={pickPrev ? fill(t.buildStepPrev, { step: pickPrev }) : t.buildStepFirst}
+      onclick={() => pickGo(-1)}><span aria-hidden="true">‹</span></button
     >
     <button type="button" class="current" aria-haspopup="dialog" onclick={() => (stepsOpen = true)}>
       <span class="lines">
-        <b>{stepTitles[step]}</b>
+        <b>{pickTitle}</b>
         <small>
-          {fill(t.buildStepOf, { n: String(index + 1), total: String(BUILD_STEPS.length) })}
-          {#if badges[step]}
+          {guided
+            ? fill(t.guideStepOf, { n: String(pickIndex + 1), total: String(pickTotal) })
+            : fill(t.buildStepOf, { n: String(pickIndex + 1), total: String(pickTotal) })}
+          {#if pickBadge}
             ·
-            <span class="open">{fill(t.buildStepOpen, { count: String(badges[step]) })}</span>
+            <span class="open">{fill(t.buildStepOpen, { count: String(pickBadge) })}</span>
           {/if}
         </small>
       </span>
@@ -238,14 +538,14 @@
     <button
       type="button"
       class="arrow"
-      disabled={!next}
-      aria-label={next ? fill(t.buildStepNext, { step: stepTitles[next] }) : t.buildStepLast}
-      onclick={() => next && go(next)}><span aria-hidden="true">›</span></button
+      disabled={!pickNext}
+      aria-label={pickNext ? fill(t.buildStepNext, { step: pickNext }) : t.buildStepLast}
+      onclick={() => pickGo(1)}><span aria-hidden="true">›</span></button
     >
-    <!-- Where you are among the ten; a step with open picks shows red. -->
+    <!-- Where you are among the steps; a step with open picks shows red. -->
     <ol class="progress" aria-hidden="true">
-      {#each BUILD_STEPS as key (key)}
-        <li class:on={step === key} class:open={!!badges[key]}></li>
+      {#each pickSegments as segment (segment.key)}
+        <li class:on={segment.on} class:open={segment.open}></li>
       {/each}
     </ol>
   </nav>
@@ -256,17 +556,50 @@
 <div class="build" class:phone>
   {#if !phone}
     <nav class="rail" aria-label={t.buildSteps}>
-      {@render stepList()}
-      <a class="done" href={playHref}>{t.buildDone}</a>
+      {@render steps()}
+      {#if guided}
+        <a class="leave" href={playHref} onclick={() => endGuide()}>{t.guideLeave}</a>
+      {:else}
+        <a class="done" href={playHref}>{t.buildDone}</a>
+      {/if}
     </nav>
   {/if}
 
   <div class="main">
+    {#if guided && info && gStep !== 'ready'}
+      {@const card = cards[gStep]}
+      <GuideCard
+        eyebrow={fill(t.guideStepOf, { n: String(gIndex + 1), total: String(gSteps.length) })}
+        title={card.title}
+        body={card.body}
+        tipHead={card.tipHead}
+        tip={card.tip}
+        action={gStep === 'abilities' && firstClass ? suggestButton : undefined}
+      />
+    {/if}
     {#if !info && open.status === 'elsewhere'}
       <!-- Open in another tab: the line above offers to take it over. -->
     {:else if !info}
       <p class="loading">{t.opening}</p>
-    {:else if step === 'class'}
+    {:else if place === 'scripts'}
+      <BooksStep
+        {session}
+        {open}
+        {books}
+        onbooks={(answer) => guide.update(open.meta.id, { books: answer })}
+        {disabled}
+        {t}
+      />
+    {:else if place === 'ready'}
+      <ReadyStep
+        {fields}
+        line={readyLine}
+        open={stillOpenSteps}
+        again={session.characters.length <= 1 || guide.store.next}
+        onstart={(again) => endGuide(again)}
+        {t}
+      />
+    {:else if place === 'class'}
       <ClassStep
         {info}
         {fields}
@@ -274,23 +607,31 @@
         {change}
         onlevelup={() => (levelUpOpen = true)}
         confirmRemove={(name, first) => session.confirmRemoveClass(name, first)}
+        guided={!!guided}
         {t}
       />
-    {:else if step === 'species'}
+    {:else if place === 'species'}
       <SpeciesStep {info} {disabled} {change} {t} />
-    {:else if step === 'background'}
+    {:else if place === 'background'}
       <BackgroundStep {info} {disabled} {change} {t} />
-    {:else if step === 'abilities'}
-      <AbilitiesStep {info} {disabled} {change} setScores={(changes) => session.setScores(changes)} {t} />
-    {:else if step === 'skills'}
+    {:else if place === 'abilities'}
+      <AbilitiesStep
+        {info}
+        {disabled}
+        {change}
+        setScores={(changes) => session.setScores(changes)}
+        {t}
+        guided={!!guided}
+      />
+    {:else if place === 'skills'}
       <SkillsStep {info} {fields} {disabled} {change} {t} />
-    {:else if step === 'feats'}
+    {:else if place === 'feats'}
       <FeatsStep {info} {fields} {disabled} {change} {t} />
-    {:else if step === 'gear'}
+    {:else if place === 'gear'}
       <GearStep {info} {fields} {disabled} {change} onsetup={(row, set) => void session.setAttackSetup(row, set)} {t} />
-    {:else if step === 'choices'}
+    {:else if place === 'choices'}
       <ChoicesStep {info} wanted={choice} {disabled} {pick} {t} />
-    {:else if step === 'spells'}
+    {:else if place === 'spells'}
       <SpellsStep
         load={() => session.spellsInfo()}
         apply={(picks, sheet) => session.setSpells(picks, sheet)}
@@ -306,7 +647,7 @@
     {:else}
       <ModifiersStep {fields} {disabled} {change} {t} />
     {/if}
-    {#if info && LIST_STEPS.includes(step)}
+    {#if info && showLists}
       <ListsLine
         sources={info.sources}
         {scripts}
@@ -316,7 +657,17 @@
         {t}
       />
     {/if}
-    {#if phone}
+    {#if guided && info && gStep !== 'ready'}
+      <GuideWay
+        filled={filledLine}
+        state={stateLines[gStep]}
+        done={isDone(gStep)}
+        next={gNext ? fill(t.buildNext, { step: guideTitles[gNext] }) : ''}
+        onback={gPrev ? () => gPrev && void goGuide(gPrev) : null}
+        onnext={() => gNext && void goGuide(gNext)}
+        {t}
+      />
+    {:else if phone && !guided}
       <!-- The way on, at the end of the step: not sticky, so it never sits on top of the Spells step's own bar. -->
       <div class="way">
         {#if next}
@@ -332,10 +683,19 @@
   </div>
 </div>
 
+{#snippet suggestButton()}
+  <button type="button" class="suggest" disabled={disabled || open.status === 'working'} onclick={() => void suggest()}
+    >{suggestLabel}</button
+  >
+{/snippet}
+
 {#if stepsOpen}
   <Modal title={t.buildSteps} onescape={() => (stepsOpen = false)} closeLabel={t.close}>
     <!-- No second "Steps" navigation: the window is titled so, and the picker is the page's one. -->
-    <div class="sheet-steps">{@render stepList()}</div>
+    <div class="sheet-steps">
+      {@render steps()}
+      {#if guided}<a class="leave" href={playHref} onclick={() => endGuide()}>{t.guideLeave}</a>{/if}
+    </div>
   </Modal>
 {/if}
 
@@ -463,6 +823,36 @@
 
   .done:hover {
     background: var(--accent-soft);
+  }
+
+  /* In the guide: leaving it is a way out, not the screen's main action (Next is). */
+  .leave {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 0.5rem;
+    color: var(--ink-muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .leave:hover {
+    color: var(--accent);
+  }
+
+  /* A done step of the guide: a tick in the step's circle. */
+  .n.ticked {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* The suggestion next to the tip: a second choice, outlined; the step's "Put them on the sheet" stays the filled one. */
+  .suggest {
+    border-color: var(--accent);
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 700;
   }
 
   .main {

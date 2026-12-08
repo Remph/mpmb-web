@@ -10,6 +10,7 @@
   import AboutWindow from './views/AboutWindow.svelte';
   import SettingsWindow from './views/SettingsWindow.svelte';
   import { look } from './look.svelte.ts';
+  import { guide } from './guide/guide.svelte.ts';
   import { sheetColor } from './look.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
 
@@ -27,6 +28,9 @@
   let lang: Lang = $state(pickLanguage(navigator.languages, readStored()));
   const t = $derived(ui[lang]);
   const session = new Session(() => t);
+  // A character the guide for new players is on for opens with MPMB's Changes reminders answered (engine/guided.ts).
+  session.guidedFor = (id) => guide.of(id) !== null;
+  session.removed = (id) => guide.forget(id);
   const builtOn = $derived(
     BUILD.date &&
       new Date(`${BUILD.date}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }),
