@@ -77,10 +77,14 @@ describe('the other steps', () => {
     expect(stepDone('scripts', { ...facts, books: 'scripts', scripts: 1 })).toBe(true);
   });
 
-  test('skills and choices: nothing left to pick', () => {
-    expect(stepDone('skills', facts)).toBe(false);
-    expect(stepDone('skills', { ...facts, skillsOpen: 0 })).toBe(true);
-    expect(stepDone('choices', { ...facts, choicesOpen: 0 })).toBe(true);
+  test('skills and choices: nothing left to pick, once a class brought its picks', () => {
+    const chosen = { ...facts, classChosen: true };
+    expect(stepDone('skills', chosen)).toBe(false);
+    expect(stepDone('skills', { ...chosen, skillsOpen: 0 })).toBe(true);
+    expect(stepDone('choices', { ...chosen, choicesOpen: 0 })).toBe(true);
+    // A blank sheet has nothing open yet only because nothing was chosen: no tick before the class.
+    expect(stepDone('skills', { ...facts, skillsOpen: 0 })).toBe(false);
+    expect(stepDone('choices', { ...facts, choicesOpen: 0 })).toBe(false);
   });
 
   test('class, species, background, armour: something chosen', () => {

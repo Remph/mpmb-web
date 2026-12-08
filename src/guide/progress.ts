@@ -58,10 +58,11 @@ export function stepDone(step: GuideStep, facts: Facts): boolean {
     species: facts.species,
     background: facts.background,
     abilities: facts.scores,
-    skills: facts.skillsOpen === 0,
+    // Skills and choices come with the class (and background): a blank sheet has none open only because none came yet.
+    skills: facts.classChosen && facts.skillsOpen === 0,
     // A feat is optional to change: the level's Ability Score Improvement is already there.
     feats: true,
-    choices: facts.choicesOpen === 0,
+    choices: facts.classChosen && facts.choicesOpen === 0,
     gear: facts.gear,
     spells: facts.spells,
     ready: true,

@@ -275,9 +275,10 @@
       ? fill(t.guideChosen, { what: summaries.background })
       : stillOpen(t.guideOpenBackground),
     abilities: facts?.scores ? t.guideScoresDone : stillOpen(t.guideOpenScores),
-    skills: skillsOpen ? summaries.skills : t.guideSkillsDone,
+    // Before the class nothing is open, but nothing is done either: the class brings the picks.
+    skills: !facts?.classChosen ? stillOpen(t.guideOpenClass) : skillsOpen ? summaries.skills : t.guideSkillsDone,
     feats: summaries.feats,
-    choices: openChoices ? summaries.choices : t.guideChoicesDone,
+    choices: !facts?.classChosen ? stillOpen(t.guideOpenClass) : openChoices ? summaries.choices : t.guideChoicesDone,
     gear: facts?.gear ? `✓ ${summaries.gear}` : stillOpen(t.guideOpenGear),
     spells: isDone('spells') ? t.guideSpellsDone : stillOpen(t.guideOpenSpells),
     ready: '',
