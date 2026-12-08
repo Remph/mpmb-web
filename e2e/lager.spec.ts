@@ -5,6 +5,7 @@
 // and a saved copy. Made-up items only.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { NO_GUIDE } from './no-guide.ts';
 import { applyOps, type LagerFile } from '../src/lager/lager.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
@@ -28,7 +29,7 @@ const SMALL_FIELDS = `[...document.querySelectorAll('dialog[open] input, dialog[
 test('the Lager: open it from the Inventory tab, add, move, count, and see what others change', async ({ browser }) => {
   const service = new FakeSync();
   service.addPlayer('Anna', CODE);
-  const context = await browser.newContext();
+  const context = await browser.newContext({ storageState: NO_GUIDE });
   await routeSync(context, service);
   const page = await context.newPage();
   const errors: string[] = [];

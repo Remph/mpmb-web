@@ -1,5 +1,6 @@
 <!-- The start page: the characters in this browser, importing PDFs, backups. -->
 <script lang="ts">
+  import { guide } from '../guide/guide.svelte.ts';
   import { SHEET_ID } from '../engine/sheet-id.ts';
   import type { Texts } from '../i18n.ts';
   import { counted, fill } from '../i18n.ts';
@@ -48,11 +49,32 @@
 
   let creating = $state(false);
 
-  /** A blank character, straight onto its Build screen (M6). */
+  /**
+   * A blank character, straight onto its Build screen (M6). The first one on this device asks whether the player
+   * wants the guide for new players (Nick, 2026-12-08); the answer is kept, and later ones follow it. An import
+   * never asks.
+   */
   async function newCharacter() {
     creating = true;
     try {
-      const id = await session.create();
+      if (!guide.store.asked) {
+        const answer = await session.popUps.choose({
+          title: t.guideAskTitle,
+          message: t.guideAskBody,
+          hint: t.guideAskSmall,
+          buttons: [
+            { value: 'no', label: t.guideAskNo },
+            { value: 'yes', label: t.guideAskYes, primary: true },
+          ],
+          cancel: 'cancel',
+        });
+        // Escape: no character, and the question comes again next time.
+        if (answer === 'cancel') return;
+        guide.answer(answer === 'yes');
+      }
+      const guided = guide.store.next;
+      const id = await session.create(guided);
+      if (id && guided) guide.start(id);
       if (id) location.hash = `#/character/${encodeURIComponent(id)}/build`;
     } finally {
       creating = false;

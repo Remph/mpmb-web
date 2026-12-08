@@ -51,9 +51,11 @@
     change: (steps: Step[]) => void;
     setScores: (changes: ScoreChange[]) => Promise<void>;
     t: Texts;
+    /** In the guide for new players: the feats & level-ups column hides while it adds nothing. */
+    guided?: boolean;
   }
 
-  let { info, disabled, change, setScores, t }: Props = $props();
+  let { info, disabled, change, setScores, t, guided = false }: Props = $props();
 
   /**
    * Columns written but not yet read back from MPMB: shown meanwhile, so quick taps count from them. Raw
@@ -98,6 +100,8 @@
   const base = $derived(columnScores('base') ?? Array.from({ length: 6 }, () => POINT_MIN));
   const backgroundCol = $derived(columnScores('background'));
   const bonus = $derived(bonusOf(columns));
+  // A new player at level 1 has nothing in it yet; without it the table fits a phone (no sideways scrolling).
+  const lean = $derived(guided && bonus.every((b) => b === 0));
   // What the columns add up to. After some changes (a new background resets its column) MPMB waits for
   // its dialog before it writes the totals, so the sheet can still show older ones: then the page says so.
   const totals = $derived(totalsOf(columns, info.scores.ongoing));
@@ -214,12 +218,12 @@
     </div>
   {/if}
 
-  <div class="table" role="table" aria-label={t.buildAbilities}>
+  <div class="table" class:lean class:points={method === 'points'} role="table" aria-label={t.buildAbilities}>
     <div class="row header" role="row">
       <span role="columnheader">{t.buildColAbility}</span>
       <span role="columnheader" class="c">{t.buildColBase}</span>
       <span role="columnheader">{t.buildBackground}</span>
-      <span role="columnheader" class="c">{t.buildColBonus}</span>
+      <span role="columnheader" class="c bonus">{t.buildColBonus}</span>
       <span role="columnheader" class="magic">{t.buildColMagic}</span>
       <span role="columnheader" class="r">{t.buildColTotal}</span>
     </div>
@@ -302,7 +306,7 @@
             <span class="dash">–</span>
           {/if}
         </span>
-        <span role="cell" class="c">
+        <span role="cell" class="c bonus">
           <span class="stepper">
             <button
               type="button"
@@ -668,6 +672,44 @@
 
     .row {
       min-width: 29.25rem;
+    }
+  }
+
+  /* The guide without feats yet: the same rows minus the feats & level-ups column (and its gap). */
+  .lean .bonus {
+    display: none;
+  }
+
+  .lean .row {
+    grid-template-columns: minmax(6.5rem, 1fr) 8rem 6rem minmax(6rem, 1.2fr) 3rem;
+  }
+
+  @media (max-width: 999px) {
+    .lean .row {
+      grid-template-columns: minmax(2.75rem, 1fr) 8rem 6rem 2.5rem;
+    }
+  }
+
+  /*
+   * Phones: the name and the base select give way first (6 rem holds the two +2/+1 chips; the total takes the
+   * width of its header, "Gesamt" in German), so the rows fit the card from a 360 px phone up; narrower, the
+   * table still scrolls inside its card as above.
+   */
+  @media (max-width: 699px) {
+    .lean .row {
+      min-width: 0;
+      grid-template-columns: minmax(2.5rem, 1fr) minmax(4.5rem, 8rem) 6rem minmax(2.5rem, auto);
+    }
+
+    .lean select,
+    .lean input {
+      width: 100%;
+      max-width: 6.5rem;
+    }
+
+    /* Point buy's stepper (7.625 rem) can't give way: below about 380 px the table scrolls inside again. */
+    .lean.points .row {
+      min-width: 20.25rem;
     }
   }
 </style>

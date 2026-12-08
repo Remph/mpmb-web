@@ -47,6 +47,7 @@ import {
 } from '../engine/spells.ts';
 import type { RowMenus } from '../engine/spells.ts';
 import { answerWelcome } from '../engine/welcome.ts';
+import { AUTO_HP_SCRIPT, answerChanges, answerSources } from '../engine/guided.ts';
 import { readSheetPdf } from '../pdf/read-sheet.ts';
 import { writeSheetPdf } from '../pdf/write-sheet.ts';
 import { waitForAnswer } from './channel.ts';
@@ -163,10 +164,25 @@ function popUpMenu(items: MenuItem[]): string | null {
   return menuPicked ? answer : null;
 }
 
+/**
+ * The guide for new players is on (see engine/guided.ts): MPMB's Changes reminders are closed in the player's place
+ * and their parts reported to the page, which says in one line what MPMB filled in.
+ */
+let guiding = false;
+
+function guidedDialog(view: DialogView): DialogReply | null {
+  if (!guiding) return null;
+  const changes = answerChanges(view);
+  if (!changes) return null;
+  post({ type: 'filled', kinds: changes.kinds });
+  return changes.reply;
+}
+
 const host: Host = {
   alert: (request) =>
     answerWelcome(request) ?? alertItself?.(request) ?? (ask({ kind: 'alert', request }) as AlertReply | null),
-  dialog: (view, first) => answerItself?.(view) ?? (ask({ kind: 'dialog', view, first }) as DialogReply | null),
+  dialog: (view, first) =>
+    answerItself?.(view) ?? guidedDialog(view) ?? (ask({ kind: 'dialog', view, first }) as DialogReply | null),
   popUpMenu,
   // Without shared memory the page never showed the dialog, so there is nothing to close.
   dialogClosed: () => {
@@ -258,10 +274,22 @@ const keeping = <T>(job: (sheet: Engine) => T): T => {
 };
 
 const COMMANDS: { [K in Command['type']]: (command: Extract<Command, { type: K }>) => unknown } = {
-  open: ({ character, pack }) => {
+  open: ({ character, pack, guide }) => {
     usePack(pack);
+    guiding = guide === true;
     const blank = sheetVersion.blank();
-    return open(character ? applyCharacter(blank, character) : blank);
+    const sheet = character ? applyCharacter(blank, character) : blank;
+    if (!guiding) return open(sheet);
+    // In the guide its first step asks about books and add-on scripts; MPMB's Source Selection takes its defaults.
+    return answered(answerSources, () => {
+      const result = open(sheet);
+      // A new guided character gets hit points by itself (see AUTO_HP_SCRIPT); a character already made keeps its own.
+      if (!character) opened().evaluate(AUTO_HP_SCRIPT);
+      return result;
+    });
+  },
+  guide: ({ on }) => {
+    guiding = on;
   },
   // The PDF opens as it is, with its own field scripts: MPMB changes some at run time (setAction, e.g.
   // the calculations of limited features), so they are part of the character. checkSheetType makes
@@ -423,10 +451,10 @@ const ROW_MENUS: RowMenus = {
 };
 
 /** Runs MPMB's script with the app answering its dialog (the answer gives null for any other pop-up). */
-function answered(answer: (view: DialogView) => DialogReply | null, job: () => void): void {
+function answered<T>(answer: (view: DialogView) => DialogReply | null, job: () => T): T {
   answerItself = answer;
   try {
-    job();
+    return job();
   } finally {
     answerItself = null;
   }

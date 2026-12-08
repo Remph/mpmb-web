@@ -1,0 +1,183 @@
+// The guide for new players (design A, Nick picked it 2026-12-08): the Build screen's steps in the order a
+// first character needs them, each with a card that says what it is and one tip, and Back / Next at its end.
+// This file is the pure part: which steps a character gets, when a step counts as done, the ability score
+// suggestion, and what the browser keeps (asked once per device, like the look; not synced).
+import { POINT_MIN, STANDARD_ARRAY } from '../build/abilities.ts';
+
+/** The guide's steps; most are a Build step of the same name, "scripts" and "ready" are the guide's own. */
+export type GuideStep =
+  | 'scripts'
+  | 'class'
+  | 'species'
+  | 'background'
+  | 'abilities'
+  | 'skills'
+  | 'feats'
+  | 'choices'
+  | 'gear'
+  | 'spells'
+  | 'ready';
+
+/** Every step there is, in the guide's order. */
+const STEPS: readonly GuideStep[] = [
+  'scripts',
+  'class',
+  'species',
+  'background',
+  'abilities',
+  'skills',
+  'feats',
+  'choices',
+  'gear',
+  'spells',
+  'ready',
+];
+
+/** What the character's Build information says about the steps it needs. */
+export interface StepNeeds {
+  /** A class is chosen: before that, the guide can't tell yet whether there are choices or spells. */
+  classChosen: boolean;
+  /** MPMB knows a spellcasting source (a class, a feat, a species). */
+  spells: boolean;
+  /** A class feature, the species or a feat left something to choose (open or already chosen). */
+  choices: boolean;
+  /** A level so far brought a feat (Ability Score Improvement): a starting level of 4 or more. */
+  feats: boolean;
+}
+
+/**
+ * The steps in the guide's order. Left out: Feats unless a level brought one, Choices when there are none,
+ * Spells for a character without spells, and Modifiers always. Until a class is chosen Choices counts (every
+ * SRD class but the Wizard brings some), so "Step 1 of 9" rarely changes under the player.
+ */
+export function guideSteps(needs: StepNeeds): GuideStep[] {
+  const steps: GuideStep[] = ['scripts', 'class', 'species', 'background', 'abilities', 'skills'];
+  if (needs.feats) steps.push('feats');
+  if (needs.choices || !needs.classChosen) steps.push('choices');
+  steps.push('gear');
+  if (needs.spells) steps.push('spells');
+  steps.push('ready');
+  return steps;
+}
+
+/** Where the player is: the remembered step if the character still has it, else the nearest one before it. */
+export function placeIn(steps: readonly GuideStep[], wanted: GuideStep | undefined): GuideStep {
+  if (wanted && steps.includes(wanted)) return wanted;
+  const at = wanted ? STEPS.indexOf(wanted) : 0;
+  return [...steps].reverse().find((step) => STEPS.indexOf(step) <= at) ?? steps[0] ?? 'scripts';
+}
+
+// ---- The ability score suggestion ----
+
+/** Strength … Charisma, as MPMB's classes name them in `primaryAbility`; the index is the ability's place. */
+const ABILITY_NAMES = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+const [STR, DEX, CON, INT, WIS, CHA] = ABILITY_NAMES.map((_, i) => i) as [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+/**
+ * After the class's own abilities and Constitution: Dexterity (armour class, initiative), Wisdom (Perception,
+ * the most common saves), Strength, Charisma, Intelligence. A Fighter gets 15 13 14 8 12 10, as in the mock.
+ */
+const FALLBACK_ORDER = [DEX, WIS, STR, CHA, INT];
+const PLUS_TWO = 2;
+const PLUS_ONE = 1;
+
+/**
+ * The class's own abilities from MPMB's text, first one first. "Strength or Dexterity" is a choice: the first
+ * one counts. "Dexterity and Wisdom" needs both.
+ */
+export function mainAbilities(primary: string): number[] {
+  // The word "or" on its own splits the choices: matches in "Strength or Dexterity", not in "Fort" or "Sword".
+  // Try it: https://regex101.com/?regex=%5Cbor%5Cb&flags=i&testString=Strength%20or%20Dexterity%20Fort
+  const firstChoice = primary.split(/\bor\b/i)[0] ?? '';
+  const words = firstChoice.toLowerCase();
+  return ABILITY_NAMES.map((name, i) => ({ i, at: words.indexOf(name) }))
+    .filter(({ at }) => at !== -1)
+    .sort((a, b) => a.at - b.at)
+    .map(({ i }) => i);
+}
+
+/** Every ability, most important first for this class: its own, then Constitution, then the fallback order. */
+export function abilityOrder(primary: string): number[] {
+  const main = mainAbilities(primary);
+  return [...main, ...[CON, ...FALLBACK_ORDER].filter((i) => !main.includes(i))];
+}
+
+export interface ScoreSuggestion {
+  /** The base scores, Strength … Charisma: the standard array. */
+  base: number[];
+  /** The background's column: +2 and +1 on the two most important abilities the background allows. */
+  background: number[];
+}
+
+/**
+ * The guide's suggestion (Nick's call in the mock, 2026-12-08): the standard array, highest in the class's main
+ * ability, then Constitution; the background's +2 and +1 on the same two, as far as the background names them
+ * (`allowed`: its abilities, or all six with the house rule "background boosts anywhere").
+ */
+export function suggestScores(primary: string, allowed: readonly number[]): ScoreSuggestion {
+  const order = abilityOrder(primary);
+  const base = ABILITY_NAMES.map((_, ability) => STANDARD_ARRAY[order.indexOf(ability)] ?? POINT_MIN);
+  const [plus2, plus1] = order.filter((ability) => allowed.includes(ability));
+  const background = ABILITY_NAMES.map((_, ability) =>
+    ability === plus2 ? PLUS_TWO : ability === plus1 ? PLUS_ONE : 0,
+  );
+  return { base, background };
+}
+
+// ---- What the browser keeps ----
+
+export const GUIDE_KEY = 'mpmb-web.guide';
+
+/** The first step's answer: the free rules only, or add-on scripts too. */
+export type Books = 'free' | 'scripts';
+
+/** A character the guide is on for. */
+export interface Guided {
+  step: GuideStep;
+  books: Books | null;
+}
+
+export interface GuideStore {
+  /** The question on the first New character was answered on this device. */
+  asked: boolean;
+  /** The next New character starts with the guide ("Guide me", the switch, "Guide me again"). */
+  next: boolean;
+  /** The characters the guide is on for, by id, until "Start playing" or the guide is left. */
+  characters: Record<string, Guided>;
+}
+
+const isStep = (value: unknown): value is GuideStep => STEPS.includes(value as GuideStep);
+
+export const EMPTY_GUIDE: GuideStore = { asked: false, next: false, characters: {} };
+
+/** Reads what the browser kept; anything it can't read counts as never asked. */
+export function parseGuide(text: string | null): GuideStore {
+  let stored: unknown = null;
+  try {
+    stored = text ? JSON.parse(text) : null;
+  } catch {
+    stored = null;
+  }
+  if (typeof stored !== 'object' || stored === null) return { ...EMPTY_GUIDE, characters: {} };
+  const record = stored as Record<string, unknown>;
+  const kept = record['characters'];
+  const entries = typeof kept === 'object' && kept !== null ? Object.entries(kept as Record<string, unknown>) : [];
+  const characters = Object.fromEntries(
+    entries.map(([id, value]) => {
+      const entry = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+      const books = entry['books'];
+      const guided: Guided = {
+        step: isStep(entry['step']) ? entry['step'] : 'scripts',
+        books: books === 'free' || books === 'scripts' ? books : null,
+      };
+      return [id, guided];
+    }),
+  );
+  return { asked: record['asked'] === true, next: record['next'] === true, characters };
+}

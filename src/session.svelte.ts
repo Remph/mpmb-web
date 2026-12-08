@@ -8,6 +8,8 @@ import type { ScoreChange } from './engine/scores.ts';
 import type { SpellPicks, SpellSheetPicks, SpellsInfo } from './engine/spells.ts';
 import type { CompanionTemplate } from './engine/companion-options.ts';
 import { sheetChanges } from './engine/sheet-changes.ts';
+import { mergeKinds } from './engine/guided.ts';
+import type { ChangeKind } from './engine/guided.ts';
 import type { FieldValues } from './engine/sheet-changes.ts';
 import type { CharacterData } from './engine/sheet-data.ts';
 import { SHEET_ID } from './engine/sheet-id.ts';
@@ -164,6 +166,15 @@ export class Session {
   storageError = $state('');
   /** The sheet menu's "Level up": the Build screen opens with the level-up question. */
   levelUpNext = $state(false);
+  /**
+   * With the guide for new players on: the parts of MPMB's Changes reminders the worker closed in the player's place
+   * (hit points, skills …) since the Build screen last cleared them. The guide says them in one line under the step.
+   */
+  filled: ChangeKind[] = $state([]);
+  /** Whether the guide for new players is on for this character (the page's guide state; none in tests). */
+  guidedFor: (id: string) => boolean = () => false;
+  /** Called after a character is deleted here, so the guide forgets its place in it (App sets it). */
+  removed: (id: string) => void = () => {};
   private store: CharacterStore | null = null;
   private nextNote = 1;
   /** Whether the open sheet changed since it was saved. */
@@ -240,6 +251,9 @@ export class Session {
     };
     this.client.onMenu = (menu) => {
       if (this.current) this.current.menu = menu;
+    };
+    this.client.onFilled = (kinds) => {
+      this.filled = mergeKinds(this.filled, kinds);
     };
     this.popUps.linkQuestion = () => ({
       title: this.t.linkTitle,
@@ -475,14 +489,15 @@ export class Session {
   /**
    * A new character on the blank sheet, saved at once so it has its place in the list; returns its id
    * (null when storage or the engine failed, with a note). MPMB greets a blank sheet with its welcome
-   * and source pop-ups, as in Acrobat.
+   * and source pop-ups, as in Acrobat; with the guide (`guided`) the Source Selection takes its defaults, and the
+   * guide's first step asks about books and add-on scripts instead.
    */
-  async create(): Promise<string | null> {
+  async create(guided = false): Promise<string | null> {
     await this.started;
     await this.running;
     this.clearNotes();
     try {
-      await this.client.open(null);
+      await this.client.open(null, undefined, guided);
       const data = await this.client.save();
       const meta = describeCharacter(data, { files: [], manual: false }, null);
       await this.save({ meta, data });
@@ -623,7 +638,7 @@ export class Session {
       const pack = from && from !== SHEET_ID.version ? await loadSheetPack(from) : null;
       // Read only: no update onto the new sheet either (it saves), the device that has it does that.
       if (pack && !watching) await this.openOlder(stored, pack, () => this.current === shown);
-      else await this.client.open(stored.data, pack ?? undefined);
+      else await this.client.open(stored.data, pack ?? undefined, this.guidedFor(id));
       this.dirty = false;
       if (this.current?.meta.id === id) {
         this.current.fields = { ...this.client.fields };
@@ -1218,6 +1233,13 @@ export class Session {
     return this.work(() => this.client.setScripts(changes, quiet));
   }
 
+  /** The guide for new players switched on or off on the Build screen: MPMB's Changes reminders follow it. */
+  setGuide(on: boolean): void {
+    this.filled = [];
+    if (this.current && this.current.status !== 'opening' && this.current.status !== 'elsewhere')
+      void this.client.guide(on).catch(() => undefined);
+  }
+
   /** Opens MPMB's own dialog for pasted code, which the player fills in. */
   pasteScript(): Promise<void> {
     return this.work(() => this.client.pasteScript());
@@ -1429,6 +1451,7 @@ export class Session {
     // Synced: the record stays as a mark until the service has heard of the delete (the other devices then too).
     const record = this.sync.on ? (await store.syncRecords()).get(meta.id) : undefined;
     await store.delete(meta.id, record);
+    this.removed(meta.id);
     this.sync.changed();
     await this.refresh();
   }

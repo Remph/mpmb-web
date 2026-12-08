@@ -20,6 +20,7 @@ const info = (key: string, name: string, subs: [string, string][] = []): ClassIn
   source: "SRD'24",
   prereqs: '',
   firstFeatures: [],
+  primary: '',
   subclasses: subs.map(([k, n]) => ({ key: k, name: n, source: "SRD'24" })),
 });
 const CATALOG = [

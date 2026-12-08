@@ -36,10 +36,15 @@
     onlevelup: () => void;
     /** Asks the player before a class is removed (true: remove it). */
     confirmRemove: (name: string, first: boolean) => Promise<boolean>;
+    /**
+     * The guide for new players is on: no Level up, no second class, no hit points or experience cards. A first
+     * character needs one class at the level the DM names, and Level up is for later.
+     */
+    guided?: boolean;
     t: Texts;
   }
 
-  let { info, fields, disabled, change, onlevelup, confirmRemove, t }: Props = $props();
+  let { info, fields, disabled, change, onlevelup, confirmRemove, guided = false, t }: Props = $props();
 
   /** Rows written but not yet read back from MPMB: shown meanwhile, so quick taps count from them. */
   let pending: ClassRow[] | null = $state(null);
@@ -174,7 +179,7 @@
           .join(' · ')}
       </p>
     </div>
-    {#if rows.length}
+    {#if rows.length && !guided}
       <button type="button" class="primary" disabled={disabled || level >= MAX_LEVEL} onclick={onlevelup}>
         {t.levelUp}
       </button>
@@ -238,40 +243,44 @@
     </div>
   {/each}
 
-  <button
-    type="button"
-    class="add"
-    class:primary={!rows.length}
-    disabled={disabled || level >= MAX_LEVEL}
-    onclick={() => (picking = { kind: 'add', index: rows.length })}
-  >
-    {rows.length ? t.buildAddClass : t.buildChooseClass}
-  </button>
+  {#if !guided || !rows.length}
+    <button
+      type="button"
+      class="add"
+      class:primary={!rows.length}
+      disabled={disabled || level >= MAX_LEVEL}
+      onclick={() => (picking = { kind: 'add', index: rows.length })}
+    >
+      {rows.length ? t.buildAddClass : t.buildChooseClass}
+    </button>
+  {/if}
 </section>
 
-<div class="pair">
-  <section class="card">
-    <h3>{t.buildHitPoints}</h3>
-    <div class="line">
-      <p>
-        {fill(t.buildMaxHp, { hp: shown(fields, 'HP Max') || '–' })}<br /><small>{t.buildHpHow}</small>
-      </p>
-      <button type="button" {disabled} onclick={() => change([{ click: 'Buttons.HP Max' }])}>{t.buildChange}</button>
-    </div>
-  </section>
-  <section class="card">
-    <h3>{t.buildExperience}</h3>
-    <div class="line">
-      <p>
-        {fill(t.buildXp, { xp: xp.toLocaleString(t.locale) })}
-        {#if nextXp !== null}<br /><small
-            >{fill(t.buildNextLevelAt, { level: level + 1, xp: nextXp.toLocaleString(t.locale) })}</small
-          >{/if}
-      </p>
-      <button type="button" {disabled} onclick={() => (addingXp = true)}>{t.buildAddXp}</button>
-    </div>
-  </section>
-</div>
+{#if !guided}
+  <div class="pair">
+    <section class="card">
+      <h3>{t.buildHitPoints}</h3>
+      <div class="line">
+        <p>
+          {fill(t.buildMaxHp, { hp: shown(fields, 'HP Max') || '–' })}<br /><small>{t.buildHpHow}</small>
+        </p>
+        <button type="button" {disabled} onclick={() => change([{ click: 'Buttons.HP Max' }])}>{t.buildChange}</button>
+      </div>
+    </section>
+    <section class="card">
+      <h3>{t.buildExperience}</h3>
+      <div class="line">
+        <p>
+          {fill(t.buildXp, { xp: xp.toLocaleString(t.locale) })}
+          {#if nextXp !== null}<br /><small
+              >{fill(t.buildNextLevelAt, { level: level + 1, xp: nextXp.toLocaleString(t.locale) })}</small
+            >{/if}
+        </p>
+        <button type="button" {disabled} onclick={() => (addingXp = true)}>{t.buildAddXp}</button>
+      </div>
+    </section>
+  </div>
+{/if}
 
 {#if addingXp}
   <NumberPad

@@ -1,9 +1,8 @@
 // The browser smoke test (`pnpm e2e`): the built app in Firefox, the group's browser, as `pnpm preview`
 // serves it (with the live site's headers). Browsers once: `pnpm exec playwright install firefox`.
 import { defineConfig, devices } from '@playwright/test';
-
-/** Not the 4173 of a `pnpm preview` you may have running yourself. */
-const PORT = 4183;
+// Not the 4173 of a `pnpm preview` you may have running yourself.
+import { NO_GUIDE, PORT } from './e2e/no-guide.ts';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -19,6 +18,8 @@ export default defineConfig({
     locale: 'en-US',
     viewport: { width: 1440, height: 900 },
     reducedMotion: 'reduce',
+    // The guide's question on the first New character answered "no" (e2e/no-guide.ts).
+    storageState: NO_GUIDE,
   },
   projects: [
     {

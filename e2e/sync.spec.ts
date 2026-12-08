@@ -3,6 +3,7 @@
 // answers in place of https://sync.remph.de. The real service's own tests are in server/sync.test.ts, the app
 // against it in test/sync-real.test.ts.
 import { expect, test } from '@playwright/test';
+import { NO_GUIDE } from './no-guide.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
 
@@ -16,8 +17,8 @@ test('a character made on the laptop shows on the iPad, read only while open the
 }) => {
   const service = new FakeSync();
   service.addPlayer('Anna', CODE);
-  const laptopContext = await browser.newContext();
-  const ipadContext = await browser.newContext();
+  const laptopContext = await browser.newContext({ storageState: NO_GUIDE });
+  const ipadContext = await browser.newContext({ storageState: NO_GUIDE });
   await routeSync(laptopContext, service);
   await routeSync(ipadContext, service);
   const laptop = await laptopContext.newPage();
@@ -90,7 +91,7 @@ test('a character made on the laptop shows on the iPad, read only while open the
 test('with auto sync off, a change stays on this device until Sync now sends it', async ({ browser }) => {
   const service = new FakeSync();
   service.addPlayer('Anna', CODE);
-  const context = await browser.newContext();
+  const context = await browser.newContext({ storageState: NO_GUIDE });
   await routeSync(context, service);
   const page = await context.newPage();
   const errors: string[] = [];

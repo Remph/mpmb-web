@@ -7,6 +7,7 @@ import type { FieldValues } from '../engine/sheet-changes.ts';
 import type { SheetPack } from '../engine/sheet-pack.ts';
 import type { ImageSlot, SheetImage, SheetImages } from '../engine/types.ts';
 import type { BuilderInfo, UnitSystem } from '../engine/builder.ts';
+import type { ChangeKind } from '../engine/guided.ts';
 import type { ScoreChange } from '../engine/scores.ts';
 import type { SpellPicks, SpellSheetPicks, SpellsInfo } from '../engine/spells.ts';
 import type { CompanionTemplate } from '../engine/companion-options.ts';
@@ -82,6 +83,8 @@ export class EngineClient {
   /** MPMB's bookmarks (its menu) of the open sheet. */
   menu: MenuNode[] = [];
   onMenu: ((menu: MenuNode[]) => void) | null = null;
+  /** With the guide on: the parts of a Changes reminder of MPMB's that the worker closed in the player's place. */
+  onFilled: ((kinds: ChangeKind[]) => void) | null = null;
   /** Whether pop-ups can be answered (the page is cross-origin isolated). */
   readonly answersPopUps = canWait();
 
@@ -99,8 +102,18 @@ export class EngineClient {
    * Opens the blank sheet or a saved character, in a fresh worker; on an older sheet version the app keeps
    * when a pack is given.
    */
-  open(character: CharacterData | null = null, pack?: SheetPack): Promise<Done<Opened>> {
-    return this.restart({ type: 'open', character, ...(pack ? { pack } : {}) }) as Promise<Done<Opened>>;
+  open(character: CharacterData | null = null, pack?: SheetPack, guide = false): Promise<Done<Opened>> {
+    return this.restart({
+      type: 'open',
+      character,
+      ...(pack ? { pack } : {}),
+      ...(guide ? { guide } : {}),
+    }) as Promise<Done<Opened>>;
+  }
+
+  /** Switches the guide for new players on or off for the open sheet (see the `open` command). */
+  guide(on: boolean): Promise<Done> {
+    return this.send({ type: 'guide', on });
   }
 
   /**
@@ -265,6 +278,7 @@ export class EngineClient {
       },
       launchURL: ({ url }) => this.popUps.launchURL?.(url),
       dialogClosed: () => this.popUps.dialogClosed?.(),
+      filled: ({ kinds }) => this.onFilled?.(kinds),
       menu: ({ menu }) => {
         this.menu = menu;
         this.onMenu?.(menu);

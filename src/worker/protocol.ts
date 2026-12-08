@@ -3,6 +3,7 @@ import type { AddOns, ScriptChanges } from '../engine/add-ons.ts';
 import type { UnitSystem } from '../engine/builder.ts';
 import type { ScoreChange } from '../engine/scores.ts';
 import type { SpellPicks, SpellSheetPicks } from '../engine/spells.ts';
+import type { ChangeKind } from '../engine/guided.ts';
 import type { AlertReply, AlertRequest, DialogReply, DialogView, MenuItem } from '../engine/host.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
 import type { SheetPack } from '../engine/sheet-pack.ts';
@@ -15,7 +16,18 @@ export type Command =
    * Opens the blank sheet, or a character saved by the app. `pack`: on an older version of the sheet
    * that the app keeps (sheet-versions.ts), instead of the current one.
    */
-  | { type: 'open'; character: CharacterData | null; pack?: SheetPack }
+  | {
+      type: 'open';
+      character: CharacterData | null;
+      pack?: SheetPack;
+      /**
+       * The guide for new players is on for this character: MPMB's Source Selection on the blank sheet is answered
+       * with OK as it is, and its Changes reminders are closed and reported (`filled`) instead of shown.
+       */
+      guide?: boolean;
+    }
+  /** Switches the guide on or off for the open sheet (see `open`). */
+  | { type: 'guide'; on: boolean }
   /** Opens a character from a filled MPMB PDF (Colorful A4 v24.2.0, or the version of `pack`). */
   | { type: 'importPdf'; bytes: ArrayBuffer; pack?: SheetPack }
   /** The values a player sees on the open sheet (FieldValues), to tell what a sheet update changed. */
@@ -160,6 +172,8 @@ export type FromWorker =
   | { type: 'launchURL'; url: string }
   /** The dialog shown last has closed (see Host.dialogClosed). */
   | { type: 'dialogClosed' }
+  /** With the guide on: MPMB's Changes reminder was closed in the player's place; these were its parts. */
+  | { type: 'filled'; kinds: ChangeKind[] }
   | { type: 'fields'; changed: FieldViews; removed: string[] }
   /** MPMB's bookmarks, when they changed (MPMB adds the pages it spawns). */
   | { type: 'menu'; menu: MenuNode[] }
