@@ -76,7 +76,11 @@
     else if (at !== null) step = at;
     // With the guide on, the play view's way in (a feature's choice, "Change weapons") moves the guide there too.
     const want = choice !== null ? 'choices' : at;
-    if (want !== null && want !== 'modifiers' && untrack(() => guided)) guide.update(open.meta.id, { step: want });
+    // Only `choice` and `at` may re-run this: guide.update reads and writes the guide's store, and open.meta is a new
+    // object after every save, so tracked they pulled the guide back to `want` on each Next (and looped for ever).
+    untrack(() => {
+      if (want !== null && want !== 'modifiers' && guided) guide.update(open.meta.id, { step: want });
+    });
   });
   let menuOpen = $state(false);
   /**

@@ -118,7 +118,16 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   await expect(page.getByRole('button', { name: 'Add a class' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Hit points' })).toHaveCount(0);
 
+  // The play view's way in (the Combat tab's "Change weapons" opens …/build/gear) moves the guide there, and the
+  // guide's own steps still move on from it (review of #122: the page froze, the guide snapped back to that step).
+  const buildUrl = page.url();
+  await page.goto(`${buildUrl}/gear`);
+  await expect(page.getByRole('heading', { name: 'Armour & weapons' }).first()).toBeVisible();
+  await rail.getByRole('button', { name: has('Name & class') }).click();
+  await expect(page.getByRole('heading', { name: 'Name and class' })).toBeFocused();
+
   await next('Species').click();
+  await expect(page.getByRole('heading', { name: 'Species' }).first()).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search species …' }).fill('Human');
   await page
     .getByRole('button', { name: startsWith('Human') })
