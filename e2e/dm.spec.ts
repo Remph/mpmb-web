@@ -1,0 +1,60 @@
+// The game master's area (M19, PR 1.1a): the start page's line, the monster list from MPMB's SRD creatures, the
+// condensed stat block with its marks, the dice switch, feet or metres, and the address that keeps the monster.
+import { expect, test } from '@playwright/test';
+
+test('the game master opens the monster list and reads a stat block', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: /^Game master/ }).click();
+  await expect(page).toHaveURL(/#\/dm$/);
+  await expect(page.getByRole('heading', { name: 'Game master' })).toBeVisible();
+  await expect(page.getByText('Pick a monster on the left.')).toBeVisible();
+  const list = page.locator('.list');
+  await expect(list.getByRole('link')).toHaveCount(121);
+
+  // Search and a filter narrow the list; the count says how far (Wolf, Dire Wolf, Giant Wolf Spider).
+  await page.getByLabel('Search').fill('wolf');
+  await expect(list.getByRole('link')).toHaveCount(3);
+  await expect(page.getByText('3 of 121')).toBeVisible();
+  await page.getByLabel('Search').fill('');
+  await page.getByLabel('Kind').selectOption('Elemental');
+  await expect(list.getByRole('link')).toHaveCount(4);
+  await page.getByLabel('Kind').selectOption('');
+
+  await list.getByRole('link', { name: /^Wolf/ }).click();
+  await expect(page).toHaveURL(/#\/dm\/monsters\/srd%3Awolf$/);
+  const block = page.locator('.block');
+  await expect(block.getByRole('heading', { name: 'Wolf' })).toBeVisible();
+  // Saves: the Dexterity save is +2, its check +2; the label reads both.
+  await expect(block.getByLabel('Dexterity: save +2, check +2')).toBeVisible();
+  // Metres first (the group's way); averages always, the dice behind the switch.
+  const bite = block.locator('.entry', { hasText: 'Bite.' });
+  await expect(bite).toContainText('Melee (1.5 m), +4 to hit. Hit: 5 piercing damage.');
+  await expect(bite.locator('.hit')).toHaveText('+4');
+  await expect(bite.locator('.cond')).toHaveText('Prone');
+  await page.getByRole('switch', { name: 'Damage dice' }).click();
+  await expect(bite.locator('.dmg')).toHaveText('5 (1d6+2)');
+  await page.getByRole('button', { name: 'Feet' }).click();
+  await expect(bite).toContainText('Melee (5 ft)');
+  await expect(page.getByRole('button', { name: 'Feet' })).toHaveAttribute('aria-pressed', 'true');
+
+  // A reload opens the same monster with the same settings.
+  await page.reload();
+  await expect(page.locator('.block').getByRole('heading', { name: 'Wolf' })).toBeVisible();
+  await expect(page.locator('.block .entry', { hasText: 'Bite.' }).locator('.dmg')).toHaveText('5 (1d6+2)');
+  await expect(page.locator('.block .entry', { hasText: 'Bite.' })).toContainText('Melee (5 ft)');
+  await expect(page).toHaveTitle('Game master · MPMB Web');
+
+  // German: the area's own words, the SRD's texts stay English.
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await page.getByRole('link', { name: /^Spielleitung/ }).click();
+  await page.locator('.list').getByRole('link', { name: /^Wolf/ }).click();
+  await expect(page.getByText('Rettungswürfe')).toBeVisible();
+  await expect(page.locator('.block .entry', { hasText: 'Bite.' })).toHaveAttribute('lang', 'en');
+
+  await page
+    .getByRole('link', { name: /Charaktere/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/#\/$/);
+});

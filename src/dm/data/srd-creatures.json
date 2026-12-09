@@ -1,0 +1,6494 @@
+[
+ {
+  "id": "srd:air-elemental",
+  "source": "srd",
+  "name": "Air Elemental",
+  "kind": "Large Elemental",
+  "cr": "5",
+  "ac": 15,
+  "hp": 90,
+  "hpDice": "12d10+24",
+  "speed": "10 ft, Fly 90 ft (hover)",
+  "initiative": null,
+  "scores": [
+   14,
+   20,
+   14,
+   6,
+   10,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Bludgeoning, Lightning, Piercing, Slashing",
+   "immune": "Poison, Thunder",
+   "never": "Exhaustion, Grappled, Paralyzed, Petrified, Poisoned, Prone, Restrained, Unconscious"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10",
+   "Primordial (Auran)"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Air Form",
+      "text": "The elemental can enter a creature's space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the elemental can make two Thunderous Slam attacks."
+     },
+     {
+      "name": "Thunderous Slam",
+      "text": "Melee (10 ft), +8 to hit. Hit: 14 (2d8+5) thunder damage. Two Slam attacks as an action."
+     },
+     {
+      "name": "Whirlwind (Recharge 4-6)",
+      "text": "In shared space, DC 13. Failure: 24 (4d10+2) thunder damage. As an action, the elemental can have one Medium or smaller creature in its space make a DC 13 Strength save, see attack. *Failure*: 4d10+2 Thunder damage, and the target is pushed up to 20 feet straight away from the elemental and has the Prone condition. *Success*: Half damage only."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:allosaurus",
+  "source": "srd",
+  "name": "Allosaurus",
+  "kind": "Large Beast (Dinosaur)",
+  "cr": "2",
+  "ac": 13,
+  "hp": 51,
+  "hpDice": "6d10+18",
+  "speed": "60 ft",
+  "initiative": null,
+  "scores": [
+   19,
+   13,
+   17,
+   2,
+   12,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5",
+   "Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +6 to hit. Hit: 15 (2d10+4) piercing damage."
+     },
+     {
+      "name": "Claws",
+      "text": "Melee (5 ft), +6 to hit. Hit: 8 (1d8+4) slashing damage. If the target is a Large or smaller creature and the allosaurus moved at least 30 ft straight toward it immediately before the hit, the target has the Prone condition, and the allosaurus can make one Bite attack against it."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:ankylosaurus",
+  "source": "srd",
+  "name": "Ankylosaurus",
+  "kind": "Huge Beast (Dinosaur)",
+  "cr": "3",
+  "ac": 15,
+  "hp": 68,
+  "hpDice": "8d12+16",
+  "speed": "30 ft",
+  "initiative": null,
+  "scores": [
+   19,
+   11,
+   15,
+   2,
+   12,
+   5
+  ],
+  "saves": [
+   6,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the ankylosaurus can make two Tail attacks."
+     },
+     {
+      "name": "Tail",
+      "text": "Melee (10 ft), +6 to hit. Hit: 9 (1d10+4) bludgeoning damage. Huge or smaller creature knocked Prone."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:ape",
+  "source": "srd",
+  "name": "Ape",
+  "kind": "Medium Beast",
+  "cr": "1/2",
+  "ac": 12,
+  "hp": 19,
+  "hpDice": "3d8+6",
+  "speed": "30 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   16,
+   14,
+   14,
+   6,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Athletics +5, Perception +3",
+   "Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the ape can make two Fist attacks."
+     },
+     {
+      "name": "Fist",
+      "text": "Melee (5 ft), +5 to hit. Hit: 5 (1d4+3) bludgeoning damage. Two Fist attacks as an action."
+     },
+     {
+      "name": "Rock (Recharge 6)",
+      "text": "25/50 ft, +5 to hit. Hit: 10 (2d6+3) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:archelon",
+  "source": "srd",
+  "name": "Archelon",
+  "kind": "Huge Beast (Dinosaur)",
+  "cr": "4",
+  "ac": 17,
+  "hp": 90,
+  "hpDice": "12d12+12",
+  "speed": "20 ft, Swim 80 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   16,
+   13,
+   4,
+   14,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Stealth +5",
+   "Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Amphibious",
+      "text": "The archelon can breathe air and water."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the archelon can make two Bite attacks."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +6 to hit. Hit: 14 (3d6+4) piercing damage. Two Bite attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:awakened-shrub",
+  "source": "srd",
+  "name": "Awakened Shrub",
+  "kind": "Small Plant",
+  "cr": "0",
+  "ac": 9,
+  "hp": 10,
+  "hpDice": "3d6",
+  "speed": "20 ft",
+  "initiative": null,
+  "scores": [
+   3,
+   8,
+   11,
+   10,
+   10,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Piercing",
+   "vulnerable": "Fire"
+  },
+  "notes": [
+   "Passive Perception 10",
+   "Common plus one other language"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Rake",
+      "text": "Melee (5 ft), +1 to hit. Hit: 1 slashing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:awakened-tree",
+  "source": "srd",
+  "name": "Awakened Tree",
+  "kind": "Huge Plant",
+  "cr": "2",
+  "ac": 13,
+  "hp": 59,
+  "hpDice": "7d12+14",
+  "speed": "20 ft",
+  "initiative": null,
+  "scores": [
+   19,
+   6,
+   15,
+   10,
+   10,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Bludgeoning, Piercing",
+   "vulnerable": "Fire"
+  },
+  "notes": [
+   "Passive Perception 10",
+   "Common plus one other language"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Slam",
+      "text": "Melee (10 ft), +6 to hit. Hit: 13 (2d8+4) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:axe-beak",
+  "source": "srd",
+  "name": "Axe Beak",
+  "kind": "Large Monstrosity",
+  "cr": "1/4",
+  "ac": 11,
+  "hp": 19,
+  "hpDice": "3d10+3",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   14,
+   12,
+   12,
+   2,
+   10,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Beak",
+      "text": "Melee (5 ft), +4 to hit. Hit: 6 (1d8+2) slashing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:baboon",
+  "source": "srd",
+  "name": "Baboon",
+  "kind": "Small Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 3,
+  "hpDice": "1d6",
+  "speed": "30 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   8,
+   14,
+   11,
+   4,
+   12,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The baboon has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +1 to hit. Hit: 1 (1d4-1) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:badger",
+  "source": "srd",
+  "name": "Badger",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 11,
+  "hp": 5,
+  "hpDice": "1d4+3",
+  "speed": "20 ft, Burrow 5 ft",
+  "initiative": null,
+  "scores": [
+   10,
+   11,
+   16,
+   2,
+   12,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Poison"
+  },
+  "notes": [
+   "Perception +3",
+   "Darkvision 30 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +2 to hit. Hit: 1 piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:bat",
+  "source": "srd",
+  "name": "Bat",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "5 ft, Fly 30 ft",
+  "initiative": null,
+  "scores": [
+   2,
+   15,
+   8,
+   2,
+   12,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Blindsight 60 ft, Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 1 piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:black-bear",
+  "source": "srd",
+  "name": "Black Bear",
+  "kind": "Medium Beast",
+  "cr": "1/2",
+  "ac": 11,
+  "hp": 19,
+  "hpDice": "3d8+6",
+  "speed": "30 ft, Climb 30 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   12,
+   14,
+   2,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5",
+   "Darkvision 60 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the bear can make two Rend attacks."
+     },
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +4 to hit. Hit: 5 (1d6+2) slashing damage. Two Rend attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:blood-hawk",
+  "source": "srd",
+  "name": "Blood Hawk",
+  "kind": "Small Beast",
+  "cr": "1/8",
+  "ac": 12,
+  "hp": 7,
+  "hpDice": "2d6",
+  "speed": "10 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   6,
+   14,
+   10,
+   3,
+   14,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +6",
+   "Passive Perception 16"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The hawk has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Beak",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) piercing damage. If the target is Bloodied: 1d8 damage instead."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:boar",
+  "source": "srd",
+  "name": "Boar",
+  "kind": "Medium Beast",
+  "cr": "1/4",
+  "ac": 11,
+  "hp": 13,
+  "hpDice": "2d8+4",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   13,
+   11,
+   14,
+   2,
+   9,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 9"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Bloodied Fury",
+      "text": "While Bloodied, the boar has Advantage on attack rolls."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Gore",
+      "text": "Melee (5 ft), +3 to hit. Hit: 4 (1d6+1) piercing damage. If the target is a Medium or smaller creature and the boar moved at least 20 ft straight toward it immediately before the hit, the target takes an extra 1d6 Piercing damage and has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:brown-bear",
+  "source": "srd",
+  "name": "Brown Bear",
+  "kind": "Large Beast",
+  "cr": "1",
+  "ac": 11,
+  "hp": 22,
+  "hpDice": "3d10+6",
+  "speed": "40 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   17,
+   12,
+   15,
+   2,
+   13,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the bear can make one Bite and one Claw attack."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 7 (1d8+3) piercing damage."
+     },
+     {
+      "name": "Claw",
+      "text": "Melee (5 ft), +5 to hit. Hit: 5 (1d4+3) slashing damage. Large or smaller creature is knocked Prone."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:camel",
+  "source": "srd",
+  "name": "Camel",
+  "kind": "Large Beast",
+  "cr": "1/8",
+  "ac": 10,
+  "hp": 17,
+  "hpDice": "2d10+6",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   8,
+   17,
+   2,
+   11,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   5,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:cat",
+  "source": "srd",
+  "name": "Cat",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 2,
+  "hpDice": "1d4",
+  "speed": "40 ft, Climb 40 ft",
+  "initiative": null,
+  "scores": [
+   3,
+   15,
+   10,
+   3,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   4,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3, Stealth +4",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Jumper",
+      "text": "The cat's jump distance is determined using its Dexterity rather than its Strength."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Scratch",
+      "text": "Melee (5 ft), +4 to hit. Hit: 1 slashing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:clay-golem",
+  "source": "srd",
+  "name": "Clay Golem",
+  "kind": "Large Construct",
+  "cr": "9",
+  "ac": 14,
+  "hp": 123,
+  "hpDice": "13d10+52",
+  "speed": "30 ft",
+  "initiative": 3,
+  "scores": [
+   20,
+   9,
+   18,
+   3,
+   8,
+   1
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Bludgeoning, Piercing, Slashing",
+   "immune": "Acid, Poison, Psychic",
+   "never": "Charmed, Exhaustion, Frightened, Paralyzed, Petrified, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 9",
+   "Common plus one other language"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Berserk",
+      "text": "Whenever the golem starts its turn Bloodied, roll 1d6. On a 6, it goes berserk. On each of its turns while berserk, it attacks the nearest creature it can see. If no creature is near enough to move to and attack, it attacks an object. Once berserk, it remains so until it is destroyed or is no longer Bloodied."
+     },
+     {
+      "name": "Acid Absorption",
+      "text": "Whenever the golem is subjected to Acid damage, it takes no damage and instead regains a number of Hit Points equal to the Acid damage dealt."
+     },
+     {
+      "name": "Immutable Form",
+      "text": "The golem can't shape-shift."
+     },
+     {
+      "name": "Magic Resistance",
+      "text": "The golem has Advantage on saves against spells and magical effects."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the golem can make two Slam attacks, or three Slam attacks if it used Hasten this turn."
+     },
+     {
+      "name": "Slam",
+      "text": "Melee (5 ft), +9 to hit. Hit: 10 (1d10+5) bludgeoning damage. +1d12 Acid damage, which reduces target's max HP; 2 Slams as an action (3 if Hasten)."
+     }
+    ]
+   },
+   {
+    "kind": "bonus",
+    "entries": [
+     {
+      "name": "Hasten (Recharge 5-6)",
+      "text": "As a Bonus Action, the golem can take the Dash and Disengage actions."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:constrictor-snake",
+  "source": "srd",
+  "name": "Constrictor Snake",
+  "kind": "Large Beast",
+  "cr": "1/4",
+  "ac": 13,
+  "hp": 13,
+  "hpDice": "2d10+2",
+  "speed": "30 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   14,
+   12,
+   1,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2, Stealth +4",
+   "Blindsight 10 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 6 (1d8+2) piercing damage."
+     },
+     {
+      "name": "Constrict",
+      "text": "5 ft (≤Medium), DC 12. Failure: 7 (3d4) bludgeoning damage. One Medium or smaller creature the snake can see within 5 ft must make a DC 12 Strength saving throw or take 3d4 Bludgeoning damage and have the Grappled condition (escape DC 12)."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:crab",
+  "source": "srd",
+  "name": "Crab",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 11,
+  "hp": 3,
+  "hpDice": "1d4+1",
+  "speed": "20 ft, Swim 20 ft",
+  "initiative": null,
+  "scores": [
+   6,
+   11,
+   12,
+   1,
+   8,
+   2
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Stealth +2",
+   "Blindsight 30 ft, Passive Perception 9"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Amphibious",
+      "text": "The crab can breathe air and water."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Claw",
+      "text": "Melee (5 ft), +2 to hit. Hit: 1 bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:crocodile",
+  "source": "srd",
+  "name": "Crocodile",
+  "kind": "Large Beast",
+  "cr": "1/2",
+  "ac": 12,
+  "hp": 13,
+  "hpDice": "2d10+2",
+  "speed": "20 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   10,
+   13,
+   2,
+   10,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   3,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Stealth +2",
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Hold Breath",
+      "text": "The crocodile can hold its breath for 1 hour."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 6 (1d8+2) piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12). While Grappled, the target has the Restrained condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:deer",
+  "source": "srd",
+  "name": "Deer",
+  "kind": "Medium Beast",
+  "cr": "0",
+  "ac": 13,
+  "hp": 4,
+  "hpDice": "1d8",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   11,
+   16,
+   11,
+   2,
+   14,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +4",
+   "Darkvision 60 ft, Passive Perception 14"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Agile",
+      "text": "The deer doesn't provoke an Opportunity Attack when it moves out of an enemy's reach."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Ram",
+      "text": "Melee (5 ft), +2 to hit. Hit: 2 (1d4) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:dire-wolf",
+  "source": "srd",
+  "name": "Dire Wolf",
+  "kind": "Large Beast",
+  "cr": "1",
+  "ac": 14,
+  "hp": 22,
+  "hpDice": "3d10+6",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   17,
+   15,
+   15,
+   3,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5, Stealth +4",
+   "Darkvision 60 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The wolf has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 8 (1d10+3) piercing damage. Large or smaller creature is knocked Prone."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:draft-horse",
+  "source": "srd",
+  "name": "Draft Horse",
+  "kind": "Large Beast",
+  "cr": "1/4",
+  "ac": 10,
+  "hp": 15,
+  "hpDice": "2d10+4",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   10,
+   15,
+   2,
+   11,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Hooves",
+      "text": "Melee (5 ft), +6 to hit. Hit: 6 (1d4+4) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:eagle",
+  "source": "srd",
+  "name": "Eagle",
+  "kind": "Small Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 4,
+  "hpDice": "1d6+1",
+  "speed": "10 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   6,
+   15,
+   12,
+   2,
+   14,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +6",
+   "Passive Perception 16"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Talons",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) slashing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:earth-elemental",
+  "source": "srd",
+  "name": "Earth Elemental",
+  "kind": "Large Elemental",
+  "cr": "5",
+  "ac": 17,
+  "hp": 147,
+  "hpDice": "14d10+70",
+  "speed": "30 ft, Burrow 30 ft",
+  "initiative": null,
+  "scores": [
+   20,
+   8,
+   20,
+   5,
+   10,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Poison",
+   "vulnerable": "Thunder",
+   "never": "Exhaustion, Paralyzed, Petrified, Poisoned, Unconscious"
+  },
+  "notes": [
+   "Darkvision 60 ft, Tremorsense 60 ft, Passive Perception 10",
+   "Primordial (Terran)"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Earth Glide",
+      "text": "The elemental can burrow through nonmagical, unworked earth and stone. While doing so, the elemental doesn't disturb the material it moves through."
+     },
+     {
+      "name": "Siege Monster",
+      "text": "The elemental deals double damage to objects and structures."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the elemental can make two attacks, using Slam or Rock Launch in any combination."
+     },
+     {
+      "name": "Slam",
+      "text": "Melee (10 ft), +8 to hit. Hit: 14 (2d8+5) bludgeoning damage. Two Slam/Rock Launch attacks as an action."
+     },
+     {
+      "name": "Rock Launch",
+      "text": "60 ft, +8 to hit. Hit: 8 (1d6+5) bludgeoning damage. Two Slam/Rock Launch attacks as an action; ≤Large creature hit is knocked Prone."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:elephant",
+  "source": "srd",
+  "name": "Elephant",
+  "kind": "Huge Beast",
+  "cr": "4",
+  "ac": 12,
+  "hp": 76,
+  "hpDice": "8d12+24",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   22,
+   9,
+   17,
+   3,
+   11,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the elephant can make two Gore attacks."
+     },
+     {
+      "name": "Gore",
+      "text": "Melee (5 ft), +8 to hit. Hit: 15 (2d8+6) piercing damage. If the target is a Huge or smaller creature and the elephant moved at least 20 ft straight toward it immediately before the hit, the target has the Prone condition."
+     },
+     {
+      "name": "Trample",
+      "text": "Melee (5 ft), DC 16. Failure: 17 (2d10+6) Bludgeoning damage. As a Bonus Action vs Prone creature; Dex save to halve damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:elk",
+  "source": "srd",
+  "name": "Elk",
+  "kind": "Large Beast",
+  "cr": "1/4",
+  "ac": 10,
+  "hp": 11,
+  "hpDice": "2d10",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   16,
+   10,
+   11,
+   2,
+   10,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2",
+   "Darkvision 60 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Ram",
+      "text": "Melee (5 ft), +5 to hit. Hit: 6 (1d6+3) bludgeoning damage. If the target is a Large or smaller creature and the elk moved at least 20 ft straight toward it immediately before the hit, the target takes an extra 1d6 Bludgeoning damage and has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:fire-elemental",
+  "source": "srd",
+  "name": "Fire Elemental",
+  "kind": "Large Elemental",
+  "cr": "5",
+  "ac": 13,
+  "hp": 93,
+  "hpDice": "11d10+33",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   10,
+   17,
+   16,
+   6,
+   10,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Bludgeoning, Piercing, Slashing",
+   "immune": "Fire, Poison",
+   "never": "Exhaustion, Grappled, Paralyzed, Petrified, Poisoned, Prone, Restrained, Unconscious"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10",
+   "Primordial (Ignan)"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Fire Aura",
+      "text": "At the end of each of the elemental's turns, each creature in a 10-ft Emanation originating from the elemental takes 1d10 Fire damage. Creatures and flammable objects in the Emanation start burning."
+     },
+     {
+      "name": "Fire Form",
+      "text": "The elemental can move through a space as narrow as 1 inch without expending extra movement to do so, and it can enter a creature's space and stop there. The first time it enters a creature's space on a turn, that creature takes 1d10 Fire damage."
+     },
+     {
+      "name": "Water Susceptibility",
+      "text": "The elemental takes 1d6 Cold damage for every 5 ft it moves in water or for every 1 gallon of water splashed on it."
+     },
+     {
+      "name": "Illumination",
+      "text": "The elemental sheds Bright Light in a 30-ft radius and Dim Light for an additional 30 ft."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the elemental can make two Burn attacks."
+     },
+     {
+      "name": "Burn",
+      "text": "Melee (5 ft), +6 to hit. Hit: 10 (2d6+3) fire damage. Two Burn attacks as an action; Creatures and flammable objects hit start Burning."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:flesh-golem",
+  "source": "srd",
+  "name": "Flesh Golem",
+  "kind": "Medium Construct",
+  "cr": "5",
+  "ac": 9,
+  "hp": 127,
+  "hpDice": "15d8+60",
+  "speed": "30 ft",
+  "initiative": null,
+  "scores": [
+   19,
+   9,
+   18,
+   6,
+   10,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Lightning, Poison",
+   "never": "Charmed, Exhaustion, Frightened, Paralyzed, Petrified, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10",
+   "Understands Common plus one other language but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Berserk",
+      "text": "Whenever the golem starts its turn Bloodied, roll 1d6. On a 6, it goes berserk. On each of its turns while berserk, it attacks the nearest creature it can see. If no creature is near enough to move to and attack, it attacks an object. Once berserk, it remains so until it is destroyed or is no longer Bloodied. Its creator, if within 60 ft of the berserk golem, can try to calm it by taking an action to make a DC 15 Charisma (Persuasion) check; the golem must be able to hear its creator. On a success, the golem ceases being berserk until the start of its next turn, at which point it resumes rolling for Berserk if it is still Bloodied."
+     },
+     {
+      "name": "Aversion to Fire",
+      "text": "If the golem takes Fire damage, it has Disadvantage on attack rolls and ability checks until the end of its next turn."
+     },
+     {
+      "name": "Immutable Form",
+      "text": "The golem can't shape-shift."
+     },
+     {
+      "name": "Lightning Absorption",
+      "text": "Whenever the golem is subjected to Lightning damage, it regains a number of HP equal to the Lightning damage dealt."
+     },
+     {
+      "name": "Magic Resistance",
+      "text": "The golem has Advantage on saves against spells and magical effects."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the golem can make two Slam attacks."
+     },
+     {
+      "name": "Slam",
+      "text": "Melee (5 ft), +7 to hit. Hit: 13 (2d8+4) bludgeoning damage. +1d8 Lightning damage; Two Slam attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:flying-snake",
+  "source": "srd",
+  "name": "Flying Snake",
+  "kind": "Tiny Monstrosity",
+  "cr": "1/8",
+  "ac": 14,
+  "hp": 5,
+  "hpDice": "2d4",
+  "speed": "30 ft, Fly 60 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   4,
+   15,
+   11,
+   2,
+   12,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Blindsight 10 ft, Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Flyby",
+      "text": "The snake doesn't provoke an Opportunity Attack when it flies out of an enemy's reach."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 1 piercing damage. +1d4 Poison damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:frog",
+  "source": "srd",
+  "name": "Frog",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 11,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "20 ft, Swim 20 ft",
+  "initiative": null,
+  "scores": [
+   1,
+   13,
+   8,
+   1,
+   8,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +1, Stealth +3",
+   "Darkvision 30 ft, Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Amphibious",
+      "text": "The frog can breathe air and water."
+     },
+     {
+      "name": "Standing Leap",
+      "text": "The frog's Long Jump is up to 10 ft and its High Jump is up to 5 ft with or without a running start."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +3 to hit. Hit: 1 piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:ghast",
+  "source": "srd",
+  "name": "Ghast",
+  "kind": "Medium Undead",
+  "cr": "2",
+  "ac": 13,
+  "hp": 36,
+  "hpDice": "8d8",
+  "speed": "30 ft",
+  "initiative": null,
+  "scores": [
+   16,
+   17,
+   10,
+   11,
+   10,
+   8
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   2,
+   null
+  ],
+  "defences": {
+   "resist": "Necrotic",
+   "immune": "Poison",
+   "never": "Charmed, Exhaustion, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10",
+   "Common"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Stench",
+      "text": "Any creature that starts its turn in a 5-ft Emanation originating from the ghast must succeed on a DC 10 Constitution save or be Poisoned until the start of its next turn. On a success, the target is immune to this ghast's Stench for 24 hours."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 7 (1d8+3) piercing damage. +2d8 Necrotic damage."
+     },
+     {
+      "name": "Claw",
+      "text": "Melee (5 ft), +5 to hit. Hit: 10 (2d6+3) slashing damage. Creatures that aren't Undead that are hit by the ghast's Claw attack must succeed on a DC 10 Constitution save or be Paralyzed until the end of their next turn."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:ghoul",
+  "source": "srd",
+  "name": "Ghoul",
+  "kind": "Medium Undead",
+  "cr": "1",
+  "ac": 12,
+  "hp": 22,
+  "hpDice": "5d8",
+  "speed": "30 ft",
+  "initiative": null,
+  "scores": [
+   13,
+   15,
+   10,
+   7,
+   10,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Poison",
+   "never": "Charmed, Exhaustion, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10",
+   "Common"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the ghoul can make two Bite attacks."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 5 (1d6+2) piercing damage. +1d6 Necrotic damage; Two Bite attacks as an action."
+     },
+     {
+      "name": "Claw",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) slashing damage. Creatures that aren't Undead or Elves that are hit by the ghoul's Claw attack must succeed on a DC 10 Constitution save or be Paralyzed until the end of their next turn."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-ape",
+  "source": "srd",
+  "name": "Giant Ape",
+  "kind": "Huge Beast",
+  "cr": "7",
+  "ac": 12,
+  "hp": 168,
+  "hpDice": "16d12+64",
+  "speed": "40 ft, Climb 40 ft",
+  "initiative": 5,
+  "scores": [
+   23,
+   14,
+   18,
+   5,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Athletics +9, Perception +4, Survival +4",
+   "Passive Perception 14"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the giant ape can make two Fist attacks."
+     },
+     {
+      "name": "Fist",
+      "text": "Melee (10 ft), +9 to hit. Hit: 22 (3d10+6) bludgeoning damage. Two Fist attacks as an action."
+     },
+     {
+      "name": "Boulder Toss (Recharge 6)",
+      "text": "90 ft, DC 17. Failure: 24 (7d6) bludgeoning damage. The giant ape hurls a boulder at a point it can see within 90 ft. Dex save DC 17, each creature in a 5-ft-radius Sphere centered on that point. *Failure:* 7d6 Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition. *Success:* Half damage only."
+     }
+    ]
+   },
+   {
+    "kind": "bonus",
+    "entries": [
+     {
+      "name": "Leap",
+      "text": "As a Bonus Action, the giant ape jumps up to 30 ft by spending 10 ft of movement."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-badger",
+  "source": "srd",
+  "name": "Giant Badger",
+  "kind": "Medium Beast",
+  "cr": "1/4",
+  "ac": 13,
+  "hp": 15,
+  "hpDice": "2d8+6",
+  "speed": "30 ft, Burrow 10 ft",
+  "initiative": null,
+  "scores": [
+   13,
+   10,
+   17,
+   2,
+   12,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Poison"
+  },
+  "notes": [
+   "Perception +3",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +3 to hit. Hit: 6 (2d4+1) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-bat",
+  "source": "srd",
+  "name": "Giant Bat",
+  "kind": "Large Beast",
+  "cr": "1/4",
+  "ac": 13,
+  "hp": 22,
+  "hpDice": "4d10",
+  "speed": "10 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   16,
+   11,
+   2,
+   12,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Blindsight 120 ft, Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 6 (1d6+3) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-boar",
+  "source": "srd",
+  "name": "Giant Boar",
+  "kind": "Large Beast",
+  "cr": "2",
+  "ac": 13,
+  "hp": 42,
+  "hpDice": "5d10+15",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   17,
+   10,
+   16,
+   2,
+   7,
+   5
+  ],
+  "saves": [
+   5,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 8"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Bloodied Fury",
+      "text": "The giant boar has Advantage on melee attack rolls while it is Bloodied."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Gore",
+      "text": "Melee (5 ft), +5 to hit. Hit: 10 (2d6+3) piercing damage. If the target is a Large or smaller creature and the giant boar moved at least 20 ft straight toward it immediately before the hit, the target takes an extra 2d6 Piercing damage and has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-centipede",
+  "source": "srd",
+  "name": "Giant Centipede",
+  "kind": "Small Beast",
+  "cr": "1/4",
+  "ac": 14,
+  "hp": 9,
+  "hpDice": "2d6+2",
+  "speed": "30 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   5,
+   14,
+   12,
+   1,
+   7,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Blindsight 30 ft, Passive Perception 8"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) piercing damage. Target is Poisoned until the centipede's next turn starts."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-constrictor-snake",
+  "source": "srd",
+  "name": "Giant Constrictor Snake",
+  "kind": "Huge Beast",
+  "cr": "2",
+  "ac": 12,
+  "hp": 60,
+  "hpDice": "8d12+8",
+  "speed": "30 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   19,
+   14,
+   12,
+   1,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2",
+   "Blindsight 10 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the snake can make one Bite attack and use Constrict."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (10 ft), +6 to hit. Hit: 11 (2d6+4) piercing damage."
+     },
+     {
+      "name": "Constrict",
+      "text": "10 ft (≤Large), DC 14. Failure: 13 (2d8+4) bludgeoning damage. One Large or smaller creature the snake can see within 10 ft must make a DC 12 Strength saving throw or take 2d8+4 Bludgeoning damage and have the Grappled condition (escape DC 12)."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-crab",
+  "source": "srd",
+  "name": "Giant Crab",
+  "kind": "Medium Beast",
+  "cr": "1/8",
+  "ac": 15,
+  "hp": 13,
+  "hpDice": "3d8",
+  "speed": "30 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   13,
+   13,
+   11,
+   1,
+   9,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Stealth +3",
+   "Blindsight 30 ft, Passive Perception 9"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Amphibious",
+      "text": "The giant crab can breathe air and water."
+     },
+     {
+      "name": "Claw",
+      "text": "If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 11) from one of two claws."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Claw",
+      "text": "Melee (5 ft), +3 to hit. Hit: 4 (1d6+1) bludgeoning damage. ≤Medium is Grappled (escape DC 11)."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-crocodile",
+  "source": "srd",
+  "name": "Giant Crocodile",
+  "kind": "Huge Beast",
+  "cr": "5",
+  "ac": 14,
+  "hp": 85,
+  "hpDice": "9d12+27",
+  "speed": "30 ft, Swim 50 ft",
+  "initiative": null,
+  "scores": [
+   21,
+   9,
+   17,
+   2,
+   10,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Stealth +5",
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Hold Breath",
+      "text": "The giant crocodile can hold its breath for 1 hour."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the giant crocodile can make one Bite and one Tail attack."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +8 to hit. Hit: 21 (3d10+5) piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 15). While Grappled, the target has the Restrained condition and can't be targeted by the giant crocodile's Tail."
+     },
+     {
+      "name": "Tail",
+      "text": "Melee (10 ft), +8 to hit. Hit: 18 (3d8+5) bludgeoning damage. Large or smaller creature is knocked Prone; Can't target grappled by Bite."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-eagle",
+  "source": "srd",
+  "name": "Giant Eagle",
+  "kind": "Large Celestial",
+  "cr": "1",
+  "ac": 13,
+  "hp": 26,
+  "hpDice": "4d10+4",
+  "speed": "10 ft, Fly 80 ft",
+  "initiative": null,
+  "scores": [
+   16,
+   17,
+   13,
+   8,
+   14,
+   10
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Necrotic, Radiant"
+  },
+  "notes": [
+   "Perception +6",
+   "Passive Perception 16",
+   "Celestial; understands Common and Primordial (Auran) but can't speak them"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the giant eagle can make two Rend attacks."
+     },
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +5 to hit. Hit: 5 (1d4+3) slashing damage. +1d6 Radiant damage; Two Rend attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-elk",
+  "source": "srd",
+  "name": "Giant Elk",
+  "kind": "Huge Celestial",
+  "cr": "2",
+  "ac": 14,
+  "hp": 42,
+  "hpDice": "5d12+10",
+  "speed": "60 ft",
+  "initiative": 6,
+  "scores": [
+   19,
+   18,
+   14,
+   7,
+   14,
+   10
+  ],
+  "saves": [
+   6,
+   6,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Necrotic, Radiant"
+  },
+  "notes": [
+   "Perception +4",
+   "Darkvision 90 ft, Passive Perception 14",
+   "Celestial; understands Common, Elvish, and Sylvan but can't speak them"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Ram",
+      "text": "Melee (10 ft), +6 to hit. Hit: 11 (2d6+4) bludgeoning damage. If the target is a Huge or smaller creature and the giant elk moved at least 20 ft straight toward it immediately before the hit, the target takes an extra 2d4 Bludgeoning damage and has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-fire-beetle",
+  "source": "srd",
+  "name": "Giant Fire Beetle",
+  "kind": "Small Beast",
+  "cr": "0",
+  "ac": 13,
+  "hp": 4,
+  "hpDice": "1d6+1",
+  "speed": "30 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   8,
+   10,
+   12,
+   1,
+   7,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Fire"
+  },
+  "notes": [
+   "Blindsight 30 ft, Passive Perception 8"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Illumination",
+      "text": "The beetle sheds Bright Light in a 10-ft radius and Dim Light for an additional 10 ft."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +1 to hit. Hit: 1 fire damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-fly",
+  "source": "srd",
+  "name": "Giant Fly",
+  "kind": "Large Beast",
+  "cr": "0",
+  "ac": 11,
+  "hp": 19,
+  "hpDice": "3d10+3",
+  "speed": "30 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   14,
+   13,
+   13,
+   2,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10"
+  ],
+  "groups": []
+ },
+ {
+  "id": "srd:giant-frog",
+  "source": "srd",
+  "name": "Giant Frog",
+  "kind": "Medium Beast",
+  "cr": "1/4",
+  "ac": 11,
+  "hp": 18,
+  "hpDice": "4d8",
+  "speed": "30 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   12,
+   13,
+   11,
+   2,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2, Stealth +4",
+   "Darkvision 30 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Amphibious",
+      "text": "The giant frog can breathe air and water."
+     },
+     {
+      "name": "Standing Leap",
+      "text": "The giant frog's Long Jump is up to 20 ft and its High Jump is up to 10 ft with or without a running start."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +3 to hit. Hit: 5 (1d6+2) piercing damage. ≤Medium target is Grappled (escape DC 11)."
+     },
+     {
+      "name": "Swallow",
+      "text": "As an action, the giant frog swallows a Small or smaller target it is grappling. While swallowed, the target isn't Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the giant frog. While swallowing the target, the giant frog can't use Bite, and if it dies, the swallowed target is no longer Restrained and can escape from the corpse using 5 ft of movement, exiting with the Prone condition.\nAt the end of the giant frog's next turn, the swallowed target takes 2d4 Acid damage. If that damage doesn't kill it, the giant frog disgorges it, causing it to exit Prone."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-goat",
+  "source": "srd",
+  "name": "Giant Goat",
+  "kind": "Large Beast",
+  "cr": "1/2",
+  "ac": 11,
+  "hp": 19,
+  "hpDice": "3d10+3",
+  "speed": "40 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   17,
+   13,
+   12,
+   3,
+   12,
+   6
+  ],
+  "saves": [
+   5,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Ram",
+      "text": "Melee (5 ft), +5 to hit. Hit: 6 (1d6+3) bludgeoning damage. If the target is a Large or smaller creature and the giant goat moved at least 20 ft straight toward it immediately before the hit, the target takes an extra 2d4 Bludgeoning damage and has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-hyena",
+  "source": "srd",
+  "name": "Giant Hyena",
+  "kind": "Large Beast",
+  "cr": "1",
+  "ac": 12,
+  "hp": 45,
+  "hpDice": "6d10+12",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   16,
+   14,
+   14,
+   2,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 10 (2d6+3) piercing damage."
+     }
+    ]
+   },
+   {
+    "kind": "bonus",
+    "entries": [
+     {
+      "name": "Rampage (1/Day)",
+      "text": "As a Bonus Action, immediately after dealing damage to a creature that was already Bloodied, the giant hyena can move up to half its Speed, and it makes one Bite attack."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-lizard",
+  "source": "srd",
+  "name": "Giant Lizard",
+  "kind": "Large Beast",
+  "cr": "1/4",
+  "ac": 12,
+  "hp": 19,
+  "hpDice": "3d10+3",
+  "speed": "40 ft, Climb 40 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   12,
+   13,
+   2,
+   10,
+   5
+  ],
+  "saves": [
+   null,
+   3,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Spider Climb",
+      "text": "The giant lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 6 (1d8+2) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-octopus",
+  "source": "srd",
+  "name": "Giant Octopus",
+  "kind": "Large Beast",
+  "cr": "1",
+  "ac": 11,
+  "hp": 45,
+  "hpDice": "7d10+7",
+  "speed": "10 ft, Swim 60 ft",
+  "initiative": null,
+  "scores": [
+   17,
+   13,
+   13,
+   5,
+   10,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +4, Stealth +5",
+   "Darkvision 60 ft, Passive Perception 14"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Water Breathing",
+      "text": "The giant octopus can breathe only underwater. It can hold its breath for 1 hour outside water."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Tentacles",
+      "text": "Melee (10 ft), +5 to hit. Hit: 10 (2d6+3) bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from all eight tentacles. While Grappled, the target has the Restrained condition."
+     }
+    ]
+   },
+   {
+    "kind": "reactions",
+    "entries": [
+     {
+      "name": "Ink Cloud (1/Day)",
+      "text": "As a Reaction when the giant octopus takes damage while underwater, it can release ink that fills a 10-ft Cube centered on itself, and it moves up to its Swim Speed. The Cube is Heavily Obscured for 1 minute or until a strong current or similar effect disperses the ink."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-owl",
+  "source": "srd",
+  "name": "Giant Owl",
+  "kind": "Large Celestial",
+  "cr": "1/4",
+  "ac": 12,
+  "hp": 19,
+  "hpDice": "3d10+3",
+  "speed": "5 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   13,
+   15,
+   12,
+   10,
+   14,
+   10
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   4,
+   null
+  ],
+  "defences": {
+   "resist": "Necrotic, Radiant"
+  },
+  "notes": [
+   "Perception +6, Stealth +6",
+   "Darkvision 120 ft, Passive Perception 16",
+   "Celestial; understands Common, Elvish, and Sylvan but can't speak them"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Flyby",
+      "text": "The giant owl doesn't provoke an Opportunity Attack when it flies out of an enemy's reach."
+     },
+     {
+      "name": "Spellcasting",
+      "text": "The giant owl can cast the following spells, requiring no spell components and using Wisdom as the spellcasting ability:\n   **At Will**: *Detect Evil and Good*, *Detect Magic*\n   **1/Day**: *Clairvoyance*"
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Talons",
+      "text": "Melee (5 ft), +4 to hit. Hit: 7 (1d10+2) slashing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-rat",
+  "source": "srd",
+  "name": "Giant Rat",
+  "kind": "Small Beast",
+  "cr": "1/8",
+  "ac": 13,
+  "hp": 7,
+  "hpDice": "2d6",
+  "speed": "30 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   7,
+   16,
+   11,
+   2,
+   10,
+   4
+  ],
+  "saves": [
+   null,
+   5,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2",
+   "Darkvision 60 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The giant rat has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 5 (1d4+3) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-scorpion",
+  "source": "srd",
+  "name": "Giant Scorpion",
+  "kind": "Large Beast",
+  "cr": "3",
+  "ac": 15,
+  "hp": 52,
+  "hpDice": "7d10+14",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   16,
+   13,
+   15,
+   1,
+   9,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Blindsight 60 ft, Passive Perception 9"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the giant scorpion can make two Claw and one Sting attack."
+     },
+     {
+      "name": "Claw",
+      "text": "Melee (5 ft), +5 to hit. Hit: 6 (1d6+3) bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13) from one of two claws."
+     },
+     {
+      "name": "Sting",
+      "text": "Melee (5 ft), +5 to hit. Hit: 7 (1d8+3) piercing damage. +2d10 Poison damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-seahorse",
+  "source": "srd",
+  "name": "Giant Seahorse",
+  "kind": "Large Beast",
+  "cr": "1/2",
+  "ac": 14,
+  "hp": 16,
+  "hpDice": "3d10",
+  "speed": "5 ft, Swim 40 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   12,
+   11,
+   2,
+   12,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Water Breathing",
+      "text": "The giant seahorse can breathe only underwater."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Ram",
+      "text": "Melee (5 ft), +4 to hit. Hit: 9 (2d6+2) bludgeoning damage. If the giant seahorse moved at least 20 ft straight toward the target immediately before the hit, the attack deals 2d8 damage instead of 2d6."
+     }
+    ]
+   },
+   {
+    "kind": "bonus",
+    "entries": [
+     {
+      "name": "Bubble Dash",
+      "text": "As a Bonus Action while underwater, the giant seahorse moves up to half its Swim Speed without provoking Opportunity Attacks."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-shark",
+  "source": "srd",
+  "name": "Giant Shark",
+  "kind": "Huge Beast",
+  "cr": "5",
+  "ac": 13,
+  "hp": 92,
+  "hpDice": "8d12+40",
+  "speed": "5 ft, Swim 60 ft",
+  "initiative": 3,
+  "scores": [
+   23,
+   11,
+   21,
+   1,
+   10,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3",
+   "Blindsight 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Water Breathing",
+      "text": "The giant shark can breathe only underwater."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the giant shark can make two Bite attacks."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +9 to hit. Hit: 22 (3d10+6) piercing damage. Adv if target is not at full HP; Two Bite attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-spider",
+  "source": "srd",
+  "name": "Giant Spider",
+  "kind": "Large Beast",
+  "cr": "1",
+  "ac": 14,
+  "hp": 26,
+  "hpDice": "4d10+4",
+  "speed": "30 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   14,
+   16,
+   12,
+   2,
+   11,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +4, Stealth +7",
+   "Darkvision 60 ft, Passive Perception 14"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Spider Climb",
+      "text": "The giant spider can climb difficult surfaces, including along ceilings, without needing to make an ability check."
+     },
+     {
+      "name": "Web Walker",
+      "text": "The giant spider ignores movement restrictions caused by webs, and it knows the location of any other creature in contact with the same web."
+     },
+     {
+      "name": "Web (Recharge 5-6)",
+      "text": "Dex save, one creature the giant spider can see within 60 ft. *Failure:* The target has the Restrained condition until the web is destroyed (AC 10; HP 5; Vulnerability to Fire damage; Immunity to Poison and Psychic damage)."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 7 (1d8+3) piercing damage. +2d6 Poison damage."
+     },
+     {
+      "name": "Web (Recharge 5-6)",
+      "text": "60 ft, DC 13 Dex save. Failure: Restrained. Save avoids; Lasts until web is destroyed."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-toad",
+  "source": "srd",
+  "name": "Giant Toad",
+  "kind": "Large Beast",
+  "cr": "1",
+  "ac": 11,
+  "hp": 39,
+  "hpDice": "6d10+6",
+  "speed": "30 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   13,
+   13,
+   2,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Amphibious",
+      "text": "The giant toad can breathe air and water."
+     },
+     {
+      "name": "Standing Leap",
+      "text": "The giant toad's Long Jump is up to 20 ft and its High Jump is up to 10 ft with or without a running start."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 5 (1d6+2) piercing damage. +2d4 Poison damage; ≤Medium target is Grappled (escape DC 12)."
+     },
+     {
+      "name": "Swallow",
+      "text": "As an action, the giant toad swallows a Medium or smaller target it is grappling. While swallowed, the target isn't Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the giant toad. In addition, the target takes 3d6 Acid damage at the end of each of the giant toad's turns. The giant toad can have only one target swallowed at a time, and it can't use Bite while it has a swallowed target. If the giant toad dies, a swallowed creature is no longer Restrained and can escape from the corpse using 5 ft of movement, exiting with the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-venomous-snake",
+  "source": "srd",
+  "name": "Giant Venomous Snake",
+  "kind": "Medium Beast",
+  "cr": "1/4",
+  "ac": 14,
+  "hp": 11,
+  "hpDice": "2d8+2",
+  "speed": "40 ft, Swim 40 ft",
+  "initiative": null,
+  "scores": [
+   10,
+   18,
+   13,
+   2,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2",
+   "Blindsight 10 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (10 ft), +6 to hit. Hit: 6 (1d4+4) piercing damage. +1d8 Poison damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-vulture",
+  "source": "srd",
+  "name": "Giant Vulture",
+  "kind": "Large Monstrosity",
+  "cr": "1",
+  "ac": 10,
+  "hp": 25,
+  "hpDice": "3d10+9",
+  "speed": "10 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   10,
+   16,
+   6,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Necrotic"
+  },
+  "notes": [
+   "Perception +3",
+   "Darkvision 60 ft, Passive Perception 13",
+   "Understands Common but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The giant vulture has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Gouge",
+      "text": "Melee (5 ft), +4 to hit. Hit: 9 (2d6+2) piercing damage. Target is Poisoned until its next turn ends."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-wasp",
+  "source": "srd",
+  "name": "Giant Wasp",
+  "kind": "Medium Beast",
+  "cr": "1/2",
+  "ac": 13,
+  "hp": 22,
+  "hpDice": "5d8",
+  "speed": "10 ft, Fly 50 ft",
+  "initiative": null,
+  "scores": [
+   10,
+   14,
+   10,
+   1,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Flyby",
+      "text": "The giant wasp doesn't provoke an Opportunity Attack when it flies out of an enemy's reach."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Sting",
+      "text": "Melee (5 ft), +4 to hit. Hit: 5 (1d6+2) piercing damage. +2d4 Poison damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-weasel",
+  "source": "srd",
+  "name": "Giant Weasel",
+  "kind": "Medium Beast",
+  "cr": "1/8",
+  "ac": 13,
+  "hp": 9,
+  "hpDice": "2d8",
+  "speed": "40 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   11,
+   17,
+   10,
+   4,
+   12,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Acrobatics +5, Perception +3, Stealth +5",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 5 (1d4+3) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:giant-wolf-spider",
+  "source": "srd",
+  "name": "Giant Wolf Spider",
+  "kind": "Medium Beast",
+  "cr": "1/4",
+  "ac": 13,
+  "hp": 11,
+  "hpDice": "2d8+2",
+  "speed": "40 ft, Climb 40 ft",
+  "initiative": null,
+  "scores": [
+   12,
+   16,
+   13,
+   3,
+   12,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3, Stealth +7",
+   "Blindsight 10 ft, Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Spider Climb",
+      "text": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 5 (1d4+3) piercing damage. +2d4 Poison damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:goat",
+  "source": "srd",
+  "name": "Goat",
+  "kind": "Medium Beast",
+  "cr": "0",
+  "ac": 10,
+  "hp": 4,
+  "hpDice": "1d8",
+  "speed": "40 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   11,
+   10,
+   11,
+   2,
+   10,
+   5
+  ],
+  "saves": [
+   2,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2",
+   "Darkvision 60 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Ram",
+      "text": "Melee (5 ft), +2 to hit. Hit: 1 bludgeoning damage. If the goat moved at least 20 ft straight toward the target immediately before the hit, the attack deals 1d4 damage instead of 1."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:griffon",
+  "source": "srd",
+  "name": "Griffon",
+  "kind": "Large Monstrosity",
+  "cr": "2",
+  "ac": 12,
+  "hp": 59,
+  "hpDice": "7d10+21",
+  "speed": "30 ft, Fly 80 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   15,
+   16,
+   2,
+   13,
+   8
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5",
+   "Darkvision 60 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the griffon can make two Rend attacks."
+     },
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +6 to hit. Hit: 8 (1d8+4) piercing damage. ≤Medium is Grappled (escape DC 14) by both front claws; Two Rend attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:hawk",
+  "source": "srd",
+  "name": "Hawk",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 13,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "10 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   5,
+   16,
+   8,
+   2,
+   14,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +6",
+   "Passive Perception 16"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Talons",
+      "text": "Melee (5 ft), +5 to hit. Hit: 1 slashing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:hippogriff",
+  "source": "srd",
+  "name": "Hippogriff",
+  "kind": "Large Monstrosity",
+  "cr": "1",
+  "ac": 11,
+  "hp": 26,
+  "hpDice": "4d10+4",
+  "speed": "40 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   17,
+   13,
+   13,
+   2,
+   12,
+   8
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5",
+   "Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Flyby",
+      "text": "The hippogriff doesn't provoke an Opportunity Attack when it flies out of an enemy's reach."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the hippogriff can make two Rend attacks."
+     },
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +5 to hit. Hit: 7 (1d8+3) slashing damage. Two Rend attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:hippopotamus",
+  "source": "srd",
+  "name": "Hippopotamus",
+  "kind": "Large Beast",
+  "cr": "4",
+  "ac": 14,
+  "hp": 82,
+  "hpDice": "11d10+22",
+  "speed": "30 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   21,
+   7,
+   15,
+   2,
+   12,
+   4
+  ],
+  "saves": [
+   7,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3",
+   "Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Hold Breath",
+      "text": "The hippopotamus can hold its breath for 10 minutes."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the hippopotamus can make two Bite attacks."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +7 to hit. Hit: 16 (2d10+5) piercing damage. Two Bite attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:homunculus",
+  "source": "srd",
+  "name": "Homunculus",
+  "kind": "Tiny Construct",
+  "cr": "0",
+  "ac": 13,
+  "hp": 4,
+  "hpDice": "1d4+2",
+  "speed": "20 ft, Fly 40 ft",
+  "initiative": null,
+  "scores": [
+   4,
+   15,
+   14,
+   10,
+   10,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   2,
+   0
+  ],
+  "defences": {
+   "immune": "Poison",
+   "never": "Charmed, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10",
+   "Understands Common plus one other language but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Telepathic Bond",
+      "text": "While the homunculus is on the same plane of existence as its master, the two of them can communicate telepathically with each other."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 1 piercing damage. When the homunculus hits its Bite attack, the target must succeed on a DC 12 Constitution save or be Poisoned until the end of the homunculus's next turn. If it fails the save by 5 or more, it is instead Poisoned for 1 minute. While Poisoned, the target is also Unconscious, which ends early if the target takes damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:hunter-shark",
+  "source": "srd",
+  "name": "Hunter Shark",
+  "kind": "Large Beast",
+  "cr": "2",
+  "ac": 12,
+  "hp": 45,
+  "hpDice": "6d10+12",
+  "speed": "5 ft, Swim 40 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   14,
+   15,
+   1,
+   10,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2",
+   "Blindsight 60 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Water Breathing",
+      "text": "The shark can breathe only underwater."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +6 to hit. Hit: 14 (3d6+4) piercing damage. Adv if target is not at full HP."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:hyena",
+  "source": "srd",
+  "name": "Hyena",
+  "kind": "Medium Beast",
+  "cr": "0",
+  "ac": 11,
+  "hp": 5,
+  "hpDice": "1d8+1",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   11,
+   13,
+   12,
+   2,
+   12,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The hyena has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +2 to hit. Hit: 3 (1d6) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:imp",
+  "source": "srd",
+  "name": "Imp",
+  "kind": "Tiny Fiend (Devil)",
+  "cr": "1",
+  "ac": 13,
+  "hp": 21,
+  "hpDice": "6d4+6",
+  "speed": "20 ft, Fly 40 ft",
+  "initiative": null,
+  "scores": [
+   6,
+   17,
+   13,
+   11,
+   12,
+   14
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Cold",
+   "immune": "Fire, Poison",
+   "never": "Poisoned"
+  },
+  "notes": [
+   "Deception +4, Insight +3, Stealth +5",
+   "Darkvision 120 ft (unimpeded by magical Darkness), Passive Perception 11",
+   "Common, Infernal"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Magic Resistance",
+      "text": "The imp has Advantage on saves against spells and magical effects."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Sting",
+      "text": "Melee (5 ft), +5 to hit. Hit: 6 (1d6+3) piercing damage. +2d6 Poison damage."
+     },
+     {
+      "name": "Invisibility",
+      "text": "As an action, the imp can cast Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability."
+     },
+     {
+      "name": "Shape-Shift",
+      "text": "As an action, the imp can shape-shift to resemble a rat (Speed 20 ft), a raven (20 ft, Fly 60 ft), or a spider (20 ft, Climb 20 ft), or return to its true form. Its statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn't transformed."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:iron-golem",
+  "source": "srd",
+  "name": "Iron Golem",
+  "kind": "Large Construct",
+  "cr": "16",
+  "ac": 20,
+  "hp": 252,
+  "hpDice": "24d10+120",
+  "speed": "30 ft",
+  "initiative": 9,
+  "scores": [
+   24,
+   9,
+   20,
+   3,
+   11,
+   1
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Fire, Poison, Psychic",
+   "never": "Charmed, Exhaustion, Frightened, Paralyzed, Petrified, Poisoned"
+  },
+  "notes": [
+   "Darkvision 120 ft, Passive Perception 10",
+   "Understands Common plus two other languages but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Fire Absorption",
+      "text": "Whenever the golem is subjected to Fire damage, it regains a number of Hit Points equal to the Fire damage dealt."
+     },
+     {
+      "name": "Immutable Form",
+      "text": "The golem can't shape-shift."
+     },
+     {
+      "name": "Magic Resistance",
+      "text": "The golem has Advantage on saves against spells and magical effects."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the golem can make two attacks, using Bladed Arm or Fiery Bolt in any combination."
+     },
+     {
+      "name": "Bladed Arm",
+      "text": "Melee (10 ft), +12 to hit. Hit: 20 (3d8+7) slashing damage. +3d6 Fire damage; Two Bladed Arm/Fiery Bolt attacks as an action."
+     },
+     {
+      "name": "Fiery Bolt",
+      "text": "120 ft, +10 to hit. Hit: 36 (8d8) fire damage. Two Bladed Arm/Fiery Bolt attacks as an action."
+     },
+     {
+      "name": "Poison Breath (Recharge 6)",
+      "text": "60-ft Cone, DC 18. Failure: 55 (10d10) poison damage. As an action, the golem can have each creature in a 60-ft Cone make a Constitution save, see attack. *Failure*: 10d10 Poison damage. *Success*: Half damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:jackal",
+  "source": "srd",
+  "name": "Jackal",
+  "kind": "Small Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 3,
+  "hpDice": "1d6",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   8,
+   15,
+   11,
+   3,
+   12,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5, Stealth +4",
+   "Darkvision 90 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +1 to hit. Hit: 1 (1d4-1) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:killer-whale",
+  "source": "srd",
+  "name": "Killer Whale",
+  "kind": "Huge Beast",
+  "cr": "3",
+  "ac": 12,
+  "hp": 90,
+  "hpDice": "12d12+12",
+  "speed": "5 ft, Swim 60 ft",
+  "initiative": null,
+  "scores": [
+   19,
+   14,
+   13,
+   3,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3, Stealth +4",
+   "Blindsight 120 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Hold Breath",
+      "text": "The orca can hold its breath for 30 minutes."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +6 to hit. Hit: 21 (5d6+4) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:lion",
+  "source": "srd",
+  "name": "Lion",
+  "kind": "Large Beast",
+  "cr": "1",
+  "ac": 12,
+  "hp": 22,
+  "hpDice": "4d10",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   17,
+   15,
+   11,
+   3,
+   12,
+   8
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3, Stealth +4",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The lion has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     },
+     {
+      "name": "Running Leap",
+      "text": "With a 10-ft running start, the lion can Long Jump up to 25 ft."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the lion can make two Rend attacks. It can replace one attack with a use of Roar."
+     },
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +5 to hit. Hit: 7 (1d8+3) slashing damage. Two Rend attacks as an action."
+     },
+     {
+      "name": "Roar",
+      "text": "15 ft, DC 11 Wis save. Failure: Frightened. Target is Frightened until the lion's next turn starts."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:lizard",
+  "source": "srd",
+  "name": "Lizard",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 10,
+  "hp": 2,
+  "hpDice": "1d4",
+  "speed": "20 ft, Climb 20 ft",
+  "initiative": null,
+  "scores": [
+   2,
+   11,
+   10,
+   1,
+   8,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Darkvision 30 ft, Passive Perception 9"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Spider Climb",
+      "text": "The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +2 to hit. Hit: 1 piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:mammoth",
+  "source": "srd",
+  "name": "Mammoth",
+  "kind": "Huge Beast",
+  "cr": "6",
+  "ac": 13,
+  "hp": 126,
+  "hpDice": "11d12+55",
+  "speed": "50 ft",
+  "initiative": 2,
+  "scores": [
+   24,
+   9,
+   21,
+   3,
+   11,
+   6
+  ],
+  "saves": [
+   10,
+   null,
+   8,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the mammoth can make two Gore attacks."
+     },
+     {
+      "name": "Gore",
+      "text": "Melee (10 ft), +10 to hit. Hit: 18 (2d10+7) piercing damage. If the target is a Huge or smaller creature and the mammoth moved at least 20 ft straight toward it immediately before the hit, the target has the Prone condition."
+     },
+     {
+      "name": "Trample",
+      "text": "Melee (5 ft), DC 18. Failure: 29 (4d10+7) Bludgeoning damage. As a Bonus Action vs Prone creature; Dex save to halve damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:mastiff",
+  "source": "srd",
+  "name": "Mastiff",
+  "kind": "Medium Beast",
+  "cr": "1/8",
+  "ac": 12,
+  "hp": 5,
+  "hpDice": "1d8+1",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   13,
+   14,
+   12,
+   3,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5",
+   "Darkvision 60 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +3 to hit. Hit: 4 (1d6+1) piercing damage. Medium or smaller creature is knocked Prone."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:mule",
+  "source": "srd",
+  "name": "Mule",
+  "kind": "Medium Beast",
+  "cr": "1/8",
+  "ac": 10,
+  "hp": 11,
+  "hpDice": "2d8+2",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   14,
+   10,
+   13,
+   2,
+   10,
+   5
+  ],
+  "saves": [
+   4,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Beast of Burden",
+      "text": "The mule counts as one size larger for the purpose of determining its carrying capacity."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Hooves",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:mummy",
+  "source": "srd",
+  "name": "Mummy",
+  "kind": "Small or Medium Undead",
+  "cr": "3",
+  "ac": 11,
+  "hp": 58,
+  "hpDice": "9d8+18",
+  "speed": "20 ft",
+  "initiative": null,
+  "scores": [
+   16,
+   8,
+   15,
+   6,
+   12,
+   12
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   3,
+   null
+  ],
+  "defences": {
+   "immune": "Necrotic, Poison",
+   "vulnerable": "Fire",
+   "never": "Charmed, Exhaustion, Frightened, Paralyzed, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 11",
+   "Common plus two other languages"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the mummy can make two Rotting Fist attacks and use Dreadful Glare."
+     },
+     {
+      "name": "Rotting Fist",
+      "text": "Melee (5 ft), +5 to hit. Hit: 8 (1d10+3) bludgeoning damage. If the target hit is a creature, it is cursed. While cursed, the target can't regain HP, its HP maximum doesn't return to normal when finishing a Long Rest, and its HP maximum decreases by 3d6 every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 HP by this attack."
+     },
+     {
+      "name": "Dreadful Glare",
+      "text": "60 ft, DC 11 Wis save. Failure: Frightened. One creature the mummy can see within 60 ft must succeed on a Wisdom save or be Frightened until the end of the mummy's next turn. On a success, the target is immune to this mummy's Dreadful Glare for 24 hours."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:nightmare",
+  "source": "srd",
+  "name": "Nightmare",
+  "kind": "Large Fiend",
+  "cr": "3",
+  "ac": 13,
+  "hp": 68,
+  "hpDice": "8d10+24",
+  "speed": "60 ft, Fly 90 ft (hover)",
+  "initiative": null,
+  "scores": [
+   18,
+   15,
+   16,
+   10,
+   13,
+   15
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Fire"
+  },
+  "notes": [
+   "Passive Perception 11",
+   "Understands Abyssal, Common, and Infernal but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Confer Fire Resistance",
+      "text": "The nightmare can grant Resistance to Fire damage to a rider while it is on the nightmare."
+     },
+     {
+      "name": "Illumination",
+      "text": "The nightmare sheds Bright Light in a 10-ft radius and Dim Light for an additional 10 ft."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Hooves",
+      "text": "Melee (5 ft), +6 to hit. Hit: 13 (2d8+4) bludgeoning damage. +3d6 Fire damage."
+     },
+     {
+      "name": "Ethereal Stride",
+      "text": "As an action, the nightmare and up to three willing creatures within 5 ft of it teleport to the Ethereal Plane from the Material Plane, or vice versa."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:octopus",
+  "source": "srd",
+  "name": "Octopus",
+  "kind": "Small Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 3,
+  "hpDice": "1d6",
+  "speed": "5 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   4,
+   15,
+   11,
+   3,
+   10,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2, Stealth +6",
+   "Darkvision 30 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Compression",
+      "text": "The octopus can move through a space as narrow as 1 inch without expending extra movement to do so."
+     },
+     {
+      "name": "Water Breathing",
+      "text": "The octopus can breathe only underwater."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Tentacles",
+      "text": "Melee (5 ft), +4 to hit. Hit: 1 bludgeoning damage."
+     }
+    ]
+   },
+   {
+    "kind": "reactions",
+    "entries": [
+     {
+      "name": "Ink Cloud (1/Day)",
+      "text": "As a Reaction when a creature ends its turn within 5 ft of the octopus while underwater, the octopus can release ink that fills a 5-ft Cube centered on itself, and it moves up to its Swim Speed. The Cube is Heavily Obscured for 1 minute or until a strong current or similar effect disperses the ink."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:ogre-zombie",
+  "source": "srd",
+  "name": "Ogre Zombie",
+  "kind": "Large Undead",
+  "cr": "2",
+  "ac": 8,
+  "hp": 85,
+  "hpDice": "9d10+36",
+  "speed": "30 ft",
+  "initiative": null,
+  "scores": [
+   19,
+   6,
+   18,
+   3,
+   6,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   0,
+   null
+  ],
+  "defences": {
+   "immune": "Poison",
+   "never": "Exhaustion, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 8",
+   "Understands Common and Giant but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Undead Fortitude",
+      "text": "If damage reduces the zombie to 0 HP, it makes a Constitution save (DC 5 + damage taken) unless the damage is Radiant or from a Critical Hit. *Success:* the zombie drops to 1 HP instead."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Slam",
+      "text": "Melee (5 ft), +6 to hit. Hit: 13 (2d8+4) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:owl",
+  "source": "srd",
+  "name": "Owl",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 11,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "5 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   3,
+   13,
+   8,
+   2,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5, Stealth +5",
+   "Darkvision 120 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Flyby",
+      "text": "The owl doesn't provoke Opportunity Attacks when it flies out of an enemy's reach."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Talons",
+      "text": "Melee (5 ft), +3 to hit. Hit: 1 slashing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:owlbear",
+  "source": "srd",
+  "name": "Owlbear",
+  "kind": "Large Monstrosity",
+  "cr": "3",
+  "ac": 13,
+  "hp": 59,
+  "hpDice": "7d10+21",
+  "speed": "40 ft, Climb 40 ft",
+  "initiative": null,
+  "scores": [
+   20,
+   12,
+   17,
+   3,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5",
+   "Darkvision 60 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the owlbear can make two Rend attacks."
+     },
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +7 to hit. Hit: 14 (2d8+5) slashing damage. Two Rend attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:panther",
+  "source": "srd",
+  "name": "Panther",
+  "kind": "Medium Beast",
+  "cr": "1/4",
+  "ac": 13,
+  "hp": 13,
+  "hpDice": "3d8",
+  "speed": "50 ft, Climb 40 ft",
+  "initiative": null,
+  "scores": [
+   14,
+   16,
+   10,
+   3,
+   14,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +4, Stealth +7",
+   "Darkvision 60 ft, Passive Perception 14"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +5 to hit. Hit: 6 (1d6+3) slashing damage."
+     },
+     {
+      "name": "Nimble Escape",
+      "text": "The panther can take the Disengage or Hide action as a Bonus Action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:pegasus",
+  "source": "srd",
+  "name": "Pegasus",
+  "kind": "Large Celestial",
+  "cr": "2",
+  "ac": 12,
+  "hp": 59,
+  "hpDice": "7d10+21",
+  "speed": "60 ft, Fly 90 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   15,
+   16,
+   10,
+   15,
+   13
+  ],
+  "saves": [
+   null,
+   4,
+   5,
+   null,
+   4,
+   3
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +6",
+   "Passive Perception 16",
+   "Understands Celestial, Common, Elvish, and Sylvan but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Hooves",
+      "text": "Melee (5 ft), +6 to hit. Hit: 7 (1d6+4) bludgeoning damage. +2d4 Radiant damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:piranha",
+  "source": "srd",
+  "name": "Piranha",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 13,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "5 ft, Swim 40 ft",
+  "initiative": null,
+  "scores": [
+   2,
+   16,
+   9,
+   1,
+   7,
+   2
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 8"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Water Breathing",
+      "text": "The piranha can breathe only underwater."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 1 piercing damage. Adv if target is not at full HP."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:plesiosaurus",
+  "source": "srd",
+  "name": "Plesiosaurus",
+  "kind": "Large Beast (Dinosaur)",
+  "cr": "2",
+  "ac": 13,
+  "hp": 68,
+  "hpDice": "8d10+24",
+  "speed": "20 ft, Swim 40 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   15,
+   16,
+   2,
+   12,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3, Stealth +4",
+   "Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Hold Breath",
+      "text": "The plesiosaurus can hold its breath for 1 hour."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (10 ft), +6 to hit. Hit: 11 (2d6+4) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:polar-bear",
+  "source": "srd",
+  "name": "Polar Bear",
+  "kind": "Large Beast",
+  "cr": "2",
+  "ac": 12,
+  "hp": 42,
+  "hpDice": "5d10+15",
+  "speed": "40 ft, Swim 40 ft",
+  "initiative": null,
+  "scores": [
+   20,
+   14,
+   16,
+   2,
+   13,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Cold"
+  },
+  "notes": [
+   "Perception +5, Stealth +4",
+   "Darkvision 60 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the bear can make two Rend attacks."
+     },
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +7 to hit. Hit: 9 (1d8+5) slashing damage. Two Rend attacks as an action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:pony",
+  "source": "srd",
+  "name": "Pony",
+  "kind": "Medium Beast",
+  "cr": "1/8",
+  "ac": 10,
+  "hp": 11,
+  "hpDice": "2d8+2",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   15,
+   10,
+   13,
+   2,
+   11,
+   7
+  ],
+  "saves": [
+   4,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Hooves",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:pseudodragon",
+  "source": "srd",
+  "name": "Pseudodragon",
+  "kind": "Tiny Dragon",
+  "cr": "1/4",
+  "ac": 14,
+  "hp": 10,
+  "hpDice": "3d4+3",
+  "speed": "15 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   6,
+   15,
+   13,
+   10,
+   12,
+   10
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5, Stealth +4",
+   "Blindsight 10 ft, Darkvision 60 ft, Passive Perception 15",
+   "Understands Common and Draconic but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Magic Resistance",
+      "text": "The dragon has Advantage on saves against spells and magical effects."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the dragon can make two Bite attacks."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) piercing damage. Two Bite attacks as an action."
+     },
+     {
+      "name": "Sting",
+      "text": "5 ft, DC 12. Failure: 5 (2d4) poison damage. As an action, the dragon can sting one creature it can see within 5 ft. It must make a Constitution save or take 2d4 Poison damage and have the Poisoned condition for 1 hour. While Poisoned, the target also has the Unconscious condition, which ends early if the target takes damage or a creature within 5 ft of it takes an action to wake it."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:pteranodon",
+  "source": "srd",
+  "name": "Pteranodon",
+  "kind": "Medium Beast (Dinosaur)",
+  "cr": "1/4",
+  "ac": 13,
+  "hp": 13,
+  "hpDice": "3d8",
+  "speed": "10 ft, Fly 60 ft",
+  "initiative": null,
+  "scores": [
+   12,
+   15,
+   10,
+   2,
+   9,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +1",
+   "Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Flyby",
+      "text": "The pteranodon doesn't provoke an Opportunity Attack when it flies out of an enemy's reach."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 6 (1d8+2) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:quasit",
+  "source": "srd",
+  "name": "Quasit",
+  "kind": "Tiny Fiend (Demon)",
+  "cr": "1",
+  "ac": 13,
+  "hp": 25,
+  "hpDice": "10d4",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   5,
+   17,
+   10,
+   7,
+   10,
+   10
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Cold, Fire, Lightning",
+   "immune": "Poison",
+   "never": "Poisoned"
+  },
+  "notes": [
+   "Stealth +5",
+   "Darkvision 120 ft, Passive Perception 10",
+   "Abyssal, Common"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Magic Resistance",
+      "text": "The quasit has Advantage on saves against spells and magical effects."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +5 to hit. Hit: 5 (1d4+3) slashing damage. Poisoned until the quasit's next turn starts."
+     },
+     {
+      "name": "Scare (1/Day)",
+      "text": "20 ft, DC 10 Wis save. Failure: Frightened. As an action, the quasit can scare one creature it can see within 20 ft. It must make on a Wisdom save or have the Frightened condition. At the end of each of its turns, it can repeat the save to end the effect. After 1 minute, it succeeds automatically."
+     },
+     {
+      "name": "Invisibility",
+      "text": "As an action, the quasit can cast Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability."
+     },
+     {
+      "name": "Shape-Shift",
+      "text": "As an action, the quasit can shape-shift to resemble a bat (Speed 10 ft, Fly 40 ft), a centipede (40 ft, Climb 40 ft), or a toad (40 ft, Swim 40 ft), or return to its true form. Its statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn't transformed."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:rat",
+  "source": "srd",
+  "name": "Rat",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 10,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "20 ft, Climb 20 ft",
+  "initiative": null,
+  "scores": [
+   2,
+   11,
+   9,
+   2,
+   10,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2",
+   "Darkvision 30 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Agile",
+      "text": "The rat doesn't provoke Opportunity Attacks when it moves out of an enemy's reach."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +2 to hit. Hit: 1 piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:raven",
+  "source": "srd",
+  "name": "Raven",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 2,
+  "hpDice": "1d4",
+  "speed": "10 ft, Fly 50 ft",
+  "initiative": null,
+  "scores": [
+   2,
+   14,
+   10,
+   5,
+   13,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3",
+   "Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Mimicry",
+      "text": "The raven can mimic simple sounds it has heard, such as a whisper or chitter. A hearer can discern the sounds are imitations with a successful DC 10 Wisdom (Insight) check."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Beak",
+      "text": "Melee (5 ft), +4 to hit. Hit: 1 piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:reef-shark",
+  "source": "srd",
+  "name": "Reef Shark",
+  "kind": "Medium Beast",
+  "cr": "1/2",
+  "ac": 12,
+  "hp": 22,
+  "hpDice": "4d8+4",
+  "speed": "5 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   14,
+   15,
+   13,
+   1,
+   10,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2",
+   "Blindsight 30 ft, Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The shark has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     },
+     {
+      "name": "Water Breathing",
+      "text": "The shark can breathe only underwater."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 7 (2d4+2) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:rhinoceros",
+  "source": "srd",
+  "name": "Rhinoceros",
+  "kind": "Large Beast",
+  "cr": "2",
+  "ac": 13,
+  "hp": 45,
+  "hpDice": "6d10+12",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   21,
+   8,
+   15,
+   2,
+   12,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Gore",
+      "text": "Melee (5 ft), +7 to hit. Hit: 14 (2d8+5) piercing damage. If the target is a Large or smaller creature and the rhinoceros moved at least 20 ft straight toward it immediately before the hit, the target takes an extra 2d8 Piercing damage and has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:riding-horse",
+  "source": "srd",
+  "name": "Riding Horse",
+  "kind": "Large Beast",
+  "cr": "1/4",
+  "ac": 11,
+  "hp": 13,
+  "hpDice": "2d10+2",
+  "speed": "60 ft",
+  "initiative": null,
+  "scores": [
+   16,
+   13,
+   12,
+   2,
+   11,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Hooves",
+      "text": "Melee (5 ft), +5 to hit. Hit: 7 (1d8+3) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:saber-toothed-tiger",
+  "source": "srd",
+  "name": "Saber-Toothed Tiger",
+  "kind": "Large Beast",
+  "cr": "2",
+  "ac": 13,
+  "hp": 52,
+  "hpDice": "7d10+14",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   17,
+   15,
+   3,
+   12,
+   8
+  ],
+  "saves": [
+   6,
+   5,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5, Stealth +7",
+   "Darkvision 60 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Running Leap",
+      "text": "With a 10-ft running start, the tiger can Long Jump up to 25 ft."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the tiger can make two Rend attacks."
+     },
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +6 to hit. Hit: 11 (2d6+4) slashing damage. Two Rend attacks as an action."
+     },
+     {
+      "name": "Nimble Escape",
+      "text": "The tiger can take the Disengage or Hide action as a Bonus Action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:scorpion",
+  "source": "srd",
+  "name": "Scorpion",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 11,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "10 ft",
+  "initiative": null,
+  "scores": [
+   2,
+   11,
+   8,
+   1,
+   8,
+   2
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Blindsight 10 ft, Passive Perception 9"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Sting",
+      "text": "Melee (5 ft), +2 to hit. Hit: 1 piercing damage. +1d6 Poison damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:seahorse",
+  "source": "srd",
+  "name": "Seahorse",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "5 ft, Swim 20 ft",
+  "initiative": null,
+  "scores": [
+   1,
+   12,
+   8,
+   1,
+   10,
+   2
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +2, Stealth +5",
+   "Passive Perception 12"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Water Breathing",
+      "text": "The seahorse can breathe only underwater."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bubble Dash",
+      "text": "As an action while underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:shield-guardian",
+  "source": "srd",
+  "name": "Shield Guardian",
+  "kind": "Large Construct",
+  "cr": "7",
+  "ac": 17,
+  "hp": 142,
+  "hpDice": "15d10+60",
+  "speed": "30 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   8,
+   18,
+   7,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Poison",
+   "never": "Charmed, Exhaustion, Frightened, Paralyzed, Petrified, Poisoned"
+  },
+  "notes": [
+   "Blindsight 10 ft, Darkvision 60 ft, Passive Perception 10",
+   "Understands commands given in any language but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Spell Storing",
+      "text": "A spellcaster who wears the guardian's amulet can cause the guardian to store one spell of level 4 or lower. To do so, the wearer must cast the spell on the guardian while within 5 ft of it. The spell has no effect but is stored within the guardian. Any previously stored spell is lost when a new spell is stored. The guardian can cast the spell stored with any parameters set by the original caster, requiring no spell components and using the caster's spellcasting ability. The stored spell is then lost."
+     },
+     {
+      "name": "Bound",
+      "text": "The guardian is magically bound to an amulet. While the guardian and its amulet are on the same plane of existence, the amulet's wearer can telepathically call the guardian to travel to it, and the guardian knows the distance and direction to the amulet. If the guardian is within 60 ft of the amulet's wearer, half of any damage the wearer takes (round up) is transferred to the guardian."
+     },
+     {
+      "name": "Regeneration",
+      "text": "Heals 10 HP at the start of its turns if it has at least 1 HP."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the guardian can make two Fist attacks."
+     },
+     {
+      "name": "Fist",
+      "text": "Melee (10 ft), +7 to hit. Hit: 11 (2d6+4) bludgeoning damage. +2d6 Force damage; Two Fist attacks as an action."
+     }
+    ]
+   },
+   {
+    "kind": "reactions",
+    "entries": [
+     {
+      "name": "Protection",
+      "text": "As a Reaction when an attack hits the wearer of the guardian's amulet while within 5 ft of the guardian, the guardian can give the wearer +5 to AC until the start of the guardian's next turn. This works against the triggering attack, possibly causing it to miss."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:skeleton",
+  "source": "srd",
+  "name": "Skeleton",
+  "kind": "Medium Undead",
+  "cr": "1/4",
+  "ac": 14,
+  "hp": 13,
+  "hpDice": "2d8+4",
+  "speed": "30 ft",
+  "initiative": null,
+  "scores": [
+   10,
+   16,
+   15,
+   6,
+   8,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Poison",
+   "vulnerable": "Bludgeoning",
+   "never": "Exhaustion, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 9",
+   "Understands Common plus one other language but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Shortsword",
+      "text": "Melee (5 ft), +5 to hit. Hit: 6 (1d6+3) piercing damage."
+     },
+     {
+      "name": "Shortbow",
+      "text": "80/320 ft, +5 to hit. Hit: 6 (1d6+3) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:sphinx-of-wonder",
+  "source": "srd",
+  "name": "Sphinx of Wonder",
+  "kind": "Tiny Celestial",
+  "cr": "1",
+  "ac": 13,
+  "hp": 24,
+  "hpDice": "7d4+7",
+  "speed": "20 ft, Fly 40 ft",
+  "initiative": null,
+  "scores": [
+   6,
+   17,
+   13,
+   15,
+   12,
+   11
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Necrotic, Psychic, Radiant"
+  },
+  "notes": [
+   "Arcana +4, Religion +4, Stealth +5",
+   "Darkvision 60 ft, Passive Perception 11",
+   "Celestial, Common"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Magic Resistance",
+      "text": "The sphinx has Advantage on saves against spells and magical effects."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +5 to hit. Hit: 5 (1d4+3) slashing damage. +2d6 Radiant damage."
+     }
+    ]
+   },
+   {
+    "kind": "reactions",
+    "entries": [
+     {
+      "name": "Burst of Ingenuity (2/Day)",
+      "text": "As a Reaction when the sphinx or another creature within 30 ft makes an ability check or saving throw, the sphinx can add 2 to the roll."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:spider",
+  "source": "srd",
+  "name": "Spider",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 12,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "20 ft, Climb 20 ft",
+  "initiative": null,
+  "scores": [
+   2,
+   14,
+   8,
+   1,
+   10,
+   2
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Stealth +4",
+   "Darkvision 30 ft, Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Spider Climb",
+      "text": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check."
+     },
+     {
+      "name": "Web Walker",
+      "text": "The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 1 piercing damage. +1d4 Poison damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:sprite",
+  "source": "srd",
+  "name": "Sprite",
+  "kind": "Tiny Fey",
+  "cr": "1/4",
+  "ac": 15,
+  "hp": 10,
+  "hpDice": "4d4",
+  "speed": "10 ft, Fly 40 ft",
+  "initiative": null,
+  "scores": [
+   3,
+   18,
+   10,
+   14,
+   13,
+   11
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3, Stealth +8",
+   "Passive Perception 13",
+   "Common, Elvish, Sylvan"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Needle Sword",
+      "text": "Melee (5 ft), +6 to hit. Hit: 6 (1d4+4) piercing damage."
+     },
+     {
+      "name": "Enchanting Bow",
+      "text": "40/160 ft, +6 to hit. Hit: 1 piercing damage. Target is Charmed until the Sprite's next turn starts."
+     },
+     {
+      "name": "Heart Sight",
+      "text": "5 ft, DC 10 Cha save. Failure: Knowledge. As an action, the sprite can sense the innate goodness of one creature it can see within 5 ft. It must make a Charisma save (Celestials, Fiends, and Undead automatically fail) or the sprite knows the target's emotions and alignment."
+     },
+     {
+      "name": "Invisibility",
+      "text": "As an action, the sprite can cast Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:stone-golem",
+  "source": "srd",
+  "name": "Stone Golem",
+  "kind": "Large Construct",
+  "cr": "10",
+  "ac": 18,
+  "hp": 220,
+  "hpDice": "21d10+105",
+  "speed": "30 ft",
+  "initiative": 3,
+  "scores": [
+   22,
+   9,
+   20,
+   3,
+   11,
+   1
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Poison, Psychic",
+   "never": "Charmed, Exhaustion, Frightened, Paralyzed, Petrified, Poisoned"
+  },
+  "notes": [
+   "Darkvision 120 ft, Passive Perception 10",
+   "Understands Common plus two other languages but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Immutable Form",
+      "text": "The golem can't shape-shift."
+     },
+     {
+      "name": "Magic Resistance",
+      "text": "The golem has Advantage on saves against spells and magical effects."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the golem can make two attacks, using Slam or Force Bolt in any combination."
+     },
+     {
+      "name": "Slam",
+      "text": "Melee (5 ft), +10 to hit. Hit: 15 (2d8+6) bludgeoning damage. +2d8 Force damage; Two Slam/Force Bolt attacks as an action."
+     },
+     {
+      "name": "Force Bolt",
+      "text": "120 ft, +9 to hit. Hit: 22 (4d10) force damage. Two Slam/Force Bolt attacks as an action."
+     }
+    ]
+   },
+   {
+    "kind": "bonus",
+    "entries": [
+     {
+      "name": "Slow (Recharge 5-6)",
+      "text": "120 ft, DC 17 Wis save. Failure: Slowed. As a Bonus Action, the golem can cast *Slow*, requiring no spell components and using Constitution as its spellcasting ability."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:tiger",
+  "source": "srd",
+  "name": "Tiger",
+  "kind": "Large Beast",
+  "cr": "1",
+  "ac": 13,
+  "hp": 30,
+  "hpDice": "4d10+8",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   17,
+   16,
+   14,
+   3,
+   12,
+   8
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3, Stealth +7",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Rend",
+      "text": "Melee (5 ft), +5 to hit. Hit: 10 (2d6+3) slashing damage. Large or smaller creature is knocked Prone."
+     },
+     {
+      "name": "Nimble Escape",
+      "text": "The tiger can take the Disengage or Hide action as a Bonus Action."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:triceratops",
+  "source": "srd",
+  "name": "Triceratops",
+  "kind": "Huge Beast (Dinosaur)",
+  "cr": "5",
+  "ac": 14,
+  "hp": 114,
+  "hpDice": "12d12+36",
+  "speed": "50 ft",
+  "initiative": null,
+  "scores": [
+   22,
+   9,
+   17,
+   2,
+   11,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the triceratops can make two Gore attacks."
+     },
+     {
+      "name": "Gore",
+      "text": "Melee (5 ft), +9 to hit. Hit: 19 (2d12+6) piercing damage. If the target is Huge or smaller and the triceratops moved at least 20 ft straight toward it immediately before the hit, the target takes an extra 2d8 Piercing damage and has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:tyrannosaurus-rex",
+  "source": "srd",
+  "name": "Tyrannosaurus Rex",
+  "kind": "Huge Beast (Dinosaur)",
+  "cr": "8",
+  "ac": 13,
+  "hp": 136,
+  "hpDice": "13d12+52",
+  "speed": "50 ft",
+  "initiative": 3,
+  "scores": [
+   25,
+   10,
+   19,
+   2,
+   12,
+   9
+  ],
+  "saves": [
+   10,
+   null,
+   null,
+   null,
+   4,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +4",
+   "Passive Perception 14"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the tyrannosaurus can make one Bite and one Tail attack."
+     },
+     {
+      "name": "Bite",
+      "text": "Melee (10 ft), +10 to hit. Hit: 33 (4d12+7) piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17). While Grappled, the target has the Restrained condition and can't be targeted by the tyrannosaurus's Tail."
+     },
+     {
+      "name": "Tail",
+      "text": "Melee (15 ft), +10 to hit. Hit: 25 (4d8+7) bludgeoning damage. Huge or smaller creature is knocked Prone."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:venomous-snake",
+  "source": "srd",
+  "name": "Venomous Snake",
+  "kind": "Tiny Beast",
+  "cr": "1/8",
+  "ac": 12,
+  "hp": 5,
+  "hpDice": "2d4",
+  "speed": "30 ft, Swim 30 ft",
+  "initiative": null,
+  "scores": [
+   2,
+   15,
+   11,
+   1,
+   10,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Blindsight 10 ft, Passive Perception 10"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 4 (1d4+2) piercing damage. +1d6 Poison damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:vulture",
+  "source": "srd",
+  "name": "Vulture",
+  "kind": "Medium Beast",
+  "cr": "0",
+  "ac": 10,
+  "hp": 5,
+  "hpDice": "1d8+1",
+  "speed": "10 ft, Fly 50 ft",
+  "initiative": null,
+  "scores": [
+   7,
+   10,
+   13,
+   2,
+   12,
+   4
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +3",
+   "Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The vulture has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Beak",
+      "text": "Melee (5 ft), +2 to hit. Hit: 2 (1d4) piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:warhorse",
+  "source": "srd",
+  "name": "Warhorse",
+  "kind": "Large Beast",
+  "cr": "1/2",
+  "ac": 11,
+  "hp": 19,
+  "hpDice": "3d10+3",
+  "speed": "60 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   12,
+   13,
+   2,
+   12,
+   7
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   3,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Passive Perception 11"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Hooves",
+      "text": "Melee (5 ft), +6 to hit. Hit: 9 (2d4+4) bludgeoning damage. If the target is a Large or smaller creature and the horse moved at least 20 ft straight toward it immediately before the hit, the target takes an extra 2d4 Bludgeoning damage and has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:warhorse-skeleton",
+  "source": "srd",
+  "name": "Warhorse Skeleton",
+  "kind": "Large Undead",
+  "cr": "1/2",
+  "ac": 13,
+  "hp": 22,
+  "hpDice": "3d10+6",
+  "speed": "60 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   12,
+   15,
+   2,
+   8,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "immune": "Poison",
+   "vulnerable": "Bludgeoning",
+   "never": "Exhaustion, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 9"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Hooves",
+      "text": "Melee (5 ft), +6 to hit. Hit: 7 (1d6+4) bludgeoning damage. If the target is a Large or smaller creature and the skeleton moved at least 20 ft straight toward it immediately before the hit, the target has the Prone condition."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:water-elemental",
+  "source": "srd",
+  "name": "Water Elemental",
+  "kind": "Large Elemental",
+  "cr": "5",
+  "ac": 14,
+  "hp": 114,
+  "hpDice": "12d10+48",
+  "speed": "30 ft, Swim 90 ft",
+  "initiative": null,
+  "scores": [
+   18,
+   14,
+   18,
+   5,
+   10,
+   8
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Acid, Fire",
+   "immune": "Poison",
+   "never": "Exhaustion, Grappled, Paralyzed, Petrified, Poisoned, Prone, Restrained, Unconscious"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 10",
+   "Primordial (Aquan)"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Freeze",
+      "text": "If the elemental takes Cold damage, its Speed decreases by 20 ft until the end of its next turn."
+     },
+     {
+      "name": "Water Form",
+      "text": "The elemental can enter an enemy's space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the elemental can make two Slam attacks."
+     },
+     {
+      "name": "Slam",
+      "text": "Melee (5 ft), +7 to hit. Hit: 13 (2d8+4) bludgeoning damage. Two Slam attacks as an action; ≤Medium creature hit is knocked Prone."
+     },
+     {
+      "name": "Whelm (Recharge 4-6)",
+      "text": "All in shared space, DC 15. Failure: 22 (4d8+4) bludgeoning damage. As an action, the elemental can have each creature in its space make a Strength save, see attack. *Failure*: 4d8+4 Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Restrained condition, is suffocating unless it can breathe water, and takes 2d8 Bludgeoning damage at the start of each of the elemental's turns. The elemental can grapple one Large creature or up to two Medium or smaller creatures at a time with Whelm. As an action, a creature within 5 ft of the elemental can pull a creature out of it by succeeding on a DC 14 Strength (Athletics) check. *Success*: Half damage only."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:weasel",
+  "source": "srd",
+  "name": "Weasel",
+  "kind": "Tiny Beast",
+  "cr": "0",
+  "ac": 13,
+  "hp": 1,
+  "hpDice": "1d4-1",
+  "speed": "30 ft, Climb 30 ft",
+  "initiative": null,
+  "scores": [
+   3,
+   16,
+   8,
+   2,
+   12,
+   3
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Acrobatics +5, Perception +3, Stealth +5",
+   "Darkvision 60 ft, Passive Perception 13"
+  ],
+  "groups": [
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +5 to hit. Hit: 1 piercing damage."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:wight",
+  "source": "srd",
+  "name": "Wight",
+  "kind": "Medium Undead",
+  "cr": "3",
+  "ac": 14,
+  "hp": 82,
+  "hpDice": "11d8+33",
+  "speed": "30 ft",
+  "initiative": 4,
+  "scores": [
+   15,
+   14,
+   16,
+   10,
+   13,
+   15
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {
+   "resist": "Necrotic",
+   "immune": "Poison",
+   "never": "Exhaustion, Poisoned"
+  },
+  "notes": [
+   "Perception +3, Stealth +4",
+   "Darkvision 60 ft, Passive Perception 13",
+   "Common plus one other language"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Sunlight Sensitivity",
+      "text": "While in sunlight, the wight has Disadvantage on ability checks and attack rolls."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Multiattack",
+      "text": "As an Attack action, the wight can make two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain."
+     },
+     {
+      "name": "Necrotic Sword",
+      "text": "Melee (5 ft), +4 to hit. Hit: 6 (1d8+2) slashing damage. +1d8 Necrotic damage."
+     },
+     {
+      "name": "Necrotic Bow",
+      "text": "150/600 ft, +4 to hit. Hit: 6 (1d8+2) piercing damage. +1d8 Necrotic damage."
+     },
+     {
+      "name": "Life Drain",
+      "text": "5 ft, DC 13. Failure: 6 (1d8+2) necrotic damage. One creature within 5 ft has to make a Constitution save or take Necrotic damage and have its HP maximum decrease by the damage taken. A Humanoid slain by this attack rises 24 hours later as a **Zombie** under the wight's control, unless the Humanoid is restored to life or its body is destroyed. The wight can have no more than twelve zombies under its control at a time."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:wolf",
+  "source": "srd",
+  "name": "Wolf",
+  "kind": "Medium Beast",
+  "cr": "1/4",
+  "ac": 12,
+  "hp": 11,
+  "hpDice": "2d8+2",
+  "speed": "40 ft",
+  "initiative": null,
+  "scores": [
+   14,
+   15,
+   12,
+   3,
+   12,
+   6
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "defences": {},
+  "notes": [
+   "Perception +5, Stealth +4",
+   "Darkvision 60 ft, Passive Perception 15"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Pack Tactics",
+      "text": "The wolf has Advantage on an attack roll against a creature if at least one of its allies is within 5 ft of the creature and the ally isn't Incapacitated."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Bite",
+      "text": "Melee (5 ft), +4 to hit. Hit: 5 (1d6+2) piercing damage. Medium or smaller creature is knocked Prone."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "srd:zombie",
+  "source": "srd",
+  "name": "Zombie",
+  "kind": "Medium Undead",
+  "cr": "1/4",
+  "ac": 8,
+  "hp": 15,
+  "hpDice": "2d8+6",
+  "speed": "20 ft",
+  "initiative": null,
+  "scores": [
+   13,
+   6,
+   16,
+   3,
+   6,
+   5
+  ],
+  "saves": [
+   null,
+   null,
+   null,
+   null,
+   0,
+   null
+  ],
+  "defences": {
+   "immune": "Poison",
+   "never": "Exhaustion, Poisoned"
+  },
+  "notes": [
+   "Darkvision 60 ft, Passive Perception 8",
+   "Understands Common plus one other language but can't speak"
+  ],
+  "groups": [
+   {
+    "kind": "traits",
+    "entries": [
+     {
+      "name": "Undead Fortitude",
+      "text": "If damage reduces the zombie to 0 HP, it makes a Constitution save (DC 5 + damage taken) unless the damage is Radiant or from a Critical Hit. *Success:* the zombie drops to 1 HP instead."
+     }
+    ]
+   },
+   {
+    "kind": "actions",
+    "entries": [
+     {
+      "name": "Slam",
+      "text": "Melee (5 ft), +3 to hit. Hit: 5 (1d8+1) bludgeoning damage."
+     }
+    ]
+   }
+  ]
+ }
+]

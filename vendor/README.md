@@ -28,9 +28,11 @@ may already use fields that only the next PDF has.
    (or `git pull` in an old checkout), and check out the commit to take.
 2. `node tools/update-mpmb.ts <checkout>` copies the scripts here, writes the commit above, lists the
    changed scripts and names any field the scripts now use that the sheet data lacks.
-3. `pnpm test`. The reference characters must still match Acrobat; `test/script-fields.test.ts` fails on
+3. `node tools/make-creatures.ts` makes the game master's SRD monsters again from MPMB's creature list
+   (`src/dm/data/srd-creatures.json`; `test/creatures.test.ts` fails until it is run).
+4. `pnpm test`. The reference characters must still match Acrobat; `test/script-fields.test.ts` fails on
    a field the sheet lacks. If it does, the scripts need the next PDF: wait for the release.
-4. A pull request as usual, with the tool's summary.
+5. A pull request as usual, with the tool's summary.
 
 **A new release** (new PDF): first `node tools/keep-version.ts`, which keeps the current version in
 `vendor/versions/` so characters saved on it still open and get updated (see `vendor/versions/README.md`).
