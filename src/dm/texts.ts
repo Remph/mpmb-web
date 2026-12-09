@@ -117,7 +117,8 @@ export const dmTexts = {
     skipped: '{count} ließen sich nicht lesen.',
     fileNotOurs: 'Das ist keine Monster-Datei der App.',
     fileNewer: 'Die Datei kommt aus einer neueren Version der App. Lade die Seite neu und versuch es noch mal.',
-    storageFailed: 'Dieser Browser behält hier keine Daten der App, deshalb lassen sich eigene Monster nicht speichern.',
+    storageFailed:
+      'Dieser Browser behält hier keine Daten der App, deshalb lassen sich eigene Monster nicht speichern.',
     srdNote: 'Aus dem SRD 5.2.1 (CC‑BY‑4.0), wie in MPMBs Bogen. Die Texte der Monster sind englisch, wie das SRD.',
   },
   en: {

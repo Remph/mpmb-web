@@ -332,8 +332,10 @@ function withLine(group: OpenGroup, line: string): OpenGroup {
   const last = counted.entries.at(-1);
   // "1  Curdle. DC 15 ..." looks like an entry named "1  Curdle", but under an entry it is a row of its die table.
   const entry = last && isTableRow(line) ? null : ENTRY.exec(line);
-  if (entry) return { ...counted, entries: [...counted.entries, { name: (entry[1] ?? '').trim(), text: entry[2] ?? '' }] };
-  if (last) return { ...counted, entries: [...counted.entries.slice(0, -1), { ...last, text: `${last.text}\n${line}` }] };
+  if (entry)
+    return { ...counted, entries: [...counted.entries, { name: (entry[1] ?? '').trim(), text: entry[2] ?? '' }] };
+  if (last)
+    return { ...counted, entries: [...counted.entries.slice(0, -1), { ...last, text: `${last.text}\n${line}` }] };
   return { ...counted, entries: [{ name: '', text: line }] };
 }
 

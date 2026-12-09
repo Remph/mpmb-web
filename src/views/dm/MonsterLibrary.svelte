@@ -146,7 +146,8 @@
               <span class="name" lang={monster.source === 'srd' ? 'en' : undefined}>{monster.name}</span>
               <span class="sub"
                 ><span lang={monster.source === 'srd' ? 'en' : undefined}>{monster.kind}</span
-                >{#if monster.source === 'own'}{monster.kind ? ' · ' : ''}<span class="yours">{d.yours}</span>{/if}</span
+                >{#if monster.source === 'own'}{monster.kind ? ' · ' : ''}<span class="yours">{d.yours}</span
+                  >{/if}</span
               >
               <span class="cr"><small>{d.crShort}</small> {monster.cr || '–'}</span>
             </a>

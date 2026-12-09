@@ -54,7 +54,9 @@
     };
   });
   const subtitle = $derived(
-    place.place === 'monsters' ? d.monsters : `${d.monsters} · ${place.place === 'edit' ? d.changeMonster : d.newMonster}`,
+    place.place === 'monsters'
+      ? d.monsters
+      : `${d.monsters} · ${place.place === 'edit' ? d.changeMonster : d.newMonster}`,
   );
   const unitChoices: { value: Units; label: 'metres' | 'feet' }[] = [
     { value: 'm', label: 'metres' },

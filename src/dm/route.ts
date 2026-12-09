@@ -7,9 +7,7 @@
 // Later places (encounters, the fight) join here.
 
 export type DmPlace =
-  | { place: 'monsters'; id: string | null }
-  | { place: 'new'; from: string | null }
-  | { place: 'edit'; id: string };
+  { place: 'monsters'; id: string | null } | { place: 'new'; from: string | null } | { place: 'edit'; id: string };
 
 /**
  * The monster list: "#/dm", "#/dm/", "#/dm/monsters" and "#/dm/monsters/<id>", or that monster changed
