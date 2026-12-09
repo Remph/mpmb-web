@@ -53,8 +53,29 @@ describe('the SRD monsters', () => {
     // Try it: https://regex101.com/?regex=Failure%3A&testString=*Failure%3A*%207d6
     const toss = ape?.groups.flatMap((g) => g.entries).find((e) => e.name.startsWith('Boulder Toss'));
     expect(toss?.text.match(/Failure:/g)).toHaveLength(1);
+    // "*Failure*:" (the colon outside the emphasis) counts too, and the DC stays in front when the text lacks it.
+    const golem = made.find((m) => m.id === 'srd:iron-golem');
+    const breath = golem?.groups.flatMap((g) => g.entries).find((e) => e.name.startsWith('Poison Breath'));
+    expect(breath?.text.match(/Failure/g)).toHaveLength(1);
+    expect(breath?.text).toMatch(/^60-ft Cone, DC 18\. /);
     const guardian = made.find((m) => m.id === 'srd:shield-guardian');
     expect(guardian?.groups.find((g) => g.kind === 'reactions')?.entries.map((e) => e.name)).toEqual(['Protection']);
+  });
+
+  it('show an attack whose full text MPMB keeps among the traits once, as an action', () => {
+    for (const [id, name] of [
+      ['srd:giant-spider', 'Web (Recharge 5-6)'],
+      ['srd:giant-crab', 'Claw'],
+    ]) {
+      const monster = made.find((m) => m.id === id);
+      const places = monster?.groups.filter((g) => g.entries.some((e) => e.name === name)).map((g) => g.kind);
+      expect(places).toEqual(['actions']);
+    }
+    const web = made
+      .find((m) => m.id === 'srd:giant-spider')
+      ?.groups.flatMap((g) => g.entries)
+      .find((e) => e.name === 'Web (Recharge 5-6)');
+    expect(web?.text).toMatch(/^60 ft, DC 13 Dex save\. .*Restrained condition/);
   });
 
   it('keep a better initiative and the saves a monster is good at', () => {

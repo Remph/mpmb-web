@@ -58,7 +58,7 @@
      },
      {
       "name": "Whirlwind (Recharge 4-6)",
-      "text": "In shared space, DC 13. Failure: 24 (4d10+2) thunder damage. As an action, the elemental can have one Medium or smaller creature in its space make a DC 13 Strength save, see attack. *Failure*: 4d10+2 Thunder damage, and the target is pushed up to 20 feet straight away from the elemental and has the Prone condition. *Success*: Half damage only."
+      "text": "In shared space, DC 13. As an action, the elemental can have one Medium or smaller creature in its space make a DC 13 Strength save, see attack. *Failure*: 4d10+2 Thunder damage, and the target is pushed up to 20 feet straight away from the elemental and has the Prone condition. *Success*: Half damage only."
      }
     ]
    }
@@ -1860,7 +1860,7 @@
      },
      {
       "name": "Boulder Toss (Recharge 6)",
-      "text": "The giant ape hurls a boulder at a point it can see within 90 ft. Dex save DC 17, each creature in a 5-ft-radius Sphere centered on that point. *Failure:* 7d6 Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition. *Success:* Half damage only."
+      "text": "90 ft, DC 17. The giant ape hurls a boulder at a point it can see within 90 ft. Dex save DC 17, each creature in a 5-ft-radius Sphere centered on that point. *Failure:* 7d6 Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition. *Success:* Half damage only."
      }
     ]
    },
@@ -2150,10 +2150,6 @@
      {
       "name": "Amphibious",
       "text": "The giant crab can breathe air and water."
-     },
-     {
-      "name": "Claw",
-      "text": "If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 11) from one of two claws."
      }
     ]
    },
@@ -2162,7 +2158,7 @@
     "entries": [
      {
       "name": "Claw",
-      "text": "Melee (5 ft), +3 to hit. Hit: 4 (1d6+1) bludgeoning damage. ≤Medium is Grappled (escape DC 11)."
+      "text": "Melee (5 ft), +3 to hit. Hit: 4 (1d6+1) bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 11) from one of two claws."
      }
     ]
    }
@@ -3011,10 +3007,6 @@
      {
       "name": "Web Walker",
       "text": "The giant spider ignores movement restrictions caused by webs, and it knows the location of any other creature in contact with the same web."
-     },
-     {
-      "name": "Web (Recharge 5-6)",
-      "text": "Dex save, one creature the giant spider can see within 60 ft. *Failure:* The target has the Restrained condition until the web is destroyed (AC 10; HP 5; Vulnerability to Fire damage; Immunity to Poison and Psychic damage)."
      }
     ]
    },
@@ -3027,7 +3019,7 @@
      },
      {
       "name": "Web (Recharge 5-6)",
-      "text": "60 ft, DC 13 Dex save. Failure: Restrained. Save avoids; Lasts until web is destroyed."
+      "text": "60 ft, DC 13 Dex save. Dex save, one creature the giant spider can see within 60 ft. *Failure:* The target has the Restrained condition until the web is destroyed (AC 10; HP 5; Vulnerability to Fire damage; Immunity to Poison and Psychic damage)."
      }
     ]
    }
@@ -3890,7 +3882,7 @@
      },
      {
       "name": "Poison Breath (Recharge 6)",
-      "text": "60-ft Cone, DC 18. Failure: 55 (10d10) poison damage. As an action, the golem can have each creature in a 60-ft Cone make a Constitution save, see attack. *Failure*: 10d10 Poison damage. *Success*: Half damage."
+      "text": "60-ft Cone, DC 18. As an action, the golem can have each creature in a 60-ft Cone make a Constitution save, see attack. *Failure*: 10d10 Poison damage. *Success*: Half damage."
      }
     ]
    }
@@ -6262,7 +6254,7 @@
      },
      {
       "name": "Whelm (Recharge 4-6)",
-      "text": "All in shared space, DC 15. Failure: 22 (4d8+4) bludgeoning damage. As an action, the elemental can have each creature in its space make a Strength save, see attack. *Failure*: 4d8+4 Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Restrained condition, is suffocating unless it can breathe water, and takes 2d8 Bludgeoning damage at the start of each of the elemental's turns. The elemental can grapple one Large creature or up to two Medium or smaller creatures at a time with Whelm. As an action, a creature within 5 ft of the elemental can pull a creature out of it by succeeding on a DC 14 Strength (Athletics) check. *Success*: Half damage only."
+      "text": "All in shared space, DC 15. As an action, the elemental can have each creature in its space make a Strength save, see attack. *Failure*: 4d8+4 Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Restrained condition, is suffocating unless it can breathe water, and takes 2d8 Bludgeoning damage at the start of each of the elemental's turns. The elemental can grapple one Large creature or up to two Medium or smaller creatures at a time with Whelm. As an action, a creature within 5 ft of the elemental can pull a creature out of it by succeeding on a DC 14 Strength (Athletics) check. *Success*: Half damage only."
      }
     ]
    }

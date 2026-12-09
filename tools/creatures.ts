@@ -103,20 +103,23 @@ const numberOf = (value: number | string | undefined): number => (typeof value =
 
 /**
  * One attack as a line of the Actions box: "Melee (5 ft), +4 to hit. Hit: 5 (1d6+2) piercing damage." and MPMB's
- * short note after it (`note`). A save attack names its DC: "DC 13 Wis save".
+ * short note after it (`note`). A save attack names its DC: "DC 13 Wis save". Without `outcome` only the range and
+ * the to hit or DC are written, for a full text that states its own outcome.
  */
-function attackText(creature: MpmbCreature, attack: MpmbAttack, note = true): string {
+function attackText(creature: MpmbCreature, attack: MpmbAttack, note = true, outcome = true): string {
   const mod = modifier(creature.scores[attack.ability - 1] ?? 0);
   const [extraHit, extraDamage] = (attack.modifiers ?? []).map(numberOf);
   const parts: string[] = [];
   const [count, die, type] = attack.damage;
   if (attack.dc) {
-    const dc = DC_BASE + creature.proficiencyBonus + mod;
+    // MPMB adds the first of `modifiers` to the DC of a save attack, as it does to the to hit of the others.
+    const dc = DC_BASE + creature.proficiencyBonus + mod + (extraHit ?? 0);
     parts.push(`${capital(attack.range)}, DC ${dc}${typeof count === 'string' && count ? ` ${count}` : ''}.`);
   } else {
     parts.push(`${capital(attack.range)}, ${signed(creature.proficiencyBonus + mod + (extraHit ?? 0))} to hit.`);
   }
   const hit = attack.dc ? 'Failure' : 'Hit';
+  if (!outcome) return parts.join(' ');
   if (typeof count === 'number' && count > 0) {
     const bonus = (attack.abilitytodamage === false ? 0 : mod) + (extraDamage ?? 0);
     if (typeof die === 'number') {
@@ -137,10 +140,10 @@ function entry(creature: MpmbCreature, text: MpmbText): Entry {
   return { name: text.name, text: named(creature, text.description) };
 }
 
-// An action text that states its own result, so the attack's numbers would repeat it.
-// Matches: "*Failure:* 7d6 Bludgeoning" and "Hit: 5 (1d6)". Rejects: "Failure to hit".
-// Try it: https://regex101.com/?regex=%5C*%3F%28%3F%3AFailure%7CHit%29%3A%5C*%3F&testString=*Failure%3A*%207d6
-const OWN_OUTCOME = /\*?(?:Failure|Hit):\*?/;
+// An action text that states its own result, so the attack's numbers would repeat it. MPMB puts the colon inside
+// the emphasis or after it. Matches: "*Failure:* 7d6", "*Failure*: 4d8+4" and "Hit: 5 (1d6)". Rejects: "Failure to hit".
+// Try it: https://regex101.com/?regex=%5C*%3F(%3F%3AFailure%7CHit)%5C*%3F%3A&testString=*Failure*%3A%204d8%2B4
+const OWN_OUTCOME = /\*?(?:Failure|Hit)\*?:/;
 
 /** Where an action's text says it belongs: "As a Bonus Action, ..." is a bonus action. */
 const ACTION_KINDS: { test: RegExp; kind: 'bonus' | 'reactions' }[] = [
@@ -154,8 +157,11 @@ const kindOf = (text: string): 'actions' | 'bonus' | 'reactions' =>
 function groupsOf(creature: MpmbCreature): Group[] {
   const actions = creature.actions ?? [];
   const attacks = creature.attacks ?? [];
-  const byName = new Map(actions.map((a) => [a.name, a]));
   const attackNames = new Set(attacks.map((a) => a.name));
+  // MPMB sometimes keeps an attack's full text among the traits (Giant Spider's Web, Giant Crab's Claw): it joins
+  // the attack there too, so the block doesn't show it twice. An action of the same name comes first.
+  const traitTexts = [...(creature.traits ?? []), ...(creature.features ?? [])];
+  const byName = new Map([...traitTexts, ...actions].map((a) => [a.name, a]));
 
   const multiattacks = actions
     .filter((a) => MULTIATTACK.test(a.name))
@@ -164,9 +170,10 @@ function groupsOf(creature: MpmbCreature): Group[] {
   const attackEntries = attacks.map((attack) => {
     const same = byName.get(attack.name);
     // MPMB's short note is then left out: the full text says the same. A full text that already gives its own
-    // outcome (Giant Ape's Boulder Toss: "Dex save DC 17, ... *Failure:* 7d6") stands alone, or the block says it twice.
+    // outcome (Giant Ape's Boulder Toss: "... *Failure:* 7d6") keeps only the range and DC in front, or the block
+    // says the outcome twice; the DC stays, as some texts don't state it (Iron Golem's Poison Breath).
     const full = same ? named(creature, same.description) : '';
-    const numbers = OWN_OUTCOME.test(full) ? '' : attackText(creature, attack, !same);
+    const numbers = attackText(creature, attack, !same, !OWN_OUTCOME.test(full));
     const text = [numbers, full].filter(Boolean).join(' ');
     return { kind: same ? kindOf(same.description) : ('actions' as const), entry: { name: attack.name, text } };
   });
@@ -175,7 +182,7 @@ function groupsOf(creature: MpmbCreature): Group[] {
     .map((a) => ({ kind: kindOf(a.description), entry: entry(creature, a) }));
   const all = [...multiattacks, ...attackEntries, ...rest];
 
-  const traits = [...(creature.traits ?? []), ...(creature.features ?? [])].map((t) => entry(creature, t));
+  const traits = traitTexts.filter((t) => !attackNames.has(t.name)).map((t) => entry(creature, t));
   const traitGroups: Group[] = traits.length ? [{ kind: 'traits', entries: traits }] : [];
   const actionGroups = (['actions', 'bonus', 'reactions'] as const)
     .map((kind): Group => ({ kind, entries: all.filter((a) => a.kind === kind).map((a) => a.entry) }))
