@@ -137,6 +137,11 @@ function entry(creature: MpmbCreature, text: MpmbText): Entry {
   return { name: text.name, text: named(creature, text.description) };
 }
 
+// An action text that states its own result, so the attack's numbers would repeat it.
+// Matches: "*Failure:* 7d6 Bludgeoning" and "Hit: 5 (1d6)". Rejects: "Failure to hit".
+// Try it: https://regex101.com/?regex=%5C*%3F%28%3F%3AFailure%7CHit%29%3A%5C*%3F&testString=*Failure%3A*%207d6
+const OWN_OUTCOME = /\*?(?:Failure|Hit):\*?/;
+
 /** Where an action's text says it belongs: "As a Bonus Action, ..." is a bonus action. */
 const ACTION_KINDS: { test: RegExp; kind: 'bonus' | 'reactions' }[] = [
   { test: BONUS, kind: 'bonus' },
@@ -158,10 +163,11 @@ function groupsOf(creature: MpmbCreature): Group[] {
   // An action with an attack's name is that attack's full text: the attack's numbers come first, then the text.
   const attackEntries = attacks.map((attack) => {
     const same = byName.get(attack.name);
-    // MPMB's short note is then left out: the full text says the same.
-    const text = same
-      ? `${attackText(creature, attack, false)} ${named(creature, same.description)}`
-      : attackText(creature, attack);
+    // MPMB's short note is then left out: the full text says the same. A full text that already gives its own
+    // outcome (Giant Ape's Boulder Toss: "Dex save DC 17, ... *Failure:* 7d6") stands alone, or the block says it twice.
+    const full = same ? named(creature, same.description) : '';
+    const numbers = OWN_OUTCOME.test(full) ? '' : attackText(creature, attack, !same);
+    const text = [numbers, full].filter(Boolean).join(' ');
     return { kind: same ? kindOf(same.description) : ('actions' as const), entry: { name: attack.name, text } };
   });
   const rest = actions
