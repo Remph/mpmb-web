@@ -37,20 +37,26 @@
   let fields: HTMLElement | undefined = $state();
 
   const players = $derived(combatants.filter((c) => c.kind === 'player'));
-  /** The monsters' fields: one per kind while they share a roll, one per creature otherwise. */
+  /** The monsters' fields: one per kind while they share a roll, one per creature otherwise; one per NPC. */
   const monsterFields = $derived.by(() => {
+    const one = (c: Combatant) => ({ keys: [c.key], name: c.name, value: c.initiative });
+    // NPCs that fight roll on their own, like a monster rolled alone.
+    const npcs = combatants.filter((c) => c.kind === 'npc').map(one);
     const monsters = combatants.filter((c) => c.kind === 'monster');
-    if (dmSettings.current.rollEach) return monsters.map((c) => ({ keys: [c.key], name: c.name, value: c.initiative }));
+    if (dmSettings.current.rollEach) return [...npcs, ...monsters.map(one)];
     const kinds = [...new Set(monsters.map((c) => c.monsterId))];
-    return kinds.map((id) => {
-      const all = monsters.filter((c) => c.monsterId === id);
-      const name = find(id ?? '')?.name ?? all[0]?.name ?? '';
-      return {
-        keys: all.map((c) => c.key),
-        name: all.length > 1 ? `${name} × ${all.length}` : name,
-        value: all[0]?.initiative ?? null,
-      };
-    });
+    return [
+      ...npcs,
+      ...kinds.map((id) => {
+        const all = monsters.filter((c) => c.monsterId === id);
+        const name = find(id ?? '')?.name ?? all[0]?.name ?? '';
+        return {
+          keys: all.map((c) => c.key),
+          name: all.length > 1 ? `${name} × ${all.length}` : name,
+          value: all[0]?.initiative ?? null,
+        };
+      }),
+    ];
   });
 
   /** The order as it will start; the creatures of a kind that share a roll show as one line. */
@@ -59,7 +65,8 @@
     const shared = !dmSettings.current.rollEach;
     return sorted.reduce<{ key: string; c: Combatant; count: number }[]>((lines, c) => {
       const last = lines.at(-1);
-      if (shared && last && c.monsterId && last.c.monsterId === c.monsterId && last.c.initiative === c.initiative) {
+      const together = last && c.kind === 'monster' && last.c.kind === 'monster' && last.c.monsterId === c.monsterId;
+      if (shared && together && last.c.initiative === c.initiative) {
         return [...lines.slice(0, -1), { ...last, count: last.count + 1 }];
       }
       return [...lines, { key: c.key, c, count: 1 }];
@@ -89,7 +96,7 @@
     combatants = roll(combatants);
   }
 
-  const begin = () => onbegin(startFight(`fight:${crypto.randomUUID()}`, encounter, combatants));
+  const begin = () => onbegin(startFight(`fight:${crypto.randomUUID()}`, encounter, combatants, find));
 </script>
 
 <Modal title={d.initiative} onescape={onclose} closeLabel={d.close} wide>
@@ -137,7 +144,7 @@
             <span class="who">
               <span class="name">{lineName(line)}</span>
               <small>
-                {#if line.c.initiative === null}{d.notTyped}{:else if line.c.kind === 'player'}{d.player}{:else if line.count > 1}{fill(
+                {#if line.c.initiative === null}{d.notTyped}{:else if line.c.kind === 'player'}{d.player}{:else if line.c.kind === 'npc'}{d.npcFights}{:else if line.count > 1}{fill(
                     d.oneRoll,
                     { count: line.count },
                   )}{:else}{d.rolled}{/if}

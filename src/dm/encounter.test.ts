@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import {
   combatantsFor,
   isDown,
+  combatantIn,
+  encounterOf,
+  fightOf,
   kindsIn,
   monsterCount,
   newEncounter,
@@ -22,6 +25,7 @@ import {
   withHarm,
   withInitiative,
   withoutCondition,
+  withSent,
   type Combatant,
   type Encounter,
   type Fight,
@@ -206,5 +210,73 @@ describe('the fight', () => {
 
   it('lists each monster kind once, in the order they act', () => {
     expect(kindsIn(fight())).toEqual(['own:grist', 'own:sprite']);
+  });
+});
+
+describe('NPCs and treasure', () => {
+  /** Mother Grist with two sprites; Harrow (a sprite's block) fights with the party, Pim is escorted. */
+  const withParty: Encounter = {
+    ...withCount(encounter, 'own:sprite', 2),
+    npcs: [
+      { id: 'harrow', monsterId: 'own:sprite', name: 'Sergeant Harrow', role: 'fights' },
+      { id: 'pim', monsterId: 'own:sprite', name: 'Old Pim', role: 'escorted' },
+    ],
+    treasure: [
+      { id: 't1', name: 'Potion of Healing', kind: 'magic', count: 1, from: 'own:sprite' },
+      { id: 't2', name: 'Flour', kind: 'material', count: 3, from: 'own:grist' },
+      { id: 't3', name: 'Gold', kind: 'coins', count: 7, from: null },
+    ],
+  };
+  const fight = (): Fight => {
+    const all = combatantsFor(withParty, find, ['Ana']);
+    const rolled = rollMonsters(all, find, false, dice(5, 10, 18));
+    return startFight('fight:2', withParty, withInitiative(rolled, 'p:Ana', 15), find);
+  };
+
+  it('puts an NPC that fights into the order with its own roll, and an escorted one beside it', () => {
+    const f = fight();
+    expect(f.order.map((c) => [c.name, c.initiative])).toEqual([
+      ['Sergeant Harrow', 20],
+      ['Ana', 15],
+      ['Mother Grist', 13],
+      ['Mill Sprite 1', 7],
+      ['Mill Sprite 2', 7],
+    ]);
+    expect(f.escorted.map((c) => [c.name, c.hp])).toEqual([['Old Pim', 22]]);
+    expect(kindsIn(f)).toEqual(['own:grist', 'own:sprite']);
+  });
+
+  it('has the coins found afterwards in the loot pile from the start; the rest is carried', () => {
+    const f = fight();
+    expect(f.loot).toEqual([{ id: 't3', name: 'Gold', kind: 'coins', count: 7, source: '', sent: false }]);
+    expect(f.carried.map((t) => t.id)).toEqual(['t1', 't2']);
+  });
+
+  it('drops what a kind carries when the first of them falls, named after it, once', () => {
+    const hurt = withHarm(fight(), 'm:own:sprite:2', 5);
+    expect(hurt.loot.length).toBe(1);
+    const down = withHarm(hurt, 'm:own:sprite:2', 99);
+    expect(down.loot.at(-1)).toMatchObject({ name: 'Potion of Healing', source: 'Mill Sprite 2' });
+    const both = withHarm(down, 'm:own:sprite:1', 99);
+    expect(both.loot.length).toBe(2);
+    expect(both.carried.map((t) => t.id)).toEqual(['t2']);
+  });
+
+  it('never drops loot for a fallen NPC, and hurts an escorted one too', () => {
+    const f = withHarm(withHarm(fight(), 'n:harrow', 99), 'n:pim', 5);
+    expect(f.loot.length).toBe(1);
+    expect(isDown(combatantIn(f, 'n:harrow')!)).toBe(true);
+    expect(combatantIn(f, 'n:pim')?.hp).toBe(17);
+  });
+
+  it('marks a loot row as sent', () => {
+    expect(withSent(fight(), 't3').loot[0]?.sent).toBe(true);
+  });
+
+  it('reads encounters and fights kept before NPCs and loot existed', () => {
+    const { npcs: _n, treasure: _t, ...old } = withParty;
+    expect(encounterOf(old as Encounter)).toMatchObject({ npcs: [], treasure: [] });
+    const { escorted: _e, carried: _c, loot: _l, ...oldFight } = fight();
+    expect(fightOf(oldFight as Fight)).toMatchObject({ escorted: [], carried: [], loot: [] });
   });
 });

@@ -3,11 +3,13 @@
   and "Next turn: <name>" with the order under it on the left; the stat block of whoever has the turn beside it. A tap
   on anyone in the order shows their block without moving the turn. On a player's turn the block is the next monster
   to act. "All" (top bar) shows one block per kind of monster side by side (Nick, 2026-12-09).
-  Foundry stays the map: nothing here draws one. NPCs and the loot pile join in PR 1.4.
+  The right column (PR 1.4): the party with its NPCs (one that fights is in the order too; an escorted one only here)
+  and the loot pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import {
+    combatantIn,
     isDown,
     kindsIn,
     nextMonster,
@@ -27,18 +29,22 @@
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import type { LagerStore } from '../../lager/lager.svelte.ts';
   import Conditions from './Conditions.svelte';
   import HitPoints from './HitPoints.svelte';
+  import LootPile from './LootPile.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
 
   interface Props {
     find: (id: string) => Monster | undefined;
+    /** The group's Lager, for the loot pile; null where the app has none (tests). */
+    lager: LagerStore | null;
     d: DmTexts;
     locale: string;
   }
 
-  let { find, d, locale }: Props = $props();
+  let { find, lager, d, locale }: Props = $props();
 
   /** Someone tapped in the order to look at; null follows the turn. */
   let looking: string | null = $state(null);
@@ -48,7 +54,7 @@
   /** The block in the middle: the one looked at, or whoever has the turn, or on a player's turn the next monster. */
   const shown = $derived.by(() => {
     if (!fight || !current) return undefined;
-    const looked = looking ? fight.order.find((c) => c.key === looking) : undefined;
+    const looked = looking ? combatantIn(fight, looking) : undefined;
     if (looked) return looked;
     return current.kind === 'player' ? (nextMonster(fight) ?? current) : current;
   });
@@ -71,6 +77,14 @@
       });
   });
   const upNext = $derived(fight ? nextUp(fight) : undefined);
+  const players = $derived(fight ? fight.order.filter((c) => c.kind === 'player').map((c) => c.name) : []);
+  /** The NPCs: those that fight (also in the order), then the escorted ones. */
+  const npcs = $derived(fight ? [...fight.order.filter((c) => c.kind === 'npc'), ...fight.escorted] : []);
+  const npcSub = (c: Combatant) => {
+    if (c.kind === 'npc' && fight?.order.includes(c)) return d.roleFights;
+    const ac = c.monsterId ? find(c.monsterId)?.ac : null;
+    return `${d.roleEscorted} · ${d.acShort} ${ac ?? '–'}`;
+  };
 
   const change = (next: Fight) => encounters.setFight(next);
   function next() {
@@ -146,6 +160,8 @@
                     <small>{d.slain}</small>
                   {:else if c.kind === 'player'}
                     <small>{d.player}</small>
+                  {:else if c.kind === 'npc'}
+                    <small>{d.npcFights}</small>
                   {/if}
                   {#if c.conditions.length}<small class="cond">{conditionText(c)}</small>{/if}
                 </span>
@@ -173,7 +189,7 @@
             >
           {/if}
         </div>
-        {#if shown.kind === 'monster' && shown.monsterId && find(shown.monsterId)}
+        {#if shown.kind !== 'player' && shown.monsterId && find(shown.monsterId)}
           {@const monster = find(shown.monsterId)!}
           <StatBlock
             monster={{ ...monster, name: shown.name }}
@@ -225,28 +241,84 @@
         {/each}
       {/if}
     </div>
+
+    <aside class="party">
+      <section class="panel" aria-labelledby="party-title">
+        <h2 id="party-title">{d.withParty}</h2>
+        <h3>{d.players}</h3>
+        <p class="players">{players.join(', ') || d.partyNone}</p>
+        {#if npcs.length}
+          <ul class="npcs">
+            {#each npcs as c (c.key)}
+              <li>
+                <button
+                  type="button"
+                  class="row npc"
+                  class:shown={c.key === shown.key}
+                  class:down={isDown(c)}
+                  aria-pressed={c.key === shown.key}
+                  onclick={() => (looking = c.key === current.key ? null : c.key)}
+                >
+                  <span class="who">
+                    <span class="name">{c.name}</span>
+                    <small>{npcSub(c)}</small>
+                    {#if c.conditions.length}<small class="cond">{conditionText(c)}</small>{/if}
+                  </span>
+                  {#if c.hp !== null && c.maxHp !== null}
+                    <span class="hp">
+                      <span class="sr">{fill(d.hpOf, { hp: c.hp, max: c.maxHp })}</span>
+                      <span aria-hidden="true"><b>{c.hp}</b>/{c.maxHp}</span>
+                      <span class="bar" aria-hidden="true"><span style:width="{filled(c)}%"></span></span>
+                    </span>
+                  {/if}
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+      <LootPile {fight} {lager} {d} />
+    </aside>
   </div>
 {/if}
 
 <style>
+  /* Layout A: the order, the block, the party and the loot. */
   .fight {
     display: grid;
-    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr) minmax(15rem, 20rem);
+    grid-template-areas: 'side blocks party';
     gap: 0.625rem;
     align-items: start;
   }
 
-  /* Upright iPads: a narrower order, so the block keeps its two columns of boxes as long as it can. */
+  .side {
+    grid-area: side;
+  }
+
+  .blocks {
+    grid-area: blocks;
+  }
+
+  .party {
+    grid-area: party;
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  /* Upright iPads: two columns, the party and the loot under the order (mock round 1). */
   @media (width < 1000px) {
     .fight {
       grid-template-columns: minmax(15rem, 17rem) minmax(0, 1fr);
+      grid-template-areas: 'side blocks' 'party blocks';
     }
   }
 
-  /* Phones: the order over the block. */
+  /* Phones: one column, the block after the order. */
   @media (width < 760px) {
     .fight {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'side' 'blocks' 'party';
     }
   }
 
@@ -256,7 +328,7 @@
   }
 
   /* On a laptop the order stays in the window while the block beside it is read. */
-  @media (width >= 760px) {
+  @media (width >= 1000px) {
     .side {
       position: sticky;
       top: 0.625rem;
@@ -471,6 +543,40 @@
   .conds {
     margin-top: 0.5rem;
     color: var(--ink);
+  }
+
+  .party h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .party h3 {
+    margin: 0.5rem 0 0;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .players {
+    margin: 0.125rem 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .npcs {
+    margin: 0.375rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .npcs li {
+    border-top: 1px solid var(--line);
+  }
+
+  .row.npc {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .player {

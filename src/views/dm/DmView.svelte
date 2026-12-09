@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import type { Lang } from '../../i18n.ts';
+  import type { LagerStore } from '../../lager/lager.svelte.ts';
   import srdCreatures from '../../dm/data/srd-creatures.json';
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
@@ -23,9 +24,11 @@
   interface Props {
     place: DmPlace;
     lang: Lang;
+    /** The group's Lager (the app's one copy), for the fight's loot pile. */
+    lager?: LagerStore | null;
   }
 
-  let { place, lang }: Props = $props();
+  let { place, lang, lager = null }: Props = $props();
   const d = $derived(dmTexts[lang]);
 
   /** The SRD's monsters, made into the app's own data by tools/make-srd-monsters.ts. */
@@ -140,7 +143,7 @@
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
   {#if place.place === 'fight'}
-    <FightScreen {find} {d} locale={lang} />
+    <FightScreen {find} {lager} {d} locale={lang} />
   {:else if place.place === 'encounters'}
     <EncountersPage {monsters} {find} picked={place.id} {d} locale={lang} />
   {:else if editing}

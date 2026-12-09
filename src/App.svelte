@@ -175,7 +175,7 @@
 
 {#if dmAt}
   {#await dmViewModule() then { default: DmView }}
-    <DmView place={dmAt} {lang} />
+    <DmView place={dmAt} {lang} lager={session.lager} />
   {:catch err}
     <p class="load-failed" role="alert">
       {fill(t.unexpectedError, { reason: reasonOf(err) })}

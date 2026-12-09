@@ -1,12 +1,22 @@
 <!--
-  One encounter, prepared: its name, its monsters and how many of each, the players (typed in by the game master,
-  the same on every encounter of this device), notes, and "Start the fight", the page's one main action. Every change
-  is kept at once; name and notes when the field is left.
+  One encounter, prepared: its name, its monsters and how many of each, the party (the players typed in by the game
+  master, the same on every encounter of this device, and NPCs that fight with them or are escorted), the treasure
+  and who drops it, notes, and "Start the fight", the page's one main action. Every change is kept at once; names
+  and notes when the field is left.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import { crValue, initiativeOf, signed, type Monster } from '../../dm/monster.ts';
-  import { monsterCount, partyFrom, withCount, type Encounter, type Fight } from '../../dm/encounter.ts';
+  import {
+    monsterCount,
+    partyFrom,
+    withCount,
+    type Encounter,
+    type Fight,
+    type Npc,
+    type Treasure,
+    type TreasureKind,
+  } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
@@ -29,7 +39,7 @@
   let name = $state(encounter.name);
   // svelte-ignore state_referenced_locally
   let notes = $state(encounter.notes);
-  let picking = $state(false);
+  let picking: 'monsters' | 'npc' | null = $state(null);
   let starting = $state(false);
   let deleting = $state(false);
   let changingParty = $state(false);
@@ -62,6 +72,31 @@
 
   const save = (change: Partial<Encounter>) => encounters.save({ ...encounter, ...change });
   const setCount = (monsterId: string, count: number) => encounters.save(withCount(encounter, monsterId, count));
+  const countOf = (id: string) => encounter.monsters.find((m) => m.monsterId === id)?.count ?? 0;
+
+  function addNpc(monsterId: string) {
+    const npc: Npc = { id: crypto.randomUUID(), monsterId, name: find(monsterId)?.name ?? '', role: 'fights' };
+    save({ npcs: [...encounter.npcs, npc] });
+    picking = null;
+  }
+  const setNpc = (id: string, change: Partial<Npc>) =>
+    save({ npcs: encounter.npcs.map((npc) => (npc.id === id ? { ...npc, ...change } : npc)) });
+  const removeNpc = (id: string) => save({ npcs: encounter.npcs.filter((npc) => npc.id !== id) });
+
+  const TREASURE_KINDS: TreasureKind[] = ['magic', 'material', 'coins'];
+  function addTreasure() {
+    const first = encounter.monsters[0]?.monsterId ?? null;
+    const row: Treasure = { id: crypto.randomUUID(), name: d.newTreasure, kind: 'magic', count: 1, from: first };
+    save({ treasure: [...encounter.treasure, row] });
+  }
+  const setTreasure = (id: string, change: Partial<Treasure>) =>
+    save({ treasure: encounter.treasure.map((t) => (t.id === id ? { ...t, ...change } : t)) });
+  const removeTreasure = (id: string) => save({ treasure: encounter.treasure.filter((t) => t.id !== id) });
+  /** A whole number of at least 1 from a field; what isn't one keeps the old count. */
+  const countFrom = (text: string, old: number) => {
+    const value = Number.parseInt(text, 10);
+    return Number.isNaN(value) || value < 1 ? old : value;
+  };
 
   function keepParty() {
     const party = partyFrom(partyText);
@@ -106,7 +141,7 @@
   <section class="panel" aria-labelledby="enc-monsters">
     <div class="panel-head">
       <h2 id="enc-monsters">{d.monsters}</h2>
-      <button type="button" class="add" onclick={() => (picking = true)}>{d.addMonsters}</button>
+      <button type="button" class="add" onclick={() => (picking = 'monsters')}>{d.addMonsters}</button>
     </div>
     {#if rows.length}
       <ul class="rows">
@@ -143,9 +178,13 @@
     {/if}
   </section>
 
-  <section class="panel" aria-labelledby="enc-players">
+  <section class="panel" aria-labelledby="enc-party">
     <div class="panel-head">
-      <h2 id="enc-players">{d.players}</h2>
+      <h2 id="enc-party">{d.withParty}</h2>
+      <button type="button" class="add" onclick={() => (picking = 'npc')}>{d.addNpc}</button>
+    </div>
+    <div class="panel-head sub-head">
+      <h3>{d.players}</h3>
       {#if !changingParty}
         <button type="button" class="add" onclick={() => (changingParty = true)}>{d.change}</button>
       {/if}
@@ -168,6 +207,104 @@
       <p class="party-names">{dmSettings.current.party.join(', ') || d.partyNone}</p>
     {/if}
     <p class="hint">{d.partyHint}</p>
+    {#if encounter.npcs.length}
+      <ul class="rows npcs">
+        {#each encounter.npcs as npc (npc.id)}
+          {@const monster = find(npc.monsterId)}
+          <li>
+            <div class="who">
+              <input
+                value={npc.name}
+                aria-label={d.npcName}
+                autocomplete="off"
+                spellcheck="false"
+                onchange={(event) => setNpc(npc.id, { name: event.currentTarget.value.trim() || monster?.name || '' })}
+              />
+              {#if monster}<span class="sub"
+                  >{monster.name} · {monster.hp ?? '–'} {d.hpUnit} · {d.acShort} {monster.ac ?? '–'}</span
+                >{/if}
+            </div>
+            <select
+              aria-label={fill(d.roleOf, { name: npc.name })}
+              value={npc.role}
+              onchange={(event) => setNpc(npc.id, { role: event.currentTarget.value as Npc['role'] })}
+            >
+              <option value="fights">{d.roleFights}</option>
+              <option value="escorted">{d.roleEscorted}</option>
+            </select>
+            <button
+              type="button"
+              class="x"
+              aria-label={fill(d.removeNamed, { name: npc.name })}
+              onclick={() => removeNpc(npc.id)}>×</button
+            >
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="hint">{d.npcNone}</p>
+    {/if}
+  </section>
+
+  <section class="panel" aria-labelledby="enc-treasure">
+    <div class="panel-head">
+      <h2 id="enc-treasure">{d.treasure}</h2>
+      <button type="button" class="add" onclick={addTreasure}>{d.addTreasure}</button>
+    </div>
+    {#if encounter.treasure.length}
+      <ul class="rows treasure">
+        {#each encounter.treasure as row (row.id)}
+          <li>
+            <label class="grow">
+              <span>{d.treasureName}</span>
+              <input
+                value={row.name}
+                autocomplete="off"
+                onchange={(event) => setTreasure(row.id, { name: event.currentTarget.value.trim() || d.newTreasure })}
+              />
+            </label>
+            <label>
+              <span>{d.treasureKind}</span>
+              <select
+                value={row.kind}
+                onchange={(event) => setTreasure(row.id, { kind: event.currentTarget.value as TreasureKind })}
+              >
+                {#each TREASURE_KINDS as kind (kind)}<option value={kind}>{d[`kind_${kind}`]}</option>{/each}
+              </select>
+            </label>
+            <label class="count">
+              <span>{d.treasureCount}</span>
+              <input
+                value={row.count}
+                inputmode="numeric"
+                onchange={(event) => setTreasure(row.id, { count: countFrom(event.currentTarget.value, row.count) })}
+              />
+            </label>
+            <label class="grow">
+              <span>{d.treasureFrom}</span>
+              <select
+                value={row.from ?? ''}
+                onchange={(event) => setTreasure(row.id, { from: event.currentTarget.value || null })}
+              >
+                {#each rows as { monster } (monster.id)}
+                  <option value={monster.id}>{fill(d.dropsIt, { name: monster.name })}</option>
+                {/each}
+                <option value="">{d.foundAfter}</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              class="x"
+              aria-label={fill(d.removeNamed, { name: row.name })}
+              onclick={() => removeTreasure(row.id)}>×</button
+            >
+          </li>
+        {/each}
+      </ul>
+      <p class="hint">{d.treasureHint}</p>
+    {:else}
+      <p class="hint">{d.treasureNone}</p>
+    {/if}
   </section>
 
   <section class="panel">
@@ -188,8 +325,28 @@
   </div>
 </div>
 
-{#if picking}
-  <MonsterPicker {encounter} {monsters} {d} {locale} onclose={() => (picking = false)} />
+{#if picking === 'monsters'}
+  <MonsterPicker
+    title={d.addMonstersTitle}
+    label={d.addMonster}
+    {countOf}
+    onadd={(id) => setCount(id, countOf(id) + 1)}
+    {monsters}
+    {d}
+    {locale}
+    onclose={() => (picking = null)}
+  />
+{:else if picking === 'npc'}
+  <MonsterPicker
+    title={d.addNpcTitle}
+    label={d.pickNpc}
+    countOf={() => 0}
+    onadd={addNpc}
+    {monsters}
+    {d}
+    {locale}
+    onclose={() => (picking = null)}
+  />
 {/if}
 {#if starting}
   <InitiativeWindow {encounter} {find} {d} onbegin={begin} onclose={() => (starting = false)} />
@@ -385,6 +542,76 @@
     text-align: center;
     font-size: 1.125rem;
     font-variant-numeric: tabular-nums;
+  }
+
+  .sub-head {
+    margin-top: 0.25rem;
+  }
+
+  h3 {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .npcs input {
+    min-height: 44px;
+    font-weight: 700;
+  }
+
+  .npcs select {
+    flex: none;
+    width: auto;
+  }
+
+  select {
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  .x {
+    flex: none;
+    border-color: transparent;
+    background: none;
+    color: var(--ink-muted);
+    font-size: 1.25rem;
+  }
+
+  /* A treasure row: what, kind, how many, where from, and its ×; it wraps on a narrow column. */
+  .treasure li {
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: flex-start;
+    gap: 0.5rem;
+  }
+
+  .treasure label {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .treasure label span {
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .treasure .grow {
+    flex: 1 1 10rem;
+  }
+
+  .treasure .count input {
+    width: 5rem;
   }
 
   .party {

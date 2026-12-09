@@ -1,7 +1,7 @@
 // The encounters and the running fight as the area's state, kept in step with the database (store.ts) on every
 // change. Like the own monsters (own.svelte.ts): read when the area opens, a failure remembered and shown, the
 // database opened afresh on the next try.
-import type { Encounter, Fight } from './encounter.ts';
+import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts';
 import { DmStore } from './store.ts';
 
 class EncountersState {
@@ -32,8 +32,9 @@ class EncountersState {
 
   async load(): Promise<void> {
     await this.run(async (store) => {
-      this.list = await store.encounters();
-      this.fight = await store.fight();
+      this.list = (await store.encounters()).map(encounterOf);
+      const fight = await store.fight();
+      this.fight = fight && fightOf(fight);
     });
     this.ready = true;
   }
@@ -44,14 +45,14 @@ class EncountersState {
       // A plain copy: the list's items are the state's proxies, which IndexedDB can't store.
       const changed = { ...($state.snapshot(encounter) as Encounter), changed: new Date().toISOString() };
       await store.putEncounter(changed);
-      this.list = await store.encounters();
+      this.list = (await store.encounters()).map(encounterOf);
     });
   }
 
   remove(id: string): Promise<boolean> {
     return this.run(async (store) => {
       await store.deleteEncounter(id);
-      this.list = await store.encounters();
+      this.list = (await store.encounters()).map(encounterOf);
     });
   }
 

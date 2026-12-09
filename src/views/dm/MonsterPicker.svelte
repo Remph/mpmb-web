@@ -1,24 +1,28 @@
 <!--
   Adding monsters to an encounter: search by name or kind, one tap adds one more. The window stays open, so three
-  goblins and a worg are four taps; the count beside each says what the encounter holds.
+  goblins and a worg are four taps; the count beside each says what the encounter holds. The same window picks an
+  NPC's stat block (PR 1.4).
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
-  import { withCount, type Encounter } from '../../dm/encounter.ts';
-  import { encounters } from '../../dm/encounters.svelte.ts';
   import type { Monster } from '../../dm/monster.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import Modal from '../../popups/Modal.svelte';
 
   interface Props {
-    encounter: Encounter;
+    title: string;
+    /** The + button's name: "Add {name}", "Take {name} as an NPC". */
+    label: string;
+    /** How many of a monster the encounter holds now (0 shows nothing). */
+    countOf: (id: string) => number;
+    onadd: (id: string) => void;
     monsters: Monster[];
     d: DmTexts;
     locale: string;
     onclose: () => void;
   }
 
-  let { encounter, monsters, d, locale, onclose }: Props = $props();
+  let { title, label, countOf, onadd, monsters, d, locale, onclose }: Props = $props();
   let query = $state('');
 
   /** Enough rows to find one by scrolling; a longer list is narrowed by the search. */
@@ -30,13 +34,9 @@
       : monsters;
     return hits.slice(0, SHOWN);
   });
-  // The encounter as it is now: it changes with every tap, the prop given at the start doesn't.
-  const current = $derived(encounters.list.find((e) => e.id === encounter.id) ?? encounter);
-  const countOf = (id: string) => current.monsters.find((m) => m.monsterId === id)?.count ?? 0;
-  const add = (id: string) => encounters.save(withCount(current, id, countOf(id) + 1));
 </script>
 
-<Modal title={d.addMonstersTitle} onescape={onclose} closeLabel={d.close} wide>
+<Modal {title} onescape={onclose} closeLabel={d.close} wide>
   <label class="search">
     <span>{d.search}</span>
     <!-- svelte-ignore a11y_autofocus -->
@@ -53,7 +53,7 @@
             {#if count}<em>· {fill(d.added, { count })}</em>{/if}
           </span>
         </div>
-        <button type="button" aria-label={fill(d.addMonster, { name: monster.name })} onclick={() => add(monster.id)}
+        <button type="button" aria-label={fill(label, { name: monster.name })} onclick={() => onadd(monster.id)}
           >+</button
         >
       </li>
