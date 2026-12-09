@@ -9,7 +9,7 @@
   import { counted, fill } from '../../i18n.ts';
   import { dataFromForm, formFromData, hpFrom, boxKey, type FormState } from '../../dm/form.ts';
   import { newId } from '../../dm/file.ts';
-  import { ABILITIES, DEFENCES, GROUP_KINDS } from '../../dm/monster.ts';
+  import { ABILITIES, DEFENCES, GROUP_KINDS, averageOf } from '../../dm/monster.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { parseStatBlock, statBlockText, templateText } from '../../dm/parse.ts';
@@ -44,7 +44,8 @@
   const parsed = $derived(parseStatBlock(text));
   const data = $derived(mode === 'paste' ? parsed.monster : dataFromForm(form));
   const preview: Monster = $derived({ ...data, id: id ?? 'own:new', source: 'own' });
-  const hpAverage = $derived(hpFrom(form.hp));
+  /** The average of the dice typed for hit points, beside the field (a number typed with them stays as typed). */
+  const hpAverage = $derived(averageOf(hpFrom(form.hp).hpDice));
   const empty = $derived(!text.trim());
 
   /** The boxes a line can go in: the template's six, then any of the monster's own headings. */
@@ -148,13 +149,13 @@
           <label class="field"><span>{d.challenge}</span><input bind:value={form.cr} inputmode="decimal" /></label>
           <label class="field"><span>{d.acField}</span><input bind:value={form.ac} inputmode="numeric" /></label>
           <label class="field"><span>{d.initiative}</span><input bind:value={form.initiative} /></label>
-          <label class="field wide"><span>{d.speed}</span><input bind:value={form.speed} /></label>
+          <label class="field"><span>{d.speed}</span><input bind:value={form.speed} /></label>
           <label class="field wide">
             <span>{d.hpField}</span>
             <input bind:value={form.hp} />
           </label>
           <p class="average" aria-live="polite">
-            {#if hpAverage.hpDice && hpAverage.hp !== null}{fill(d.average, { value: hpAverage.hp })}{/if}
+            {#if hpAverage !== null}{fill(d.average, { value: hpAverage })}{/if}
           </p>
         </div>
       </fieldset>
@@ -215,7 +216,8 @@
             >
             <label class="field text">
               <span>{d.entryText}</span>
-              <textarea bind:value={row.text} rows="2"></textarea>
+              <!-- As high as its lines (a die table's rows), so nothing typed hides behind a scroll bar. -->
+              <textarea bind:value={row.text} rows={Math.max(2, row.text.split('\n').length)}></textarea>
             </label>
           </div>
         {/each}
