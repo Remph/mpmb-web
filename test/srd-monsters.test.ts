@@ -43,6 +43,19 @@ describe('the SRD monsters', () => {
     expect(entries.map((e) => e.name)).toContain('Fire Breath (Recharge 5–6)');
     expect(dragon?.groups.map((g) => g.kind)).toEqual(['traits', 'actions', 'legendary']);
   });
+
+  it('give "Hit:" to flat damage and to an outcome without damage, and keep "ft or range" one sentence', () => {
+    const text = (id: string, name: string): string | undefined =>
+      shipped
+        .find((m) => m.id === id)
+        ?.groups.flatMap((g) => g.entries)
+        .find((e) => e.name === name)?.text;
+    expect(text('srd:bat', 'Bite')).toMatch(/reach 5 ft\. \*Hit:\* 1 Piercing damage/);
+    expect(text('srd:roper', 'Tentacle')).toMatch(/reach 60 ft\. \*Hit:\* The target has/);
+    expect(text('srd:archmage', 'Arcane Burst')).toMatch(/reach 5 ft or range 150 ft\. \*Hit:\*/);
+    const all = shipped.flatMap((m) => m.groups.flatMap((g) => g.entries.map((e) => e.text)));
+    expect(all.filter((t) => /Attack Roll:/.test(t) && !/\*Hit:\*/.test(t))).toEqual([]);
+  });
 });
 
 const creature = (fields: Partial<Open5eCreature>): Row<Open5eCreature> => ({

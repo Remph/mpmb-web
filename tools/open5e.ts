@@ -203,12 +203,19 @@ function actionName(action: Open5eAction): string {
 }
 
 /**
- * An attack roll's damage, which Open5e writes without the SRD's "Hit:": "reach 5 ft. 5 (1d6 + 2)" gets it back.
- * Groups: the range or reach before, the damage.
- * Matches "reach 10 ft. 13 (1d10" and "range 80/320 ft. 5 (1d6"; doesn't match "ft. Hit: 5 (1d6".
- * Try it: https://regex101.com/?regex=(Attack%20Roll%3A%5B%5E.%5D*%3F(%3F%3Aft%5C.%7Cfeet%5C.))%20(%3F!Hit%3A)(%5Cd%2B%20%5C()&testString=Melee%20Attack%20Roll%3A%20%2B14%2C%20reach%2010%20ft.%2013%20(1d10%20%2B%208)
+ * An attack roll's outcome, which Open5e writes without the SRD's "Hit:": "reach 5 ft. 5 (1d6 + 2)", "reach 5 ft. 1
+ * Piercing damage" and "reach 60 ft. The target has…" get it back. Groups: the range or reach before, the outcome.
+ * Matches "reach 10 ft. 13 (1d10" and "range 80/320 ft. 5 (1d6"; doesn't match "ft. Hit: 5 (1d6" or "ft. or range", nor a "5 ft." after
+ * the "Hit:" (the lookahead stops the search there).
+ * Try it: https://regex101.com/?regex=(Attack%20Roll%3A(%3F%3A(%3F!Hit%3A)%5B%5E%5Cn%5D)*%3F(%3F%3Aft%5C.%7Cfeet%5C.))%20(%3F!Hit%3A%7Cor%20)(%3F%3D%5CS)&testString=Melee%20Attack%20Roll%3A%20%2B14%2C%20reach%2010%20ft.%2013%20(1d10%20%2B%208)
  */
-const ATTACK_DAMAGE = /(Attack Roll:[^\n]*?(?:ft\.|feet\.)) (?!Hit:)(\d+ \()/;
+const ATTACK_DAMAGE = /(Attack Roll:(?:(?!Hit:)[^\n])*?(?:ft\.|feet\.)) (?!Hit:|or )(?=\S)/;
+/**
+ * "5 ft. or range 120 ft.": the dot ends the abbreviation, not a sentence, and reads as one in metres ("1.5 m. or").
+ * Matches "ft. " in "reach 5 ft. or range"; doesn't match "ft. Hit:" or "ft." at the end.
+ * Try it: https://regex101.com/?regex=%5Cbft%5C.%20(%3F%3Dor%20)&flags=g&testString=reach%205%20ft.%20or%20range%20120%20ft.%20Hit%3A
+ */
+const FT_OR = /\bft\. (?=or )/g;
 /**
  * Blank lines inside a text (before a spell list): an entry's lines follow each other in a stat block.
  * Matches the "\n\n" in "spells:\n\n- At Will"; doesn't match a single "\n".
@@ -223,7 +230,8 @@ const textOf = (text: string): string => text.replace(BLANK_LINES, '\n').trim();
  * Try it: https://regex101.com/?regex=(%3F%3C!%5C*)%5Cb(Failure%20or%20Success%7CFailure%7CSuccess%7CHit%7CTrigger%7CResponse)%3A&flags=g&testString=Failure%20or%20Success%3A%20x.%20Hit%3A%205
  */
 const LEAD_IN = /(?<!\*)\b(Failure or Success|Failure|Success|Hit|Trigger|Response):/g;
-const withHit = (text: string): string => textOf(text).replace(ATTACK_DAMAGE, '$1 Hit: $2').replace(LEAD_IN, '*$1:*');
+const withHit = (text: string): string =>
+  textOf(text).replace(ATTACK_DAMAGE, '$1 Hit: ').replace(FT_OR, 'ft ').replace(LEAD_IN, '*$1:*');
 
 const BOX_BY_TYPE: Record<Open5eAction['action_type'], Group['kind']> = {
   ACTION: 'actions',

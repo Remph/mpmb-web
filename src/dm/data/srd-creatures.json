@@ -2390,7 +2390,7 @@
      },
      {
       "name": "Arcane Burst",
-      "text": "Melee or Ranged Attack Roll: +9, reach 5 ft. or range 150 ft. *Hit:* 27 (4d10 + 5) Force damage."
+      "text": "Melee or Ranged Attack Roll: +9, reach 5 ft or range 150 ft. *Hit:* 27 (4d10 + 5) Force damage."
      },
      {
       "name": "Spellcasting",
@@ -2529,7 +2529,7 @@
     "entries": [
      {
       "name": "Rake",
-      "text": "Melee Attack Roll: +1, reach 5 ft. 1 Slashing damage."
+      "text": "Melee Attack Roll: +1, reach 5 ft. *Hit:* 1 Slashing damage."
      }
     ]
    }
@@ -2774,7 +2774,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +2, reach 5 ft. 1 Piercing damage."
+      "text": "Melee Attack Roll: +2, reach 5 ft. *Hit:* 1 Piercing damage."
      }
     ]
    }
@@ -3144,7 +3144,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +4 to hit, reach 5 ft. 1 Piercing damage."
+      "text": "Melee Attack Roll: +4 to hit, reach 5 ft. *Hit:* 1 Piercing damage."
      }
     ]
    }
@@ -4031,7 +4031,7 @@
      },
      {
       "name": "Javelin",
-      "text": "Melee or Ranged Attack Roll: +5, reach 10 ft. or range 30/120 ft. *Hit:* 13 (3d6 + 3) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +5, reach 10 ft or range 30/120 ft. *Hit:* 13 (3d6 + 3) Piercing damage."
      },
      {
       "name": "Morningstar",
@@ -4102,7 +4102,7 @@
      },
      {
       "name": "Light Hammer",
-      "text": "Melee or Ranged Attack Roll: +4 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. or range 20/60 ft. *Hit:* 9 (3d4 + 2) Bludgeoning damage."
+      "text": "Melee or Ranged Attack Roll: +4 (with Advantage if the target is Grappled by the bugbear), reach 10 ft or range 20/60 ft. *Hit:* 9 (3d4 + 2) Bludgeoning damage."
      }
     ]
    }
@@ -4259,7 +4259,7 @@
     "entries": [
      {
       "name": "Scratch",
-      "text": "Melee Attack Roll: +4, reach 5 ft. 1 Slashing damage."
+      "text": "Melee Attack Roll: +4, reach 5 ft. *Hit:* 1 Slashing damage."
      }
     ]
    }
@@ -5075,7 +5075,7 @@
     "entries": [
      {
       "name": "Claw",
-      "text": "Melee Attack Roll: +2, reach 5 ft. 1 Bludgeoning damage."
+      "text": "Melee Attack Roll: +2, reach 5 ft. *Hit:* 1 Bludgeoning damage."
      }
     ]
    }
@@ -6853,7 +6853,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +4, reach 5 ft. 1 Piercing damage plus 5 (2d4) Poison damage."
+      "text": "Melee Attack Roll: +4, reach 5 ft. *Hit:* 1 Piercing damage plus 5 (2d4) Poison damage."
      }
     ]
    }
@@ -6910,7 +6910,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +3, reach 5 ft. 1 Piercing damage."
+      "text": "Melee Attack Roll: +3, reach 5 ft. *Hit:* 1 Piercing damage."
      }
     ]
    }
@@ -7854,7 +7854,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +1, reach 5 ft. 1 Fire damage."
+      "text": "Melee Attack Roll: +1, reach 5 ft. *Hit:* 1 Fire damage."
      }
     ]
    }
@@ -8994,7 +8994,7 @@
      },
      {
       "name": "Spear",
-      "text": "Melee or Ranged Attack Roll: +7, reach 5 ft. or range 20/60 ft. *Hit:* 11 (2d6 + 4) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +7, reach 5 ft or range 20/60 ft. *Hit:* 11 (2d6 + 4) Piercing damage."
      },
      {
       "name": "Shield Bash",
@@ -9108,7 +9108,7 @@
     "entries": [
      {
       "name": "Ram",
-      "text": "Melee Attack Roll: +2, reach 5 ft. 1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet straight toward the target immediately before the hit."
+      "text": "Melee Attack Roll: +2, reach 5 ft. *Hit:* 1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20+ feet straight toward the target immediately before the hit."
      }
     ]
    }
@@ -9224,7 +9224,7 @@
     "entries": [
      {
       "name": "Dagger",
-      "text": "Melee or Ranged Attack Roll: +4, reach 5 ft. or range 20/60 ft. *Hit:* 4 (1d4 + 2) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +4, reach 5 ft or range 20/60 ft. *Hit:* 4 (1d4 + 2) Piercing damage."
      }
     ]
    },
@@ -9795,7 +9795,7 @@
     "entries": [
      {
       "name": "Spear",
-      "text": "Melee or Ranged Attack Roll: +3, reach 5 ft. or range 20/60 ft. *Hit:* 4 (1d6 + 1) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +3, reach 5 ft or range 20/60 ft. *Hit:* 4 (1d6 + 1) Piercing damage."
      }
     ]
    }
@@ -9844,7 +9844,7 @@
      },
      {
       "name": "Javelin",
-      "text": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 30/120 ft. *Hit:* 14 (3d6 + 4) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +6, reach 5 ft or range 30/120 ft. *Hit:* 14 (3d6 + 4) Piercing damage."
      },
      {
       "name": "Longsword",
@@ -10080,7 +10080,7 @@
     "entries": [
      {
       "name": "Talons",
-      "text": "Melee Attack Roll: +5, reach 5 ft. 1 Slashing damage."
+      "text": "Melee Attack Roll: +5, reach 5 ft. *Hit:* 1 Slashing damage."
      }
     ]
    }
@@ -10563,7 +10563,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +4, reach 5 ft. 1 Piercing damage, and the target is subjected to the following effect. Constitution Saving Throw: DC 12. *Failure:* The target has the Poisoned condition until the end of the homunculus's next turn. Failure by 5 or More: The target has the Poisoned condition for 1 minute. While Poisoned, the target has the Unconscious condition, which ends early if the target takes any damage."
+      "text": "Melee Attack Roll: +4, reach 5 ft. *Hit:* 1 Piercing damage, and the target is subjected to the following effect. Constitution Saving Throw: DC 12. *Failure:* The target has the Poisoned condition until the end of the homunculus's next turn. Failure by 5 or More: The target has the Poisoned condition for 1 minute. While Poisoned, the target has the Unconscious condition, which ends early if the target takes any damage."
      }
     ]
    }
@@ -10871,7 +10871,7 @@
      },
      {
       "name": "Ice Spear",
-      "text": "Melee or Ranged Attack Roll: +10, reach 5 ft. or range 30/120 ft. *Hit:* 14 (2d8 + 5) Piercing damage plus 10 (3d6) Cold damage. Until the end of its next turn, the target can't take a Bonus Action or Reaction, its Speed decreases by 10 feet, and it can move or take one action on its turn, not both. HitomThe spear magically returns to the devil's hand immediately after a ranged attack."
+      "text": "Melee or Ranged Attack Roll: +10, reach 5 ft or range 30/120 ft. *Hit:* 14 (2d8 + 5) Piercing damage plus 10 (3d6) Cold damage. Until the end of its next turn, the target can't take a Bonus Action or Reaction, its Speed decreases by 10 feet, and it can move or take one action on its turn, not both. HitomThe spear magically returns to the devil's hand immediately after a ranged attack."
      },
      {
       "name": "Tail",
@@ -11443,7 +11443,7 @@
     "entries": [
      {
       "name": "Dagger",
-      "text": "Melee or Ranged Attack Roll: +4, reach 5 ft. or range 20/60 ft. *Hit:* 4 (1d4 + 2) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +4, reach 5 ft or range 20/60 ft. *Hit:* 4 (1d4 + 2) Piercing damage."
      }
     ]
    }
@@ -11726,7 +11726,7 @@
      },
      {
       "name": "Eldritch Burst",
-      "text": "Melee or Ranged Attack Roll: +12, reach 5 ft. or range 120 ft. *Hit:* 31 (4d12 + 5) Force damage."
+      "text": "Melee or Ranged Attack Roll: +12, reach 5 ft or range 120 ft. *Hit:* 31 (4d12 + 5) Force damage."
      },
      {
       "name": "Paralyzing Touch",
@@ -11877,7 +11877,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +2, reach 5 ft. 1 Piercing damage."
+      "text": "Melee Attack Roll: +2, reach 5 ft. *Hit:* 1 Piercing damage."
      }
     ]
    }
@@ -11926,7 +11926,7 @@
      },
      {
       "name": "Arcane Burst",
-      "text": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 120 ft. *Hit:* 16 (3d8 + 3) Force damage."
+      "text": "Melee or Ranged Attack Roll: +6, reach 5 ft or range 120 ft. *Hit:* 16 (3d8 + 3) Force damage."
      },
      {
       "name": "Spellcasting",
@@ -12436,7 +12436,7 @@
     "entries": [
      {
       "name": "Ocean Spear",
-      "text": "Melee or Ranged Attack Roll: +2, reach 5 ft. or range 20/60 ft. *Hit:* 3 (1d6) Piercing damage plus 2 (1d4) Cold damage. If the target is a creature, its Speed decreases by 10 feet until the end of its next turn. HitomThe spear magically returns to the merfolk's hand immediately after a ranged attack."
+      "text": "Melee or Ranged Attack Roll: +2, reach 5 ft or range 20/60 ft. *Hit:* 3 (1d6) Piercing damage plus 2 (1d4) Cold damage. If the target is a creature, its Speed decreases by 10 feet until the end of its next turn. HitomThe spear magically returns to the merfolk's hand immediately after a ranged attack."
      }
     ]
    }
@@ -12501,7 +12501,7 @@
      },
      {
       "name": "Harpoon",
-      "text": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 20/60 ft. *Hit:* 11 (2d6 + 4) Piercing damage. If the target is a Large or smaller creature, the merrow pulls the target up to 15 feet straight toward itself."
+      "text": "Melee or Ranged Attack Roll: +6, reach 5 ft or range 20/60 ft. *Hit:* 11 (2d6 + 4) Piercing damage. If the target is a Large or smaller creature, the merrow pulls the target up to 15 feet straight toward itself."
      }
     ]
    }
@@ -13352,7 +13352,7 @@
      },
      {
       "name": "Javelin",
-      "text": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 30/120 ft. *Hit:* 11 (2d6 + 4) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +6, reach 5 ft or range 30/120 ft. *Hit:* 11 (2d6 + 4) Piercing damage."
      }
     ]
    }
@@ -13598,7 +13598,7 @@
     "entries": [
      {
       "name": "Talons",
-      "text": "Melee Attack Roll: +3, reach 5 ft. 1 Slashing damage."
+      "text": "Melee Attack Roll: +3, reach 5 ft. *Hit:* 1 Slashing damage."
      }
     ]
    }
@@ -13870,7 +13870,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +5 (with Advantage if the target doesn't have all its Hit Points), reach 5 ft. 1 Piercing damage."
+      "text": "Melee Attack Roll: +5 (with Advantage if the target doesn't have all its Hit Points), reach 5 ft. *Hit:* 1 Piercing damage."
      }
     ]
    }
@@ -13918,7 +13918,7 @@
      },
      {
       "name": "Dagger",
-      "text": "Melee or Ranged Attack Roll: +5, reach 5 ft. or range 20/60 ft. *Hit:* 5 (1d4 + 3) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +5, reach 5 ft or range 20/60 ft. *Hit:* 5 (1d4 + 3) Piercing damage."
      },
      {
       "name": "Enthralling Panache",
@@ -14815,7 +14815,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +2, reach 5 ft. 1 Piercing damage."
+      "text": "Melee Attack Roll: +2, reach 5 ft. *Hit:* 1 Piercing damage."
      }
     ]
    }
@@ -14868,7 +14868,7 @@
     "entries": [
      {
       "name": "Beak",
-      "text": "Melee Attack Roll: +4, reach 5 ft. 1 Piercing damage."
+      "text": "Melee Attack Roll: +4, reach 5 ft. *Hit:* 1 Piercing damage."
      }
     ]
    }
@@ -15251,7 +15251,7 @@
      },
      {
       "name": "Tentacle",
-      "text": "Melee Attack Roll: +7, reach 60 ft. The target has the Grappled condition (escape DC 14) from one of six tentacles, and the target has the Poisoned condition until the grapple ends. The tentacle can be damaged, freeing a creature it has Grappled when destroyed (AC 20, HP 10, Immunity to Poison and Psychic damage). Damaging the tentacle deals no damage to the roper, and a destroyed tentacle regrows at the start of the roper's next turn."
+      "text": "Melee Attack Roll: +7, reach 60 ft. *Hit:* The target has the Grappled condition (escape DC 14) from one of six tentacles, and the target has the Poisoned condition until the grapple ends. The tentacle can be damaged, freeing a creature it has Grappled when destroyed (AC 20, HP 10, Immunity to Poison and Psychic damage). Damaging the tentacle deals no damage to the roper, and a destroyed tentacle regrows at the start of the roper's next turn."
      },
      {
       "name": "Reel",
@@ -15530,7 +15530,7 @@
      },
      {
       "name": "Flame Spear",
-      "text": "Melee or Ranged Attack Roll: +7, reach 5 ft. or range 20/60 ft. *Hit:* 13 (2d8 + 4) Piercing damage plus 7 (2d6) Fire damage. HitomThe spear magically returns to the salamander's hand immediately after a ranged attack."
+      "text": "Melee or Ranged Attack Roll: +7, reach 5 ft or range 20/60 ft. *Hit:* 13 (2d8 + 4) Piercing damage plus 7 (2d6) Fire damage. HitomThe spear magically returns to the salamander's hand immediately after a ranged attack."
      },
      {
       "name": "Constrict",
@@ -15635,7 +15635,7 @@
     "entries": [
      {
       "name": "Sting",
-      "text": "Melee Attack Roll: +2, reach 5 ft. 1 Piercing damage plus 3 (1d6) Poison damage."
+      "text": "Melee Attack Roll: +2, reach 5 ft. *Hit:* 1 Piercing damage plus 3 (1d6) Poison damage."
      }
     ]
    }
@@ -16244,7 +16244,7 @@
      },
      {
       "name": "Flying Sword",
-      "text": "Melee or Ranged Attack Roll: +15, reach 10 ft. or range 120 ft. *Hit:* 22 (4d6 + 8) Slashing damage plus 36 (8d8) Radiant damage. HitomThe sword magically returns to the solar's hand or hovers within 5 feet of the solar immediately after a ranged attack."
+      "text": "Melee or Ranged Attack Roll: +15, reach 10 ft or range 120 ft. *Hit:* 22 (4d6 + 8) Slashing damage plus 36 (8d8) Radiant damage. HitomThe sword magically returns to the solar's hand or hovers within 5 feet of the solar immediately after a ranged attack."
      },
      {
       "name": "Slaying Bow",
@@ -16631,7 +16631,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +4, reach 5 ft. 1 Piercing damage plus 2 (1d4) Poison damage."
+      "text": "Melee Attack Roll: +4, reach 5 ft. *Hit:* 1 Piercing damage plus 2 (1d4) Poison damage."
      }
     ]
    }
@@ -16748,7 +16748,7 @@
      },
      {
       "name": "Enchanting Bow",
-      "text": "Ranged Attack Roll: +6, range 40/160 ft. 1 Piercing damage, and the target has the Charmed condition until the start of the sprite's next turn."
+      "text": "Ranged Attack Roll: +6, range 40/160 ft. *Hit:* 1 Piercing damage, and the target has the Charmed condition until the start of the sprite's next turn."
      },
      {
       "name": "Heart Sight",
@@ -18416,7 +18416,7 @@
      },
      {
       "name": "Umbral Dagger",
-      "text": "Melee or Ranged Attack Roll: +5, reach 5 ft. or range 20/60 ft. *Hit:* 5 (1d4 + 3) Piercing damage plus 7 (3d4) Necrotic damage. If the target is reduced to 0 Hit Points by this attack, the target becomes Stable but has the Poisoned condition for 1 hour. While it has the Poisoned condition, the target has the Paralyzed condition."
+      "text": "Melee or Ranged Attack Roll: +5, reach 5 ft or range 20/60 ft. *Hit:* 5 (1d4 + 3) Piercing damage plus 7 (3d4) Necrotic damage. If the target is reduced to 0 Hit Points by this attack, the target becomes Stable but has the Poisoned condition for 1 hour. While it has the Poisoned condition, the target has the Paralyzed condition."
      }
     ]
    },
@@ -18860,7 +18860,7 @@
     "entries": [
      {
       "name": "Spear",
-      "text": "Melee or Ranged Attack Roll: +3, reach 5 ft. or range 20/60 ft. *Hit:* 4 (1d6 + 1) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +3, reach 5 ft or range 20/60 ft. *Hit:* 4 (1d6 + 1) Piercing damage."
      }
     ]
    }
@@ -19035,7 +19035,7 @@
     "entries": [
      {
       "name": "Bite",
-      "text": "Melee Attack Roll: +5, reach 5 ft. 1 Piercing damage."
+      "text": "Melee Attack Roll: +5, reach 5 ft. *Hit:* 1 Piercing damage."
      }
     ]
    }
@@ -19154,7 +19154,7 @@
      },
      {
       "name": "Javelin",
-      "text": "Melee or Ranged Attack Roll: +5, reach 5 ft. or range 30/120 ft. *Hit:* 13 (3d6 + 3) Piercing damage."
+      "text": "Melee or Ranged Attack Roll: +5, reach 5 ft or range 30/120 ft. *Hit:* 13 (3d6 + 3) Piercing damage."
      },
      {
       "name": "Tusk",
