@@ -17,14 +17,22 @@ class OwnMonstersState {
     return this.store;
   }
 
+  /**
+   * A database that failed (or that another tab closed for an upgrade, see store.ts) is opened afresh on the next
+   * try, instead of every later save failing on the closed one.
+   */
+  private fail(): void {
+    this.store = null;
+    this.failed = true;
+  }
+
   /** Reads the list; called when the area opens. A second call reads it again (another tab may have changed it). */
   async load(): Promise<void> {
     try {
       this.list = await (await this.open()).list();
       this.failed = false;
     } catch {
-      this.store = null;
-      this.failed = true;
+      this.fail();
     } finally {
       this.ready = true;
     }
@@ -38,7 +46,7 @@ class OwnMonstersState {
       this.list = await store.list();
       return true;
     } catch {
-      this.failed = true;
+      this.fail();
       return false;
     }
   }
@@ -50,7 +58,7 @@ class OwnMonstersState {
       this.list = await store.list();
       return true;
     } catch {
-      this.failed = true;
+      this.fail();
       return false;
     }
   }

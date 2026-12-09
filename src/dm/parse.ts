@@ -4,9 +4,11 @@
 //
 // What it reads, in English or German, in any order before the first heading:
 //   the name (the first line), the kind and challenge ("Large Fey, CR 9"), AC, HP (a number, dice, or both),
-//   Speed, Initiative, the six scores ("STR 18 DEX 14 ..." or the 2024 table "Str 18 +4 +4"), Saving Throws,
+//   Speed, Initiative, the six scores ("STR 18 DEX 14 ...", the 2024 table "Str 18 +4 +4" or German "ST 18 +4 +4",
+//   or 2014's names over their numbers), Saving Throws,
 //   Resistances, Immunities, Vulnerabilities, Condition Immunities; Skills, Senses, Languages and any other line
 //   become the muted line at the end.
+// 2014 writes the traits after "Challenge ..." without a heading: they are read as the Traits box.
 // Then a heading on a line of its own starts a box: the six the template names, or one of the monster's own. In a
 // box, "Name. Text" starts an entry; a line without one belongs to the entry before (a die table's rows).
 // Nothing typed is thrown away: a line it doesn't understand stays as a note, and the report says so. The parts that
@@ -49,10 +51,20 @@ const HEADINGS: Record<KnownKind, string[]> = {
 
 /** The words a line before the first heading starts with, by the defence it names. */
 const DEFENCE_KEYS: Record<Defence, string[]> = {
-  resist: ['damage resistances', 'resistances', 'resistance', 'resists', 'resistenzen', 'resistenz', 'resistent'],
-  immune: ['damage immunities', 'immunities', 'immunity', 'immune', 'immunitäten', 'immun'],
+  resist: [
+    'damage resistances',
+    'schadensresistenzen',
+    'resistances',
+    'resistance',
+    'resists',
+    'resistenzen',
+    'resistenz',
+    'resistent',
+  ],
+  immune: ['damage immunities', 'schadensimmunitäten', 'immunities', 'immunity', 'immune', 'immunitäten', 'immun'],
   vulnerable: [
     'damage vulnerabilities',
+    'schadensanfälligkeiten',
     'vulnerabilities',
     'vulnerability',
     'vulnerable',
@@ -64,17 +76,34 @@ const DEFENCE_KEYS: Record<Defence, string[]> = {
 };
 const SAVE_KEYS = ['saving throws', 'saves', 'rettungswürfe'];
 /** Lines that belong in the muted line at the end, understood as such. */
-const NOTE_KEYS = ['skills', 'senses', 'languages', 'gear', 'proficiency bonus', 'fertigkeiten', 'sinne', 'sprachen'];
-
-/** Each ability's names in a stat block, short and long, English and German; in ABILITIES order. */
-const ABILITY_WORDS: string[][] = [
-  ['str', 'strength', 'stä', 'stärke'],
-  ['dex', 'dexterity', 'ges', 'geschicklichkeit'],
-  ['con', 'constitution', 'kon', 'konstitution'],
-  ['int', 'intelligence', 'intelligenz'],
-  ['wis', 'wisdom', 'wei', 'weisheit'],
-  ['cha', 'charisma'],
+const NOTE_KEYS = [
+  'skills',
+  'senses',
+  'languages',
+  'gear',
+  'proficiency bonus',
+  'fertigkeiten',
+  'sinne',
+  'sprachen',
+  'ausrüstung',
+  'übungsbonus',
 ];
+
+/**
+ * Each ability's names in a stat block, short and long, English and German (2014 "STÄ", 2024 "ST"); in ABILITIES
+ * order. The two-letter German ones count in capitals only (see SHORT_GERMAN), so "in 10 minutes" is no score.
+ */
+const ABILITY_WORDS: string[][] = [
+  ['str', 'strength', 'stä', 'stärke', 'st'],
+  ['dex', 'dexterity', 'ges', 'geschicklichkeit', 'ge'],
+  ['con', 'constitution', 'kon', 'konstitution', 'ko'],
+  ['int', 'intelligence', 'intelligenz', 'in'],
+  ['wis', 'wisdom', 'wei', 'weisheit', 'we'],
+  ['cha', 'charisma', 'ch'],
+];
+/** The German two-letter names ("ST", "IN"): read only as typed in capitals. */
+const SHORT_GERMAN = 2;
+const abilityName = (word: string): boolean => word.length !== SHORT_GERMAN || word === word.toUpperCase();
 const abilityIndex = (word: string): number => ABILITY_WORDS.findIndex((words) => words.includes(lower(word)));
 /** Every name, longest first, so "strength" is tried before "str". */
 const ABILITY_ALTERNATIVES = ABILITY_WORDS.flat()
@@ -186,6 +215,34 @@ const TRAILING_COLON = /:$/;
  */
 const USES = /(?:legendary action uses|legendäre aktionen pro runde)\s*:?\s*(\d+)|can take (\d+) legendary actions/iu;
 
+/**
+ * A score on its own, with its modifier: "8 (-1)", "14". The 2014 layout's line under the names is only these.
+ * Matches "8 (-1)" and "14" in "8 (-1) 14"; doesn't match "STR".
+ * Try it: https://regex101.com/?regex=%5Cd%2B%28%3F%3A%5Cs%2A%5C%28%5Cs%2A%5B%2B-%5D%5Cd%2B%5Cs%2A%5C%29%29%3F%5Cs%2A&flags=g&testString=8%20%28-1%29%2014%20%28%2B2%29
+ */
+const SCORE_ONLY = /\d+(?:\s*\(\s*[+-]\d+\s*\))?\s*/g;
+
+/**
+ * The books' "ft." in a speed, kept without its dot: "30 ft., swim 40 ft." is shown as "9 m, swim 12 m", not "9 m.,".
+ * Matches "ft." in "30 ft., swim"; doesn't match "ft" in "30 ft".
+ * Try it: https://regex101.com/?regex=%5Cbft%5C.&flags=g&testString=30%20ft.%2C%20swim%2040%20ft.
+ */
+const FEET_DOT = /\bft\./g;
+
+/**
+ * The 2024 table's column heads: "MOD SAVE MOD SAVE MOD SAVE", German "MOD RW".
+ * Matches "MOD SAVE MOD SAVE"; doesn't match "Mod 3".
+ * Try it: https://regex101.com/?regex=%5E%28%3F%3A%28%3F%3Amod%7Csave%7Crw%29%5Cs%2A%29%2B%24&flags=i&testString=MOD%20SAVE%20MOD%20SAVE
+ */
+const TABLE_HEADS = /^(?:(?:mod|save|rw)\s*)+$/i;
+
+/**
+ * The 2014 challenge line, on its own: "Challenge 1/4 (50 XP)", "Herausforderungsgrad 2". Traits follow it there
+ * without a heading. Doesn't match "Large Fey, CR 9" (the template's line) or "CR 1/4 (XP 50)" (2024 has "Traits").
+ * Try it: https://regex101.com/?regex=%5E%28%3F%3AChallenge%7CHerausforderungsgrad%29%28%3F%21%5B%5Cp%7BL%7D%5D%29&flags=iu&testString=Challenge%201%2F4%20%2850%20XP%29
+ */
+const CHALLENGE_LINE = /^(?:Challenge|Herausforderungsgrad)(?![\p{L}])/iu;
+
 /** A short line on its own can be a heading of the monster's own; a longer one is text. */
 const OWN_HEADING_MAX = 40;
 
@@ -240,7 +297,7 @@ const withAbilities = (values: (number | null)[], found: [number, number][]): (n
 /** What a saves line sets: "Con +8, Wis +7". */
 function savesFrom(text: string): [number, number][] {
   return [...text.matchAll(SAVE)].flatMap((m): [number, number][] => {
-    const index = abilityIndex(m[1] ?? '');
+    const index = abilityName(m[1] ?? '') ? abilityIndex(m[1] ?? '') : -1;
     return index < 0 ? [] : [[index, Number(m[2])]];
   });
 }
@@ -259,7 +316,7 @@ const hitPoints = (written: string | undefined, dice: string): number | null =>
 /** The numbers a header line names: scores, AC, hit points, speed, initiative, challenge. Null when none. */
 function numbersFrom(header: Header, line: string): Header | null {
   const scores = [...line.matchAll(SCORE)].flatMap((m) => {
-    const index = abilityIndex(m[1] ?? '');
+    const index = abilityName(m[1] ?? '') ? abilityIndex(m[1] ?? '') : -1;
     const score = Number(m[2]);
     // The 2024 table gives every save; only one the monster is proficient in differs from the modifier.
     const save = m[3] === undefined || Number(m[3]) === modifier(score) ? null : Number(m[3]);
@@ -287,7 +344,7 @@ function numbersFrom(header: Header, line: string): Header | null {
     ac: ac ? Number(ac[1]) : header.ac,
     hpDice,
     hp: hasHp ? hitPoints(hp?.[1], hpDice) : header.hp,
-    speed: speed ? (speed[1] ?? '') : header.speed,
+    speed: speed ? (speed[1] ?? '').replace(FEET_DOT, 'ft') : header.speed,
     initiative: initiative ? Number(initiative[1]) : header.initiative,
     cr: cr ? (cr[1] ?? '') : header.cr,
   };
@@ -307,6 +364,10 @@ function readHeaderLine(header: Header, raw: string, second: boolean): Header {
     const value = DEFENCE_LINES[defence].exec(line)?.[1] ?? '';
     return { ...header, defences: { ...header.defences, ...defencesFrom(defence, value) } };
   }
+  // Skills, senses, languages: a note even when a number in it looks like a score ("Senses ... IN 10 m").
+  if (!second && NOTE_LINE.test(line)) return { ...header, notes: [...header.notes, line] };
+  // The 2024 table's column heads ("MOD SAVE MOD SAVE", German "MOD RW"): understood, nothing to keep.
+  if (TABLE_HEADS.test(line)) return header;
   const numbers = numbersFrom(header, line);
   // The kind's line may carry the challenge rating: "Large Fey, CR 9".
   if (numbers && second && CR.test(line) && !AC.test(line) && kindOf(line)) return { ...numbers, kind: kindOf(line) };
@@ -317,8 +378,23 @@ function readHeaderLine(header: Header, raw: string, second: boolean): Header {
   return { ...header, notes: [...header.notes, line], unknown };
 }
 
+/**
+ * The 2014 layout's scores, names over numbers ("STR DEX CON ..." then "8 (-1) 14 (+2) ..."), or each name over its
+ * number, joined into one line the score pattern reads: "STR 8 (-1) DEX 14 (+2) ...".
+ */
+function joinedScores(lines: string[]): string[] {
+  return lines.reduce<string[]>((out, line, i) => {
+    const names = out.at(-1)?.split(SPACES) ?? [];
+    const numbers = [...minus(line).matchAll(SCORE_ONLY)].map((m) => m[0].trim());
+    const onlyNames = i > 1 && names.length && names.every((w) => abilityName(w) && abilityIndex(w) >= 0);
+    if (onlyNames && numbers.length === names.length && minus(line).replace(SCORE_ONLY, '').trim() === '')
+      return [...out.slice(0, -1), names.map((name, n) => `${name} ${numbers[n]}`).join(' ')];
+    return [...out, line];
+  }, []);
+}
+
 function readHeader(lines: string[]): Header {
-  const filled = lines.map((l) => l.trim()).filter(Boolean);
+  const filled = joinedScores(lines.map((l) => l.trim()).filter(Boolean));
   const named: Header = { ...BLANK_HEADER, name: filled[0] ?? '' };
   return filled.slice(1).reduce((header, line, i) => readHeaderLine(header, line, i === 0), named);
 }
@@ -367,8 +443,19 @@ function readBody(lines: string[]): { groups: Group[]; empty: string[] } {
 export function parseStatBlock(text: string): Parsed {
   const lines = text.replace(WINDOWS_BREAKS, '\n').split('\n');
   const first = lines.findIndex((line, i) => i > 0 && knownHeading(line) !== null);
-  const { unknown, ...header } = readHeader(first === -1 ? lines : lines.slice(0, first));
-  const { groups, empty } = first === -1 ? { groups: [], empty: [] } : readBody(lines.slice(first));
+  const end = first === -1 ? lines.length : first;
+  // 2014 writes the traits after "Challenge ..." without a heading: the first "Name. Text" after it starts them.
+  const challenge = lines.slice(0, end).findLastIndex((line, i) => i > 0 && CHALLENGE_LINE.test(line.trim()));
+  const traits =
+    challenge === -1
+      ? -1
+      : lines.findIndex(
+          (line, i) => i > challenge && i < end && ENTRY.test(line.trim()) && !NOTE_LINE.test(line.trim()),
+        );
+  const headerEnd = traits === -1 ? end : traits;
+  const body = [...(traits === -1 ? [] : [HEADING_TEXT.traits, ...lines.slice(traits, end)]), ...lines.slice(end)];
+  const { unknown, ...header } = readHeader(lines.slice(0, headerEnd));
+  const { groups, empty } = body.length ? readBody(body) : { groups: [], empty: [] };
   const entries = groups.flatMap((g) => g.entries);
   const marks = entries
     .flatMap((e) => marked(e.text))
