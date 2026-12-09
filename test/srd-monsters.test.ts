@@ -37,7 +37,9 @@ describe('the SRD monsters', () => {
   it('give an attack its "Hit:" and a recharge its numbers', () => {
     const dragon = shipped.find((m) => m.id === 'srd:adult-red-dragon');
     const entries = dragon?.groups.flatMap((g) => g.entries) ?? [];
-    expect(entries.find((e) => e.name === 'Rend')?.text).toMatch(/^Melee Attack Roll: \+14, reach 10 ft\. Hit: 13 /);
+    expect(entries.find((e) => e.name === 'Rend')?.text).toMatch(
+      /^Melee Attack Roll: \+14, reach 10 ft\. \*Hit:\* 13 /,
+    );
     expect(entries.map((e) => e.name)).toContain('Fire Breath (Recharge 5–6)');
     expect(dragon?.groups.map((g) => g.kind)).toEqual(['traits', 'actions', 'legendary']);
   });
@@ -124,7 +126,7 @@ describe('the converter', () => {
       defences: { resist: 'Cold', never: 'Poisoned' },
       notes: [
         'Skills Sleight of hand +5',
-        'Senses Darkvision 120 ft.; Passive Perception 11',
+        'Senses Darkvision 120 ft; Passive Perception 11',
         'Languages Common, Infernal',
       ],
     });
@@ -139,7 +141,7 @@ describe('the converter', () => {
       ['bonus', ['Shape-Shift']],
     ]);
     expect(imp?.groups[1]?.entries[1]?.text).toBe(
-      'Melee Attack Roll: +5, reach 5 ft. Hit: 6 (1d6 + 3) Piercing damage.',
+      'Melee Attack Roll: +5, reach 5 ft. *Hit:* 6 (1d6 + 3) Piercing damage.',
     );
   });
 });

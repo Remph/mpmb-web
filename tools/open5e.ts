@@ -173,7 +173,7 @@ function notesOf(creature: Open5eCreature): string[] {
   });
   const senses = (['blindsight', 'darkvision', 'tremorsense', 'truesight'] as const).flatMap((sense) => {
     const range = numberField(creature, `${sense}_range`);
-    return range ? [`${capital(sense)} ${range} ft.`] : [];
+    return range ? [`${capital(sense)} ${range} ft`] : [];
   });
   return [
     skills.length ? `Skills ${skills.join(', ')}` : '',
@@ -216,7 +216,14 @@ const ATTACK_DAMAGE = /(Attack Roll:[^\n]*?(?:ft\.|feet\.)) (?!Hit:)(\d+ \()/;
  */
 const BLANK_LINES = /\n\s*\n/g;
 const textOf = (text: string): string => text.replace(BLANK_LINES, '\n').trim();
-const withHit = (text: string): string => textOf(text).replace(ATTACK_DAMAGE, '$1 Hit: $2');
+/**
+ * The SRD's italic lead-ins, which Open5e writes plain: "Hit:", "Failure:", "Success:", "Failure or Success:",
+ * "Trigger:", "Response:". Group: the word or words.
+ * Matches "Failure or Success:" and "Hit:"; doesn't match "*Hit:*" or "Hitting:".
+ * Try it: https://regex101.com/?regex=(%3F%3C!%5C*)%5Cb(Failure%20or%20Success%7CFailure%7CSuccess%7CHit%7CTrigger%7CResponse)%3A&flags=g&testString=Failure%20or%20Success%3A%20x.%20Hit%3A%205
+ */
+const LEAD_IN = /(?<!\*)\b(Failure or Success|Failure|Success|Hit|Trigger|Response):/g;
+const withHit = (text: string): string => textOf(text).replace(ATTACK_DAMAGE, '$1 Hit: $2').replace(LEAD_IN, '*$1:*');
 
 const BOX_BY_TYPE: Record<Open5eAction['action_type'], Group['kind']> = {
   ACTION: 'actions',
