@@ -17,6 +17,17 @@ describe('marked', () => {
     ]);
   });
 
+  it("marks the SRD 5.2's attack rolls and saving throws", () => {
+    expect(marks('Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage.')).toEqual([
+      'hit:+4',
+      'damage:5(1d6 + 2)',
+    ]);
+    expect(marks('Dexterity Saving Throw: DC 21, each creature. Failure: 59 (17d6) Fire damage.')).toEqual([
+      'hit:DC 21',
+      'damage:59(17d6)',
+    ]);
+  });
+
   it('marks a save DC with its ability, in English and German', () => {
     expect(marks('DC 15 Wisdom save or 9 psychic damage.')).toEqual(['hit:DC 15 Wisdom', 'damage:9']);
     expect(marks('Rettungswurf SG 13 Konstitution oder vergiftet')).toEqual([

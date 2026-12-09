@@ -25,7 +25,7 @@
   let { place, lang }: Props = $props();
   const d = $derived(dmTexts[lang]);
 
-  /** MPMB's SRD creatures, made into the app's own data by tools/make-creatures.ts. */
+  /** The SRD's monsters, made into the app's own data by tools/make-srd-monsters.ts. */
   const srd = srdCreatures as Monster[];
   /** The game master's own first, then the SRD's: the list sorts by name either way. */
   const monsters = $derived([...ownMonsters.list, ...srd].sort((a, b) => a.name.localeCompare(b.name, lang)));

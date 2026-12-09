@@ -119,7 +119,8 @@ export const dmTexts = {
     fileNewer: 'Die Datei kommt aus einer neueren Version der App. Lade die Seite neu und versuch es noch mal.',
     storageFailed:
       'Dieser Browser behält hier keine Daten der App, deshalb lassen sich eigene Monster nicht speichern.',
-    srdNote: 'Aus dem SRD 5.2.1 (CC‑BY‑4.0), wie in MPMBs Bogen. Die Texte der Monster sind englisch, wie das SRD.',
+    srdNote:
+      'Aus dem SRD 5.2.1 von Wizards of the Coast (CC‑BY‑4.0). Die Texte der Monster sind englisch, wie das SRD.',
   },
   en: {
     area: 'Game master',
@@ -232,7 +233,8 @@ export const dmTexts = {
     fileNotOurs: "This isn't one of the app's monster files.",
     fileNewer: 'This file comes from a newer version of the app. Reload the page and try again.',
     storageFailed: "This browser keeps no data for the app here, so your own monsters can't be saved.",
-    srdNote: "From the SRD 5.2.1 (CC‑BY‑4.0), as in MPMB's sheet. The monsters' texts are in English, like the SRD.",
+    srdNote:
+      "From the SRD 5.2.1 by Wizards of the Coast (CC‑BY‑4.0). The monsters' texts are in English, like the SRD.",
   },
 } satisfies Record<Lang, Record<string, string>>;
 

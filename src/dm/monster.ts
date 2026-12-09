@@ -1,6 +1,6 @@
 // A monster as the game master's area keeps it (M19): the app's own plain data, never one of MPMB's scripts. The
-// SRD creatures that come with the app are made from MPMB's creature list once, by tools/make-creatures.ts; the game
-// master's own monsters are typed or pasted in (later PRs). Everything a stat block shows is here as text, so a
+// SRD monsters that come with the app are made once from the SRD's stat blocks, by tools/make-srd-monsters.ts; the
+// game master's own monsters are typed or pasted in. Everything a stat block shows is here as text, so a
 // pasted monster and a bundled one are drawn by the same code (StatBlock.svelte, marks.ts).
 
 /** The six abilities in the sheet's order. */

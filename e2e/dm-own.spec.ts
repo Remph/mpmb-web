@@ -89,7 +89,7 @@ test('the game master pastes a monster, changes it in the form, keeps it in a fi
   await page.getByRole('button', { name: 'Save monster' }).click();
   await expect(page).toHaveURL(OWN_URL);
   const list = page.locator('.list');
-  await expect(list.getByRole('link')).toHaveCount(122);
+  await expect(list.getByRole('link')).toHaveCount(332);
   await expect(list.getByRole('link', { name: GRIST_ROW })).toContainText('yours');
 
   // Changed in the form: the text box's monster is there, a new entry joins.
@@ -121,7 +121,7 @@ test('the game master pastes a monster, changes it in the form, keeps it in a fi
   await expect(page.getByText('Delete Mother Grist for good?')).toBeVisible();
   await page.locator('.confirm').getByRole('button', { name: 'Delete' }).click();
   await expect(page).toHaveURL(LIST_URL);
-  await expect(list.getByRole('link')).toHaveCount(121);
+  await expect(list.getByRole('link')).toHaveCount(331);
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'monsters.json', mimeType: 'application/json', buffer: Buffer.from(file) });

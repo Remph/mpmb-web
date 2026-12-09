@@ -92,7 +92,7 @@ const WORD_END = String.raw`(?![\p{L}])`;
 
 /**
  * One pattern for every mark, tried left to right; each group is one kind:
- * hit "+8" (before "to hit"); dc "DC 15 Wis" or "SG 15"; avg "15 (2d10+4)" before a damage type; dice "2d6" before
+ * hit "+8" (before "to hit"), roll "+4" (after "Attack Roll:"); dc "DC 15 Wis" or "SG 15"; avg "15 (2d10+4)" before a damage type; dice "2d6" before
  * one; flat "15" before one; condition "Prone"; strong "**At Will**"; em "*Failure*".
  * Matches "+8", "DC 15 Wis", "15 (2d10+4)", "2d6", "15" and "Prone" in
  * "+8 to hit. DC 15 Wis save or 15 (2d10+4) slashing, 2d6 fire, 15 cold and Prone"; doesn't match "15" in "15 m".
@@ -101,6 +101,8 @@ const WORD_END = String.raw`(?![\p{L}])`;
 const MARKS = new RegExp(
   [
     String.raw`(?<hit>[+−-]\d+)(?=\s*to hit)`,
+    // The SRD 5.2's own wording: "Melee Attack Roll: +4".
+    String.raw`(?<=Attack Roll:\s*)(?<roll>[+−-]\d+)`,
     String.raw`(?<dc>(?:DC|SG)\s*\d+(?:\s+(?:${ABILITY_WORDS})${WORD_END})?)`,
     String.raw`(?<avg>\d+)\s*\(\s*(?<avgDice>${DICE})\s*\)${TYPE}`,
     String.raw`(?<![\p{L}\d])(?<dice>${DICE})${TYPE}`,
@@ -115,6 +117,7 @@ const MARKS = new RegExp(
 /** One match as a segment. */
 function markOf(groups: Record<string, string | undefined>, whole: string): Segment {
   if (groups['hit'] !== undefined) return { kind: 'hit', text: groups['hit'] };
+  if (groups['roll'] !== undefined) return { kind: 'hit', text: groups['roll'] };
   if (groups['dc'] !== undefined) return { kind: 'hit', text: groups['dc'] };
   if (groups['avg'] !== undefined) return { kind: 'damage', text: groups['avg'], dice: groups['avgDice'] ?? '' };
   if (groups['dice'] !== undefined) {
