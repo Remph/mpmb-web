@@ -204,6 +204,25 @@ describe('the fight', () => {
     expect(previousTurn(fight())).toEqual(fight());
   });
 
+  it('"Back" keeps conditions put on or taken off after the turn moved on', () => {
+    const f = withCondition(withCondition(fight(), 'p:Ana', 'prone', null), 'p:Bo', 'poisoned', 1);
+    const round2 = Array.from({ length: 5 }).reduce<Fight>((x) => nextTurn(x), f);
+    expect(round2.order[4]!.conditions).toEqual([]);
+    // In round 2: Grist is stunned, Ana stands up, and Bo is poisoned again for longer.
+    const changed = withCondition(
+      withoutCondition(withCondition(round2, 'm:own:grist:1', 'stunned', 1), 'p:Ana', 'prone'),
+      'p:Bo',
+      'poisoned',
+      3,
+    );
+    const back = previousTurn(changed);
+    expect([back.round, back.turn]).toEqual([1, 4]);
+    expect(back.order[1]!.conditions.map((c) => c.key)).toEqual(['stunned']);
+    expect(back.order[0]!.conditions).toEqual([]);
+    // Bo's new poison stays; the one that ran out doesn't come back beside it.
+    expect(back.order[4]!.conditions).toEqual([{ key: 'poisoned', untilRound: 4 }]);
+  });
+
   it('lists each monster kind once, in the order they act', () => {
     expect(kindsIn(fight())).toEqual(['own:grist', 'own:sprite']);
   });

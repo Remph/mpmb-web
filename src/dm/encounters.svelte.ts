@@ -38,14 +38,16 @@ class EncountersState {
     this.ready = true;
   }
 
-  /** Adds or replaces an encounter; it moves to the top as the newest changed. */
+  /**
+   * Adds or replaces an encounter; it moves to the top as the newest changed. The list changes at once, before the
+   * database: a field left by a tap on "+" saves twice in a row, and the second save must start from the first one's
+   * result, not from the encounter as it was (the name or notes typed were lost).
+   */
   save(encounter: Encounter): Promise<boolean> {
-    return this.run(async (store) => {
-      // A plain copy: the list's items are the state's proxies, which IndexedDB can't store.
-      const changed = { ...($state.snapshot(encounter) as Encounter), changed: new Date().toISOString() };
-      await store.putEncounter(changed);
-      this.list = await store.encounters();
-    });
+    // A plain copy: the list's items are the state's proxies, which IndexedDB can't store.
+    const changed = { ...($state.snapshot(encounter) as Encounter), changed: new Date().toISOString() };
+    this.list = [changed, ...this.list.filter((e) => e.id !== changed.id)];
+    return this.run((store) => store.putEncounter(changed));
   }
 
   remove(id: string): Promise<boolean> {
