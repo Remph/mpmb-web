@@ -1,7 +1,7 @@
 // The game master's own monsters as the area's state: read once when the area opens, then kept in step with the
 // database on every save, delete and load. A failure to open the database (private windows, storage turned off) is
 // remembered and shown; the SRD monsters work without it.
-import { MonsterStore } from './store.ts';
+import { DmStore } from './store.ts';
 import type { Monster } from './monster.ts';
 
 class OwnMonstersState {
@@ -10,10 +10,10 @@ class OwnMonstersState {
   ready = $state(false);
   /** The database couldn't be opened or written. */
   failed = $state(false);
-  private store: Promise<MonsterStore> | null = null;
+  private store: Promise<DmStore> | null = null;
 
-  private open(): Promise<MonsterStore> {
-    this.store ??= MonsterStore.open();
+  private open(): Promise<DmStore> {
+    this.store ??= DmStore.open();
     return this.store;
   }
 

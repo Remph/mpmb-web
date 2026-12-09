@@ -16,6 +16,14 @@ describe('the area in the address', () => {
     expect(dmPlace('#/dm/newer')).toBeNull();
   });
 
+  it('opens the encounters, one encounter and the fight', () => {
+    expect(dmPlace('#/dm/encounters')).toEqual({ place: 'encounters', id: null });
+    expect(dmPlace('#/dm/encounters/enc%3Aab')).toEqual({ place: 'encounters', id: 'enc:ab' });
+    expect(dmPlace('#/dm/fight')).toEqual({ place: 'fight' });
+    expect(dmPlace('#/dm/encountersx')).toBeNull();
+    expect(dmPlace('#/dm/fight/x')).toBeNull();
+  });
+
   it('reads a broken escape as it stands instead of failing', () => {
     expect(dmPlace('#/dm/monsters/%')).toEqual({ place: 'monsters', id: '%' });
   });
@@ -38,6 +46,9 @@ describe('the area in the address', () => {
       { place: 'new', from: null },
       { place: 'new', from: 'srd:wolf' },
       { place: 'edit', id: 'own:a/b c' },
+      { place: 'encounters', id: null },
+      { place: 'encounters', id: 'enc:a/b' },
+      { place: 'fight' },
     ] as const;
     expect(places.map((p) => dmPlace(dmHref(p)))).toEqual(places);
   });

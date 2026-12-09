@@ -22,9 +22,11 @@
     dice: boolean;
     /** Buttons beside the name (the dice switch, later "Add to an encounter"). */
     head?: Snippet;
+    /** In a fight: the creature's hit points now, with damage and healing, in place of the average (a whole row). */
+    hp?: Snippet;
   }
 
-  let { monster, d, locale, units, dice, head }: Props = $props();
+  let { monster, d, locale, units, dice, head, hp }: Props = $props();
 
   /**
    * Feet shown in the units picked: the SRD's monsters, and own ones pasted in feet (a 2014 book, a website).
@@ -55,13 +57,17 @@
     {#if head}<div class="acts">{@render head()}</div>{/if}
   </header>
 
-  <div class="vitals">
-    <div class="tile hp">
-      <span>{d.hitPoints}</span>
-      <b
-        >{monster.hp ?? '–'}{#if monster.hpDice}<small>{monster.hpDice}</small>{/if}</b
-      >
-    </div>
+  <div class="vitals" class:fighting={hp}>
+    {#if hp}
+      <div class="tile hp fight">{@render hp()}</div>
+    {:else}
+      <div class="tile hp">
+        <span>{d.hitPoints}</span>
+        <b
+          >{monster.hp ?? '–'}{#if monster.hpDice}<small>{monster.hpDice}</small>{/if}</b
+        >
+      </div>
+    {/if}
     <div class="tile ac"><span>{d.acShort}</span><b>{monster.ac ?? '–'}</b></div>
     <div class="tile init"><span>{d.initiative}</span><b>{number(initiativeOf(monster))}</b></div>
     <div class="tile speed"><span>{d.speed}</span><b class="speedtext" lang={textLang}>{speed || '–'}</b></div>
@@ -216,6 +222,16 @@
     font-size: 1.75rem;
     line-height: 1;
     letter-spacing: -0.02em;
+  }
+
+  .vitals.fighting {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* A fight's hit points take the whole row: the number, the bar and the two buttons need the room. */
+  .tile.hp.fight {
+    grid-column: 1 / -1;
+    padding: 0.5rem 0.625rem;
   }
 
   .tile.ac {

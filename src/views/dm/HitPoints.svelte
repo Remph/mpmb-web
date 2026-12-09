@@ -1,0 +1,166 @@
+<!--
+  A monster's hit points in a fight: now and at full, a bar, and "− Damage" / "+ Heal", which open one number field
+  in place (Enter applies it). At 0 the monster is slain and its turns are skipped until it is healed.
+-->
+<script lang="ts">
+  import { fill } from '../../i18n.ts';
+  import type { Combatant } from '../../dm/encounter.ts';
+  import type { DmTexts } from '../../dm/texts.ts';
+
+  interface Props {
+    combatant: Combatant;
+    d: DmTexts;
+    /** Damage as a positive amount, healing as a negative one. */
+    onharm: (amount: number) => void;
+  }
+
+  let { combatant, d, onharm }: Props = $props();
+  let mode: 'damage' | 'heal' | null = $state(null);
+  let amount = $state('');
+
+  const PERCENT = 100;
+  const filled = $derived(
+    combatant.hp !== null && combatant.maxHp ? Math.round((combatant.hp / combatant.maxHp) * PERCENT) : 0,
+  );
+
+  function apply(event: SubmitEvent) {
+    event.preventDefault();
+    const value = Number.parseInt(amount, 10);
+    if (!Number.isNaN(value) && value > 0) onharm(mode === 'heal' ? -value : value);
+    mode = null;
+    amount = '';
+  }
+</script>
+
+<div class="hp">
+  <span class="label">{d.hitPoints}</span>
+  <p class="now">
+    <span class="sr">{fill(d.hpOf, { hp: combatant.hp ?? '–', max: combatant.maxHp ?? '–' })}</span>
+    <b aria-hidden="true">{combatant.hp ?? '–'}</b><small aria-hidden="true">{' / '}{combatant.maxHp ?? '–'}</small>
+    {#if combatant.hp === 0}<em>{d.slain}</em>{/if}
+  </p>
+  <div class="bar" aria-hidden="true"><span style:width="{filled}%"></span></div>
+  {#if mode}
+    <!-- svelte-ignore a11y_autofocus -->
+    <form class="amount" onsubmit={apply}>
+      <label>
+        <span>{mode === 'heal' ? d.heal : d.damage}</span>
+        <input bind:value={amount} inputmode="numeric" enterkeyhint="done" aria-label={d.amount} autofocus />
+      </label>
+      <button type="submit" class="primary">{d.apply}</button>
+      <button type="button" onclick={() => (mode = null)}>{d.cancel}</button>
+    </form>
+  {:else}
+    <div class="buttons">
+      <button type="button" onclick={() => (mode = 'damage')}>{d.damage}</button>
+      <button type="button" onclick={() => (mode = 'heal')}>{d.heal}</button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .hp {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label buttons' 'now buttons' 'bar bar';
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+  }
+
+  .label {
+    grid-area: label;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .now {
+    grid-area: now;
+    margin: 0;
+    color: var(--hp);
+    line-height: 1;
+  }
+
+  .now b {
+    font-size: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .now small {
+    color: var(--ink-muted);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .now em {
+    margin-left: 0.5rem;
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .bar {
+    grid-area: bar;
+    height: 0.375rem;
+    margin-top: 0.375rem;
+    border-radius: 0.25rem;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--hp);
+  }
+
+  .buttons,
+  .amount {
+    grid-area: buttons;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: flex-end;
+    gap: 0.375rem;
+  }
+
+  .buttons button {
+    font-weight: 700;
+  }
+
+  .amount label {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .amount span {
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  input {
+    width: 5.5rem;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  /* Read aloud, not shown: the numbers say "of" in words for a screen reader. */
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

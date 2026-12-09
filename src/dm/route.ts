@@ -4,10 +4,16 @@
 //   "#/dm/new"                   a new monster of the game master's own
 //   "#/dm/new/<id>"              a new one, starting as a copy of a monster (an SRD one, to change it)
 //   "#/dm/monsters/<id>/edit"    an own monster, changed
-// Later places (encounters, the fight) join here.
+//   "#/dm/encounters"            the encounters (M19 PR 1.3)
+//   "#/dm/encounters/<id>"       one encounter open
+//   "#/dm/fight"                 the running fight
 
 export type DmPlace =
-  { place: 'monsters'; id: string | null } | { place: 'new'; from: string | null } | { place: 'edit'; id: string };
+  | { place: 'monsters'; id: string | null }
+  | { place: 'new'; from: string | null }
+  | { place: 'edit'; id: string }
+  | { place: 'encounters'; id: string | null }
+  | { place: 'fight' };
 
 /**
  * The monster list: "#/dm", "#/dm/", "#/dm/monsters" and "#/dm/monsters/<id>", or that monster changed
@@ -24,6 +30,13 @@ const LIST_ROUTE = /^#\/dm(?:\/|\/monsters(?:\/([^/]+)(?:\/(edit))?)?)?$/;
  */
 const NEW_ROUTE = /^#\/dm\/new(?:\/([^/]+))?$/;
 
+/**
+ * The encounters, maybe one open: "#/dm/encounters" and "#/dm/encounters/<id>". Group: the encounter's id.
+ * Matches "#/dm/encounters" and "#/dm/encounters/enc%3Aab"; doesn't match "#/dm/encountersx".
+ * Try it: https://regex101.com/?regex=%5E%23%5C%2Fdm%5C%2Fencounters(%3F%3A%5C%2F(%5B%5E%2F%5D%2B))%3F%24&testString=%23%2Fdm%2Fencounters%2Fenc%253Aab
+ */
+const ENCOUNTERS_ROUTE = /^#\/dm\/encounters(?:\/([^/]+))?$/;
+
 /** An id from the address; a broken escape ("%") is read as it stands instead of stopping the app. */
 function decoded(part: string): string {
   try {
@@ -35,6 +48,9 @@ function decoded(part: string): string {
 
 /** The place an address names, or null when it isn't the game master's area. */
 export function dmPlace(hash: string): DmPlace | null {
+  if (hash === '#/dm/fight') return { place: 'fight' };
+  const encounters = ENCOUNTERS_ROUTE.exec(hash);
+  if (encounters) return { place: 'encounters', id: encounters[1] ? decoded(encounters[1]) : null };
   const fresh = NEW_ROUTE.exec(hash);
   if (fresh) return { place: 'new', from: fresh[1] ? decoded(fresh[1]) : null };
   const match = LIST_ROUTE.exec(hash);
@@ -46,6 +62,9 @@ export function dmPlace(hash: string): DmPlace | null {
 
 /** The address of a place. */
 export function dmHref(place: DmPlace): string {
+  if (place.place === 'fight') return '#/dm/fight';
+  if (place.place === 'encounters')
+    return place.id ? `#/dm/encounters/${encodeURIComponent(place.id)}` : '#/dm/encounters';
   if (place.place === 'new') return place.from ? `#/dm/new/${encodeURIComponent(place.from)}` : '#/dm/new';
   if (place.place === 'edit') return `#/dm/monsters/${encodeURIComponent(place.id)}/edit`;
   return place.id ? `#/dm/monsters/${encodeURIComponent(place.id)}` : '#/dm';

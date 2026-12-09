@@ -2,7 +2,7 @@
   The game master's area (M19 "DM view: encounters"): its own top bar and places, on the game master's device only.
   Nothing from the players' sheets comes in here (Nick, 2026-11-29). A script of its own, loaded the first time the
   area opens (App.svelte), with the monsters that come with the app.
-  PR 1.1a: the monster list. Encounters, the fight and NPCs join as their own places in later PRs.
+  Places: the fight, the encounters (PR 1.3) and the monsters (PR 1.1); NPCs join in PR 1.4.
 -->
 <script lang="ts">
   import type { Lang } from '../../i18n.ts';
@@ -14,6 +14,9 @@
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { dmTexts } from '../../dm/texts.ts';
   import { inUnits, type Units } from '../../dm/units.ts';
+  import { encounters } from '../../dm/encounters.svelte.ts';
+  import EncountersPage from './EncountersPage.svelte';
+  import FightScreen from './FightScreen.svelte';
   import MonsterEditor from './MonsterEditor.svelte';
   import MonsterLibrary from './MonsterLibrary.svelte';
 
@@ -33,10 +36,12 @@
   // The own monsters are read when the area opens (and again when it opens another time: another tab may have
   // changed them).
   ownMonsters.load();
+  encounters.load();
+  const find = (id: string): Monster | undefined => monsters.find((m) => m.id === id);
 
   /** For a new or changed monster: the monster it starts from, its text and where Cancel goes. */
   const editing = $derived.by(() => {
-    if (place.place === 'monsters') return null;
+    if (place.place !== 'new' && place.place !== 'edit') return null;
     const id = place.place === 'edit' ? place.id : place.from;
     const from = id ? monsters.find((m) => m.id === id) : undefined;
     const back = dmHref({ place: 'monsters', id: id ?? null });
@@ -53,11 +58,28 @@
       missing: place.place === 'edit' && from?.source !== 'own',
     };
   });
-  const subtitle = $derived(
-    place.place === 'monsters'
-      ? d.monsters
-      : `${d.monsters} · ${place.place === 'edit' ? d.changeMonster : d.newMonster}`,
-  );
+  const subtitle = $derived.by(() => {
+    if (place.place === 'fight') return encounters.fight?.name ?? d.fight;
+    if (place.place === 'encounters') return d.encounters;
+    if (place.place === 'monsters') return d.monsters;
+    return `${d.monsters} · ${place.place === 'edit' ? d.changeMonster : d.newMonster}`;
+  });
+  /** The area's places in the top bar; the one open is marked. */
+  const tabs = $derived([
+    { href: dmHref({ place: 'fight' }), label: d.fight, open: place.place === 'fight' },
+    { href: dmHref({ place: 'encounters', id: null }), label: d.encounters, open: place.place === 'encounters' },
+    {
+      href: dmHref({ place: 'monsters', id: null }),
+      label: d.monsters,
+      open: place.place === 'monsters' || place.place === 'new' || place.place === 'edit',
+    },
+  ]);
+  const onMonsters = $derived(place.place === 'monsters' || place.place === 'new' || place.place === 'edit');
+  let ending = $state(false);
+  async function endFight() {
+    ending = false;
+    await encounters.endFight();
+  }
   const unitChoices: { value: Units; label: 'metres' | 'feet' }[] = [
     { value: 'm', label: 'metres' },
     { value: 'ft', label: 'feet' },
@@ -70,22 +92,58 @@
     <h1>{d.area}</h1>
     <p>{subtitle}</p>
   </div>
-  <div class="units" role="group" aria-label={d.units}>
-    <span class="units-label" aria-hidden="true">{d.units}</span>
-    <div class="seg">
-      {#each unitChoices as choice (choice.value)}
-        <button
-          type="button"
-          aria-pressed={dmSettings.current.units === choice.value}
-          onclick={() => dmSettings.set({ units: choice.value })}>{d[choice.label]}</button
-        >
-      {/each}
+  <nav class="tabs" aria-label={d.places}>
+    {#each tabs as tab (tab.href)}
+      <a href={tab.href} aria-current={tab.open ? 'page' : undefined}>{tab.label}</a>
+    {/each}
+  </nav>
+  {#if onMonsters}
+    <div class="units" role="group" aria-label={d.units}>
+      <span class="units-label" aria-hidden="true">{d.units}</span>
+      <div class="seg">
+        {#each unitChoices as choice (choice.value)}
+          <button
+            type="button"
+            aria-pressed={dmSettings.current.units === choice.value}
+            onclick={() => dmSettings.set({ units: choice.value })}>{d[choice.label]}</button
+          >
+        {/each}
+      </div>
     </div>
-  </div>
+  {:else if place.place === 'fight' && encounters.fight}
+    <div class="units" role="group" aria-label={d.blocks}>
+      <span class="units-label" aria-hidden="true">{d.blocks}</span>
+      <div class="seg">
+        {#each ['one', 'all'] as const as choice (choice)}
+          <button
+            type="button"
+            aria-pressed={dmSettings.current.blocks === choice}
+            onclick={() => dmSettings.set({ blocks: choice })}>{choice === 'one' ? d.blocksOne : d.blocksAll}</button
+          >
+        {/each}
+      </div>
+    </div>
+    <button type="button" class="quiet end" onclick={() => (ending = true)}>{d.endFight}</button>
+  {/if}
 </header>
 
-<main class="page">
-  {#if editing}
+{#if ending}
+  <div class="ask" role="alert">
+    <p>{d.endAsk}</p>
+    <button type="button" class="danger" onclick={endFight}>{d.endYes}</button>
+    <button type="button" onclick={() => (ending = false)}>{d.keep}</button>
+  </div>
+{/if}
+
+<main class="page" class:wide={place.place === 'fight'}>
+  {#if encounters.failed && !onMonsters}
+    <p class="failed" role="alert">{d.fightStorageFailed}</p>
+  {/if}
+  {#if place.place === 'fight'}
+    <FightScreen {find} {d} locale={lang} />
+  {:else if place.place === 'encounters'}
+    <EncountersPage {monsters} {find} picked={place.id} {d} locale={lang} />
+  {:else if editing}
     {#if editing.waiting}
       <!-- A moment while the own monsters are read. -->
     {:else if editing.missing}
@@ -141,6 +199,58 @@
     font-size: 0.875rem;
   }
 
+  /* The area's places: links that read as tabs; the one open carries the accent. */
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.875rem;
+    border-radius: 0.5rem;
+    color: var(--on-bar, var(--ink));
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .tabs a:hover {
+    background: var(--hover);
+  }
+
+  .tabs a[aria-current] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .end {
+    color: var(--on-bar-muted, var(--ink-muted));
+  }
+
+  /* "End the fight?" under the top bar: what ends, and the two answers. */
+  .ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem max(1rem, calc((100% - var(--page-max)) / 2 + 1rem));
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .ask p {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .failed {
+    margin: 0 0 0.625rem;
+    color: var(--danger);
+  }
+
   .units {
     display: flex;
     align-items: center;
@@ -194,5 +304,10 @@
     max-width: var(--page-max);
     margin: 0 auto;
     padding: 0.625rem 1rem 2rem;
+  }
+
+  /* The fight uses a second screen's whole width (the group's game master, 2026-12-09): "All" puts blocks side by side. */
+  .page.wide {
+    max-width: none;
   }
 </style>

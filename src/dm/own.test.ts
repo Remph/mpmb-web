@@ -3,9 +3,10 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- the invented test monster's numbers */
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
+import { newEncounter, startFight } from './encounter.ts';
 import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
 import type { Monster } from './monster.ts';
-import { MonsterStore } from './store.ts';
+import { DmStore } from './store.ts';
 
 /** An invented monster (never one of the group's own). */
 const grist: Monster = {
@@ -28,13 +29,49 @@ const grist: Monster = {
 
 describe('the own monster store', () => {
   it('keeps monsters by name, replaces one with the same id and deletes one', async () => {
-    const store = await MonsterStore.open(new IDBFactory());
+    const store = await DmStore.open(new IDBFactory());
     await store.put(grist, { ...grist, id: 'own:ash', name: 'Ashen Stag' });
     expect((await store.list()).map((m) => m.name)).toEqual(['Ashen Stag', 'Mother Grist']);
     await store.put({ ...grist, cr: '10' });
     expect((await store.list()).find((m) => m.id === grist.id)?.cr).toBe('10');
     await store.delete('own:ash');
     expect((await store.list()).map((m) => m.id)).toEqual([grist.id]);
+    store.close();
+  });
+
+  it('keeps encounters, newest changed first, and one running fight', async () => {
+    const store = await DmStore.open(new IDBFactory());
+    const mill = { ...newEncounter('enc:mill', 'Ambush at the old mill', new Date('2026-12-01')) };
+    const bridge = { ...newEncounter('enc:bridge', 'Toll bridge', new Date('2026-12-05')) };
+    await store.putEncounter(mill);
+    await store.putEncounter(bridge);
+    expect((await store.encounters()).map((e) => e.id)).toEqual(['enc:bridge', 'enc:mill']);
+    await store.deleteEncounter('enc:bridge');
+    expect((await store.encounters()).map((e) => e.id)).toEqual(['enc:mill']);
+
+    expect(await store.fight()).toBeNull();
+    const fight = startFight('fight:1', mill, []);
+    await store.putFight(fight);
+    await store.putFight({ ...fight, id: 'fight:2' });
+    expect((await store.fight())?.id).toBe('fight:2');
+    await store.endFight();
+    expect(await store.fight()).toBeNull();
+    store.close();
+  });
+
+  it('keeps the monsters of a version 1 database when it gains the encounters', async () => {
+    const factory = new IDBFactory();
+    const old = factory.open('mpmb-web-dm', 1);
+    old.addEventListener('upgradeneeded', () => old.result.createObjectStore('monsters', { keyPath: 'id' }));
+    await new Promise((resolve) => old.addEventListener('success', resolve));
+    const tx = old.result.transaction('monsters', 'readwrite');
+    tx.objectStore('monsters').put(grist);
+    await new Promise((resolve) => tx.addEventListener('complete', resolve));
+    old.result.close();
+
+    const store = await DmStore.open(factory);
+    expect((await store.list()).map((m) => m.id)).toEqual([grist.id]);
+    expect(await store.encounters()).toEqual([]);
     store.close();
   });
 });
