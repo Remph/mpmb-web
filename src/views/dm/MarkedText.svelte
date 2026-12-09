@@ -19,7 +19,7 @@
       >{segment.text}{#if dice && segment.dice}<span class="dice">{' '}({segment.dice})</span>{/if}</span
     >{:else if segment.kind === 'condition'}<span class="cond">{segment.text}</span>{:else if segment.kind === 'em'}<em
       >{segment.text}</em
-    >{:else}{segment.text}{/if}{/each}
+    >{:else if segment.kind === 'strong'}<strong>{segment.text}</strong>{:else}{segment.text}{/if}{/each}
 
 <style>
   /* Three marks, one look each (mock round 2): nothing else in a text is coloured. */

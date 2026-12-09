@@ -1,0 +1,86 @@
+// The game master's own monsters: kept in their own database (on a stand-in IndexedDB), saved to a file and loaded
+// back, and a file that isn't one read safely.
+/* eslint-disable ts-patterns/no-magic-numbers -- the invented test monster's numbers */
+import { IDBFactory } from 'fake-indexeddb';
+import { describe, expect, it } from 'vitest';
+import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
+import type { Monster } from './monster.ts';
+import { MonsterStore } from './store.ts';
+
+/** An invented monster (never one of the group's own). */
+const grist: Monster = {
+  id: 'own:grist',
+  source: 'own',
+  name: 'Mother Grist',
+  kind: 'Large Fey',
+  cr: '9',
+  ac: 16,
+  hp: 220,
+  hpDice: '21d10+84',
+  speed: '9 m',
+  initiative: 3,
+  scores: [18, 14, 18, 13, 16, 16],
+  saves: [null, null, 8, null, 7, null],
+  defences: { resist: 'cold, necrotic' },
+  notes: ['Darkvision 18 m'],
+  groups: [{ kind: 'actions', entries: [{ name: 'Claw', text: '+8 to hit, reach 1.5 m. Hit: 15 slashing damage.' }] }],
+};
+
+describe('the own monster store', () => {
+  it('keeps monsters by name, replaces one with the same id and deletes one', async () => {
+    const store = await MonsterStore.open(new IDBFactory());
+    await store.put(grist, { ...grist, id: 'own:ash', name: 'Ashen Stag' });
+    expect((await store.list()).map((m) => m.name)).toEqual(['Ashen Stag', 'Mother Grist']);
+    await store.put({ ...grist, cr: '10' });
+    expect((await store.list()).find((m) => m.id === grist.id)?.cr).toBe('10');
+    await store.delete('own:ash');
+    expect((await store.list()).map((m) => m.id)).toEqual([grist.id]);
+    store.close();
+  });
+});
+
+describe('the monster file', () => {
+  it('holds the own monsters only and reads them back the same', () => {
+    const srd: Monster = { ...grist, id: 'srd:wolf', source: 'srd', name: 'Wolf' };
+    const loaded = readFile(fileText([grist, srd], new Date('2026-12-09T20:00:00Z')));
+    expect(loaded).toEqual({ monsters: [grist], skipped: 0 });
+  });
+
+  it('names the file by the local date', () => {
+    expect(fileName(new Date(2026, 0, 5))).toBe('mpmb-web-monsters-2026-01-05.json');
+  });
+
+  it('says why a file is not loaded', () => {
+    expect(readFile('not json')).toBe('notJson');
+    expect(readFile('{"format":"something-else"}')).toBe('notOurs');
+    expect(readFile('{"format":"mpmb-web-dm","version":99,"monsters":[]}')).toBe('newer');
+  });
+
+  it('counts a monster it cannot read and drops fields it does not know', () => {
+    const file = JSON.stringify({
+      format: 'mpmb-web-dm',
+      version: 1,
+      monsters: [
+        { ...grist, extra: '<script>', ac: '16', groups: [{ kind: 'spells', entries: [] }, ...grist.groups] },
+        { id: 'srd:wolf', name: 'Not own' },
+        { id: 'own:x', name: '   ' },
+        'nonsense',
+      ],
+    });
+    const loaded = readFile(file);
+    expect(loaded).toMatchObject({ skipped: 3 });
+    const [read] = typeof loaded === 'string' ? [] : loaded.monsters;
+    expect(read).toEqual({ ...grist, ac: null });
+  });
+
+  it('cuts a text that is far too long', () => {
+    const long = monsterOf({ ...grist, kind: 'x'.repeat(50_000) });
+    expect(long?.kind.length).toBe(20_000);
+  });
+
+  it('gives a new monster an own id', () => {
+    // "own:" and a UUID. Matches "own:0b6f2c1e-8d4a-4f3b-9c2d-1a2b3c4d5e6f"; doesn't match "srd:wolf".
+    // Try it: https://regex101.com/?regex=%5Eown%3A%5B0-9a-f-%5D%7B36%7D%24&testString=own%3A0b6f2c1e-8d4a-4f3b-9c2d-1a2b3c4d5e6f
+    expect(newId()).toMatch(/^own:[0-9a-f-]{36}$/);
+  });
+});

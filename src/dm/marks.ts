@@ -152,6 +152,9 @@ export type TextLine = { roll: string; text: string } | { roll: null; text: stri
  */
 const TABLE_ROW = /^(\d+(?:[\u2013-]\d+)?)(?:\t|\s{2,})\s*(.+)$/;
 
+/** A die table's row ("1  Curdle. ..."): the parser keeps it in the entry before instead of starting one. */
+export const isTableRow = (line: string): boolean => TABLE_ROW.test(line);
+
 /** An entry's text in its lines: the first runs on after the name, the rest are lines or table rows of their own. */
 export function textLines(text: string): TextLine[] {
   return text.split('\n').map((line) => {

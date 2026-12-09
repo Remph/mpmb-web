@@ -1,0 +1,59 @@
+// The game master's own monsters as the area's state: read once when the area opens, then kept in step with the
+// database on every save, delete and load. A failure to open the database (private windows, storage turned off) is
+// remembered and shown; the SRD monsters work without it.
+import { MonsterStore } from './store.ts';
+import type { Monster } from './monster.ts';
+
+class OwnMonstersState {
+  list: Monster[] = $state([]);
+  /** False until the first read is done, so the list doesn't flash "none of your own" on a reload. */
+  ready = $state(false);
+  /** The database couldn't be opened or written. */
+  failed = $state(false);
+  private store: Promise<MonsterStore> | null = null;
+
+  private open(): Promise<MonsterStore> {
+    this.store ??= MonsterStore.open();
+    return this.store;
+  }
+
+  /** Reads the list; called when the area opens. A second call reads it again (another tab may have changed it). */
+  async load(): Promise<void> {
+    try {
+      this.list = await (await this.open()).list();
+      this.failed = false;
+    } catch {
+      this.store = null;
+      this.failed = true;
+    } finally {
+      this.ready = true;
+    }
+  }
+
+  /** Adds or replaces monsters; true when they are kept. */
+  async save(...monsters: Monster[]): Promise<boolean> {
+    try {
+      const store = await this.open();
+      await store.put(...monsters);
+      this.list = await store.list();
+      return true;
+    } catch {
+      this.failed = true;
+      return false;
+    }
+  }
+
+  async remove(id: string): Promise<boolean> {
+    try {
+      const store = await this.open();
+      await store.delete(id);
+      this.list = await store.list();
+      return true;
+    } catch {
+      this.failed = true;
+      return false;
+    }
+  }
+}
+
+export const ownMonsters = new OwnMonstersState();

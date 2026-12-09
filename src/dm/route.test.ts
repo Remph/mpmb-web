@@ -9,6 +9,17 @@ describe('the area in the address', () => {
     expect(dmPlace('#/dm/monsters/srd%3Agiant-elk')).toEqual({ place: 'monsters', id: 'srd:giant-elk' });
   });
 
+  it('opens a new monster, a copy and a change', () => {
+    expect(dmPlace('#/dm/new')).toEqual({ place: 'new', from: null });
+    expect(dmPlace('#/dm/new/srd%3Awolf')).toEqual({ place: 'new', from: 'srd:wolf' });
+    expect(dmPlace('#/dm/monsters/own%3Ax/edit')).toEqual({ place: 'edit', id: 'own:x' });
+    expect(dmPlace('#/dm/newer')).toBeNull();
+  });
+
+  it('reads a broken escape as it stands instead of failing', () => {
+    expect(dmPlace('#/dm/monsters/%')).toEqual({ place: 'monsters', id: '%' });
+  });
+
   it('is not the area for other addresses', () => {
     expect(dmPlace('#/dmx')).toBeNull();
     expect(dmPlace('#/character/abc')).toBeNull();
@@ -19,5 +30,11 @@ describe('the area in the address', () => {
     const place = { place: 'monsters', id: 'own:a/b c' } as const;
     expect(dmPlace(dmHref(place))).toEqual(place);
     expect(dmHref({ place: 'monsters', id: null })).toBe('#/dm');
+    const places = [
+      { place: 'new', from: null },
+      { place: 'new', from: 'srd:wolf' },
+      { place: 'edit', id: 'own:a/b c' },
+    ] as const;
+    expect(places.map((p) => dmPlace(dmHref(p)))).toEqual(places);
   });
 });

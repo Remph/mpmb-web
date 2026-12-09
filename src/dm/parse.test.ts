@@ -59,7 +59,12 @@ describe('parseStatBlock', () => {
       initiative: 3,
       scores: [18, 14, 18, 13, 16, 16],
       saves: [null, null, 8, null, 7, null],
-      defences: { resist: 'cold, necrotic', immune: 'poison', vulnerable: 'fire', never: 'charmed, frightened, poisoned' },
+      defences: {
+        resist: 'cold, necrotic',
+        immune: 'poison',
+        vulnerable: 'fire',
+        never: 'charmed, frightened, poisoned',
+      },
       notes: ['Senses darkvision 18 m, passive Perception 17'],
     });
   });
@@ -83,6 +88,15 @@ describe('parseStatBlock', () => {
       '+7 to hit, range 18 m. Hit: 13 necrotic damage and a curse (d4).',
       '1\tCurdle. DC 15 Constitution save or Poisoned to the end of its next turn',
       '2\tClog. DC 15 Strength save or Restrained to the start of her next turn',
+    ]);
+  });
+
+  it('keeps a die table typed with spaces too, not only with tabs', () => {
+    const { monster: spaced } = parseStatBlock(
+      'X\n\nActions\nHex. A curse (d4):\n1  Curdle. Poisoned.\n2  Clog. Restrained.',
+    );
+    expect(spaced.groups[0]?.entries).toEqual([
+      { name: 'Hex', text: 'A curse (d4):\n1  Curdle. Poisoned.\n2  Clog. Restrained.' },
     ]);
   });
 
@@ -126,7 +140,9 @@ describe('parseStatBlock', () => {
   });
 
   it('keeps a line it does not know as a note, and says so', () => {
-    const { monster: odd, report: said } = parseStatBlock('Odd\nTiny Ooze\nSmells of wet socks\n\nActions\nOoze. Gloop.');
+    const { monster: odd, report: said } = parseStatBlock(
+      'Odd\nTiny Ooze\nSmells of wet socks\n\nActions\nOoze. Gloop.',
+    );
     expect(odd.notes).toEqual(['Smells of wet socks']);
     expect(said.notes).toEqual(['Smells of wet socks']);
   });

@@ -1,0 +1,147 @@
+// The game master's own monsters (M19, PR 1.1b): one pasted as a stat block, changed in the form, kept over a reload,
+// saved to a file, deleted and loaded back; and an SRD monster copied to change it. Mother Grist is invented.
+/* eslint-disable ts-patterns/no-magic-numbers -- counts of rows and entries the test expects */
+import fs from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+const GRIST = [
+  'Mother Grist',
+  'Large Fey, CR 9',
+  'AC 16, HP 220 (21d10+84), Speed 9 m, Initiative +3',
+  'STR 18 DEX 14 CON 18 INT 13 WIS 16 CHA 16',
+  'Saving Throws Con +8, Wis +7',
+  'Senses darkvision 18 m',
+  'Smells of flour and old rain',
+  '',
+  'Actions',
+  'Claw. +8 to hit, reach 1.5 m. Hit: 15 slashing damage.',
+  'Hex. +7 to hit, range 18 m. Hit: 13 necrotic damage and a curse (d4):',
+  '1  Curdle. DC 15 Constitution save or Poisoned.',
+  '2  Clog. DC 15 Strength save or Restrained.',
+  '',
+  'Lair Actions',
+].join('\n');
+
+/**
+ * The address of a new monster. Matches "#/dm/new"; doesn't match "#/dm/new/srd%3Awolf".
+ * Try it: https://regex101.com/?regex=%23%5C%2Fdm%5C%2Fnew%24&testString=%23%2Fdm%2Fnew
+ */
+const NEW_URL = /#\/dm\/new$/;
+/**
+ * An own monster's address. Matches "#/dm/monsters/own%3A0b6f2c1e-8d4a"; doesn't match "#/dm/monsters/srd%3Awolf".
+ * Try it: https://regex101.com/?regex=%23%5C%2Fdm%5C%2Fmonsters%5C%2Fown%253A%5B0-9a-f-%5D%2B%24&testString=%23%2Fdm%2Fmonsters%2Fown%253A0b6f2c1e-8d4a
+ */
+const OWN_URL = /#\/dm\/monsters\/own%3A[0-9a-f-]+$/;
+/**
+ * Mother Grist's row. Matches "Mother Grist Large Fey"; doesn't match "Wolf".
+ * Try it: https://regex101.com/?regex=Mother%20Grist&testString=Mother%20Grist%20Large%20Fey
+ */
+const GRIST_ROW = /Mother Grist/;
+/**
+ * A change's address. Matches "#/dm/monsters/own%3Ax/edit"; doesn't match "#/dm/monsters/own%3Ax".
+ * Try it: https://regex101.com/?regex=%5C%2Fedit%24&testString=%23%2Fdm%2Fmonsters%2Fown%253Ax%2Fedit
+ */
+const EDIT_URL = /\/edit$/;
+/**
+ * The file's name by the date. Matches "mpmb-web-monsters-2026-12-09.json"; doesn't match "monsters.json".
+ * Try it: https://regex101.com/?regex=%5Empmb-web-monsters-%5Cd%7B4%7D-%5Cd%7B2%7D-%5Cd%7B2%7D%5C.json%24&testString=mpmb-web-monsters-2026-12-09.json
+ */
+const FILE_NAME = /^mpmb-web-monsters-\d{4}-\d{2}-\d{2}\.json$/;
+/**
+ * The monster list's address. Matches "#/dm"; doesn't match "#/dm/new".
+ * Try it: https://regex101.com/?regex=%23%5C%2Fdm%24&testString=%23%2Fdm
+ */
+const LIST_URL = /#\/dm$/;
+/**
+ * The Wolf's row (not Dire Wolf's). Matches "Wolf Medium Beast"; doesn't match "Dire Wolf".
+ * Try it: https://regex101.com/?regex=%5EWolf&testString=Wolf%20Medium%20Beast
+ */
+const WOLF_ROW = /^Wolf/;
+/**
+ * A copy of the Wolf's address. Matches "#/dm/new/srd%3Awolf"; doesn't match "#/dm/new".
+ * Try it: https://regex101.com/?regex=%23%5C%2Fdm%5C%2Fnew%5C%2Fsrd%253Awolf%24&testString=%23%2Fdm%2Fnew%2Fsrd%253Awolf
+ */
+const COPY_URL = /#\/dm\/new\/srd%3Awolf$/;
+/**
+ * The Wolf's speed in metres, with any space. Matches "Speed 12 m"; doesn't match "Speed 40 ft".
+ * Try it: https://regex101.com/?regex=Speed%2012%5Cs%2Bm&testString=Speed%2012%20m
+ */
+const SPEED_M = /Speed 12\s+m/;
+
+test('the game master pastes a monster, changes it in the form, keeps it in a file and copies an SRD one', async ({
+  page,
+}) => {
+  await page.goto('./#/dm');
+  await page.getByRole('link', { name: '+ New monster' }).click();
+  await expect(page).toHaveURL(NEW_URL);
+  await page.getByLabel('Stat block').fill(GRIST);
+
+  // What was understood, and the block as a fight shows it.
+  const report = page.locator('.report');
+  await expect(report).toContainText('Mother Grist · 1 box · 2 entries');
+  await expect(report).toContainText('Left out: "Lair Actions" is empty.');
+  await expect(report).toContainText('Kept in the last line: Smells of flour and old rain');
+  const block = page.locator('.block');
+  await expect(block.getByRole('heading', { name: 'Mother Grist' })).toBeVisible();
+  await expect(block.locator('.row')).toHaveCount(2);
+  await expect(block.locator('.row').first()).toContainText('Curdle.');
+
+  await page.getByRole('button', { name: 'Save monster' }).click();
+  await expect(page).toHaveURL(OWN_URL);
+  const list = page.locator('.list');
+  await expect(list.getByRole('link')).toHaveCount(122);
+  await expect(list.getByRole('link', { name: GRIST_ROW })).toContainText('yours');
+
+  // Changed in the form: the text box's monster is there, a new entry joins.
+  await page.getByRole('link', { name: 'Change', exact: true }).click();
+  await expect(page).toHaveURL(EDIT_URL);
+  await page.getByRole('button', { name: 'Fill in the form' }).click();
+  await expect(page.getByLabel('Name', { exact: true }).first()).toHaveValue('Mother Grist');
+  await page.getByLabel('Armour class').fill('17');
+  await page.getByRole('button', { name: '+ Add an entry' }).click();
+  await page.getByLabel('Name', { exact: true }).last().fill('Shriek');
+  await page.getByLabel('Text', { exact: true }).last().fill('DC 15 Wisdom save or Frightened.');
+  await expect(page.locator('.block .tile.ac')).toContainText('17');
+  await page.getByRole('button', { name: 'Save monster' }).click();
+  await expect(page.locator('.block .tile.ac')).toContainText('17');
+  await expect(page.locator('.block .entry', { hasText: 'Shriek.' }).locator('.cond')).toHaveText('Frightened');
+
+  // Kept over a reload.
+  await page.reload();
+  await expect(page.locator('.block').getByRole('heading', { name: 'Mother Grist' })).toBeVisible();
+
+  // Saved to a file, deleted after asking, loaded back.
+  const [saved] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Save to a file' }).click(),
+  ]);
+  expect(saved.suggestedFilename()).toMatch(FILE_NAME);
+  const file = fs.readFileSync((await saved.path()) ?? '', 'utf8');
+  await page.locator('.block-acts').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('Delete Mother Grist for good?')).toBeVisible();
+  await page.locator('.confirm').getByRole('button', { name: 'Delete' }).click();
+  await expect(page).toHaveURL(LIST_URL);
+  await expect(list.getByRole('link')).toHaveCount(121);
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'monsters.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await expect(page.getByText('1 monster loaded.')).toBeVisible();
+  await expect(list.getByRole('link')).toHaveCount(1);
+
+  // An SRD monster copied: it starts in metres, as the game master reads it, and is saved as a new one of their own.
+  await page.getByLabel('Which monsters').selectOption('');
+  await list.getByRole('link', { name: WOLF_ROW }).click();
+  await page.getByRole('link', { name: 'Copy and change' }).click();
+  await expect(page).toHaveURL(COPY_URL);
+  await expect(page.getByLabel('Stat block')).toHaveValue(SPEED_M);
+  await page.getByRole('button', { name: 'Save monster' }).click();
+  await expect(list.getByRole('link', { name: WOLF_ROW })).toHaveCount(2);
+});
+
+test('a monster needs a name', async ({ page }) => {
+  await page.goto('./#/dm/new');
+  await page.getByRole('button', { name: 'Fill in the form' }).click();
+  await page.getByRole('button', { name: 'Save monster' }).click();
+  await expect(page.getByRole('alert')).toHaveText('A monster needs a name: the first line, or the Name field.');
+  await expect(page).toHaveURL(NEW_URL);
+});

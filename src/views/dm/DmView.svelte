@@ -8,10 +8,13 @@
   import type { Lang } from '../../i18n.ts';
   import srdCreatures from '../../dm/data/srd-creatures.json';
   import type { Monster } from '../../dm/monster.ts';
-  import type { DmPlace } from '../../dm/route.ts';
+  import { ownMonsters } from '../../dm/own.svelte.ts';
+  import { statBlockText } from '../../dm/parse.ts';
+  import { dmHref, type DmPlace } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { dmTexts } from '../../dm/texts.ts';
-  import type { Units } from '../../dm/units.ts';
+  import { inUnits, type Units } from '../../dm/units.ts';
+  import MonsterEditor from './MonsterEditor.svelte';
   import MonsterLibrary from './MonsterLibrary.svelte';
 
   interface Props {
@@ -23,7 +26,36 @@
   const d = $derived(dmTexts[lang]);
 
   /** MPMB's SRD creatures, made into the app's own data by tools/make-creatures.ts. */
-  const monsters = srdCreatures as Monster[];
+  const srd = srdCreatures as Monster[];
+  /** The game master's own first, then the SRD's: the list sorts by name either way. */
+  const monsters = $derived([...ownMonsters.list, ...srd].sort((a, b) => a.name.localeCompare(b.name, lang)));
+
+  // The own monsters are read when the area opens (and again when it opens another time: another tab may have
+  // changed them).
+  ownMonsters.load();
+
+  /** For a new or changed monster: the monster it starts from, its text and where Cancel goes. */
+  const editing = $derived.by(() => {
+    if (place.place === 'monsters') return null;
+    const id = place.place === 'edit' ? place.id : place.from;
+    const from = id ? monsters.find((m) => m.id === id) : undefined;
+    const back = dmHref({ place: 'monsters', id: id ?? null });
+    // An SRD monster is written in feet: a copy starts in the units the game master reads, since it stays as typed.
+    const text = from ? statBlockText(from) : '';
+    const start = from?.source === 'srd' ? inUnits(text, dmSettings.current.units, lang) : text;
+    return {
+      key: dmHref(place),
+      id: place.place === 'edit' && from?.source === 'own' ? from.id : null,
+      start,
+      back,
+      // Until the own monsters are read, one of them can't be found yet: wait rather than start empty.
+      waiting: Boolean(id) && !from && !ownMonsters.ready,
+      missing: place.place === 'edit' && from?.source !== 'own',
+    };
+  });
+  const subtitle = $derived(
+    place.place === 'monsters' ? d.monsters : `${d.monsters} · ${place.place === 'edit' ? d.changeMonster : d.newMonster}`,
+  );
   const unitChoices: { value: Units; label: 'metres' | 'feet' }[] = [
     { value: 'm', label: 'metres' },
     { value: 'ft', label: 'feet' },
@@ -34,7 +66,7 @@
   <a class="back" href="#/">← {d.back}</a>
   <div class="who">
     <h1>{d.area}</h1>
-    <p>{d.monsters}</p>
+    <p>{subtitle}</p>
   </div>
   <div class="units" role="group" aria-label={d.units}>
     <span class="units-label" aria-hidden="true">{d.units}</span>
@@ -51,7 +83,19 @@
 </header>
 
 <main class="page">
-  <MonsterLibrary {monsters} picked={place.id} {d} locale={lang} />
+  {#if editing}
+    {#if editing.waiting}
+      <!-- A moment while the own monsters are read. -->
+    {:else if editing.missing}
+      <p class="missing">{d.noneFound} <a href={editing.back}>{d.monsters}</a></p>
+    {:else}
+      {#key editing.key}
+        <MonsterEditor id={editing.id} start={editing.start} back={editing.back} {d} locale={lang} />
+      {/key}
+    {/if}
+  {:else}
+    <MonsterLibrary {monsters} picked={place.place === 'monsters' ? place.id : null} {d} locale={lang} />
+  {/if}
 </main>
 
 <style>
@@ -131,6 +175,17 @@
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 800;
+  }
+
+  .missing {
+    margin: 1rem 0;
+  }
+
+  .missing a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
   }
 
   .page {

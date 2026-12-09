@@ -11,6 +11,7 @@
   import type { Group, Monster } from '../../dm/monster.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { inUnits, type Units } from '../../dm/units.ts';
+  import { textLines } from '../../dm/marks.ts';
   import MarkedText from './MarkedText.svelte';
 
   interface Props {
@@ -103,9 +104,20 @@
             {#if group.uses}<span class="uses">{fill(d.legendaryUses, { count: group.uses })}</span>{/if}
           </h3>
           {#each group.entries as entry, e (e)}
-            <p class="entry" lang={textLang}>
-              {#if entry.name}<b>{entry.name}.</b>{' '}{/if}<MarkedText text={shown(entry.text)} {dice} />
-            </p>
+            {@const [first, ...more] = textLines(shown(entry.text))}
+            <div class="entry" lang={textLang}>
+              <p>
+                {#if entry.name}<b>{entry.name}.</b>{' '}{/if}<MarkedText text={first?.text ?? ''} {dice} />
+              </p>
+              <!-- A typed entry's further lines: a die table's rows ("1  Curdle. ...") or paragraphs of their own. -->
+              {#each more as line, l (l)}
+                {#if line.roll !== null}
+                  <p class="row"><b class="roll">{line.roll}</b><span><MarkedText text={line.text} {dice} /></span></p>
+                {:else if line.text.trim()}
+                  <p><MarkedText text={line.text} {dice} /></p>
+                {/if}
+              {/each}
+            </div>
           {/each}
         </section>
       {/each}
@@ -368,8 +380,27 @@
     padding-top: 0;
   }
 
-  .entry > b:first-child {
+  .entry p {
+    margin: 0;
+  }
+
+  .entry p + p {
+    margin-top: 0.125rem;
+  }
+
+  .entry p > b:first-child {
     font-weight: 800;
+  }
+
+  /* A die table's row: the roll in its own narrow column, the text lined up beside it. */
+  .row {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    padding-left: 0.5rem;
+  }
+
+  .roll {
+    font-variant-numeric: tabular-nums;
   }
 
   .notes {
