@@ -1860,7 +1860,7 @@
      },
      {
       "name": "Boulder Toss (Recharge 6)",
-      "text": "90 ft, DC 17. Failure: 24 (7d6) bludgeoning damage. The giant ape hurls a boulder at a point it can see within 90 ft. Dex save DC 17, each creature in a 5-ft-radius Sphere centered on that point. *Failure:* 7d6 Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition. *Success:* Half damage only."
+      "text": "The giant ape hurls a boulder at a point it can see within 90 ft. Dex save DC 17, each creature in a 5-ft-radius Sphere centered on that point. *Failure:* 7d6 Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition. *Success:* Half damage only."
      }
     ]
    },

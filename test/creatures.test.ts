@@ -1,5 +1,6 @@
 // The SRD monsters that come with the game master's area are made from MPMB's creature list by
 // tools/make-creatures.ts. After an update of vendor/mpmb this fails until the file is made again.
+/* eslint-disable ts-patterns/no-magic-numbers -- expected values from the SRD stat blocks */
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { averageOf, GROUP_KINDS } from '../src/dm/monster.ts';
@@ -24,10 +25,9 @@ describe('the SRD monsters', () => {
   });
 
   it('put every text into a box, with no stand-in for the name left', () => {
-    for (const monster of made) {
-      expect(monster.groups.every((g) => GROUP_KINDS.includes(g.kind) && g.entries.length > 0)).toBe(true);
-      expect(JSON.stringify(monster)).not.toContain('[THIS]');
-    }
+    const outOfBox = made.filter((m) => !m.groups.every((g) => GROUP_KINDS.includes(g.kind) && g.entries.length > 0));
+    expect(outOfBox.map((m) => m.name)).toEqual([]);
+    expect(made.filter((m) => JSON.stringify(m).includes('[THIS]')).map((m) => m.name)).toEqual([]);
   });
 
   it('write an attack with its numbers (the wolf)', () => {
@@ -42,9 +42,17 @@ describe('the SRD monsters', () => {
   it('give a save attack its DC, and sort bonus actions and reactions into their boxes', () => {
     const quasit = made.find((m) => m.id === 'srd:quasit');
     const scare = quasit?.groups.flatMap((g) => g.entries).find((e) => e.name.startsWith('Scare'));
+    // The save attack opens with range, DC and outcome.
+    // Matches: "20 ft, DC 10 Wis save. Failure: Frightened." Rejects: "20 ft, +4 to hit."
+    // Try it: https://regex101.com/?regex=%5E20%20ft%2C%20DC%2010%20Wis%20save%5C.%20Failure%3A%20Frightened%5C.&testString=20%20ft%2C%20DC%2010%20Wis%20save.%20Failure%3A%20Frightened.
     expect(scare?.text).toMatch(/^20 ft, DC 10 Wis save\. Failure: Frightened\./);
     const ape = made.find((m) => m.id === 'srd:giant-ape');
     expect(ape?.groups.find((g) => g.kind === 'bonus')?.entries.map((e) => e.name)).toEqual(['Leap']);
+    // A full text with its own outcome is not doubled by the attack's numbers: one "Failure:", not two.
+    // Matches: "Failure:" in "*Failure:* 7d6". Rejects: "Failure to".
+    // Try it: https://regex101.com/?regex=Failure%3A&testString=*Failure%3A*%207d6
+    const toss = ape?.groups.flatMap((g) => g.entries).find((e) => e.name.startsWith('Boulder Toss'));
+    expect(toss?.text.match(/Failure:/g)).toHaveLength(1);
     const guardian = made.find((m) => m.id === 'srd:shield-guardian');
     expect(guardian?.groups.find((g) => g.kind === 'reactions')?.entries.map((e) => e.name)).toEqual(['Protection']);
   });
