@@ -1,5 +1,5 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- the numbers are the stat blocks' test data */
-// Reading a pasted stat block (Tobias's template, 2026-12-09) and writing one back. Mother Grist is invented for the
+// Reading a pasted stat block (the group's game master's template, 2026-12-09) and writing one back. Mother Grist is invented for the
 // mock-ups; nothing here comes from the group's own monsters.
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';

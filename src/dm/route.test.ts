@@ -26,6 +26,10 @@ describe('the area in the address', () => {
     expect(dmPlace('')).toBeNull();
   });
 
+  it('keeps a broken escape as typed instead of throwing', () => {
+    expect(dmPlace('#/dm/monsters/%')).toEqual({ place: 'monsters', id: '%' });
+  });
+
   it('writes the address a place is read back from', () => {
     const place = { place: 'monsters', id: 'own:a/b c' } as const;
     expect(dmPlace(dmHref(place))).toEqual(place);

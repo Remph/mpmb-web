@@ -1,6 +1,6 @@
 <!--
   A monster of the game master's own, new or changed (DM view mock round 2, "paste"; round 1, "form"). Pasting or
-  typing a stat block is the first way (Tobias, 2026-12-09), the form the second; both describe the same monster, and
+  typing a stat block is the first way (the group's game master, 2026-12-09), the form the second; both describe the same monster, and
   switching carries it over. Beside them, the stat block as a fight will show it, and under the text what was
   understood and what was left out, so a line the reader missed is seen before saving.
   Nothing here is ever written into a player's sheet; the monster stays on this device (src/dm/store.ts).
