@@ -145,3 +145,15 @@ test('a monster needs a name', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('A monster needs a name: the first line, or the Name field.');
   await expect(page).toHaveURL(NEW_URL);
 });
+
+test('a monster pasted in feet shows in metres when metres are picked, like the SRD ones', async ({ page }) => {
+  await page.goto('./#/dm/new');
+  await page
+    .getByLabel('Stat block')
+    .fill('Pond Lurker\nSpeed 20 ft., swim 40 ft.\n\nActions\nBite. +3 to hit, reach 5 ft. Hit: 4 piercing damage.');
+  const block = page.locator('.block');
+  await expect(block).toContainText('6 m, swim 12 m');
+  await expect(block).toContainText('reach 1.5 m');
+  await page.getByRole('button', { name: 'Feet' }).click();
+  await expect(block).toContainText('reach 5 ft.');
+});
