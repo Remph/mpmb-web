@@ -8,8 +8,8 @@ export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 export type Ability = (typeof ABILITIES)[number];
 
 /**
- * The boxes of a condensed stat block (Tobias, 2026-12-09: one box per kind of action, like his cheat sheet), in the
- * order they are drawn. `other` is a heading of the monster's own ("Mill Sprites"); its title is kept as typed.
+ * The boxes of a condensed stat block (the group's game master, 2026-12-09: one box per kind of action, like a cheat
+ * sheet), in the order they are drawn. `other` is a heading of the monster's own ("Mill Sprites"); its title is kept as typed.
  */
 export const GROUP_KINDS = ['traits', 'actions', 'bonus', 'reactions', 'legendary', 'lair', 'other'] as const;
 export type GroupKind = (typeof GROUP_KINDS)[number];

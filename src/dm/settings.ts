@@ -10,7 +10,7 @@ export interface DmSettings {
   dice: boolean;
 }
 
-/** Metres first: the group writes its stat blocks in metres (Tobias, 2026-12-09). Dice off, as planned. */
+/** Metres first: the group writes its stat blocks in metres (the group's game master, 2026-12-09). Dice off, as planned. */
 export const DEFAULT_SETTINGS: DmSettings = { units: 'm', dice: false };
 
 /** The settings from what was stored; anything missing or unknown keeps its default. */

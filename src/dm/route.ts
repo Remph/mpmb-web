@@ -14,8 +14,16 @@ const DM_ROUTE = /^#\/dm(?:\/|\/monsters(?:\/([^/]*))?)?$/;
 export function dmPlace(hash: string): DmPlace | null {
   const match = DM_ROUTE.exec(hash);
   if (!match) return null;
-  const id = match[1] ? decodeURIComponent(match[1]) : null;
-  return { place: 'monsters', id };
+  return { place: 'monsters', id: match[1] ? decoded(match[1]) : null };
+}
+
+/** An id from the address; a broken escape ("%") is kept as typed rather than throwing in the router. */
+function decoded(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
 }
 
 /** The address of a place. */

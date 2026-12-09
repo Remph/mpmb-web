@@ -106,7 +106,8 @@
     {/if}
   </section>
 
-  <section class="panel block-panel" bind:this={blockPanel} aria-live="polite">
+  <!-- No aria-live here: a screen reader would read the whole block again on every pick and every switch. -->
+  <section class="panel block-panel" bind:this={blockPanel}>
     {#if current}
       <StatBlock monster={current} {d} {locale} units={dmSettings.current.units} dice={dmSettings.current.dice}>
         {#snippet head()}
