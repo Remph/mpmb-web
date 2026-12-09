@@ -2731,7 +2731,7 @@
      },
      {
       "name": "Spellcasting",
-      "text": "The giant owl can cast the following spells, requiring no spell components and using Wisdom as the spellcasting ability:\n   **At Will**: *Detect Evil and Good*, *Detect Magic*\n   **1/Day**: *Clairvoyance*"
+      "text": "The giant owl can cast the following spells, requiring no spell components and using Wisdom as the spellcasting ability:\n**At Will**: *Detect Evil and Good*, *Detect Magic*\n**1/Day**: *Clairvoyance*"
      }
     ]
    },

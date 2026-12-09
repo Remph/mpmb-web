@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marked } from './marks.ts';
+import { marked, textLines } from './marks.ts';
 import { inUnits } from './units.ts';
 
 /** Only the marked words, as "kind:text" (and the dice behind a damage mark). */
@@ -38,6 +38,10 @@ describe('marked', () => {
     expect(marks('Poison damage, poisonous, Proneness')).toEqual([]);
   });
 
+  it("keeps MPMB's bold", () => {
+    expect(marks('**At Will**: *Detect Magic*')).toEqual(['strong:At Will', 'em:Detect Magic']);
+  });
+
   it("keeps MPMB's emphasis", () => {
     expect(marks('*Failure*: Prone. *Success*: half.')).toEqual(['em:Failure', 'condition:Prone', 'em:Success']);
   });
@@ -64,5 +68,16 @@ describe('inUnits', () => {
   it('keeps feet when feet are picked, and leaves other numbers', () => {
     expect(inUnits('40 ft', 'ft', 'en')).toBe('40 ft');
     expect(inUnits('30 gp, 2 feats', 'm', 'en')).toBe('30 gp, 2 feats');
+  });
+});
+
+describe('textLines', () => {
+  it("gives a die table's rows their roll", () => {
+    expect(textLines('A curse (d4):\n1\tCurdle. Poisoned\n5-6  Roar.\nThen it ends.')).toEqual([
+      { roll: null, text: 'A curse (d4):' },
+      { roll: '1', text: 'Curdle. Poisoned' },
+      { roll: '5-6', text: 'Roar.' },
+      { roll: null, text: 'Then it ends.' },
+    ]);
   });
 });

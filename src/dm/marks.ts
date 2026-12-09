@@ -12,7 +12,9 @@ export type Segment =
   | { kind: 'damage'; text: string; dice?: string }
   | { kind: 'condition'; text: string }
   /** *Failure*: MPMB's emphasis. */
-  | { kind: 'em'; text: string };
+  | { kind: 'em'; text: string }
+  /** **At Will**: MPMB's bold. */
+  | { kind: 'strong'; text: string };
 
 /** Damage types: SRD 5.2.1 in English, and as a German stat block would write them. */
 const DAMAGE_TYPES = [
@@ -88,7 +90,7 @@ const WORD_END = String.raw`(?![\p{L}])`;
 /**
  * One pattern for every mark, tried left to right; each group is one kind:
  * hit "+8" (before "to hit"); dc "DC 15 Wis" or "SG 15"; avg "15 (2d10+4)" before a damage type; dice "2d6" before
- * one; flat "15" before one; condition "Prone"; em "*Failure*".
+ * one; flat "15" before one; condition "Prone"; strong "**At Will**"; em "*Failure*".
  * Matches "+8", "DC 15 Wis", "15 (2d10+4)", "2d6", "15" and "Prone" in
  * "+8 to hit. DC 15 Wis save or 15 (2d10+4) slashing, 2d6 fire, 15 cold and Prone"; doesn't match "15" in "15 m".
  * Try it: https://regex101.com/?regex=(%3F%3Chit%3E%5B%2B%5Cu2212-%5D%5Cd%2B)(%3F%3D%5Cs*to%20hit)%7C(%3F%3Cdc%3E(%3F%3ADC%7CSG)%5Cs*%5Cd%2B)%7C(%3F%3Cflat%3E%5Cd%2B)(%3F%3D%5Cs%2B(%3F%3Afire%7Ccold))&flags=giu&testString=%2B8%20to%20hit.%20DC%2015%20save%2C%2015%20cold%2C%2015%20m
@@ -101,6 +103,7 @@ const MARKS = new RegExp(
     String.raw`(?<![\p{L}\d])(?<dice>${DICE})${TYPE}`,
     String.raw`(?<![\p{L}\d.,])(?<flat>\d+)${TYPE}`,
     String.raw`(?<![\p{L}])(?<condition>${CONDITIONS.join('|')})${WORD_END}`,
+    String.raw`\*\*(?<strong>[^*\n]+)\*\*`,
     String.raw`\*(?<em>[^*\n]+)\*`,
   ].join('|'),
   'giu',
@@ -118,6 +121,7 @@ function markOf(groups: Record<string, string | undefined>, whole: string): Segm
   }
   if (groups['flat'] !== undefined) return { kind: 'damage', text: groups['flat'] };
   if (groups['condition'] !== undefined) return { kind: 'condition', text: groups['condition'] };
+  if (groups['strong'] !== undefined) return { kind: 'strong', text: groups['strong'] };
   return { kind: 'em', text: groups['em'] ?? whole };
 }
 
@@ -136,4 +140,22 @@ export function marked(text: string): Segment[] {
     { segments: [], end: 0 },
   );
   return end < text.length ? [...segments, { kind: 'text', text: text.slice(end) }] : segments;
+}
+
+/** One line of an entry's text: plain, or a row of a die table ("1<tab>Curdle. ..."), which gets its number cell. */
+export type TextLine = { roll: string; text: string } | { roll: null; text: string };
+
+/**
+ * A die table's row: a roll or a range, a tab or two spaces, then the text. Groups: the roll, the text.
+ * Matches "1\tCurdle. DC 15" and "5-6  Roar."; doesn't match "1 goblin appears".
+ * Try it: https://regex101.com/?regex=%5E(%5Cd%2B(%3F%3A%5B%E2%80%93-%5D%5Cd%2B)%3F)(%3F%3A%5Ct%7C%5Cs%7B2%2C%7D)%5Cs*(.%2B)%24&testString=5-6%20%20Roar.
+ */
+const TABLE_ROW = /^(\d+(?:[\u2013-]\d+)?)(?:\t|\s{2,})\s*(.+)$/;
+
+/** An entry's text in its lines: the first runs on after the name, the rest are lines or table rows of their own. */
+export function textLines(text: string): TextLine[] {
+  return text.split('\n').map((line) => {
+    const row = TABLE_ROW.exec(line);
+    return row ? { roll: row[1] ?? '', text: row[2] ?? '' } : { roll: null, text: line };
+  });
 }

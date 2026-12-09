@@ -84,9 +84,13 @@ const MULTIATTACK = /^Multiattack/i;
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** MPMB's text with the creature named: "The [THIS] can fly" -> "The wolf can fly". */
+/** MPMB's text with the creature named: "The [THIS] can fly" -> "The wolf can fly". Lines lose their indent. */
 const named = (creature: MpmbCreature, text: string): string =>
-  text.replace(THIS, creature.nameThis ?? creature.name.toLowerCase());
+  text
+    .replace(THIS, creature.nameThis ?? creature.name.toLowerCase())
+    .split('\n')
+    .map((line) => line.trim())
+    .join('\n');
 
 const sizeOf = (size: number | number[]): string =>
   (Array.isArray(size) ? size : [size]).map((s) => SIZES[s] ?? '').join(' or ');
