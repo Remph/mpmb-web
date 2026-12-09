@@ -26,8 +26,11 @@
 
   let { monster, d, locale, units, dice, head }: Props = $props();
 
-  /** The monsters that come with the app are written in feet; the game master's own stay as typed. */
-  const shown = (text: string) => (monster.source === 'srd' ? inUnits(text, units, locale) : text);
+  /**
+   * Feet shown in the units picked: the SRD's monsters, and own ones pasted in feet (a 2014 book, a website).
+   * Metres typed stay metres either way.
+   */
+  const shown = (text: string) => inUnits(text, units, locale);
   const textLang = $derived(monster.source === 'srd' ? 'en' : undefined);
   const groupTitle = (group: Group) => (group.kind === 'other' ? (group.title ?? '') : d[group.kind]);
   const number = (n: number | null) => (n === null ? '–' : signed(n));

@@ -124,7 +124,7 @@ describe('parseStatBlock', () => {
       initiative: 2,
       hp: 10,
       hpDice: '3d6',
-      speed: '30 ft.',
+      speed: '30 ft',
       scores: [8, 15, 10, 10, 8, 8],
       saves: [null, 4, null, null, null, null],
       notes: ['Skills Stealth +6'],
@@ -138,6 +138,44 @@ describe('parseStatBlock', () => {
     expect(wolf).toMatchObject({ kind: 'Mittelgroßes Tier', cr: '1/4', ac: 12, hp: 11, speed: '12 m' });
     expect(wolf.scores).toEqual([14, 15, 12, 3, 12, 6]);
     expect(wolf.groups.map((g) => g.kind)).toEqual(['traits', 'actions', 'bonus']);
+  });
+
+  it('reads the 2014 layout: names over scores, and traits after the challenge without a heading', () => {
+    const { monster: goblin, report: said } = parseStatBlock(
+      'Goblin\nSmall humanoid (goblinoid), neutral evil\nArmor Class 15 (leather armor, shield)\nHit Points 7 (2d6)\n' +
+        'Speed 30 ft.\nSTR DEX CON INT WIS CHA\n8 (−1) 14 (+2) 10 (+0) 10 (+0) 8 (−1) 8 (−1)\nSkills Stealth +6\n' +
+        'Senses darkvision 60 ft., passive Perception 9\nChallenge 1/4 (50 XP)\nProficiency Bonus +2\n' +
+        'Nimble Escape. The goblin can take the Disengage or Hide action.\nIt does so as a bonus action.\n\n' +
+        'Actions\nScimitar. Melee Weapon Attack: +4 to hit, reach 5 ft. Hit: 5 (1d6 + 2) slashing damage.',
+    );
+    expect(goblin).toMatchObject({ cr: '1/4', ac: 15, hp: 7, scores: [8, 14, 10, 10, 8, 8] });
+    expect(goblin.notes).toEqual([
+      'Skills Stealth +6',
+      'Senses darkvision 60 ft., passive Perception 9',
+      'Proficiency Bonus +2',
+    ]);
+    expect(goblin.groups.map((g) => [g.kind, g.entries.map((e) => e.name)])).toEqual([
+      ['traits', ['Nimble Escape']],
+      ['actions', ['Scimitar']],
+    ]);
+    expect(goblin.groups[0]?.entries[0]?.text).toContain('\nIt does so as a bonus action.');
+    expect(said.notes).toEqual([]);
+  });
+
+  it('reads each 2014 score under its own name too', () => {
+    const { monster: m } = parseStatBlock('M\nSTR\n18 (+4)\nDEX\n8 (-1)\nCON\n16');
+    expect(m.scores).toEqual([18, 8, 16, null, null, null]);
+  });
+
+  it('reads the German 2024 table\'s short names in capitals, not the word "in"', () => {
+    const { monster: m, report: said } = parseStatBlock(
+      'Goblin-Krieger\nKleines Feenwesen\nRK 15\nMOD RW MOD RW MOD RW\nST 8 −1 −1 GE 15 +2 +2 KO 10 +0 +0\n' +
+        'IN 10 +0 +0 WE 8 −1 +1 CH 8 −1 −1\nRettungswürfe KO +2\nAusrüstung Krummsäbel\nSchadensresistenzen Gift\nRuft in 10 m Entfernung',
+    );
+    expect(m.scores).toEqual([8, 15, 10, 10, 8, 8]);
+    expect(m.saves).toEqual([null, null, 2, null, 1, null]);
+    expect(m.defences).toEqual({ resist: 'Gift' });
+    expect(said.notes).toEqual(['Ruft in 10 m Entfernung']);
   });
 
   it('keeps a line it does not know as a note, and says so', () => {
