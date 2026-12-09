@@ -108,6 +108,7 @@ describe('parseStatBlock', () => {
   it('reads hit points as dice, or as a number with dice', () => {
     expect(parseStatBlock('X\nHP 4d8+4').monster).toMatchObject({ hp: 22, hpDice: '4d8+4' });
     expect(parseStatBlock('X\nHit Points 45 (6d10 + 12)').monster).toMatchObject({ hp: 45, hpDice: '6d10+12' });
+    expect(parseStatBlock('X\nTP 22 (4W8+4)').monster).toMatchObject({ hp: 22, hpDice: '4d8+4' });
   });
 
   it('reads the 2024 layout: a score, its modifier and its save (kept when it differs from the modifier)', () => {

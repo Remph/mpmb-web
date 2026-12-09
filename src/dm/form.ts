@@ -1,7 +1,7 @@
 // The form for a monster of the game master's own (the second way to add one, after pasting; DM view mock round 1).
 // The form lists a monster's lines one under the other, each with the box it goes in, instead of box by box: adding a
 // line is one button, and moving one to another box is one choice. These helpers turn the boxes into lines and back.
-import { DEFENCES, GROUP_KINDS, averageOf } from './monster.ts';
+import { DEFENCES, GROUP_KINDS, averageOf, plainDice } from './monster.ts';
 import type { Defence, Group, GroupKind } from './monster.ts';
 import type { MonsterData } from './parse.ts';
 
@@ -42,12 +42,13 @@ export function groupsOf(rows: FormRow[], uses: number | null): Group[] {
 }
 
 /**
- * Hit points typed in one field: a number ("68"), dice ("8d10+24", the average worked out), or both ("68 (8d10+24)").
+ * Hit points typed in one field: a number ("68"), dice ("8d10+24" or "8W10+24", the average worked out), or both
+ * ("68 (8d10+24)").
  * Groups: the number, the dice.
  * Matches "68", "8d10+24" and "68 (8d10+24)"; doesn't match "lots".
  * Try it: https://regex101.com/?regex=%5E(%3F%3A(%5Cd%2B)%5Cs*)%3F(%3F%3A%5C(%3F%5Cs*(%5Cd%2Bd%5Cd%2B(%3F%3A%5Cs*%5B%2B%E2%88%92-%5D%5Cs*%5Cd%2B)%3F)%5Cs*%5C)%3F)%3F%24&testString=68%20(8d10%2B24)
  */
-const HP_FIELD = /^(?:(\d+)\s*)?(?:\(?\s*(\d+d\d+(?:\s*[+−-]\s*\d+)?)\s*\)?)?$/;
+const HP_FIELD = /^(?:(\d+)\s*)?(?:\(?\s*(\d+[dw]\d+(?:\s*[+−-]\s*\d+)?)\s*\)?)?$/i;
 
 /**
  * Spaces inside dice, dropped: "8d10 + 24" is "8d10+24".
@@ -60,7 +61,9 @@ const SPACES = /\s+/g;
 export function hpFrom(field: string): { hp: number | null; hpDice: string } {
   const match = HP_FIELD.exec(field.trim());
   if (!match || (!match[1] && !match[2])) return { hp: null, hpDice: '' };
-  const hpDice = (match[2] ?? '').replace(SPACES, '').replace('−', '-');
+  const hpDice = plainDice(match[2] ?? '')
+    .replace(SPACES, '')
+    .replace('−', '-');
   const hp = match[1] ? Number(match[1]) : averageOf(hpDice);
   return { hp, hpDice };
 }

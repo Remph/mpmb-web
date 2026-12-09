@@ -12,7 +12,7 @@
 // Nothing typed is thrown away: a line it doesn't understand stays as a note, and the report says so. The parts that
 // are hard to guess (what a heading of the monster's own looks like) are tested in parse.test.ts, with every SRD
 // monster written out and read back the same.
-import { ABILITIES, DEFENCES, averageOf, modifier, signed } from './monster.ts';
+import { ABILITIES, DEFENCES, averageOf, modifier, signed, plainDice } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 import { isTableRow, marked } from './marks.ts';
 
@@ -118,11 +118,11 @@ const DEFENCE_LINES = Object.fromEntries(DEFENCES.map((key) => [key, keyed(DEFEN
 // AC in a header line: "AC 16", "Armor Class 16", "RK: 16". Its group is the number. Doesn't match "ACE 3".
 // Try it: https://regex101.com/?regex=%5Cb%28%3F%3AAC%7CArmou%3Fr%20Class%7CRK%7CR%C3%BCstungsklasse%29%28%3F%21%5B%5Cp%7BL%7D%5D%29%5Cs%2A%3A%3F%5Cs%2A%28%5Cd%2B%29&flags=iu&testString=AC%2016%2C%20HP%20220
 const AC = /\b(?:AC|Armou?r Class|RK|Rüstungsklasse)(?![\p{L}])\s*:?\s*(\d+)/iu;
-// Hit points: "HP 220", "HP 220 (21d10+84)", "HP 21d10+84", "TP 22". Groups: the number, the dice. Not "HPX".
+// Hit points: "HP 220", "HP 220 (21d10+84)", "HP 21d10+84", "TP 22 (4W8+4)". Groups: the number, the dice. Not "HPX".
 // Try it: https://regex101.com/?regex=%5Cb%28%3F%3AHP%7CHit%20Points%7CTP%7CTrefferpunkte%29%28%3F%21%5B%5Cp%7BL%7D%5D%29%5Cs%2A%3A%3F%5Cs%2A%28%5Cd%2B%28%3F%21%5B%5Cdd%5D%29%29%3F%5Cs%2A%5C%28%3F%5Cs%2A%28%5Cd%2Ad%5Cd%2B%28%3F%3A%5Cs%2A%5B%2B-%5D%5Cs%2A%5Cd%2B%29%3F%29%3F%5Cs%2A%5C%29%3F&flags=iu&testString=HP%20220%20%2821d10%2B84%29
 const HP =
   // Matches "HP 220 (21d10+84)", not "HPX 3". Try it: https://regex101.com/?regex=%5Cb%28%3F%3AHP%7CHit%20Points%7CTP%7CTrefferpunkte%29%28%3F%21%5B%5Cp%7BL%7D%5D%29%5Cs%2A%3A%3F%5Cs%2A%28%5Cd%2B%28%3F%21%5B%5Cdd%5D%29%29%3F%5Cs%2A%5C%28%3F%5Cs%2A%28%5Cd%2Ad%5Cd%2B%28%3F%3A%5Cs%2A%5B%2B-%5D%5Cs%2A%5Cd%2B%29%3F%29%3F%5Cs%2A%5C%29%3F&flags=iu&testString=HP%20220%20%2821d10%2B84%29
-  /\b(?:HP|Hit Points|TP|Trefferpunkte)(?![\p{L}])\s*:?\s*(\d+(?![\dd]))?\s*\(?\s*(\d*d\d+(?:\s*[+-]\s*\d+)?)?\s*\)?/iu;
+  /\b(?:HP|Hit Points|TP|Trefferpunkte)(?![\p{L}])\s*:?\s*(\d+(?![\ddw]))?\s*\(?\s*(\d*[dw]\d+(?:\s*[+-]\s*\d+)?)?\s*\)?/iu;
 // The speed, up to the next number's name or the line's end: "Speed 9 m, fly 12 m" from
 // "Speed 9 m, fly 12 m, Initiative +3". Its group is the speed. Doesn't match "Speedy".
 // Try it: https://regex101.com/?regex=%5Cb%28%3F%3ASpeed%7CBewegungsrate%7CBewegung%29%28%3F%21%5B%5Cp%7BL%7D%5D%29%5Cs%2A%3A%3F%5Cs%2A%28.%2B%3F%29%5Cs%2A%28%3F%3D%2C%5Cs%2A%28%3F%3AAC%7CHP%7CInitiative%7CRK%7CTP%7CCR%29%5Cb%7C%24%29&flags=iu&testString=Speed%209%20m%2C%20fly%2012%20m%2C%20Initiative%20%2B3
@@ -272,7 +272,8 @@ function numbersFrom(header: Header, line: string): Header | null {
   const initiative = INITIATIVE.exec(line);
   const cr = CR.exec(line);
   if (!scores.length && !ac && !hasHp && !speed && !initiative && !cr) return null;
-  const hpDice = hasHp ? (hp?.[2] ?? '').replace(SPACES, '') : header.hpDice;
+  // German dice ("4W8") are kept as "4d8", the way the rest of the app writes them.
+  const hpDice = hasHp ? plainDice(hp?.[2] ?? '').replace(SPACES, '') : header.hpDice;
   return {
     ...header,
     scores: withAbilities(

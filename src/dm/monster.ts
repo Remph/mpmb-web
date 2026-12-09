@@ -87,10 +87,11 @@ export function initiativeOf(monster: Monster): number | null {
 }
 
 /**
- * Dice like "2d8+4", "1d6 + 2", "3d6", "d4" and "2d10−1" (a typed minus too). Groups: count, die, sign, bonus.
+ * Dice like "2d8+4", "1d6 + 2", "3d6", "d4", "2d10−1" (a typed minus too) and the German "2W6". Groups: count, die,
+ * sign, bonus.
  * Try it: https://regex101.com/?regex=%5E(%5Cd*)d(%5Cd%2B)(%3F%3A%5Cs*(%5B%2B%5Cu2212-%5D)%5Cs*(%5Cd%2B))%3F%24&testString=2d8%20%2B%204
  */
-const DICE = /^(\d*)d(\d+)(?:\s*([+−-])\s*(\d+))?$/i;
+const DICE = /^(\d*)[dw](\d+)(?:\s*([+−-])\s*(\d+))?$/i;
 
 /** The average of dice, rounded down as stat blocks do: "2d8+4" gives 13. Null when it isn't dice. */
 export function averageOf(dice: string): number | null {
@@ -104,6 +105,16 @@ export function averageOf(dice: string): number | null {
   const HALF = 2;
   return Math.floor((count * (die + 1)) / HALF) + bonus;
 }
+
+/**
+ * The German die letter: "4W8" is "4d8".
+ * Matches "W" in "4W8+4"; doesn't match anything in "4d8+4".
+ * Try it: https://regex101.com/?regex=w&flags=i&testString=4W8%2B4
+ */
+const GERMAN_DIE = /w/i;
+
+/** Dice as the app writes them: "4W8+4" becomes "4d8+4". */
+export const plainDice = (dice: string): string => dice.replace(GERMAN_DIE, 'd');
 
 /** The order challenge ratings sort in: "1/8" before "1/4" before "1"; unknown ones last. */
 export function crValue(cr: string): number {

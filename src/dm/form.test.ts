@@ -36,6 +36,7 @@ describe('the fields', () => {
     expect(hpFrom('68')).toEqual({ hp: 68, hpDice: '' });
     expect(hpFrom('8d10 + 24')).toEqual({ hp: 68, hpDice: '8d10+24' });
     expect(hpFrom('70 (8d10+24)')).toEqual({ hp: 70, hpDice: '8d10+24' });
+    expect(hpFrom('4W8+4')).toEqual({ hp: 22, hpDice: '4d8+4' });
     expect(hpFrom('lots')).toEqual({ hp: null, hpDice: '' });
     expect(hpFrom('')).toEqual({ hp: null, hpDice: '' });
   });

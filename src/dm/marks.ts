@@ -82,9 +82,12 @@ const CONDITIONS = [
 
 const ABILITY_WORDS =
   'strength|dexterity|constitution|intelligence|wisdom|charisma|str|dex|con|int|wis|cha|stärke|geschicklichkeit|konstitution|intelligenz|weisheit|charisma';
-/** Dice inside the patterns below: "2d8+4", "d6", "1d6 − 1". */
-const DICE = String.raw`\d*d\d+(?:\s*[+−-]\s*\d+)?`;
-const TYPE = String.raw`(?=\s+(?:${DAMAGE_TYPES.join('|')})(?![\p{L}]))`;
+/** Dice inside the patterns below: "2d8+4", "d6", "1d6 − 1", and German "2W6". */
+const DICE = String.raw`\d*[dw]\d+(?:\s*[+−-]\s*\d+)?`;
+/**
+ * A damage type after the number: "slashing", and German as one word or two ("Stichschaden", "nekrotischen Schaden").
+ */
+const TYPE = String.raw`(?=\s+(?:${DAMAGE_TYPES.join('|')})(?:en|er|e)?(?:schaden)?(?![\p{L}]))`;
 const WORD_END = String.raw`(?![\p{L}])`;
 
 /**

@@ -29,6 +29,14 @@ describe('marked', () => {
     expect(marks('an extra 2d4 Bludgeoning damage and +1d6 poison')).toEqual(['damage:5(2d4)', 'damage:3(1d6)']);
   });
 
+  it('marks German damage, written as one word or two, and German dice', () => {
+    expect(marks('Treffer: 7 (2W4+2) Stichschaden und 9 nekrotischen Schaden, dazu 1W6 Feuer')).toEqual([
+      'damage:7(2W4+2)',
+      'damage:9',
+      'damage:3(1W6)',
+    ]);
+  });
+
   it('leaves numbers alone that are no damage', () => {
     expect(marks('Teleports up to 9 m. It has 30 gp and 2 heads.')).toEqual([]);
     expect(marks('Recharge 5-6, within 1.5 m fire')).toEqual([]);
