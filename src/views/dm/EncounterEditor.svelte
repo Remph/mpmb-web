@@ -596,7 +596,16 @@
 
   .treasure label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.125rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* A select is as wide as its longest option ("Goblin Warrior lässt es fallen") unless told otherwise: let it
+     shrink with its label on a narrow column. */
+  .treasure .grow :is(input, select) {
+    width: 100%;
     min-width: 0;
   }
 
