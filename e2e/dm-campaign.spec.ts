@@ -45,4 +45,12 @@ test('a campaign file brings the encounters and the party to another device', as
   await expect(ipad.getByLabel('Name of the NPC')).toHaveValue('Old Pim');
   await expect(ipad.getByLabel('What')).toHaveValue('Potion of Healing');
   await expect(ipad.locator('.party-names')).toHaveText('Ana, Bo');
+
+  // Loaded again while that encounter is open, from a file where it has another name: the open fields show the
+  // file's name, not the one typed before (which the next blur would have written back).
+  const renamed = file.replace('Ambush at the old mill', 'Ambush at the burnt mill');
+  await ipad
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(renamed) });
+  await expect(ipad.getByLabel('Name', { exact: true })).toHaveValue('Ambush at the burnt mill');
 });

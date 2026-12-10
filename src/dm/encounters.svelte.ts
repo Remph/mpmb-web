@@ -10,6 +10,12 @@ class EncountersState {
   /** False until the first read is done, so nothing flashes "no fight running" on a reload. */
   ready = $state(false);
   failed = $state(false);
+  /**
+   * Counts the campaign files loaded. The open encounter's editor is keyed on it: its fields keep their own copies of
+   * the name and notes, which a file replacing that encounter would otherwise leave stale (and the next blur would
+   * write them back over the file's).
+   */
+  loads = $state(0);
   private store: Promise<DmStore> | null = null;
 
   private open(): Promise<DmStore> {
@@ -57,6 +63,7 @@ class EncountersState {
     this.list = [...list, ...this.list.filter((e) => !ids.has(e.id))].sort((a, b) =>
       b.changed.localeCompare(a.changed),
     );
+    this.loads += 1;
     return this.run((store) => store.putEncounter(...list));
   }
 

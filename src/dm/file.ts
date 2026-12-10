@@ -3,8 +3,9 @@
 // to another device. JSON with a name and a version: version 1 held the own monsters only and still loads. A loaded
 // file is read field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is
 // counted, not stored. The running fight stays out: it belongs to the device it runs on.
-import { TREASURE_KINDS } from './encounter.ts';
+import { partyFrom, TREASURE_KINDS } from './encounter.ts';
 import type { Encounter, EncounterMonster, Npc, Treasure } from './encounter.ts';
+import { LAGER_LIMITS } from '../lager/lager.ts';
 import { ABILITIES, DEFENCES, GROUP_KINDS } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 
@@ -128,8 +129,19 @@ export function monsterOf(value: unknown): Monster | null {
 
 /** An encounter holds at most this many of one monster, like the editor's stepper. */
 const MAX_COUNT = 99;
-/** A treasure row holds at most this many (coins in gold). */
-const MAX_TREASURE = 1_000_000;
+
+/**
+ * The first of each id, the rest dropped. The screens draw these lists keyed by id (and the fight keys its combatants
+ * by monster, NPC and player), and Svelte stops the page on a duplicate key: a file written by hand can hold one.
+ */
+function unique<T>(items: readonly (T | null)[], idOf: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item): item is T => {
+    if (item === null || seen.has(idOf(item))) return false;
+    seen.add(idOf(item));
+    return true;
+  });
+}
 
 /** A whole number from 1 to max, or null. */
 const whole = (value: unknown, max: number): number | null => {
@@ -154,8 +166,9 @@ function npcOf(value: unknown): Npc | null {
 function treasureOf(value: unknown): Treasure | null {
   if (!isObj(value)) return null;
   const id = text(value.id);
-  const name = text(value.name).trim();
-  const count = whole(value.count, MAX_TREASURE);
+  // Within what the Lager takes, like the editor's fields: the loot pile sends these rows there.
+  const name = text(value.name).trim().slice(0, LAGER_LIMITS.itemName);
+  const count = whole(value.count, LAGER_LIMITS.count);
   const kind = TREASURE_KINDS.find((k) => k === value.kind);
   if (!id || !name || count === null || !kind) return null;
   return { id, name, kind, count, from: text(value.from) || null };
@@ -167,16 +180,16 @@ export function encounterIn(value: unknown): Encounter | null {
   const id = text(value.id);
   const name = text(value.name).trim();
   if (!id.startsWith('enc:') || !name) return null;
-  const changed = text(value.changed);
-  const valid = <T>(items: (T | null)[]): T[] => items.filter((item): item is T => item !== null);
+  // Always written as ISO again: the list sorts by comparing these as text.
+  const changed = Date.parse(text(value.changed));
   return {
     id,
     name,
     notes: text(value.notes),
-    monsters: valid(list(value.monsters).map(encounterMonsterOf)),
-    npcs: valid(list(value.npcs).map(npcOf)),
-    treasure: valid(list(value.treasure).map(treasureOf)),
-    changed: Number.isNaN(Date.parse(changed)) ? new Date(0).toISOString() : changed,
+    monsters: unique(list(value.monsters).map(encounterMonsterOf), (m) => m.monsterId),
+    npcs: unique(list(value.npcs).map(npcOf), (npc) => npc.id),
+    treasure: unique(list(value.treasure).map(treasureOf), (t) => t.id),
+    changed: new Date(Number.isNaN(changed) ? 0 : changed).toISOString(),
   };
 }
 
@@ -193,19 +206,17 @@ export function readFile(source: string): LoadedFile | FileProblem {
   if (!isObj(parsed) || parsed.format !== FILE_FORMAT) return 'notOurs';
   if ((num(parsed.version) ?? 0) > FILE_VERSION) return 'newer';
   const all = Array.isArray(parsed.monsters) ? parsed.monsters : [];
-  const monsters = all.map(monsterOf).filter((m): m is Monster => m !== null);
+  const readMonsters = all.map(monsterOf);
   const allEncounters = Array.isArray(parsed.encounters) ? parsed.encounters : [];
-  const encounters = allEncounters.map(encounterIn).filter((e): e is Encounter => e !== null);
-  const party = Array.isArray(parsed.party)
-    ? list(parsed.party)
-        .map((name) => text(name).trim())
-        .filter(Boolean)
-    : null;
+  const readEncounters = allEncounters.map(encounterIn);
+  // Only what couldn't be read counts as skipped; a second copy of an id is dropped without a word.
+  const unread = [...readMonsters, ...readEncounters].filter((item) => item === null).length;
   return {
-    monsters,
-    encounters,
-    party,
-    skipped: all.length - monsters.length + allEncounters.length - encounters.length,
+    monsters: unique(readMonsters, (m) => m.id),
+    encounters: unique(readEncounters, (e) => e.id),
+    // Read like the party field in the encounter editor: names split at commas, trimmed, each once.
+    party: Array.isArray(parsed.party) ? partyFrom(list(parsed.party).map(text).join(',')) : null,
+    skipped: unread,
   };
 }
 
