@@ -289,10 +289,12 @@
 {/if}
 
 <style>
-  /* Layout A: the order, the block, the party and the loot. */
+  /* Layout A: the order, the block, the party and the loot. The outer columns grow with the window (25vw) instead
+     of taking their full 20rem first: a grid fills fixed tracks before a 1fr one, which left the stat block, the
+     column read most, the narrowest of the three on a 1024 px laptop. */
   .fight {
     display: grid;
-    grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr) minmax(15rem, 20rem);
+    grid-template-columns: minmax(15rem, min(20rem, 25vw)) minmax(0, 1fr) minmax(15rem, min(20rem, 25vw));
     grid-template-areas: 'side blocks party';
     gap: 0.625rem;
     align-items: start;
