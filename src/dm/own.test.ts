@@ -5,6 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { newEncounter, startFight, type Encounter } from './encounter.ts';
 import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
+import { LAGER_LIMITS } from '../lager/lager.ts';
 import type { Monster } from './monster.ts';
 import { DmStore } from './store.ts';
 
@@ -127,6 +128,41 @@ describe('the campaign file', () => {
     expect(loaded).toMatchObject({ skipped: 2, party: ['Ana'] });
     const [read] = typeof loaded === 'string' ? [] : loaded.encounters;
     expect(read).toEqual({ ...mill, changed: new Date(0).toISOString() });
+  });
+
+  it('keeps one of each id and party name, so lists keyed by them can draw', () => {
+    // Svelte's keyed lists (the encounter list, NPC and treasure rows, the fight's order) stop the page on a
+    // duplicate key; a file written by hand can hold one.
+    const file = JSON.stringify({
+      format: 'mpmb-web-dm',
+      version: 2,
+      monsters: [grist, { ...grist, name: 'Second Grist' }],
+      encounters: [
+        {
+          ...mill,
+          monsters: [...mill.monsters, { monsterId: grist.id, count: 4 }],
+          npcs: [...mill.npcs, { ...mill.npcs[0], name: 'Pim again' }],
+          treasure: [...mill.treasure, { ...mill.treasure[0], name: 'Rope' }],
+          changed: 'Wed, 09 Dec 2026 20:00:00 GMT',
+        },
+        { ...mill, name: 'The mill again' },
+      ],
+      party: ['Ana', 'Bo', ' Ana ', 'Cyra, Dax'],
+    });
+    const loaded = readFile(file);
+    expect(loaded).toEqual({
+      monsters: [grist],
+      encounters: [mill],
+      party: ['Ana', 'Bo', 'Cyra', 'Dax'],
+      skipped: 0,
+    });
+  });
+
+  it('keeps a treasure name within what the Lager takes', () => {
+    const long = { ...mill, treasure: [{ ...mill.treasure[0], name: 'x'.repeat(500) }] };
+    const loaded = readFile(JSON.stringify({ format: 'mpmb-web-dm', version: 2, encounters: [long] }));
+    const [read] = typeof loaded === 'string' ? [] : loaded.encounters;
+    expect(read?.treasure[0]?.name).toHaveLength(LAGER_LIMITS.itemName);
   });
 
   it('names the file by the local date', () => {
