@@ -258,7 +258,8 @@ export const dmTexts = {
     lootNone: 'Schätze landen hier, wenn ihr Monster fällt.',
     lagerOff: 'Das Lager braucht den Sync-Code dieses Geräts (Einstellungen, Sync).',
     lagerNoGroup: 'Das Lager hat noch keine Gruppe dafür: Leg dort eine an.',
-    lagerFailed: 'Nicht gesendet: Das Lager hat nicht geantwortet. Versuch es noch mal.',
+    lagerFailed:
+      'Vielleicht nicht angekommen: Das Lager hat nicht geantwortet. Schau dort nach, bevor du es noch mal sendest.',
     gold: 'Gold',
   },
   en: {
@@ -511,7 +512,7 @@ export const dmTexts = {
     lootNone: 'Drops land here when their monster falls.',
     lagerOff: "The Lager needs this device's sync code (Settings, Sync).",
     lagerNoGroup: 'The Lager has no group for it yet: add one there.',
-    lagerFailed: "Not sent: the Lager didn't answer. Try again.",
+    lagerFailed: "Maybe not sent: the Lager didn't answer. Check the Lager before you send it again.",
     gold: 'Gold',
   },
 } satisfies Record<Lang, Record<string, string>>;

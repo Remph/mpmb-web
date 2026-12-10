@@ -298,6 +298,28 @@ describe('NPCs and treasure', () => {
     expect(combatantIn(f, 'n:pim')?.hp).toBe(17);
   });
 
+  it('counts treasure as found afterwards when its monster has no block any more (an own monster deleted)', () => {
+    const gone = {
+      ...withParty,
+      monsters: [...withParty.monsters, { monsterId: 'own:deleted', count: 1 }],
+      treasure: [{ id: 't5', name: 'Lantern', kind: 'material' as const, count: 1, from: 'own:deleted' }],
+    };
+    const f = startFight('fight:4', gone, combatantsFor(gone, find, ['Ana']), find);
+    expect(f.carried).toEqual([]);
+    expect(f.loot.map((row) => [row.name, row.source])).toEqual([['Lantern', '']]);
+  });
+
+  it("runs an escorted NPC's conditions out with the rounds, and Back puts them on again", () => {
+    let f = withCondition(fight(), 'n:pim', 'frightened', 1);
+    // Round 1 has five turns: four "Next turn" steps stay in it, the fifth starts round 2.
+    for (let i = 0; i < 4; i += 1) f = nextTurn(f);
+    expect(combatantIn(f, 'n:pim')?.conditions.map((x) => x.key)).toEqual(['frightened']);
+    const round2 = nextTurn(f);
+    expect(round2.round).toBe(2);
+    expect(combatantIn(round2, 'n:pim')?.conditions).toEqual([]);
+    expect(combatantIn(previousTurn(round2), 'n:pim')?.conditions.map((x) => x.key)).toEqual(['frightened']);
+  });
+
   it('marks a loot row as sent', () => {
     expect(withSent(fight(), 't3').loot[0]?.sent).toBe(true);
   });
