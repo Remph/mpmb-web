@@ -252,6 +252,16 @@ describe('NPCs and treasure', () => {
     expect(f.carried.map((t) => t.id)).toEqual(['t1', 't2']);
   });
 
+  it('counts treasure as found afterwards when its monster kind was taken out of the encounter', () => {
+    const gone = {
+      ...withParty,
+      treasure: [{ id: 't4', name: 'Rope', kind: 'material' as const, count: 1, from: 'srd:wolf' }],
+    };
+    const f = startFight('fight:3', gone, combatantsFor(gone, find, ['Ana']), find);
+    expect(f.carried).toEqual([]);
+    expect(f.loot.map((row) => row.name)).toEqual(['Rope']);
+  });
+
   it('drops what a kind carries when the first of them falls, named after it, once', () => {
     const hurt = withHarm(fight(), 'm:own:sprite:2', 5);
     expect(hurt.loot.length).toBe(1);

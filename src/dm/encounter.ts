@@ -281,6 +281,9 @@ export function startFight(
   combatants: readonly Combatant[],
   find: (id: string) => Monster | undefined = () => undefined,
 ): Fight {
+  // Treasure whose monster kind was taken out of the encounter afterwards would never drop: it counts as found.
+  const kinds = new Set(encounter.monsters.map((m) => m.monsterId));
+  const carriedHere = (t: Treasure): boolean => t.from !== null && kinds.has(t.from);
   const escorted = encounter.npcs
     .filter((npc) => npc.role === 'escorted')
     .flatMap((npc) => {
@@ -295,8 +298,8 @@ export function startFight(
     turn: 0,
     order: sortOrder(combatants),
     escorted,
-    carried: encounter.treasure.filter((t) => t.from !== null),
-    loot: encounter.treasure.filter((t) => t.from === null).map((t) => lootOf(t, '')),
+    carried: encounter.treasure.filter(carriedHere),
+    loot: encounter.treasure.filter((t) => !carriedHere(t)).map((t) => lootOf(t, '')),
     history: [],
   };
 }
