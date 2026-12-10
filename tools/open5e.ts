@@ -3,14 +3,17 @@
 // MPMB's creature list has only the 121 its companion pages need (M19 plan, PR 1.2).
 //
 // Only the SRD's own content is taken (CC-BY-4.0, by Wizards of the Coast; Open5e's licence leaves it under the SRD's
-// licence): names, numbers and the stat block texts. tools/make-srd-monsters.ts downloads the four files from a pinned
+// licence): names, numbers and the stat block texts. tools/make-srd-monsters.ts downloads the three files from a pinned
 // commit and writes src/dm/data/srd-creatures.json; nothing of Open5e's is kept in this repo.
 //
-// What Open5e loses, put back here: every Tiny creature is listed as "small" (a d4 hit die says Tiny, as it does for
-// every SRD creature) and the "Hit:" before an attack's damage. Not in the data at all, so not shown: Legendary Action
-// uses, gear, and a monster's tags.
+// What Open5e loses, put back here: the "Hit:" before an attack's damage, the italic lead-ins, the hags' Coven Magic
+// and the SRD 5.2.1's few changed numbers (CORRECTIONS, ACTION_CORRECTIONS). Each stat block's header (size, type and
+// tags, speed, resistances, vulnerabilities, immunities, senses, Legendary Action uses) comes from the SRD 5.2.1 PDF
+// itself (tools/srd-pdf.ts): Open5e's lacks every vulnerability, every Bludgeoning, Piercing and Slashing resistance
+// and many condition immunities. Not shown: gear.
 import { DEFENCES, modifier } from '../src/dm/monster.ts';
-import type { Defence, Entry, Group, Monster } from '../src/dm/monster.ts';
+import type { Entry, Group, Monster } from '../src/dm/monster.ts';
+import type { SrdHeader } from './srd-pdf.ts';
 
 /** One row of an Open5e data file: its key and its fields. */
 export interface Row<F> {
@@ -86,7 +89,47 @@ const CORRECTIONS: Record<string, Partial<Open5eCreature>> = {
     saving_throw_constitution: 0,
     saving_throw_charisma: -3,
   },
+  // Saves, skills and languages that differ from the SRD 5.2.1 (compared against the PDF, 2026-12-10).
+  'srd-2024_mastiff': { saving_throw_wisdom: 3 },
+  'srd-2024_swarm-of-rats': { saving_throw_dexterity: 2 },
+  'srd-2024_panther': { skill_bonus_stealth: 7 },
+  'srd-2024_blink-dog': { languages_desc: "Blink Dog; understands Elvish and Sylvan but can't speak them" },
+  'srd-2024_mage': { languages_desc: 'Common plus three other languages' },
 };
+/**
+ * Actions that differ from the SRD 5.2.1 (Open5e's are the SRD 5.2's), by Open5e's key. Every attack bonus, save DC,
+ * damage and entry name of the 331 was compared against the PDF (2026-12-10); these were all that differed.
+ */
+const ACTION_CORRECTIONS: Record<string, Partial<Open5eAction>> = {
+  'srd-2024_awakened-tree_slam': { desc: 'Melee Attack Roll: +6, reach 10 ft. 14 (3d6 + 4) Bludgeoning damage.' },
+  'srd-2024_axe-beak_beak': { desc: 'Melee Attack Roll: +4, reach 5 ft. 6 (1d8 + 2) Slashing damage.' },
+  'srd-2024_priest_spellcasting': {
+    desc:
+      'The priest casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13):\n\n' +
+      '- **At Will:** Light, Thaumaturgy\n- **1/Day:** Spirit Guardians',
+  },
+  // Open5e names the pudding's reaction after the one above it in its file.
+  'srd-2024_black-pudding-split': { name: 'Split' },
+};
+
+/** The hags' Coven Magic, which Open5e lacks (SRD 5.2.1 text; the Night Hag's save DC is 14, the others' 11). */
+const covenMagic = (parent: string, dc: number): Row<Open5eTrait> => ({
+  pk: `${parent}_coven-magic`,
+  fields: {
+    parent,
+    name: 'Coven Magic',
+    desc:
+      'While within 30 feet of at least two hag allies, the hag can cast one of the following spells, requiring no ' +
+      "Material components, using the spell's normal casting time, and using Intelligence as the spellcasting " +
+      `ability (spell save DC ${dc}): Augury, Find Familiar, Identify, Locate Object, Scrying, or Unseen Servant. ` +
+      'The hag must finish a Long Rest before using this trait to cast that spell again.',
+  },
+});
+const MISSING_TRAITS: Row<Open5eTrait>[] = [
+  covenMagic('srd-2024_green-hag', 11),
+  covenMagic('srd-2024_night-hag', 14),
+  covenMagic('srd-2024_sea-hag', 11),
+];
 const ABILITY_NAMES = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
 const SKILLS = [
   'acrobatics',
@@ -109,23 +152,6 @@ const SKILLS = [
   'survival',
 ];
 
-/** The SRD's size by the hit die: every SRD creature's hit die follows its size. */
-const SIZE_BY_DIE: Record<string, string> = {
-  '4': 'Tiny',
-  '6': 'Small',
-  '8': 'Medium',
-  '10': 'Large',
-  '12': 'Huge',
-  '20': 'Gargantuan',
-};
-
-/**
- * The die of hit dice: "3d6", "20d10 + 40". Group: the die.
- * Matches "20d10 + 40" (10); doesn't match "40".
- * Try it: https://regex101.com/?regex=%5Cd%2Bd(%5Cd%2B)&testString=20d10%20%2B%2040
- */
-const HIT_DIE = /\d+d(\d+)/;
-
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const signedPlain = (n: number): string => (n < 0 ? `-${-n}` : `+${n}`);
 const numberField = (fields: Open5eCreature, key: string): number | null => {
@@ -139,55 +165,27 @@ const FRACTIONS: Record<string, string> = { '0.125': '1/8', '0.250': '1/4', '0.5
 /** "0.125" is "1/8", "10.000" is "10". */
 const challenge = (rating: string): string => FRACTIONS[rating] ?? String(Number(rating));
 
-function sizeOf(creature: Open5eCreature): string {
-  const die = HIT_DIE.exec(creature.hit_dice)?.[1] ?? '';
-  return SIZE_BY_DIE[die] ?? capital(creature.size);
-}
-
-function speedOf(creature: Open5eCreature): string {
-  const moves: [string, number | null][] = [
-    ['', creature.walk],
-    ['Burrow', creature.burrow],
-    ['Climb', creature.climb],
-    ['Fly', creature.fly],
-    ['Swim', creature.swim],
-  ];
-  return moves
-    .filter(([, feet]) => feet !== null)
-    .map(([name, feet]) => {
-      const hover = name === 'Fly' && creature.hover ? ' (hover)' : '';
-      return `${name ? `${name} ` : ''}${feet} ft${hover}`;
-    })
-    .join(', ');
-}
-
-/** The muted line: skills, senses, languages, as the SRD lists them. */
-function notesOf(creature: Open5eCreature): string[] {
+/** The muted line: skills, senses (the PDF's, see tools/srd-pdf.ts), languages, as the SRD lists them. */
+function notesOf(creature: Open5eCreature, header: SrdHeader): string[] {
   const skills = SKILLS.flatMap((skill) => {
     const bonus = numberField(creature, `skill_bonus_${skill}`);
     const name = skill
       .split('_')
-      .map((word, i) => (i ? word : capital(word)))
+      .map((word) => (word === 'of' ? word : capital(word)))
       .join(' ');
     return bonus === null ? [] : [`${name} ${signedPlain(bonus)}`];
   });
-  const senses = (['blindsight', 'darkvision', 'tremorsense', 'truesight'] as const).flatMap((sense) => {
-    const range = numberField(creature, `${sense}_range`);
-    return range ? [`${capital(sense)} ${range} ft`] : [];
-  });
   return [
     skills.length ? `Skills ${skills.join(', ')}` : '',
-    `Senses ${[...senses, `Passive Perception ${creature.passive_perception}`].join('; ')}`,
+    `Senses ${header.senses}`,
     creature.languages_desc ? `Languages ${creature.languages_desc}` : '',
   ].filter(Boolean);
 }
 
-const DEFENCE_FIELDS: Record<Defence, keyof Open5eCreature> = {
-  resist: 'damage_resistances_display',
-  immune: 'damage_immunities_display',
-  vulnerable: 'damage_vulnerabilities_display',
-  never: 'condition_immunities_display',
-};
+/** The header's defences as the app keeps them: only those the stat block lists, in the app's order. */
+function defencesOf(header: SrdHeader): Monster['defences'] {
+  return Object.fromEntries(DEFENCES.flatMap((key) => (header[key] ? [[key, header[key]]] : [])));
+}
 
 /** "Fire Breath (Recharge 5–6)", "Dominate Mind (2/Day)": the uses after the name, unless the name has them. */
 function actionName(action: Open5eAction): string {
@@ -217,12 +215,19 @@ const ATTACK_DAMAGE = /(Attack Roll:(?:(?!Hit:)[^\n])*?(?:ft\.|feet\.)) (?!Hit:|
  */
 const FT_OR = /\bft\. (?=or )/g;
 /**
+ * Italics written with underscores ("_Trigger:_" in Open5e's reactions); the app's marks (src/dm/marks.ts) read
+ * asterisks only. Group: the text.
+ * Matches "_Trigger:_" and "_Response:_"; doesn't match "snake_case" or "__".
+ * Try it: https://regex101.com/?regex=(%3F%3C!%5Cw)_(%5B%5E_%5Cn%5D%2B)_(%3F!%5Cw)&flags=g&testString=_Trigger%3A_%20x.%20_Response%3A_%20snake_case
+ */
+const UNDERSCORE_EM = /(?<!\w)_([^_\n]+)_(?!\w)/g;
+/**
  * Blank lines inside a text (before a spell list): an entry's lines follow each other in a stat block.
  * Matches the "\n\n" in "spells:\n\n- At Will"; doesn't match a single "\n".
  * Try it: https://regex101.com/?regex=%5Cn%5Cs*%5Cn&testString=spells%3A%0A%0A-%20At%20Will
  */
 const BLANK_LINES = /\n\s*\n/g;
-const textOf = (text: string): string => text.replace(BLANK_LINES, '\n').trim();
+const textOf = (text: string): string => text.replace(BLANK_LINES, '\n').replace(UNDERSCORE_EM, '*$1*').trim();
 /**
  * The SRD's italic lead-ins, which Open5e writes plain: "Hit:", "Failure:", "Success:", "Failure or Success:",
  * "Trigger:", "Response:". Group: the word or words.
@@ -230,8 +235,8 @@ const textOf = (text: string): string => text.replace(BLANK_LINES, '\n').trim();
  * Try it: https://regex101.com/?regex=(%3F%3C!%5C*)%5Cb(Failure%20or%20Success%7CFailure%7CSuccess%7CHit%7CTrigger%7CResponse)%3A&flags=g&testString=Failure%20or%20Success%3A%20x.%20Hit%3A%205
  */
 const LEAD_IN = /(?<!\*)\b(Failure or Success|Failure|Success|Hit|Trigger|Response):/g;
-const withHit = (text: string): string =>
-  textOf(text).replace(ATTACK_DAMAGE, '$1 Hit: ').replace(FT_OR, 'ft ').replace(LEAD_IN, '*$1:*');
+const withLeadIns = (text: string): string => text.replace(FT_OR, 'ft ').replace(LEAD_IN, '*$1:*');
+const withHit = (text: string): string => withLeadIns(textOf(text).replace(ATTACK_DAMAGE, '$1 Hit: '));
 
 const BOX_BY_TYPE: Record<Open5eAction['action_type'], Group['kind']> = {
   ACTION: 'actions',
@@ -240,8 +245,11 @@ const BOX_BY_TYPE: Record<Open5eAction['action_type'], Group['kind']> = {
   LEGENDARY_ACTION: 'legendary',
 };
 
-function groupsOf(traits: Open5eTrait[], actions: Open5eAction[]): Group[] {
-  const traitEntries: Entry[] = traits.map((t) => ({ name: t.name.trim(), text: textOf(t.desc) }));
+function groupsOf(traits: Open5eTrait[], actions: Open5eAction[], legendaryUses: number | null): Group[] {
+  // Traits have no attack rolls, but saving throws with their outcomes ("Death Burst", "Stench").
+  const traitEntries: Entry[] = [...traits]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((t) => ({ name: t.name.trim(), text: withLeadIns(textOf(t.desc)) }));
   const sorted = [...actions].sort(
     (a, b) => (a.order_in_statblock ?? 0) - (b.order_in_statblock ?? 0) || a.name.localeCompare(b.name),
   );
@@ -250,7 +258,7 @@ function groupsOf(traits: Open5eTrait[], actions: Open5eAction[]): Group[] {
       .filter((a) => BOX_BY_TYPE[a.action_type] === kind)
       .map((a) => ({ name: actionName(a), text: withHit(a.desc) }));
     if (!entries.length) return [];
-    return [{ kind, entries }];
+    return [kind === 'legendary' && legendaryUses ? { kind, uses: legendaryUses, entries } : { kind, entries }];
   });
   return [...(traitEntries.length ? [{ kind: 'traits' as const, entries: traitEntries }] : []), ...actionGroups];
 }
@@ -262,7 +270,12 @@ function groupsOf(traits: Open5eTrait[], actions: Open5eAction[]): Group[] {
  */
 const SPACES = /\s+/g;
 
-function monsterOf(row: Row<Open5eCreature>, traits: Open5eTrait[], actions: Open5eAction[]): Monster {
+function monsterOf(
+  row: Row<Open5eCreature>,
+  header: SrdHeader,
+  traits: Open5eTrait[],
+  actions: Open5eAction[],
+): Monster {
   const c = { ...row.fields, ...CORRECTIONS[row.pk] };
   const scores = ABILITY_NAMES.map((name) => numberField(c, `ability_score_${name}`));
   // The SRD 5.2 table lists every save; the app keeps only those that differ from the modifier (the proficient ones).
@@ -271,42 +284,50 @@ function monsterOf(row: Row<Open5eCreature>, traits: Open5eTrait[], actions: Ope
     const score = scores[i];
     return save !== null && score !== null && score !== undefined && save !== modifier(score) ? save : null;
   });
-  const type = [capital(c.type), c.subcategory ? `(${c.subcategory})` : ''].filter(Boolean).join(' ');
   return {
     id: `srd:${row.pk.slice(KEY_PREFIX.length)}`,
     source: 'srd',
     name: c.name,
-    kind: `${sizeOf(c)} ${type}`,
+    kind: header.kind,
     cr: challenge(c.challenge_rating),
     ac: c.armor_class,
     hp: c.hit_points,
     hpDice: c.hit_dice.replace(SPACES, ''),
-    speed: speedOf(c),
+    speed: header.speed,
     initiative: c.initiative_bonus,
     scores,
     saves,
-    defences: Object.fromEntries(
-      DEFENCES.flatMap((key) => {
-        const text = String(c[DEFENCE_FIELDS[key]] ?? '');
-        return text ? [[key, capital(text)]] : [];
-      }),
-    ),
-    notes: notesOf(c),
-    groups: groupsOf(traits, actions),
+    defences: defencesOf(header),
+    notes: notesOf(c, header),
+    groups: groupsOf(traits, actions, header.legendaryUses),
   };
 }
 
-/** Every SRD 5.2 creature, by name. */
-export function convertOpen5e(data: Open5eData): Monster[] {
+/**
+ * Every SRD 5.2 creature, by name, with its header from the SRD 5.2.1 PDF (tools/srd-pdf.ts). A creature the PDF
+ * lacks stops the conversion: its header would be Open5e's, the one with the gaps.
+ */
+export function convertOpen5e(data: Open5eData, headers: ReadonlyMap<string, SrdHeader>): Monster[] {
+  const headerOf = (row: Row<Open5eCreature>): SrdHeader => {
+    const header = headers.get(row.fields.name);
+    if (!header) throw new Error(`${row.fields.name}: no stat block of that name in the SRD 5.2.1 PDF`);
+    return header;
+  };
   const byParent = <T extends { parent: string }>(rows: Row<T>[]): Map<string, T[]> =>
     rows.reduce(
       (map, row) => map.set(row.fields.parent, [...(map.get(row.fields.parent) ?? []), row.fields]),
       new Map(),
     );
-  const traits = byParent(data.traits);
-  const actions = byParent(data.actions);
+  // groupsOf sorts traits by name, as the SRD lists them, so an added one lands in its place.
+  const traits = byParent([...data.traits, ...MISSING_TRAITS]);
+  const actions = byParent(
+    data.actions.map((row) => {
+      const fix = ACTION_CORRECTIONS[row.pk];
+      return fix ? { ...row, fields: { ...row.fields, ...fix } } : row;
+    }),
+  );
   return data.creatures
     .filter((row) => row.pk.startsWith(KEY_PREFIX))
-    .map((row) => monsterOf(row, traits.get(row.pk) ?? [], actions.get(row.pk) ?? []))
+    .map((row) => monsterOf(row, headerOf(row), traits.get(row.pk) ?? [], actions.get(row.pk) ?? []))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
