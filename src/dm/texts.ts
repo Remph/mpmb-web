@@ -122,6 +122,11 @@ export const dmTexts = {
     loadedParty: 'die Gruppe ({names})',
     skipped: '{count} ließen sich nicht lesen.',
     fileNotOurs: 'Das ist keine Kampagnen-Datei der App.',
+    foundryButton: 'Aus Foundry',
+    foundryLoaded: 'Aus Foundry geholt: {names}.',
+    foundrySkipped: '{count} waren keine Monster (ein Spielercharakter?).',
+    foundryNot:
+      'Das ist kein Monster aus Foundry. In Foundry: Rechtsklick auf das Monster in der Akteure-Liste, dann „Daten exportieren“.',
     fileNewer: 'Die Datei kommt aus einer neueren Version der App. Lade die Seite neu und versuch es noch mal.',
     storageFailed:
       'Dieser Browser behält hier keine Daten der App, deshalb lassen sich eigene Monster nicht speichern.',
@@ -371,6 +376,11 @@ export const dmTexts = {
     loadedParty: 'the party ({names})',
     skipped: '{count} could not be read.',
     fileNotOurs: "This isn't one of the app's campaign files.",
+    foundryButton: 'From Foundry',
+    foundryLoaded: 'Brought in from Foundry: {names}.',
+    foundrySkipped: "{count} weren't monsters (a player character?).",
+    foundryNot:
+      "That isn't a monster from Foundry. In Foundry, right-click the monster in the Actors list and pick Export Data.",
     fileNewer: 'This file comes from a newer version of the app. Reload the page and try again.',
     storageFailed: "This browser keeps no data for the app here, so your own monsters can't be saved.",
     srdNote:

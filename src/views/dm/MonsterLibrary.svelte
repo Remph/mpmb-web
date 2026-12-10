@@ -136,6 +136,10 @@
       onloaded={(loaded) => {
         if (loaded.monsters.length) source = 'own';
       }}
+      onfoundry={(brought) => {
+        source = 'own';
+        if (brought[0]) location.hash = dmHref({ place: 'monsters', id: brought[0].id });
+      }}
     />
   </section>
 

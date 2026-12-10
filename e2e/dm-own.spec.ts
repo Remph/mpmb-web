@@ -123,7 +123,7 @@ test('the game master pastes a monster, changes it in the form, keeps it in a fi
   await expect(page).toHaveURL(LIST_URL);
   await expect(list.getByRole('link')).toHaveCount(331);
   await page
-    .locator('input[type=file]')
+    .locator('input[type=file]:not([multiple])')
     .setInputFiles({ name: 'monsters.json', mimeType: 'application/json', buffer: Buffer.from(file) });
   await expect(page.getByText('Loaded: 1 monster.')).toBeVisible();
   await expect(list.getByRole('link')).toHaveCount(1);
@@ -156,4 +156,57 @@ test('a monster pasted in feet shows in metres when metres are picked, like the 
   await expect(block).toContainText('reach 1.5 m');
   await page.getByRole('button', { name: 'Feet' }).click();
   await expect(block).toContainText('reach 5 ft.');
+});
+
+test('a monster comes in from a Foundry export, with its numbers worked out', async ({ page }) => {
+  // An invented creature in the shape of Foundry's dnd5e "Export Data" file (CR 1/4: proficiency +2).
+  const actor = {
+    _id: 'sackActor0000000',
+    name: 'Flour Sack Mimic',
+    type: 'npc',
+    system: {
+      abilities: {
+        str: { value: 14 },
+        dex: { value: 8 },
+        con: { value: 12 },
+        int: { value: 3 },
+        wis: { value: 10 },
+        cha: { value: 5 },
+      },
+      attributes: { ac: { flat: 12, calc: 'natural' }, hp: { max: 11, formula: '2d8 + 2' }, movement: { walk: '10' } },
+      details: { cr: 0.25, type: { value: 'monstrosity' } },
+      traits: { size: 'sm' },
+    },
+    items: [
+      {
+        _id: 'biteItem00000000',
+        name: 'Bite',
+        type: 'weapon',
+        system: {
+          description: { value: '<p>[[/attack extended]]. [[/damage average extended]].</p>' },
+          damage: { base: { number: 1, denomination: 6, types: ['piercing'] } },
+          activities: {
+            x: {
+              _id: 'x',
+              type: 'attack',
+              activation: { type: 'action' },
+              attack: { type: { value: 'melee' } },
+              damage: { includeBase: true, parts: [] },
+            },
+          },
+        },
+      },
+    ],
+  };
+  await page.goto('./#/dm');
+  await page.locator('input[type=file][multiple]').setInputFiles({
+    name: 'fvtt-Actor-flour-sack-mimic.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(actor)),
+  });
+  await expect(page.getByText('Brought in from Foundry: Flour Sack Mimic.')).toBeVisible();
+  const block = page.locator('.block');
+  await expect(block.getByRole('heading', { name: 'Flour Sack Mimic' })).toBeVisible();
+  await expect(block.locator('.tile.ac')).toContainText('12');
+  await expect(block.locator('.entry', { hasText: 'Bite.' })).toContainText('Melee Attack Roll: +4, reach 1.5 m');
 });
