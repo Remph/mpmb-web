@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { dmHref, dmPlace } from './route.ts';
+
+describe('the area in the address', () => {
+  it('opens the monster list, with or without a monster', () => {
+    expect(dmPlace('#/dm')).toEqual({ place: 'monsters', id: null });
+    expect(dmPlace('#/dm/')).toEqual({ place: 'monsters', id: null });
+    expect(dmPlace('#/dm/monsters')).toEqual({ place: 'monsters', id: null });
+    expect(dmPlace('#/dm/monsters/srd%3Agiant-elk')).toEqual({ place: 'monsters', id: 'srd:giant-elk' });
+  });
+
+  it('opens a new monster, a copy and a change', () => {
+    expect(dmPlace('#/dm/new')).toEqual({ place: 'new', from: null });
+    expect(dmPlace('#/dm/new/srd%3Awolf')).toEqual({ place: 'new', from: 'srd:wolf' });
+    expect(dmPlace('#/dm/monsters/own%3Ax/edit')).toEqual({ place: 'edit', id: 'own:x' });
+    expect(dmPlace('#/dm/newer')).toBeNull();
+  });
+
+  it('opens the encounters, one encounter and the fight', () => {
+    expect(dmPlace('#/dm/encounters')).toEqual({ place: 'encounters', id: null });
+    expect(dmPlace('#/dm/encounters/enc%3Aab')).toEqual({ place: 'encounters', id: 'enc:ab' });
+    expect(dmPlace('#/dm/fight')).toEqual({ place: 'fight' });
+    expect(dmPlace('#/dm/encountersx')).toBeNull();
+    expect(dmPlace('#/dm/fight/x')).toBeNull();
+  });
+
+  it('reads a broken escape as it stands instead of failing', () => {
+    expect(dmPlace('#/dm/monsters/%')).toEqual({ place: 'monsters', id: '%' });
+  });
+
+  it('is not the area for other addresses', () => {
+    expect(dmPlace('#/dmx')).toBeNull();
+    expect(dmPlace('#/character/abc')).toBeNull();
+    expect(dmPlace('')).toBeNull();
+  });
+
+  it('keeps a broken escape as typed instead of throwing', () => {
+    expect(dmPlace('#/dm/monsters/%')).toEqual({ place: 'monsters', id: '%' });
+  });
+
+  it('writes the address a place is read back from', () => {
+    const place = { place: 'monsters', id: 'own:a/b c' } as const;
+    expect(dmPlace(dmHref(place))).toEqual(place);
+    expect(dmHref({ place: 'monsters', id: null })).toBe('#/dm');
+    const places = [
+      { place: 'new', from: null },
+      { place: 'new', from: 'srd:wolf' },
+      { place: 'edit', id: 'own:a/b c' },
+      { place: 'encounters', id: null },
+      { place: 'encounters', id: 'enc:a/b' },
+      { place: 'fight' },
+    ] as const;
+    expect(places.map((p) => dmPlace(dmHref(p)))).toEqual(places);
+  });
+});

@@ -13,6 +13,7 @@
   import { guide } from './guide/guide.svelte.ts';
   import { sheetColor } from './look.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
+  import { dmPlace, type DmPlace } from './dm/route.ts';
 
   const storageKey = 'mpmb-web.lang';
 
@@ -52,7 +53,11 @@
 
   $effect(() => {
     document.documentElement.lang = lang;
-    document.title = session.current?.meta.name ? `${session.current.meta.name} · ${t.title}` : t.title;
+    document.title = dmAt
+      ? `${t.dmLineTitle} · ${t.title}`
+      : session.current?.meta.name
+        ? `${session.current.meta.name} · ${t.title}`
+        : t.title;
   });
 
   function toggleLanguage() {
@@ -88,7 +93,18 @@
   /** A Build step the address names other than Choices ("gear", "spells"), or null. */
   let stepOf = $state<'gear' | 'spells' | null>(null);
 
+  /** The game master's area (M19, "#/dm…"), or null: a place of its own, beside the characters. */
+  let dmAt = $state<DmPlace | null>(null);
+
   async function route() {
+    const dm = dmPlace(location.hash);
+    if (dm) {
+      if (session.current) await session.close();
+      missing = false;
+      dmAt = dm;
+      return;
+    }
+    dmAt = null;
     const match = CHARACTER_ROUTE.exec(location.hash);
     const id = match?.[1];
     building = Boolean(match?.[2]);
@@ -121,6 +137,16 @@
     });
     return buildView;
   }
+  /** The game master's area, a script of its own like the Build screen: most players never open it. */
+  let dmView: ReturnType<typeof loadDmView> | null = null;
+  const loadDmView = () => import('./views/dm/DmView.svelte');
+  function dmViewModule() {
+    dmView ??= loadDmView().catch((err: unknown) => {
+      dmView = null;
+      throw err;
+    });
+    return dmView;
+  }
   const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
   /**
@@ -147,7 +173,16 @@
 />
 <svelte:document onvisibilitychange={hidden} />
 
-{#if session.current}
+{#if dmAt}
+  {#await dmViewModule() then { default: DmView }}
+    <DmView place={dmAt} {lang} lager={session.lager} />
+  {:catch err}
+    <p class="load-failed" role="alert">
+      {fill(t.unexpectedError, { reason: reasonOf(err) })}
+      <button type="button" onclick={() => location.reload()}>{t.reload}</button>
+    </p>
+  {/await}
+{:else if session.current}
   <!-- The play view brings its own top bar and uses the whole width; the language sits in its menu. -->
   {#if building}
     {#await buildViewModule() then { default: BuildView }}

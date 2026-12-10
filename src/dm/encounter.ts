@@ -1,0 +1,446 @@
+// Encounters and the fight (M19 PR 1.3): plain data and the rules that move a fight on. No screen code here, so every
+// rule has a test (encounter.test.ts).
+//
+// The game master prepares an encounter (which monsters, how many), types the players' initiative in when the fight
+// starts (nothing comes from the players' sheets: Nick, 2026-11-29), and runs it: rounds, turns, hit points and
+// conditions with timers. Monsters of one kind share one initiative roll unless the game master asks for one each,
+// and they take their turns one after another (DM view plan, "Claude's calls").
+import { initiativeOf, type Monster } from './monster.ts';
+
+export interface EncounterMonster {
+  monsterId: string;
+  count: number;
+}
+
+/** Someone the party brings along (PR 1.4): a monster's stat block under a name of its own. */
+export interface Npc {
+  id: string;
+  monsterId: string;
+  name: string;
+  /** Fights with the party (in the order, takes turns) or is escorted (beside the fight, hit points only). */
+  role: 'fights' | 'escorted';
+}
+
+export const TREASURE_KINDS = ['magic', 'material', 'coins'] as const;
+export type TreasureKind = (typeof TREASURE_KINDS)[number];
+
+/** Something to win: dropped by one of the encounter's monsters when it falls, or found afterwards (from: null). */
+export interface Treasure {
+  id: string;
+  name: string;
+  kind: TreasureKind;
+  /** How many; for coins the gold pieces. */
+  count: number;
+  from: string | null;
+}
+
+export interface Encounter {
+  id: string;
+  name: string;
+  notes: string;
+  monsters: EncounterMonster[];
+  npcs: Npc[];
+  treasure: Treasure[];
+  /** When it was last changed (ISO), so the list shows the newest first. */
+  changed: string;
+}
+
+/** The conditions of the 2024 rules, and concentration, which a game master tracks the same way. */
+export const CONDITIONS = [
+  'blinded',
+  'charmed',
+  'deafened',
+  'exhaustion',
+  'frightened',
+  'grappled',
+  'incapacitated',
+  'invisible',
+  'paralyzed',
+  'petrified',
+  'poisoned',
+  'prone',
+  'restrained',
+  'stunned',
+  'unconscious',
+  'concentrating',
+] as const;
+export type ConditionKey = (typeof CONDITIONS)[number];
+
+export interface Condition {
+  key: ConditionKey;
+  /** The last round it lasts ("to the end of round 4"); null lasts until the game master takes it off. */
+  untilRound: number | null;
+}
+
+export interface Combatant {
+  /** Unique in the fight: "p:<name>" for a player, "m:<monster id>:<n>" for a monster, "n:<npc id>" for an NPC. */
+  key: string;
+  kind: 'player' | 'monster' | 'npc';
+  name: string;
+  monsterId: string | null;
+  /** Null while a player's number isn't typed in yet. */
+  initiative: number | null;
+  /** A monster's hit points now and at full; null for players (their sheets stay theirs). */
+  hp: number | null;
+  maxHp: number | null;
+  conditions: Condition[];
+}
+
+/**
+ * What a turn changed, so "Back" can undo it: where the turn was and the conditions that ran out with it. Only those:
+ * a condition put on or taken off after the turn moved on stays as the game master left it.
+ */
+export interface FightStep {
+  round: number;
+  turn: number;
+  /** By combatant key; only combatants who lost a condition. */
+  expired: Record<string, Condition[]>;
+}
+
+/** A row of the fight's loot pile, and whether it went to the Lager yet. */
+export interface Loot {
+  id: string;
+  name: string;
+  kind: TreasureKind;
+  count: number;
+  /** Who dropped it ("Goblin Warrior 1"), or '' when it was found afterwards. */
+  source: string;
+  sent: boolean;
+}
+
+export interface Fight {
+  id: string;
+  encounterId: string | null;
+  name: string;
+  round: number;
+  /** The index in `order` of whoever has the turn. */
+  turn: number;
+  /** Sorted by initiative when the fight starts. */
+  order: Combatant[];
+  /** Escorted NPCs: beside the fight, not in the order. */
+  escorted: Combatant[];
+  /** Treasure still carried by a monster kind: it drops when the first of them falls. */
+  carried: Treasure[];
+  loot: Loot[];
+  /** Earlier steps, newest last; "Back" takes the newest off. */
+  history: FightStep[];
+}
+
+/** A d20. */
+const D20 = 20;
+/** "Back" goes this many turns back at most; more would only grow the stored fight. */
+const HISTORY_LIMIT = 50;
+
+/** A whole number from 1 to 20; `random` is a stand-in in tests. */
+export const rollD20 = (random: () => number = Math.random): number => Math.floor(random() * D20) + 1;
+
+export const newEncounter = (id: string, name: string, now: Date): Encounter => ({
+  id,
+  name,
+  notes: '',
+  monsters: [],
+  npcs: [],
+  treasure: [],
+  changed: now.toISOString(),
+});
+
+/** An encounter as stored: one kept before NPCs and treasure existed gets empty lists. */
+export const encounterOf = (stored: Encounter): Encounter => ({
+  ...stored,
+  npcs: stored.npcs ?? [],
+  treasure: stored.treasure ?? [],
+});
+
+/** A fight as stored: one started before NPCs and loot existed gets empty lists. */
+export const fightOf = (stored: Fight): Fight => ({
+  ...stored,
+  escorted: stored.escorted ?? [],
+  carried: stored.carried ?? [],
+  loot: stored.loot ?? [],
+});
+
+/** The encounter with `count` of a monster: added, changed, or taken out at 0. */
+export function withCount(encounter: Encounter, monsterId: string, count: number): Encounter {
+  const rest = encounter.monsters.filter((m) => m.monsterId !== monsterId);
+  const known = encounter.monsters.some((m) => m.monsterId === monsterId);
+  if (count <= 0) return { ...encounter, monsters: rest };
+  const monsters = known
+    ? encounter.monsters.map((m) => (m.monsterId === monsterId ? { monsterId, count } : m))
+    : [...encounter.monsters, { monsterId, count }];
+  return { ...encounter, monsters };
+}
+
+export const monsterCount = (encounter: Encounter): number => encounter.monsters.reduce((sum, m) => sum + m.count, 0);
+
+/** Players first in the order they were typed, then each monster kind's creatures, numbered when there are several. */
+export function combatantsFor(
+  encounter: Encounter,
+  find: (id: string) => Monster | undefined,
+  party: readonly string[],
+): Combatant[] {
+  const players = party.map((name): Combatant => ({
+    key: `p:${name}`,
+    kind: 'player',
+    name,
+    monsterId: null,
+    initiative: null,
+    hp: null,
+    maxHp: null,
+    conditions: [],
+  }));
+  const monsters = encounter.monsters.flatMap(({ monsterId, count }) => {
+    const monster = find(monsterId);
+    if (!monster) return [];
+    return Array.from({ length: count }, (_, i): Combatant => ({
+      key: `m:${monsterId}:${i + 1}`,
+      kind: 'monster',
+      name: count > 1 ? `${monster.name} ${i + 1}` : monster.name,
+      monsterId,
+      initiative: null,
+      hp: monster.hp,
+      maxHp: monster.hp,
+      conditions: [],
+    }));
+  });
+  const npcs = encounter.npcs
+    .filter((npc) => npc.role === 'fights')
+    .flatMap((npc) => {
+      const monster = find(npc.monsterId);
+      return monster ? [npcCombatant(npc, monster)] : [];
+    });
+  return [...players, ...npcs, ...monsters];
+}
+
+const npcCombatant = (npc: Npc, monster: Monster): Combatant => ({
+  key: `n:${npc.id}`,
+  kind: 'npc',
+  name: npc.name,
+  monsterId: npc.monsterId,
+  initiative: null,
+  hp: monster.hp,
+  maxHp: monster.hp,
+  conditions: [],
+});
+
+/**
+ * Initiative rolled for every monster: one roll per kind (the creatures of a kind act one after another), or one each
+ * when `each` is on. Players keep what was typed.
+ */
+export function rollMonsters(
+  combatants: readonly Combatant[],
+  find: (id: string) => Monster | undefined,
+  each: boolean,
+  roll: () => number = rollD20,
+): Combatant[] {
+  const kinds = new Set(combatants.flatMap((c) => (c.kind === 'monster' && c.monsterId ? [c.monsterId] : [])));
+  const shared = new Map([...kinds].map((id) => [id, roll()]));
+  return combatants.map((c) => {
+    if (!c.monsterId) return c;
+    const monster = find(c.monsterId);
+    const bonus = (monster && initiativeOf(monster)) ?? 0;
+    // An NPC is one of a kind: its own roll, like a monster rolled on its own.
+    const own = each || c.kind === 'npc';
+    const die = own ? roll() : (shared.get(c.monsterId) ?? roll());
+    return { ...c, initiative: die + bonus };
+  });
+}
+
+/** One combatant's initiative changed (typed in, or a monster's roll changed by hand). */
+export const withInitiative = (combatants: readonly Combatant[], key: string, initiative: number | null): Combatant[] =>
+  combatants.map((c) => (c.key === key ? { ...c, initiative } : c));
+
+/**
+ * The order: highest initiative first; on a tie players before monsters (the players decide among themselves at the
+ * table), then by name, numbers counted ("Goblin 2" before "Goblin 10"). Not typed in yet: at the end.
+ */
+export function sortOrder(combatants: readonly Combatant[]): Combatant[] {
+  const byName = new Intl.Collator('en', { numeric: true });
+  const value = (c: Combatant) => c.initiative ?? -Infinity;
+  return [...combatants].sort(
+    (a, b) =>
+      value(b) - value(a) ||
+      Number(a.kind === 'monster') - Number(b.kind === 'monster') ||
+      byName.compare(a.name, b.name),
+  );
+}
+
+/** A monster or NPC at 0 hit points: shown struck through, its turns skipped until it is healed. */
+export const isDown = (c: Combatant): boolean => c.kind !== 'player' && c.hp === 0;
+
+const lootOf = (treasure: Treasure, source: string): Loot => ({
+  id: treasure.id,
+  name: treasure.name,
+  kind: treasure.kind,
+  count: treasure.count,
+  source,
+  sent: false,
+});
+
+/**
+ * A fight from an encounter and the combatants with their initiative. Escorted NPCs stand beside it; treasure found
+ * afterwards is in the loot pile from the start, the rest is carried until its monster falls.
+ */
+export function startFight(
+  id: string,
+  encounter: Encounter,
+  combatants: readonly Combatant[],
+  find: (id: string) => Monster | undefined = () => undefined,
+): Fight {
+  // Treasure whose monster kind isn't in the fight would never drop: it counts as found. That is a kind taken out of
+  // the encounter after the treasure was set, and also one whose block is gone (an own monster deleted since).
+  const kinds = new Set(combatants.flatMap((c) => (c.kind === 'monster' && c.monsterId ? [c.monsterId] : [])));
+  const carriedHere = (t: Treasure): boolean => t.from !== null && kinds.has(t.from);
+  const escorted = encounter.npcs
+    .filter((npc) => npc.role === 'escorted')
+    .flatMap((npc) => {
+      const monster = find(npc.monsterId);
+      return monster ? [npcCombatant(npc, monster)] : [];
+    });
+  return {
+    id,
+    encounterId: encounter.id,
+    name: encounter.name,
+    round: 1,
+    turn: 0,
+    order: sortOrder(combatants),
+    escorted,
+    carried: encounter.treasure.filter(carriedHere),
+    loot: encounter.treasure.filter((t) => !carriedHere(t)).map((t) => lootOf(t, '')),
+    history: [],
+  };
+}
+
+/** The index of the next one to act after `from`, skipping the fallen; `from` itself when nobody else can act. */
+export function nextIndex(order: readonly Combatant[], from: number): number {
+  const after = Array.from({ length: order.length }, (_, i) => (from + 1 + i) % order.length);
+  return after.find((i) => !isDown(order[i]!)) ?? from;
+}
+
+/** Whoever acts after the one whose turn it is. */
+export const nextUp = (fight: Fight): Combatant | undefined => fight.order[nextIndex(fight.order, fight.turn)];
+
+/** On a player's turn, the next monster or NPC to act: the stat block the game master needs next. */
+export function nextMonster(fight: Fight): Combatant | undefined {
+  const count = fight.order.length;
+  const after = Array.from({ length: count }, (_, i) => fight.order[(fight.turn + 1 + i) % count]!);
+  return after.find((c) => c.kind !== 'player' && !isDown(c));
+}
+
+/**
+ * The next turn. Passing the end of the order starts a new round, and conditions whose last round is over come off.
+ * The step before is kept for "Back".
+ */
+export function nextTurn(fight: Fight): Fight {
+  const turn = nextIndex(fight.order, fight.turn);
+  const round = turn <= fight.turn ? fight.round + 1 : fight.round;
+  const lasts = (x: Condition) => x.untilRound === null || x.untilRound >= round;
+  // Escorted NPCs have no turn, but their conditions run out with the rounds like everyone's.
+  const expired = Object.fromEntries(
+    [...fight.order, ...fight.escorted].flatMap((c) => {
+      const out = c.conditions.filter((x) => !lasts(x));
+      return out.length ? [[c.key, out]] : [];
+    }),
+  );
+  const step: FightStep = { round: fight.round, turn: fight.turn, expired };
+  const keep = (c: Combatant) => ({ ...c, conditions: c.conditions.filter(lasts) });
+  return {
+    ...fight,
+    round,
+    turn,
+    order: fight.order.map(keep),
+    escorted: fight.escorted.map(keep),
+    history: [...fight.history, step].slice(-HISTORY_LIMIT),
+  };
+}
+
+/**
+ * Undoes the last "Next turn": the turn, the round and any conditions that ran out with it, unless the same condition
+ * was put on again since. Hit points and conditions changed since stay.
+ */
+export function previousTurn(fight: Fight): Fight {
+  const step = fight.history.at(-1);
+  if (!step) return fight;
+  const restore = (c: Combatant) => {
+    const back = (step.expired[c.key] ?? []).filter((x) => !c.conditions.some((now) => now.key === x.key));
+    return back.length ? { ...c, conditions: [...c.conditions, ...back] } : c;
+  };
+  return {
+    ...fight,
+    round: step.round,
+    turn: step.turn,
+    order: fight.order.map(restore),
+    escorted: fight.escorted.map(restore),
+    history: fight.history.slice(0, -1),
+  };
+}
+
+/** Anyone in the fight: in the order, or an escorted NPC beside it. */
+export const combatantIn = (fight: Fight, key: string): Combatant | undefined =>
+  fight.order.find((c) => c.key === key) ?? fight.escorted.find((c) => c.key === key);
+
+const changed = (fight: Fight, key: string, change: (c: Combatant) => Combatant): Fight => ({
+  ...fight,
+  order: fight.order.map((c) => (c.key === key ? change(c) : c)),
+  escorted: fight.escorted.map((c) => (c.key === key ? change(c) : c)),
+});
+
+/**
+ * Damage (a positive amount) or healing (negative), kept between 0 and full. A monster that falls drops what its
+ * kind carries into the loot pile, named after it ("from Goblin Warrior 1"); healing it doesn't take that back.
+ */
+export function withHarm(fight: Fight, key: string, amount: number): Fight {
+  const after = changed(fight, key, (c) => {
+    if (c.hp === null || c.maxHp === null) return c;
+    return { ...c, hp: Math.min(c.maxHp, Math.max(0, c.hp - amount)) };
+  });
+  const fallen = after.order.find((c) => c.key === key);
+  if (!fallen || fallen.kind !== 'monster' || fallen.hp !== 0) return after;
+  const drops = after.carried.filter((t) => t.from === fallen.monsterId);
+  if (!drops.length) return after;
+  return {
+    ...after,
+    carried: after.carried.filter((t) => t.from !== fallen.monsterId),
+    loot: [...after.loot, ...drops.map((t) => lootOf(t, fallen.name))],
+  };
+}
+
+/** A loot row marked as gone to the Lager. */
+export const withSent = (fight: Fight, id: string): Fight => ({
+  ...fight,
+  loot: fight.loot.map((row) => (row.id === id ? { ...row, sent: true } : row)),
+});
+
+/**
+ * A condition put on: for `rounds` rounds counting this one ("2 rounds" in round 3 lasts to the end of round 4), or
+ * until taken off (null). The same condition again replaces the old timer.
+ */
+export const withCondition = (fight: Fight, key: string, condition: ConditionKey, rounds: number | null): Fight =>
+  changed(fight, key, (c) => ({
+    ...c,
+    conditions: [
+      ...c.conditions.filter((x) => x.key !== condition),
+      { key: condition, untilRound: rounds === null ? null : fight.round + Math.max(1, rounds) - 1 },
+    ],
+  }));
+
+export const withoutCondition = (fight: Fight, key: string, condition: ConditionKey): Fight =>
+  changed(fight, key, (c) => ({ ...c, conditions: c.conditions.filter((x) => x.key !== condition) }));
+
+/** Rounds left, counting this one: 1 in its last round. */
+export const roundsLeft = (condition: Condition, round: number): number | null =>
+  condition.untilRound === null ? null : condition.untilRound - round + 1;
+
+/** The monster kinds in a fight, in the order they first act: one stat block each in "All". NPCs have their own. */
+export const kindsIn = (fight: Fight): string[] => [
+  ...new Set(fight.order.flatMap((c) => (c.kind === 'monster' && c.monsterId ? [c.monsterId] : []))),
+];
+
+/** "Mira, Besk, Tolan" typed in one line: the names, trimmed, empty ones and repeats left out. */
+export const partyFrom = (text: string): string[] => [
+  ...new Set(
+    text
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean),
+  ),
+];

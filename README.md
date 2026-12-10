@@ -37,7 +37,9 @@ Node 22 and pnpm 10: `pnpm install`, then `pnpm dev`. Commands and where things 
 - This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC,
   available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
   International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>. Only SRD content is
-  included; other content stays in each player's browser, through their own add-on scripts.
+  included; other content stays in each player's browser, through their own add-on scripts. The game master's
+  monsters are the SRD's stat blocks, changed into the app's own format (by `tools/make-srd-monsters.ts`, from
+  [Open5e](https://github.com/open5e/open5e-api)'s copy of the SRD data and the SRD 5.2.1 PDF).
 - Dungeons & Dragons is a trademark of Wizards of the Coast LLC. This project is unofficial.
 - Font: [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute (SIL Open
   Font License 1.1).

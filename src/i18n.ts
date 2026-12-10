@@ -819,6 +819,10 @@ export const ui = {
     lifestyleCost: 'Lebensstil: {name} ({cost} pro Tag)',
     goldTotal: 'Zusammen ≈ {total} GM',
     otherHoldings: 'Weiterer Besitz',
+    // The way into the game master's area (M19), on the start page.
+    dmLineTitle: 'Spielleitung',
+    dmLineText: 'Die Monster des SRD und deine eigenen, für alle, die das Spiel leiten. Bleibt auf diesem Gerät.',
+    dmLineOpen: 'Öffnen',
     // The group's Lager (M16): a line at the end of the Inventory tab and its side panel.
     lagerTitle: 'Lager',
     lagerLine: 'Das Lager der Gruppe: {items} im Lager, {gold} Gold.',
@@ -2504,6 +2508,10 @@ export const ui = {
     lifestyleCost: 'Lifestyle: {name} ({cost} a day)',
     goldTotal: 'Total ≈ {total} gp',
     otherHoldings: 'Other holdings',
+    // The way into the game master's area (M19), on the start page.
+    dmLineTitle: 'Game master',
+    dmLineText: "The SRD's monsters and your own, for whoever leads the game. Stays on this device.",
+    dmLineOpen: 'Open',
     // The group's Lager (M16): a line at the end of the Inventory tab and its side panel.
     lagerTitle: 'Lager',
     lagerLine: 'The group’s storage: {items} in the Lager, {gold} gold.',

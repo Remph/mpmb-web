@@ -178,6 +178,12 @@
   <p class="empty">{t.noCharacters}</p>
 {/if}
 
+<!-- The game master's area (M19): one line, for whoever leads the game. -->
+<a class="dm-line" href="#/dm">
+  <span><b>{t.dmLineTitle}</b><small>{t.dmLineText}</small></span>
+  <span class="go">{t.dmLineOpen} ›</span>
+</a>
+
 <section class="backups">
   <p class="hint">{session.sync.on ? t.storedSynced : t.storedHere}</p>
   <div class="row">
@@ -196,6 +202,46 @@
 </section>
 
 <style>
+  .dm-line {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 1rem;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .dm-line:hover {
+    background: var(--hover);
+  }
+
+  .dm-line > span:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dm-line b {
+    display: block;
+    font-weight: 700;
+  }
+
+  .dm-line small {
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  .dm-line .go {
+    color: var(--accent);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   .warning {
     margin: 0 0 1.25rem;
     padding: 0.5rem 0.75rem;

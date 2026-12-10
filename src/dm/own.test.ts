@@ -1,0 +1,205 @@
+// The game master's own monsters: kept in their own database (on a stand-in IndexedDB), saved to a file and loaded
+// back, and a file that isn't one read safely.
+/* eslint-disable ts-patterns/no-magic-numbers -- the invented test monster's numbers */
+import { IDBFactory } from 'fake-indexeddb';
+import { describe, expect, it } from 'vitest';
+import { newEncounter, startFight, type Encounter } from './encounter.ts';
+import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
+import { LAGER_LIMITS } from '../lager/lager.ts';
+import type { Monster } from './monster.ts';
+import { DmStore } from './store.ts';
+
+/** An invented monster (never one of the group's own). */
+const grist: Monster = {
+  id: 'own:grist',
+  source: 'own',
+  name: 'Mother Grist',
+  kind: 'Large Fey',
+  cr: '9',
+  ac: 16,
+  hp: 220,
+  hpDice: '21d10+84',
+  speed: '9 m',
+  initiative: 3,
+  scores: [18, 14, 18, 13, 16, 16],
+  saves: [null, null, 8, null, 7, null],
+  defences: { resist: 'cold, necrotic' },
+  notes: ['Darkvision 18 m'],
+  groups: [{ kind: 'actions', entries: [{ name: 'Claw', text: '+8 to hit, reach 1.5 m. Hit: 15 slashing damage.' }] }],
+};
+
+describe('the own monster store', () => {
+  it('keeps monsters by name, replaces one with the same id and deletes one', async () => {
+    const store = await DmStore.open(new IDBFactory());
+    await store.put(grist, { ...grist, id: 'own:ash', name: 'Ashen Stag' });
+    expect((await store.list()).map((m) => m.name)).toEqual(['Ashen Stag', 'Mother Grist']);
+    await store.put({ ...grist, cr: '10' });
+    expect((await store.list()).find((m) => m.id === grist.id)?.cr).toBe('10');
+    await store.delete('own:ash');
+    expect((await store.list()).map((m) => m.id)).toEqual([grist.id]);
+    store.close();
+  });
+
+  it('keeps encounters, newest changed first, and one running fight', async () => {
+    const store = await DmStore.open(new IDBFactory());
+    const mill = { ...newEncounter('enc:mill', 'Ambush at the old mill', new Date('2026-12-01')) };
+    const bridge = { ...newEncounter('enc:bridge', 'Toll bridge', new Date('2026-12-05')) };
+    await store.putEncounter(mill);
+    await store.putEncounter(bridge);
+    expect((await store.encounters()).map((e) => e.id)).toEqual(['enc:bridge', 'enc:mill']);
+    await store.deleteEncounter('enc:bridge');
+    expect((await store.encounters()).map((e) => e.id)).toEqual(['enc:mill']);
+
+    expect(await store.fight()).toBeNull();
+    const fight = startFight('fight:1', mill, []);
+    await store.putFight(fight);
+    await store.putFight({ ...fight, id: 'fight:2' });
+    expect((await store.fight())?.id).toBe('fight:2');
+    await store.endFight();
+    expect(await store.fight()).toBeNull();
+    store.close();
+  });
+
+  it('keeps the monsters of a version 1 database when it gains the encounters', async () => {
+    const factory = new IDBFactory();
+    const old = factory.open('mpmb-web-dm', 1);
+    old.addEventListener('upgradeneeded', () => old.result.createObjectStore('monsters', { keyPath: 'id' }));
+    await new Promise((resolve) => old.addEventListener('success', resolve));
+    const tx = old.result.transaction('monsters', 'readwrite');
+    tx.objectStore('monsters').put(grist);
+    await new Promise((resolve) => tx.addEventListener('complete', resolve));
+    old.result.close();
+
+    const store = await DmStore.open(factory);
+    expect((await store.list()).map((m) => m.id)).toEqual([grist.id]);
+    expect(await store.encounters()).toEqual([]);
+    store.close();
+  });
+});
+
+describe('the campaign file', () => {
+  const mill: Encounter = {
+    id: 'enc:mill',
+    name: 'Ambush at the old mill',
+    notes: 'Flour everywhere.',
+    monsters: [
+      { monsterId: grist.id, count: 1 },
+      { monsterId: 'srd:goblin-warrior', count: 3 },
+    ],
+    npcs: [{ id: 'npc:pim', monsterId: 'srd:commoner', name: 'Old Pim', role: 'escorted' }],
+    treasure: [
+      { id: 't1', name: 'Potion of Healing', kind: 'magic', count: 1, from: 'srd:goblin-warrior' },
+      { id: 't2', name: 'Gold', kind: 'coins', count: 7, from: null },
+    ],
+    changed: '2026-12-09T20:00:00.000Z',
+  };
+
+  it('holds the own monsters only, the encounters and the party, and reads them back the same', () => {
+    const srd: Monster = { ...grist, id: 'srd:wolf', source: 'srd', name: 'Wolf' };
+    const campaign = { monsters: [grist, srd], encounters: [mill], party: ['Ana', 'Bo'] };
+    const loaded = readFile(fileText(campaign, new Date('2026-12-09T20:00:00Z')));
+    expect(loaded).toEqual({ monsters: [grist], encounters: [mill], party: ['Ana', 'Bo'], skipped: 0 });
+  });
+
+  it('still reads a version 1 file: own monsters, no encounters, the party here stays', () => {
+    const v1 = JSON.stringify({ format: 'mpmb-web-dm', version: 1, saved: '', monsters: [grist] });
+    expect(readFile(v1)).toEqual({ monsters: [grist], encounters: [], party: null, skipped: 0 });
+  });
+
+  it('reads an encounter field by field and counts one it cannot read', () => {
+    const file = JSON.stringify({
+      format: 'mpmb-web-dm',
+      version: 2,
+      encounters: [
+        {
+          ...mill,
+          extra: '<script>',
+          changed: 'yesterday',
+          monsters: [...mill.monsters, { monsterId: 'srd:wolf', count: 500 }, { count: 2 }],
+          npcs: [...mill.npcs, { id: 'npc:x', monsterId: 'srd:guard', name: '', role: 'fights' }],
+          treasure: [...mill.treasure, { id: 't3', name: 'Rope', kind: 'weapon', count: 1, from: null }],
+        },
+        { id: 'mill', name: 'No enc: id' },
+        { id: 'enc:empty', name: '  ' },
+      ],
+      party: ['Ana', 7, '  '],
+    });
+    const loaded = readFile(file);
+    expect(loaded).toMatchObject({ skipped: 2, party: ['Ana'] });
+    const [read] = typeof loaded === 'string' ? [] : loaded.encounters;
+    expect(read).toEqual({ ...mill, changed: new Date(0).toISOString() });
+  });
+
+  it('keeps one of each id and party name, so lists keyed by them can draw', () => {
+    // Svelte's keyed lists (the encounter list, NPC and treasure rows, the fight's order) stop the page on a
+    // duplicate key; a file written by hand can hold one.
+    const file = JSON.stringify({
+      format: 'mpmb-web-dm',
+      version: 2,
+      monsters: [grist, { ...grist, name: 'Second Grist' }],
+      encounters: [
+        {
+          ...mill,
+          monsters: [...mill.monsters, { monsterId: grist.id, count: 4 }],
+          npcs: [...mill.npcs, { ...mill.npcs[0], name: 'Pim again' }],
+          treasure: [...mill.treasure, { ...mill.treasure[0], name: 'Rope' }],
+          changed: 'Wed, 09 Dec 2026 20:00:00 GMT',
+        },
+        { ...mill, name: 'The mill again' },
+      ],
+      party: ['Ana', 'Bo', ' Ana ', 'Cyra, Dax'],
+    });
+    const loaded = readFile(file);
+    expect(loaded).toEqual({
+      monsters: [grist],
+      encounters: [mill],
+      party: ['Ana', 'Bo', 'Cyra', 'Dax'],
+      skipped: 0,
+    });
+  });
+
+  it('keeps a treasure name within what the Lager takes', () => {
+    const long = { ...mill, treasure: [{ ...mill.treasure[0], name: 'x'.repeat(500) }] };
+    const loaded = readFile(JSON.stringify({ format: 'mpmb-web-dm', version: 2, encounters: [long] }));
+    const [read] = typeof loaded === 'string' ? [] : loaded.encounters;
+    expect(read?.treasure[0]?.name).toHaveLength(LAGER_LIMITS.itemName);
+  });
+
+  it('names the file by the local date', () => {
+    expect(fileName(new Date(2026, 0, 5))).toBe('mpmb-web-campaign-2026-01-05.json');
+  });
+
+  it('says why a file is not loaded', () => {
+    expect(readFile('not json')).toBe('notJson');
+    expect(readFile('{"format":"something-else"}')).toBe('notOurs');
+    expect(readFile('{"format":"mpmb-web-dm","version":99,"monsters":[]}')).toBe('newer');
+  });
+
+  it('counts a monster it cannot read and drops fields it does not know', () => {
+    const file = JSON.stringify({
+      format: 'mpmb-web-dm',
+      version: 1,
+      monsters: [
+        { ...grist, extra: '<script>', ac: '16', groups: [{ kind: 'spells', entries: [] }, ...grist.groups] },
+        { id: 'srd:wolf', name: 'Not own' },
+        { id: 'own:x', name: '   ' },
+        'nonsense',
+      ],
+    });
+    const loaded = readFile(file);
+    expect(loaded).toMatchObject({ skipped: 3 });
+    const [read] = typeof loaded === 'string' ? [] : loaded.monsters;
+    expect(read).toEqual({ ...grist, ac: null });
+  });
+
+  it('cuts a text that is far too long', () => {
+    const long = monsterOf({ ...grist, kind: 'x'.repeat(50_000) });
+    expect(long?.kind.length).toBe(20_000);
+  });
+
+  it('gives a new monster an own id', () => {
+    // "own:" and a UUID. Matches "own:0b6f2c1e-8d4a-4f3b-9c2d-1a2b3c4d5e6f"; doesn't match "srd:wolf".
+    // Try it: https://regex101.com/?regex=%5Eown%3A%5B0-9a-f-%5D%7B36%7D%24&testString=own%3A0b6f2c1e-8d4a-4f3b-9c2d-1a2b3c4d5e6f
+    expect(newId()).toMatch(/^own:[0-9a-f-]{36}$/);
+  });
+});
