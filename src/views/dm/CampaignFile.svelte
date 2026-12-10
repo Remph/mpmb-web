@@ -78,7 +78,17 @@
   async function loadFoundry(): Promise<void> {
     const files = [...(foundryInput?.files ?? [])];
     if (!files.length) return;
-    const read = await Promise.all(files.map(async (file) => readFoundry(await file.text())));
+    // A file that can't be read (gone from the disk) or trips the reader counts as "not a monster": without the catch
+    // the note stayed empty and the same file couldn't be picked again (the input kept its value).
+    const read = await Promise.all(
+      files.map(async (file) => {
+        try {
+          return readFoundry(await file.text());
+        } catch {
+          return 'notFoundry' as const;
+        }
+      }),
+    );
     if (foundryInput) foundryInput.value = '';
     const monsters = read.flatMap((r) => (typeof r === 'string' ? [] : r.monsters));
     const skipped = read.reduce((sum, r) => sum + (typeof r === 'string' ? 1 : r.skipped), 0);

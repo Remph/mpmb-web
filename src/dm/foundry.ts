@@ -76,6 +76,10 @@ const PASSIVE_BASE = 10;
 const UNARMORED = 10;
 /** Mage Armor and draconic resilience: 13 + Dexterity. */
 const MAGE_ARMOR = 13;
+/** Kinds of worn armour (a shield is counted on top). */
+const ARMOUR_KINDS = new Set(['light', 'medium', 'heavy']);
+/** dnd5e 6's ways to work out the armour class when an actor names none. */
+const DEFAULT_CALCS = ['unarmored', 'armored'];
 /** Medium armour adds at most +2 of Dexterity unless the armour says otherwise. */
 const MEDIUM_DEX_CAP = 2;
 const DEFAULT_REACH = 5;
@@ -85,16 +89,19 @@ const LONG_REACH = 10;
 const FRACTIONS: Record<string, string> = { '0.125': '1/8', '0.25': '1/4', '0.5': '1/2' };
 
 // An enricher: "[[/attack extended]]", "[[lookup @name lowercase]]{monster}", "[[/item .mmBite]]". Its command,
-// the rest inside the brackets, and the words after it in braces. Doesn't match "[x]".
-// Try it: https://regex101.com/?regex=%5C%5B%5C%5B%28%5C%2F%3F%5Ba-z%5D%2B%29%28%5B%5E%5C%5D%5D%2A%29%5C%5D%5C%5D%28%3F%3A%5C%7B%28%5B%5E%7D%5D%2A%29%5C%7D%29%3F&flags=gi&testString=%5B%5B%2Fattack%20extended%5D%5D%20%5B%5Blookup%20%40name%20lowercase%5D%5D%7Bmonster%7D%20%5Bx%5D
-const ENRICHER = /\[\[(\/?[a-z]+)([^\]]*)\]\](?:\{([^}]*)\})?/gi;
+// the rest inside the brackets, and the words after it in braces. Doesn't match "[x]". The command ends where its
+// letters end ((?![a-z])), so an unclosed "[[aaaa…" in a hostile file isn't tried split in every possible place.
+// Try it: https://regex101.com/?regex=%5C%5B%5C%5B%28%5C%2F%3F%5Ba-z%5D%2B%29%28%3F%21%5Ba-z%5D%29%28%5B%5E%5C%5D%5D%2A%29%5C%5D%5C%5D%28%3F%3A%5C%7B%28%5B%5E%7D%5D%2A%29%5C%7D%29%3F&flags=gi&testString=%5B%5B%2Fattack%20extended%5D%5D%20%5B%5Blookup%20%40name%20lowercase%5D%5D%7Bmonster%7D%20%5Bx%5D
+const ENRICHER = /\[\[(\/?[a-z]+)(?![a-z])([^\]]*)\]\](?:\{([^}]*)\})?/gi;
 // A link to another document: "@UUID[Compendium.dnd5e.spells24.Item.x]{Scorching Ray}"; its words are the label.
 // Doesn't match "@name".
 // Try it: https://regex101.com/?regex=%40%28%3F%3AUUID%7CCompendium%7CItem%7CActor%7CJournalEntry%29%5C%5B%28%5B%5E%5C%5D%5D%2A%29%5C%5D%28%3F%3A%5C%7B%28%5B%5E%7D%5D%2A%29%5C%7D%29%3F&flags=g&testString=%40UUID%5BCompendium.dnd5e.spells24.Item.x%5D%7BScorching%20Ray%7D%20%40name
 const DOC_LINK = /@(?:UUID|Compendium|Item|Actor|JournalEntry)\[([^\]]*)\](?:\{([^}]*)\})?/g;
 // A rules reference: "&Reference[Disengage]", "&Reference[prone apply=false]{Prone}". Doesn't match "Reference".
-// Try it: https://regex101.com/?regex=%26Reference%5C%5B%28%5B%5E%5C%5D%5Cs%5D%2A%29%5B%5E%5C%5D%5D%2A%5C%5D%28%3F%3A%5C%7B%28%5B%5E%7D%5D%2A%29%5C%7D%29%3F&flags=g&testString=%26Reference%5BDisengage%5D%20%26Reference%5Bprone%20apply%3Dfalse%5D%7BProne%7D%20Reference
-const REFERENCE = /&Reference\[([^\]\s]*)[^\]]*\](?:\{([^}]*)\})?/g;
+// The options after the key must start with a space: with two runs that could both take the same letters, an
+// unclosed "&Reference[&Reference[…" took 86 s on a 20,000-letter text (each split tried at each start).
+// Try it: https://regex101.com/?regex=%26Reference%5C%5B%28%5B%5E%5C%5D%5Cs%5D%2A%29%28%3F%3A%5Cs%5B%5E%5C%5D%5D%2A%29%3F%5C%5D%28%3F%3A%5C%7B%28%5B%5E%7D%5D%2A%29%5C%7D%29%3F&flags=g&testString=%26Reference%5BDisengage%5D%20%26Reference%5Bprone%20apply%3Dfalse%5D%7BProne%7D%20Reference
+const REFERENCE = /&Reference\[([^\]\s]*)(?:\s[^\]]*)?\](?:\{([^}]*)\})?/g;
 // A page shown inside the text: "@Embed[Compendium.x caption=false]", dropped. Doesn't match "@UUID[x]".
 // Try it: https://regex101.com/?regex=%40Embed%5C%5B%5B%5E%5C%5D%5D%2A%5C%5D%28%3F%3A%5C%7B%5B%5E%7D%5D%2A%5C%7D%29%3F&flags=g&testString=%40Embed%5BCompendium.x%20caption%3Dfalse%5D%20%40UUID%5Bx%5D
 const EMBED = /@Embed\[[^\]]*\](?:\{[^}]*\})?/g;
@@ -161,6 +168,12 @@ interface Context {
 }
 
 const obj = (value: unknown): Obj => (isObj(value) ? value : {});
+/**
+ * A table's own entry for a key from the file, or undefined. A plain `TABLE[key]` answers "constructor" or
+ * "toString" from the file with a function from Object's prototype, which then landed in the text.
+ */
+const own = <T>(table: Record<string, T>, key: string): T | undefined =>
+  Object.hasOwn(table, key) ? table[key] : undefined;
 /** "fire" -> "Fire", "sleight of hand" -> "Sleight Of Hand": Foundry's keys as a stat block's words. */
 const words = (value: string): string =>
   value
@@ -182,9 +195,7 @@ export const proficiencyOf = (cr: number | null): number =>
  */
 export function bonusOf(formula: unknown, context: Pick<Context, 'proficiency' | 'mods'>, mod = 0): number {
   const raw = typeof formula === 'number' ? String(formula) : text(formula);
-  const filled = raw.replace(AT_VALUE, (_, what: string, ability?: Ability) =>
-    String(what === 'prof' ? context.proficiency : what === 'mod' ? mod : context.mods[ability ?? 'str']),
-  );
+  const filled = filledIn(raw, context, mod);
   if (!filled.trim() || !SUM.test(filled)) return 0;
   return (filled.replace(FORMULA_SPACES, '').match(TERM) ?? []).reduce((sum, term) => {
     const sign = term.startsWith('-') ? -1 : 1;
@@ -194,6 +205,20 @@ export function bonusOf(formula: unknown, context: Pick<Context, 'proficiency' |
     return Number.isFinite(product) ? sum + sign * product : sum;
   }, 0);
 }
+
+/** "@prof", "@mod" and "@abilities.dex.mod" in a formula as the creature's numbers: "1d6+@mod" -> "1d6+4". */
+function filledIn(formula: string, context: Pick<Context, 'proficiency' | 'mods'>, mod = 0): string {
+  const value = (what: string, ability?: Ability): number => {
+    if (what === 'prof') return context.proficiency;
+    if (what === 'mod') return mod;
+    return context.mods[ability ?? 'str'];
+  };
+  return formula.replace(AT_VALUE, (_, what: string, ability?: Ability) => String(value(what, ability)));
+}
+
+// A die in a formula: "d6" in "1d6+2". Doesn't match "12".
+// Try it: https://regex101.com/?regex=d%5Cd&flags=i&testString=1d6%2B2%2012
+const DIE = /d\d/i;
 
 /** Item activities in the order Foundry lists them (dnd5e 4 and later). */
 const activitiesOf = (item: Obj): Activity[] => Object.values(obj(obj(item.system).activities)).filter(isObj);
@@ -226,7 +251,9 @@ function partText(part: DamagePart): string {
   const average = part.dice
     ? averageOf(`${part.dice}${part.bonus ? `${part.bonus < 0 ? '-' : '+'}${Math.abs(part.bonus)}` : ''}`)
     : null;
-  const shown = dice && average !== null ? `${average} (${dice})` : String(part.bonus);
+  // A formula the average can't be worked out of ("1d6 + @scale.x") is shown as written rather than as "0".
+  const averaged = average !== null ? `${average} (${dice})` : dice;
+  const shown = dice ? averaged : String(part.bonus);
   return `${shown}${part.type ? ` ${part.type}` : ''}`;
 }
 
@@ -236,7 +263,7 @@ function damagePart(value: unknown, context: Context, mod: number): DamagePart |
   const custom = obj(part.custom);
   const type = typeWords(part.types);
   if (custom.enabled === true) {
-    const formula = text(custom.formula).replace(FORMULA_SPACES, '');
+    const formula = filledIn(text(custom.formula).replace(FORMULA_SPACES, ''), context, mod);
     return formula ? { dice: formula, bonus: 0, type } : null;
   }
   const count = num(part.number);
@@ -246,14 +273,32 @@ function damagePart(value: unknown, context: Context, mod: number): DamagePart |
   return { dice: `${count}d${die}`, bonus, type };
 }
 
-/** The ability an attack uses: its own pick, else Strength in melee, Dexterity at range, the better with finesse. */
-function attackAbility(item: Obj, activity: Activity, context: Context): Ability {
+/** Weapon types and the attack they make (dnd5e's weaponTypeMap): a thrown spear still uses Strength. */
+const WEAPON_ATTACKS: Record<string, 'melee' | 'ranged'> = {
+  simpleM: 'melee',
+  martialM: 'melee',
+  simpleR: 'ranged',
+  martialR: 'ranged',
+  siege: 'ranged',
+};
+
+/**
+ * The ability an attack uses, as dnd5e picks it: its own pick; a spell attack the spellcasting ability; a finesse
+ * or NATURAL weapon (most monsters' bites and claws) the better of Strength and Dexterity; a weapon by its type
+ * (melee: Strength, also thrown); else Strength in melee and Dexterity at range. "none": no ability at all.
+ */
+function attackAbility(item: Obj, activity: Activity, context: Context): Ability | null {
   const attack = obj(activity.attack);
+  if (attack.ability === 'none') return null;
   if (isAbility(attack.ability)) return attack.ability;
   const kind = obj(attack.type);
   if (kind.classification === 'spell') return context.spellAbility ?? 'int';
-  if (list(obj(item.system).properties).includes('fin')) {
-    return context.mods.dex > context.mods.str ? 'dex' : 'str';
+  const system = obj(item.system);
+  const better: Ability = context.mods.dex > context.mods.str ? 'dex' : 'str';
+  if (item.type === 'weapon') {
+    if (list(system.properties).includes('fin') || obj(system.type).value === 'natural') return better;
+    const weaponAttack = own(WEAPON_ATTACKS, text(obj(system.type).value));
+    if (weaponAttack) return weaponAttack === 'ranged' ? 'dex' : 'str';
   }
   return kind.value === 'ranged' ? 'dex' : 'str';
 }
@@ -266,7 +311,9 @@ function attackBonus(item: Obj, activity: Activity, context: Context): number {
   const own = bonusOf(attack.bonus, context);
   if (attack.flat === true) return own;
   const ability = attackAbility(item, activity, context);
-  return context.mods[ability] + context.proficiency + own + bonusOf(obj(item.system).magicalBonus, context);
+  return (
+    (ability ? context.mods[ability] : 0) + context.proficiency + own + bonusOf(obj(item.system).magicalBonus, context)
+  );
 }
 
 /** "reach 5 ft", "range 80/320 ft", or both for a thrown weapon. */
@@ -299,9 +346,13 @@ function attackText(item: Obj, activity: Activity, context: Context, extended: b
 function activityDamage(item: Obj, activity: Activity, context: Context): DamagePart[] {
   const damage = obj(activity.damage);
   const weapon = item.type === 'weapon' && activity.type === 'attack' && damage.includeBase !== false;
-  const mod = activity.type === 'attack' ? context.mods[attackAbility(item, activity, context)] : 0;
-  const base = weapon ? damagePart(obj(obj(obj(item.system).damage).base), context, mod) : null;
-  const withMod = base ? [{ ...base, bonus: base.bonus + mod }] : [];
+  const ability = activity.type === 'attack' ? attackAbility(item, activity, context) : null;
+  const mod = ability ? context.mods[ability] : 0;
+  const baseData = obj(obj(obj(item.system).damage).base);
+  const base = weapon ? damagePart(baseData, context, mod) : null;
+  // dnd5e adds the ability modifier to a weapon's dice, not to a flat number ("1 Piercing") and not twice.
+  const flatOrHasMod = !DIE.test(base?.dice ?? '') || text(obj(baseData.custom).formula).includes('@mod');
+  const withMod = base ? [{ ...base, bonus: base.bonus + (flatOrHasMod ? 0 : mod) }] : [];
   const parts = list(damage.parts)
     .map((part) => damagePart(part, context, mod))
     .filter((part): part is DamagePart => part !== null);
@@ -346,19 +397,29 @@ function optionsOf(rest: string): { flags: Set<string>; values: Record<string, s
   return { flags: new Set(plain.map((p) => p.toLowerCase())), values, plain };
 }
 
-/** The item an enricher speaks for: its activity= option, else the item the text belongs to. */
+/**
+ * The activity an enricher speaks for: its activity= option, else the first of the item's activities that fits, as
+ * Foundry picks it (an attack for "/attack"; for "/damage" the first attack, damage or save that deals damage).
+ */
 function targetOf(
   values: Record<string, string>,
   item: Obj | null,
   context: Context,
-  kind: string,
+  fits: (activity: Activity, item: Obj, context: Context) => boolean,
 ): { item: Obj; activity: Activity } | null {
   const id = values.activity;
   if (id) return activityById(context, id);
   if (!item) return null;
-  const activity = activitiesOf(item).find((a) => a.type === kind) ?? activitiesOf(item)[0];
+  const activity = activitiesOf(item).find((a) => fits(a, item, context));
   return activity ? { item, activity } : null;
 }
+
+const DAMAGING = new Set(['attack', 'damage', 'save']);
+const isAttack = (activity: Activity): boolean => activity.type === 'attack';
+const isSave = (activity: Activity): boolean => activity.type === 'save';
+const isHeal = (activity: Activity): boolean => activity.type === 'heal';
+const dealsDamage = (activity: Activity, item: Obj, context: Context): boolean =>
+  DAMAGING.has(text(activity.type)) && activityDamage(item, activity, context).length > 0;
 
 const DAMAGE_WORDS = new Set([
   'acid',
@@ -378,22 +439,80 @@ const DAMAGE_WORDS = new Set([
   'temphp',
 ]);
 
-/** "[[/damage 1d4 slashing average]]" or "[[/damage 40 type=fire]]": the formula and type written in it. */
+// Dice and one flat bonus: "2d6+3", "1d4-1". Doesn't match "2d6+1d4".
+// Try it: https://regex101.com/?regex=%5E%28%5Cd%2Ad%5Cd%2B%29%28%5B%2B-%5D%5Cd%2B%29%24&flags=i&testString=2d6%2B3
+const DICE_AND_BONUS = /^(\d*d\d+)([+-]\d+)$/i;
+
+/** Words in a damage enricher that aren't part of its formula. */
+const DAMAGE_FLAGS = new Set(['average', 'extended', 'temp']);
+
+/**
+ * "[[/damage 1d4 slashing average]]", "[[/damage 2d6 + 3 fire]]" or "[[/damage 40 type=fire]]": the formula and type
+ * written in it. Like Foundry, every word that isn't a type or a flag belongs to the formula.
+ */
 function writtenDamage(plain: string[], values: Record<string, string>, context: Context): string | null {
-  const formula = plain.find(
-    (p) => !DAMAGE_WORDS.has(p.toLowerCase()) && !['average', 'extended'].includes(p.toLowerCase()),
-  );
-  if (!formula && !values.formula) return null;
+  const formula = plain.filter((p) => !DAMAGE_WORDS.has(p.toLowerCase()) && !DAMAGE_FLAGS.has(p.toLowerCase()));
+  if (!formula.length && !values.formula) return null;
   const type = typeWords([
     ...plain.filter((p) => DAMAGE_WORDS.has(p.toLowerCase())),
     ...(values.type ?? '').split('|'),
   ]);
-  const raw = (values.formula ?? formula ?? '').replace(FORMULA_SPACES, '');
-  const filled = raw.replace(AT_VALUE, (_, what: string, ability?: Ability) =>
-    String(what === 'prof' ? context.proficiency : context.mods[ability ?? 'str']),
-  );
-  const flat = SUM.test(filled) ? bonusOf(filled, context) : null;
-  return partText(flat !== null ? { dice: '', bonus: flat, type } : { dice: filled, bonus: 0, type });
+  const raw = [values.formula ?? '', ...formula].join('').replace(FORMULA_SPACES, '');
+  const filled = filledIn(raw, context);
+  if (SUM.test(filled)) return partText({ dice: '', bonus: bonusOf(filled, context), type });
+  // "2d6+3" as dice and a bonus, so it reads "10 (2d6 + 3)" like a worked-out attack.
+  const split = DICE_AND_BONUS.exec(filled);
+  if (split) return partText({ dice: split[1] ?? '', bonus: Number(split[2]), type });
+  return partText({ dice: filled, bonus: 0, type });
+}
+
+/** Ability and skill names as a check or save enricher may write them: "dex", "dexterity", "prc", "perception". */
+const ABILITY_WORDS: Record<string, Ability> = Object.fromEntries(
+  ABILITIES.flatMap((ability) => [
+    [ability, ability],
+    [ABILITY_NAMES[ability].toLowerCase(), ability],
+  ]),
+);
+const SKILL_WORDS: Record<string, string> = Object.fromEntries(
+  Object.entries(SKILLS).flatMap(([key, name]) => [
+    [key, name],
+    [name.toLowerCase().replaceAll(' ', '-'), name],
+  ]),
+);
+// A DC written as a plain word: "15". Doesn't match "dex".
+// Try it: https://regex101.com/?regex=%5E%5Cd%2B%24&testString=15
+const NUMBER = /^\d+$/;
+// Alternatives in an option: "dex|con", "str/dex". Doesn't match "dex".
+// Try it: https://regex101.com/?regex=%5B%7C%2F%5D&flags=g&testString=dex%7Ccon%20str%2Fdex
+const ALTERNATIVES = /[|/]/;
+// A to hit written into "[[/attack +5]]" (a number or a value such as "@prof"). Doesn't match "thrown".
+// Try it: https://regex101.com/?regex=%5B%5Cd%40%5D&testString=%2B5
+const FIXED_TO_HIT = /[\d@]/;
+
+/**
+ * What a check or save enricher asks for: "ability=dex dc=15", or the same as plain words ("[[/save dex 15]]",
+ * "[[/check strength athletics 15]]"), as Foundry reads both.
+ */
+function checkWords(
+  plain: string[],
+  values: Record<string, string>,
+  context: Context,
+): { ability: string; skill: string; dc: number | null } {
+  const words = plain.map((p) => p.toLowerCase());
+  const abilities = [
+    ...(values.ability ?? '').toLowerCase().split(ALTERNATIVES),
+    ...words.filter((w) => own(ABILITY_WORDS, w)),
+  ].flatMap((w) => {
+    const ability = own(ABILITY_WORDS, w);
+    return ability ? [ability] : [];
+  });
+  const skills = [...(values.skill ?? '').toLowerCase().split(ALTERNATIVES), ...words].flatMap((w) => {
+    const skill = own(SKILL_WORDS, w);
+    return skill ? [skill] : [];
+  });
+  const typed = values.dc ?? plain.find((p) => NUMBER.test(p));
+  const dc = typed === '@attributes.spell.dc' ? spellDc(context) : typed ? bonusOf(typed, context) || null : null;
+  return { ability: abilityList([...new Set(abilities)]), skill: [...new Set(skills)].join(' or '), dc };
 }
 
 /** One enricher written out. Unknown ones keep their label, or their own words. */
@@ -402,13 +521,21 @@ function enrich(command: string, rest: string, label: string | undefined, item: 
   const extended = flags.has('extended') || values.format === 'long';
   switch (command.toLowerCase()) {
     case '/attack': {
-      const target = targetOf(values, item, context, 'attack');
-      return target ? attackText(target.item, target.activity, context, extended) : (label ?? '');
+      if (label) return label;
+      const fixed = [values.formula ?? '', ...plain.filter((p) => p.toLowerCase() !== 'extended')].join('');
+      if (FIXED_TO_HIT.test(fixed)) return signed(bonusOf(fixed, context));
+      const target = targetOf(values, item, context, isAttack);
+      return target ? attackText(target.item, target.activity, context, extended) : '';
     }
     case '/damage': {
-      const written = writtenDamage(plain, values, context);
-      if (written) return written;
-      const target = targetOf(values, item, context, 'attack');
+      if (label) return label;
+      // "[[/damage 1d6 fire & 1d4 cold]]": several damages in one.
+      const several = rest.split('&').map((one) => {
+        const parsed = optionsOf(one);
+        return writtenDamage(parsed.plain, parsed.values, context);
+      });
+      if (several.every((one) => one !== null)) return several.join(' plus ');
+      const target = targetOf(values, item, context, dealsDamage);
       const parts = target ? activityDamage(target.item, target.activity, context) : [];
       if (!parts.length) return label ?? '';
       const joined = parts.map(partText).join(' plus ');
@@ -417,7 +544,8 @@ function enrich(command: string, rest: string, label: string | undefined, item: 
     }
     case '/heal':
     case '/healing': {
-      const target = targetOf(values, item, context, 'heal');
+      if (label) return label;
+      const target = targetOf(values, item, context, isHeal);
       const healing = target ? damagePart(target.activity.healing, context, 0) : null;
       const written = writtenDamage(plain, values, context);
       const what = flags.has('temp') ? 'Temporary Hit Points' : 'Hit Points';
@@ -425,25 +553,18 @@ function enrich(command: string, rest: string, label: string | undefined, item: 
       return healing ? `${partText({ ...healing, type: '' })} ${what}` : (label ?? '');
     }
     case '/save': {
-      const target = targetOf(values, item, context, 'save');
-      const ability = abilityList(values.ability) || abilityList(obj(target?.activity.save).ability);
-      const dc =
-        values.dc === '@attributes.spell.dc'
-          ? spellDc(context)
-          : values.dc
-            ? bonusOf(values.dc, context)
-            : target
-              ? saveDc(target.activity, context)
-              : null;
+      if (label) return label;
+      const written = checkWords(plain, values, context);
+      const target = targetOf(values, item, context, isSave);
+      const ability = written.ability || abilityList(obj(target?.activity.save).ability);
+      const dc = written.dc ?? (target ? saveDc(target.activity, context) : null);
       if (extended) return `*${ability} Saving Throw:* ${dc ? `DC ${dc}` : ''}`.trim();
       return [dc ? `DC ${dc}` : '', ability].filter(Boolean).join(' ');
     }
     case '/check':
     case '/skill': {
-      const skill = SKILLS[values.skill ?? plain[0] ?? ''] ?? '';
-      const ability = abilityList(values.ability);
-      const dc =
-        values.dc === '@attributes.spell.dc' ? spellDc(context) : values.dc ? bonusOf(values.dc, context) : null;
+      if (label) return label;
+      const { ability, skill, dc } = checkWords(plain, values, context);
       const what = ability && skill ? `${ability} (${skill})` : ability || skill;
       return [dc ? `DC ${dc}` : '', what, extended ? 'check' : ''].filter(Boolean).join(' ');
     }
@@ -526,13 +647,22 @@ const ENTITIES: Record<string, string> = {
 };
 const HEX = 16;
 const DECIMAL = 10;
+const HEX_PREFIX = '#x';
+/** The last code point there is; String.fromCodePoint throws past it. */
+const MAX_CODE_POINT = 0x10ffff;
 
-/** "&#8211;" -> "–"; unknown names stay as written. */
+/** A character by its number, or null when there is none (a hostile "&#99999999;" would otherwise throw). */
+function character(code: number): string | null {
+  return Number.isInteger(code) && code >= 0 && code <= MAX_CODE_POINT ? String.fromCodePoint(code) : null;
+}
+
+/** "&#8211;" -> "–"; unknown names and numbers stay as written. */
 const decode = (value: string): string =>
   value.replace(ENTITY, (whole, name: string) => {
-    if (name.startsWith('#x') || name.startsWith('#X')) return String.fromCodePoint(parseInt(name.slice(2), HEX));
-    if (name.startsWith('#')) return String.fromCodePoint(parseInt(name.slice(1), DECIMAL));
-    return ENTITIES[name.toLowerCase()] ?? whole;
+    const lower = name.toLowerCase();
+    if (lower.startsWith(HEX_PREFIX)) return character(parseInt(lower.slice(HEX_PREFIX.length), HEX)) ?? whole;
+    if (lower.startsWith('#')) return character(parseInt(lower.slice(1), DECIMAL)) ?? whole;
+    return own(ENTITIES, lower) ?? whole;
   });
 
 /**
@@ -621,44 +751,79 @@ function nameSuffix(item: Obj, kind: GroupKind, legendaryResistance: number): st
 function kindOf(item: Obj): GroupKind {
   const first = activitiesOf(item)[0];
   const activation = text(obj(first?.activation ?? obj(item.system).activation).type);
-  return ACTIVATIONS[activation] ?? (item.type === 'weapon' ? 'actions' : 'traits');
+  return own(ACTIVATIONS, activation) ?? (item.type === 'weapon' ? 'actions' : 'traits');
 }
 
-/** The armour class: a typed number, or worked out from the armour worn like Foundry's "Equipped Armor". */
+/**
+ * The armour class as dnd5e works it out. Older exports (dnd5e 4 and 5, and the system's own source files) name ONE
+ * way in `ac.calc`; dnd5e 6 stores `ac.override` or a list of ways (`ac.calcs`, `ac.formulas`) and takes the
+ * highest that fits (unarmoured ones only without armour), then adds the shield. Natural armour is the typed number,
+ * plus a shield, as in dnd5e.
+ */
 function armourClass(system: Obj, context: Context, items: Obj[]): number | null {
   const ac = obj(obj(system.attributes).ac);
-  const calc = text(ac.calc) || 'default';
   const flat = num(ac.flat);
+  const override = num(ac.override);
   const dex = context.mods.dex;
   const worn = items.filter((i) => i.type === 'equipment' && obj(i.system).equipped !== false);
   const armourKind = (i: Obj): string => text(obj(obj(i.system).type).value);
-  const shield = worn
-    .filter((i) => armourKind(i) === 'shield')
-    .reduce((sum, i) => sum + (num(obj(obj(i.system).armor).value) ?? 0), 0);
-  if (calc === 'flat' || calc === 'natural') return flat;
-  if (calc === 'mage' || calc === 'draconic') return MAGE_ARMOR + dex + shield;
-  if (calc === 'unarmoredMonk') return UNARMORED + dex + context.mods.wis;
-  if (calc === 'unarmoredBarb') return UNARMORED + dex + context.mods.con;
-  if (calc === 'custom') return bonusOf(ac.formula, context) || flat;
-  const armour = worn.find((i) => ['light', 'medium', 'heavy'].includes(armourKind(i)));
-  if (!armour) return flat ?? UNARMORED + dex + shield;
-  const values = obj(obj(armour.system).armor);
-  const base = num(values.value) ?? UNARMORED;
-  const cap =
-    armourKind(armour) === 'heavy'
-      ? 0
-      : armourKind(armour) === 'medium'
-        ? (num(values.dex) ?? MEDIUM_DEX_CAP)
-        : (num(values.dex) ?? Infinity);
-  return base + Math.min(dex, cap) + shield;
+  const armourValue = (i: Obj): number => num(obj(obj(i.system).armor).value) ?? 0;
+  const shieldItem = worn.find((i) => armourKind(i) === 'shield');
+  const shield = shieldItem ? armourValue(shieldItem) : 0;
+  const armour = worn.find((i) => ARMOUR_KINDS.has(armourKind(i))) ?? null;
+  // Heavy armour takes no Dexterity at all (not even a minus); other armour up to its own cap, medium +2.
+  const armourDex = (piece: Obj): number => {
+    if (armourKind(piece) === 'heavy') return 0;
+    const cap = num(obj(obj(piece.system).armor).dex) ?? (armourKind(piece) === 'medium' ? MEDIUM_DEX_CAP : Infinity);
+    return Math.min(dex, cap);
+  };
+  const ways: Record<string, { value: () => number | null; armoured?: boolean; shielded?: boolean }> = {
+    natural: { value: () => flat },
+    armored: { value: () => (armour ? armourValue(armour) + armourDex(armour) : null), armoured: true },
+    unarmored: { value: () => UNARMORED + dex, armoured: false },
+    mage: { value: () => MAGE_ARMOR + dex, armoured: false },
+    draconic: { value: () => MAGE_ARMOR + dex, armoured: false },
+    unarmoredMonk: { value: () => UNARMORED + dex + context.mods.wis, armoured: false, shielded: false },
+    unarmoredBarb: { value: () => UNARMORED + dex + context.mods.con, armoured: false },
+    unarmoredBard: { value: () => UNARMORED + dex + context.mods.cha, armoured: false, shielded: false },
+  };
+  const fits = (way: string): boolean => {
+    const rule = own(ways, way);
+    if (!rule) return false;
+    if (rule.armoured !== undefined && rule.armoured !== (armour !== null)) return false;
+    return !(rule.shielded === false && shieldItem);
+  };
+  const calc = text(ac.calc);
+  const calcs = Array.isArray(ac.calcs) ? list(ac.calcs).map(text) : [...DEFAULT_CALCS];
+  const plain = calc === 'default' || (!calc && calcs.every((way) => DEFAULT_CALCS.includes(way)));
+  // No armour, the plain ways and a typed number: the number. dnd5e itself ignores it then, but its own monsters
+  // keep their stat block's AC there and reach it through an effect (Mage Armor), which isn't applied here.
+  if (plain && !armour && flat !== null && override === null) return flat;
+  if (calc === 'flat') return flat;
+  if (calc) {
+    // The older single way; "default" is worn armour, or none.
+    if (calc === 'custom') return bonusOf(ac.formula, context) || flat;
+    const way = calc !== 'default' ? calc : armour ? 'armored' : 'unarmored';
+    const base = own(ways, way)?.value() ?? null;
+    return base === null ? flat : base + (own(ways, way)?.shielded === false ? 0 : shield);
+  }
+  if (override !== null) return override;
+  const custom = list(ac.formulas).map((f) => bonusOf(obj(f).formula, context) || null);
+  const best = Math.max(
+    -Infinity,
+    ...calcs.filter(fits).map((way) => own(ways, way)?.value() ?? -Infinity),
+    ...custom.map((value) => value ?? -Infinity),
+  );
+  return Number.isFinite(best) ? best + shield : flat;
 }
 
-/** "40 ft, Climb 40 ft, Fly 80 ft (hover)". */
+/** "40 ft, Climb 40 ft, Fly 80 ft (hover)". dnd5e 6 keeps the speeds in `movement.speeds`, older ones beside. */
 function speedOf(system: Obj): string {
   const movement = obj(obj(system.attributes).movement);
+  const speeds = { ...movement, ...obj(movement.speeds) };
   const units = text(movement.units) || 'ft';
   return MOVES.flatMap((move) => {
-    const value = num(Number(movement[move] || NaN));
+    const value = num(Number(speeds[move] || NaN));
     if (!value) return [];
     const hover = move === 'fly' && movement.hover === true ? ' (hover)' : '';
     return [`${move === 'walk' ? '' : `${words(move)} `}${value} ${units}${hover}`];
@@ -726,9 +891,9 @@ function notesOf(context: Context): string[] {
 function kindText(system: Obj): string {
   const details = obj(system.details);
   const type = obj(details.type);
-  const size = SIZES[text(obj(system.traits).size)] ?? '';
+  const size = own(SIZES, text(obj(system.traits).size)) ?? '';
   const name = type.value === 'custom' ? text(type.custom) : words(text(type.value));
-  const swarm = SIZES[text(type.swarm)];
+  const swarm = own(SIZES, text(type.swarm));
   const subtype = text(type.subtype);
   const what = swarm ? `Swarm of ${swarm} ${name}s` : name;
   return [size, what].filter(Boolean).join(' ') + (subtype ? ` (${subtype})` : '');
@@ -762,13 +927,14 @@ export function fromFoundry(value: unknown, id: string): Monster | null {
   const saves = ABILITIES.map((ability) => {
     const entry = obj(abilities[ability]);
     const rank = num(entry.proficient) ?? 0;
-    return rank > 0
-      ? mods[ability] + Math.floor(context.proficiency * rank) + bonusOf(obj(entry.bonuses).save, context)
-      : null;
+    // dnd5e 6 keeps a save's own bonus in save.roll.bonus, older ones in bonuses.save.
+    const bonus = text(obj(obj(entry.save).roll).bonus) || text(obj(entry.bonuses).save);
+    return rank > 0 ? mods[ability] + Math.floor(context.proficiency * rank) + bonusOf(bonus, context) : null;
   });
   const init = obj(attributes.init);
   const initAbility = isAbility(init.ability) ? init.ability : 'dex';
-  const initiative = mods[initAbility] + bonusOf(init.bonus, context);
+  // The 2024 monsters' "@prof * 2": in init.roll.bonus from dnd5e 6 on, in init.bonus before.
+  const initiative = mods[initAbility] + bonusOf(text(obj(init.roll).bonus) || init.bonus, context);
   const hp = obj(attributes.hp);
   const traits = obj(system.traits);
   const defences = Object.fromEntries(
@@ -834,11 +1000,13 @@ export function readFoundry(source: string): FoundryLoaded | FoundryProblem {
     }
   })();
   if (parsed === undefined) return 'notJson';
-  const actors = Array.isArray(parsed) ? parsed : [parsed];
+  // A list is cut like the campaign file's lists, so a huge file can't keep the page busy for minutes.
+  const actors = Array.isArray(parsed) ? list(parsed) : [parsed];
   if (!actors.some((actor) => isObj(actor) && isObj(actor.system))) return 'notFoundry';
-  const monsters = actors.flatMap((actor, i) => {
+  const monsters = actors.flatMap((actor) => {
     const foundryId = isObj(actor) ? text(actor._id) : '';
-    const monster = fromFoundry(actor, `own:foundry-${foundryId || `${Date.now()}-${i}`}`);
+    // Without Foundry's id, a new one each time: two such files brought in together mustn't replace each other.
+    const monster = fromFoundry(actor, `own:foundry-${foundryId || crypto.randomUUID()}`);
     return monster ? [monster] : [];
   });
   return { monsters, skipped: actors.length - monsters.length };

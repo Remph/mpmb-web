@@ -307,3 +307,188 @@ describe('a file from Foundry', () => {
     expect(fromFoundry(plain, 'own:x')).toMatchObject({ ac: 13, groups: [] });
   });
 });
+
+/** One item of the invented creature with only a description, to try an enricher on. */
+const said = (value: string, extra: Record<string, unknown> = {}) => ({
+  ...grist,
+  items: [{ _id: 'saidItem00000000', name: 'Said', type: 'feat', system: { description: { value } }, ...extra }],
+});
+const saidText = (value: string): string | undefined => fromFoundry(said(value), 'own:x')?.groups[0]?.entries[0]?.text;
+
+describe('a monster as dnd5e 6 stores and exports it', () => {
+  // dnd5e 6 moved speeds into movement.speeds, the initiative bonus into init.roll, a save's bonus into save.roll,
+  // and the armour class into a list of ways (calcs) or an override. The system's own source files still have the
+  // older places, a file from a running Foundry has the new ones.
+  const sixStyle = {
+    ...grist,
+    system: {
+      ...grist.system,
+      abilities: {
+        ...grist.system.abilities,
+        con: { value: 18, proficient: 1, save: { roll: { bonus: '1' } } },
+      },
+      attributes: {
+        ...grist.system.attributes,
+        init: { ability: '', roll: { bonus: '@prof' } },
+        movement: { speeds: { walk: '30', fly: '40' }, hover: true, units: null },
+        ac: { flat: null, calcs: ['unarmored', 'armored'], override: null, formulas: [] },
+      },
+    },
+  };
+
+  it('has the same speed, initiative, armour class and saves', () => {
+    expect(fromFoundry(sixStyle, 'own:x')).toMatchObject({
+      speed: '30 ft, Fly 40 ft (hover)',
+      initiative: 6,
+      ac: 16,
+      // Con +4, proficiency +4 and the save's own +1.
+      saves: [null, null, 9, null, 7, null],
+    });
+  });
+
+  const withAc = (ac: Record<string, unknown>, items: unknown[] = []) =>
+    fromFoundry(
+      { ...sixStyle, items, system: { ...sixStyle.system, attributes: { ...sixStyle.system.attributes, ac } } },
+      'own:x',
+    )?.ac;
+
+  it('takes an override, natural armour plus a shield, and the best of several ways', () => {
+    expect(withAc({ flat: 13, calcs: ['natural'], override: null })).toBe(13);
+    expect(withAc({ flat: 13, calcs: ['natural'], override: null }, [lid])).toBe(15);
+    expect(withAc({ flat: null, calcs: ['unarmored', 'armored'], override: 19 })).toBe(19);
+    // Unarmoured 12, Mage Armor 15: the higher counts.
+    expect(withAc({ flat: null, calcs: ['unarmored', 'armored', 'mage'], override: null })).toBe(15);
+    // Mage Armor only fits without armour: the apron (12 + 2) and the lid (+2) count instead.
+    expect(withAc({ flat: null, calcs: ['unarmored', 'armored', 'mage'], override: null }, [apron, lid])).toBe(16);
+    expect(withAc({ flat: null, calcs: [], override: null, formulas: [{ formula: '12 + @abilities.wis.mod' }] })).toBe(
+      15,
+    );
+  });
+
+  it('gives heavy armour no Dexterity, not even a minus', () => {
+    const plate = {
+      _id: 'plateItem0000000',
+      name: 'Oven Plate',
+      type: 'equipment',
+      system: { equipped: true, type: { value: 'heavy' }, armor: { value: 18, dex: 0 } },
+    };
+    const clumsy = {
+      ...grist,
+      items: [plate],
+      system: { ...grist.system, abilities: { ...grist.system.abilities, dex: ability(6) } },
+    };
+    expect(fromFoundry(clumsy, 'own:x')?.ac).toBe(18);
+  });
+});
+
+describe('attacks as dnd5e works them out', () => {
+  const weapon = (system: Record<string, unknown>, attack: Record<string, unknown> = {}) => ({
+    _id: 'testItem00000000',
+    name: 'Test',
+    type: 'weapon',
+    system: {
+      description: { value: '' },
+      damage: { base: { number: 1, denomination: 6, types: ['piercing'] } },
+      activities: {
+        t1: {
+          _id: 't1',
+          type: 'attack',
+          activation: { type: 'action' },
+          attack,
+          damage: { includeBase: true, parts: [] },
+        },
+      },
+      ...system,
+    },
+  });
+  // Str 8 (-1), Dex 16 (+3): which one an attack takes shows.
+  const nimble = (item: unknown) =>
+    fromFoundry(
+      {
+        ...grist,
+        items: [item],
+        system: { ...grist.system, abilities: { ...grist.system.abilities, str: ability(8), dex: ability(16) } },
+      },
+      'own:x',
+    )?.groups[0]?.entries[0]?.text;
+
+  it('gives a natural weapon the better of Strength and Dexterity', () => {
+    expect(nimble(weapon({ type: { value: 'natural' } }))).toBe(
+      'Melee Attack Roll: +7, reach 5 ft. *Hit:* 6 (1d6 + 3) Piercing damage.',
+    );
+  });
+
+  it('gives a thrown melee weapon Strength at range too', () => {
+    expect(
+      nimble(
+        weapon(
+          { type: { value: 'simpleM' }, properties: ['thr'], range: { value: 20, long: 60 } },
+          { type: { value: 'ranged' } },
+        ),
+      ),
+    ).toBe('Ranged Attack Roll: +3, range 20/60 ft. *Hit:* 2 (1d6 − 1) Piercing damage.');
+  });
+
+  it('adds no ability with "none", and none to a flat damage', () => {
+    expect(nimble(weapon({ type: { value: 'natural' } }, { ability: 'none' }))).toBe(
+      'Melee Attack Roll: +4, reach 5 ft. *Hit:* 3 (1d6) Piercing damage.',
+    );
+    const flat = weapon({
+      type: { value: 'natural' },
+      damage: { base: { types: ['piercing'], custom: { enabled: true, formula: '1' } } },
+    });
+    expect(nimble(flat)).toBe('Melee Attack Roll: +7, reach 5 ft. *Hit:* 1 Piercing damage.');
+  });
+});
+
+describe('enrichers written by hand', () => {
+  it('reads a damage formula with spaces, several damages, and a formula without an average', () => {
+    expect(saidText('[[/damage 2d6 + 3 fire average]]')).toBe('10 (2d6 + 3) Fire');
+    expect(saidText('[[/damage 1d6 fire & 1d4 cold]]')).toBe('3 (1d6) Fire plus 2 (1d4) Cold');
+    expect(saidText('[[/damage 1d6 + @scale.x.y fire]]')).toBe('1d6+@scale.x.y Fire');
+  });
+
+  it('reads saves and checks written as plain words', () => {
+    expect(saidText('[[/save dex 15]]')).toBe('DC 15 Dexterity');
+    expect(saidText('[[/save dexterity 15 extended]]')).toBe('*Dexterity Saving Throw:* DC 15');
+    expect(saidText('[[/check strength athletics 12]]')).toBe('DC 12 Strength (Athletics)');
+    expect(saidText('[[/skill perception]]')).toBe('Perception');
+  });
+
+  it('takes a written to hit, and a label over the worked-out words', () => {
+    expect(saidText('[[/attack +5]]')).toBe('+5');
+    expect(saidText('[[/attack @prof]]')).toBe('+4');
+    expect(saidText('[[/damage 1d6 fire]]{a hot slap}')).toBe('a hot slap');
+  });
+});
+
+describe('a hostile or broken file', () => {
+  it('keeps a character number that has no character, and names from the prototype, as written', () => {
+    expect(saidText('a &#99999999; b &#x110000; c &constructor; d')).toBe(
+      'a &#99999999; b &#x110000; c &constructor; d',
+    );
+    const odd = {
+      ...grist,
+      items: [],
+      system: { ...grist.system, traits: { ...grist.system.traits, size: 'constructor' } },
+    };
+    expect(fromFoundry(odd, 'own:x')?.kind).toBe('Fey (Hag)');
+    expect(saidText('[[/skill constructor]]')).toBe('');
+  });
+
+  it('reads a long unclosed enricher or reference quickly', () => {
+    const LENGTH = 20_000;
+    const started = performance.now();
+    saidText('&Reference['.repeat(LENGTH / 11));
+    saidText(`[[${'a'.repeat(LENGTH)}`);
+    // The reference took 86 seconds before its regex was fixed.
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
+  it('gives actors without an id their own ids', () => {
+    const nameless = { ...grist, _id: undefined };
+    const loaded = readFoundry(JSON.stringify([nameless, nameless]));
+    const ids = typeof loaded === 'string' ? [] : loaded.monsters.map((m) => m.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+});
