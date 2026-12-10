@@ -59,7 +59,8 @@
   </section>
 
   {#if open}
-    {#key open.id}
+    <!-- Drawn afresh when a campaign file is loaded too: it may have replaced this encounter (encounters.loads). -->
+    {#key `${open.id}:${encounters.loads}`}
       <EncounterEditor encounter={open} {monsters} {find} {d} {locale} />
     {/key}
   {:else if encounters.ready}
