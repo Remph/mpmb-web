@@ -51,6 +51,15 @@ class EncountersState {
     return this.run((store) => store.putEncounter(changed));
   }
 
+  /** Adds or replaces encounters from a campaign file, keeping when each was last changed. */
+  add(...list: Encounter[]): Promise<boolean> {
+    const ids = new Set(list.map((e) => e.id));
+    this.list = [...list, ...this.list.filter((e) => !ids.has(e.id))].sort((a, b) =>
+      b.changed.localeCompare(a.changed),
+    );
+    return this.run((store) => store.putEncounter(...list));
+  }
+
   remove(id: string): Promise<boolean> {
     return this.run(async (store) => {
       await store.deleteEncounter(id);

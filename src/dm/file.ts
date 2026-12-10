@@ -1,23 +1,38 @@
-// The game master's own monsters as a file: a copy to keep (the browser's storage can be cleared) and the way to
-// bring them to another device. JSON with a name and a version, so the campaign file of M19 PR 1.5 can grow out of
-// it and an old file still loads. A loaded file is read field by field: whatever else it holds is dropped, and a
-// monster that isn't one is counted, not stored.
+// The campaign file (M19 PR 1.5): the game master's own monsters, encounters (with their NPCs and treasure) and the
+// party's names in one file. A copy to keep (the browser's storage can be cleared) and the way to bring a campaign
+// to another device. JSON with a name and a version: version 1 held the own monsters only and still loads. A loaded
+// file is read field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is
+// counted, not stored. The running fight stays out: it belongs to the device it runs on.
+import { TREASURE_KINDS } from './encounter.ts';
+import type { Encounter, EncounterMonster, Npc, Treasure } from './encounter.ts';
 import { ABILITIES, DEFENCES, GROUP_KINDS } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 
 export const FILE_FORMAT = 'mpmb-web-dm';
-export const FILE_VERSION = 1;
+export const FILE_VERSION = 2;
 
 export interface DmFile {
   format: typeof FILE_FORMAT;
   version: number;
   saved: string;
   monsters: Monster[];
+  encounters: Encounter[];
+  party: string[];
+}
+
+/** What goes into a file: the area's own data as it is now. */
+export interface Campaign {
+  monsters: Monster[];
+  encounters: Encounter[];
+  party: string[];
 }
 
 export interface LoadedFile {
   monsters: Monster[];
-  /** Monsters in the file that couldn't be read. */
+  encounters: Encounter[];
+  /** The party's names, or null when the file has none (a version 1 file): the party here stays. */
+  party: string[] | null;
+  /** Monsters and encounters in the file that couldn't be read. */
   skipped: number;
 }
 
@@ -30,21 +45,23 @@ const MAX_ITEMS = 200;
 /** Month and day in a file name: "07". */
 const DATE_DIGITS = 2;
 
-/** The file's text, ready to download: the own monsters only. */
-export function fileText(monsters: Monster[], now = new Date()): string {
+/** The file's text, ready to download: the own monsters (never the SRD's, they come with the app), encounters, party. */
+export function fileText(campaign: Campaign, now = new Date()): string {
   const file: DmFile = {
     format: FILE_FORMAT,
     version: FILE_VERSION,
     saved: now.toISOString(),
-    monsters: monsters.filter((m) => m.source === 'own'),
+    monsters: campaign.monsters.filter((m) => m.source === 'own'),
+    encounters: campaign.encounters,
+    party: campaign.party,
   };
   return JSON.stringify(file, null, 1);
 }
 
-/** "mpmb-web-monsters-2026-12-09.json", by the local date. */
+/** "mpmb-web-campaign-2026-12-09.json", by the local date. */
 export function fileName(now = new Date()): string {
   const pad = (n: number): string => String(n).padStart(DATE_DIGITS, '0');
-  return `mpmb-web-monsters-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+  return `mpmb-web-campaign-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
 
 type Obj = Record<string, unknown>;
@@ -107,7 +124,61 @@ export function monsterOf(value: unknown): Monster | null {
   };
 }
 
-/** Reads a file's text: its monsters, or why it can't be loaded. */
+/** An encounter holds at most this many of one monster, like the editor's stepper. */
+const MAX_COUNT = 99;
+/** A treasure row holds at most this many (coins in gold). */
+const MAX_TREASURE = 1_000_000;
+
+/** A whole number from 1 to max, or null. */
+const whole = (value: unknown, max: number): number | null => {
+  const n = num(value);
+  return n !== null && Number.isInteger(n) && n >= 1 && n <= max ? n : null;
+};
+
+function encounterMonsterOf(value: unknown): EncounterMonster | null {
+  if (!isObj(value)) return null;
+  const monsterId = text(value.monsterId);
+  const count = whole(value.count, MAX_COUNT);
+  return monsterId && count !== null ? { monsterId, count } : null;
+}
+
+function npcOf(value: unknown): Npc | null {
+  if (!isObj(value)) return null;
+  const npc = { id: text(value.id), monsterId: text(value.monsterId), name: text(value.name).trim() };
+  if (!npc.id || !npc.monsterId || !npc.name) return null;
+  return { ...npc, role: value.role === 'escorted' ? 'escorted' : 'fights' };
+}
+
+function treasureOf(value: unknown): Treasure | null {
+  if (!isObj(value)) return null;
+  const id = text(value.id);
+  const name = text(value.name).trim();
+  const count = whole(value.count, MAX_TREASURE);
+  const kind = TREASURE_KINDS.find((k) => k === value.kind);
+  if (!id || !name || count === null || !kind) return null;
+  return { id, name, kind, count, from: text(value.from) || null };
+}
+
+/** One encounter from a file, or null when it isn't one (no id, no name). */
+export function encounterIn(value: unknown): Encounter | null {
+  if (!isObj(value)) return null;
+  const id = text(value.id);
+  const name = text(value.name).trim();
+  if (!id.startsWith('enc:') || !name) return null;
+  const changed = text(value.changed);
+  const valid = <T>(items: (T | null)[]): T[] => items.filter((item): item is T => item !== null);
+  return {
+    id,
+    name,
+    notes: text(value.notes),
+    monsters: valid(list(value.monsters).map(encounterMonsterOf)),
+    npcs: valid(list(value.npcs).map(npcOf)),
+    treasure: valid(list(value.treasure).map(treasureOf)),
+    changed: Number.isNaN(Date.parse(changed)) ? new Date(0).toISOString() : changed,
+  };
+}
+
+/** Reads a file's text: its monsters, encounters and party, or why it can't be loaded. */
 export function readFile(source: string): LoadedFile | FileProblem {
   const parsed = ((): unknown => {
     try {
@@ -121,7 +192,19 @@ export function readFile(source: string): LoadedFile | FileProblem {
   if ((num(parsed.version) ?? 0) > FILE_VERSION) return 'newer';
   const all = Array.isArray(parsed.monsters) ? parsed.monsters : [];
   const monsters = all.map(monsterOf).filter((m): m is Monster => m !== null);
-  return { monsters, skipped: all.length - monsters.length };
+  const allEncounters = Array.isArray(parsed.encounters) ? parsed.encounters : [];
+  const encounters = allEncounters.map(encounterIn).filter((e): e is Encounter => e !== null);
+  const party = Array.isArray(parsed.party)
+    ? list(parsed.party)
+        .map((name) => text(name).trim())
+        .filter(Boolean)
+    : null;
+  return {
+    monsters,
+    encounters,
+    party,
+    skipped: all.length - monsters.length + allEncounters.length - encounters.length,
+  };
 }
 
 /** A new own monster's id: "own:" and a random UUID. */

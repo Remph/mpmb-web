@@ -21,7 +21,8 @@ export interface Npc {
   role: 'fights' | 'escorted';
 }
 
-export type TreasureKind = 'magic' | 'material' | 'coins';
+export const TREASURE_KINDS = ['magic', 'material', 'coins'] as const;
+export type TreasureKind = (typeof TREASURE_KINDS)[number];
 
 /** Something to win: dropped by one of the encounter's monsters when it falls, or found afterwards (from: null). */
 export interface Treasure {

@@ -10,6 +10,7 @@
   import {
     monsterCount,
     partyFrom,
+    TREASURE_KINDS,
     withCount,
     type Encounter,
     type Fight,
@@ -83,7 +84,6 @@
     save({ npcs: encounter.npcs.map((npc) => (npc.id === id ? { ...npc, ...change } : npc)) });
   const removeNpc = (id: string) => save({ npcs: encounter.npcs.filter((npc) => npc.id !== id) });
 
-  const TREASURE_KINDS: TreasureKind[] = ['magic', 'material', 'coins'];
   function addTreasure() {
     const first = encounter.monsters[0]?.monsterId ?? null;
     const row: Treasure = { id: crypto.randomUUID(), name: d.newTreasure, kind: 'magic', count: 1, from: first };

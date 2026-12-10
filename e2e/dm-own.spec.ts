@@ -43,10 +43,10 @@ const GRIST_ROW = /Mother Grist/;
  */
 const EDIT_URL = /\/edit$/;
 /**
- * The file's name by the date. Matches "mpmb-web-monsters-2026-12-09.json"; doesn't match "monsters.json".
- * Try it: https://regex101.com/?regex=%5Empmb-web-monsters-%5Cd%7B4%7D-%5Cd%7B2%7D-%5Cd%7B2%7D%5C.json%24&testString=mpmb-web-monsters-2026-12-09.json
+ * The file's name by the date. Matches "mpmb-web-campaign-2026-12-09.json"; doesn't match "campaign.json".
+ * Try it: https://regex101.com/?regex=%5Empmb-web-campaign-%5Cd%7B4%7D-%5Cd%7B2%7D-%5Cd%7B2%7D%5C.json%24&testString=mpmb-web-campaign-2026-12-09.json
  */
-const FILE_NAME = /^mpmb-web-monsters-\d{4}-\d{2}-\d{2}\.json$/;
+const FILE_NAME = /^mpmb-web-campaign-\d{4}-\d{2}-\d{2}\.json$/;
 /**
  * The monster list's address. Matches "#/dm"; doesn't match "#/dm/new".
  * Try it: https://regex101.com/?regex=%23%5C%2Fdm%24&testString=%23%2Fdm
@@ -113,7 +113,7 @@ test('the game master pastes a monster, changes it in the form, keeps it in a fi
   // Saved to a file, deleted after asking, loaded back.
   const [saved] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Save to a file' }).click(),
+    page.getByRole('button', { name: 'Save the campaign' }).click(),
   ]);
   expect(saved.suggestedFilename()).toMatch(FILE_NAME);
   const file = fs.readFileSync((await saved.path()) ?? '', 'utf8');
@@ -125,7 +125,7 @@ test('the game master pastes a monster, changes it in the form, keeps it in a fi
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'monsters.json', mimeType: 'application/json', buffer: Buffer.from(file) });
-  await expect(page.getByText('1 monster loaded.')).toBeVisible();
+  await expect(page.getByText('Loaded: 1 monster.')).toBeVisible();
   await expect(list.getByRole('link')).toHaveCount(1);
 
   // An SRD monster copied: it starts in metres, as the game master reads it, and is saved as a new one of their own.

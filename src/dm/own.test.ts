@@ -3,7 +3,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- the invented test monster's numbers */
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import { newEncounter, startFight } from './encounter.ts';
+import { newEncounter, startFight, type Encounter } from './encounter.ts';
 import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
 import type { Monster } from './monster.ts';
 import { DmStore } from './store.ts';
@@ -76,15 +76,61 @@ describe('the own monster store', () => {
   });
 });
 
-describe('the monster file', () => {
-  it('holds the own monsters only and reads them back the same', () => {
+describe('the campaign file', () => {
+  const mill: Encounter = {
+    id: 'enc:mill',
+    name: 'Ambush at the old mill',
+    notes: 'Flour everywhere.',
+    monsters: [
+      { monsterId: grist.id, count: 1 },
+      { monsterId: 'srd:goblin-warrior', count: 3 },
+    ],
+    npcs: [{ id: 'npc:pim', monsterId: 'srd:commoner', name: 'Old Pim', role: 'escorted' }],
+    treasure: [
+      { id: 't1', name: 'Potion of Healing', kind: 'magic', count: 1, from: 'srd:goblin-warrior' },
+      { id: 't2', name: 'Gold', kind: 'coins', count: 7, from: null },
+    ],
+    changed: '2026-12-09T20:00:00.000Z',
+  };
+
+  it('holds the own monsters only, the encounters and the party, and reads them back the same', () => {
     const srd: Monster = { ...grist, id: 'srd:wolf', source: 'srd', name: 'Wolf' };
-    const loaded = readFile(fileText([grist, srd], new Date('2026-12-09T20:00:00Z')));
-    expect(loaded).toEqual({ monsters: [grist], skipped: 0 });
+    const campaign = { monsters: [grist, srd], encounters: [mill], party: ['Ana', 'Bo'] };
+    const loaded = readFile(fileText(campaign, new Date('2026-12-09T20:00:00Z')));
+    expect(loaded).toEqual({ monsters: [grist], encounters: [mill], party: ['Ana', 'Bo'], skipped: 0 });
+  });
+
+  it('still reads a version 1 file: own monsters, no encounters, the party here stays', () => {
+    const v1 = JSON.stringify({ format: 'mpmb-web-dm', version: 1, saved: '', monsters: [grist] });
+    expect(readFile(v1)).toEqual({ monsters: [grist], encounters: [], party: null, skipped: 0 });
+  });
+
+  it('reads an encounter field by field and counts one it cannot read', () => {
+    const file = JSON.stringify({
+      format: 'mpmb-web-dm',
+      version: 2,
+      encounters: [
+        {
+          ...mill,
+          extra: '<script>',
+          changed: 'yesterday',
+          monsters: [...mill.monsters, { monsterId: 'srd:wolf', count: 500 }, { count: 2 }],
+          npcs: [...mill.npcs, { id: 'npc:x', monsterId: 'srd:guard', name: '', role: 'fights' }],
+          treasure: [...mill.treasure, { id: 't3', name: 'Rope', kind: 'weapon', count: 1, from: null }],
+        },
+        { id: 'mill', name: 'No enc: id' },
+        { id: 'enc:empty', name: '  ' },
+      ],
+      party: ['Ana', 7, '  '],
+    });
+    const loaded = readFile(file);
+    expect(loaded).toMatchObject({ skipped: 2, party: ['Ana'] });
+    const [read] = typeof loaded === 'string' ? [] : loaded.encounters;
+    expect(read).toEqual({ ...mill, changed: new Date(0).toISOString() });
   });
 
   it('names the file by the local date', () => {
-    expect(fileName(new Date(2026, 0, 5))).toBe('mpmb-web-monsters-2026-01-05.json');
+    expect(fileName(new Date(2026, 0, 5))).toBe('mpmb-web-campaign-2026-01-05.json');
   });
 
   it('says why a file is not loaded', () => {

@@ -84,8 +84,8 @@ export class DmStore {
     return (await this.all<Encounter>(ENCOUNTERS)).sort((a, b) => b.changed.localeCompare(a.changed));
   }
 
-  putEncounter(encounter: Encounter): Promise<void> {
-    return this.putIn(ENCOUNTERS, [encounter]);
+  putEncounter(...list: Encounter[]): Promise<void> {
+    return this.putIn(ENCOUNTERS, list);
   }
 
   deleteEncounter(id: string): Promise<void> {

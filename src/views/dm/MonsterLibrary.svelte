@@ -4,15 +4,14 @@
   bookmark open the same monster.
 -->
 <script lang="ts">
-  import { counted, fill } from '../../i18n.ts';
-  import { download } from '../../download.ts';
-  import { fileName, fileText, readFile } from '../../dm/file.ts';
+  import { fill } from '../../i18n.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { crValue, typeOf } from '../../dm/monster.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
+  import CampaignFile from './CampaignFile.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
 
@@ -32,9 +31,6 @@
   let source: '' | 'srd' | 'own' = $state('');
   /** The own monster asked about before it is deleted. */
   let deleting: string | null = $state(null);
-  /** What loading a file did, shown under the file buttons. */
-  let fileNote = $state('');
-  let fileInput: HTMLInputElement | undefined = $state();
 
   const challenges = $derived(
     [...new Set(monsters.map((m) => m.cr).filter(Boolean))].sort((a, b) => crValue(a) - crValue(b)),
@@ -71,30 +67,6 @@
   async function remove(id: string): Promise<void> {
     deleting = null;
     if (await ownMonsters.remove(id)) location.hash = dmHref({ place: 'monsters', id: null });
-  }
-
-  function saveFile(): void {
-    download(new Blob([fileText(ownMonsters.list)], { type: 'application/json' }), fileName());
-  }
-
-  /** Loads a file of own monsters: one with the same id replaces the one here (it is the same monster, newer). */
-  async function loadFile(): Promise<void> {
-    const file = fileInput?.files?.[0];
-    if (!file) return;
-    const loaded = readFile(await file.text());
-    if (fileInput) fileInput.value = '';
-    if (loaded === 'notJson' || loaded === 'notOurs') {
-      fileNote = d.fileNotOurs;
-      return;
-    }
-    if (loaded === 'newer') {
-      fileNote = d.fileNewer;
-      return;
-    }
-    const kept = loaded.monsters.length ? await ownMonsters.save(...loaded.monsters) : true;
-    const skipped = loaded.skipped ? ` ${fill(d.skipped, { count: loaded.skipped })}` : '';
-    fileNote = kept ? `${counted(d.loadedOne, d.loadedMany, loaded.monsters.length)}${skipped}` : d.saveFailed;
-    if (kept && loaded.monsters.length) source = 'own';
   }
 </script>
 
@@ -158,20 +130,12 @@
       <p class="empty">{source === 'own' && !ownMonsters.list.length ? d.ownNone : d.noneFound}</p>
     {/if}
     {#if ownMonsters.failed}<p class="note problem">{d.storageFailed}</p>{/if}
-    <div class="files">
-      <button type="button" class="quiet" disabled={!ownMonsters.list.length} onclick={saveFile}>{d.saveFile}</button>
-      <button type="button" class="quiet" onclick={() => fileInput?.click()}>{d.loadFile}</button>
-      <input
-        bind:this={fileInput}
-        class="hidden"
-        type="file"
-        accept=".json,application/json"
-        tabindex="-1"
-        aria-hidden="true"
-        onchange={loadFile}
-      />
-    </div>
-    {#if fileNote}<p class="note" role="status">{fileNote}</p>{/if}
+    <CampaignFile
+      {d}
+      onloaded={(loaded) => {
+        if (loaded.monsters.length) source = 'own';
+      }}
+    />
   </section>
 
   <!-- No aria-live here: a screen reader would read the whole block again on every pick and every switch. -->
@@ -376,25 +340,6 @@
   .yours {
     color: var(--accent);
     font-weight: 700;
-  }
-
-  .files {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    margin-top: 0.375rem;
-    padding-top: 0.375rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .files button {
-    padding: 0 0.625rem;
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .hidden {
-    display: none;
   }
 
   .problem {

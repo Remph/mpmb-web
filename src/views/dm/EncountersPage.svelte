@@ -6,6 +6,7 @@
   import { fill } from '../../i18n.ts';
   import { newEncounter } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import CampaignFile from './CampaignFile.svelte';
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
@@ -54,6 +55,7 @@
         </li>
       {/each}
     </ul>
+    <CampaignFile {d} />
   </section>
 
   {#if open}
