@@ -17,9 +17,11 @@
     d: DmTexts;
     /** After a file was loaded, with what it held. */
     onloaded?: (loaded: LoadedFile) => void;
+    /** The line on what the file holds; the monster list leaves it out, its column has no room to spare. */
+    hint?: boolean;
   }
 
-  let { d, onloaded }: Props = $props();
+  let { d, onloaded, hint = true }: Props = $props();
 
   /** What loading a file did, shown under the buttons. */
   let note = $state('');
@@ -81,7 +83,7 @@
     onchange={load}
   />
 </div>
-<p class="hint">{d.fileHint}</p>
+{#if hint}<p class="hint">{d.fileHint}</p>{/if}
 {#if note}<p class="note" role="status">{note}</p>{/if}
 
 <style>

@@ -132,6 +132,7 @@
     {#if ownMonsters.failed}<p class="note problem">{d.storageFailed}</p>{/if}
     <CampaignFile
       {d}
+      hint={false}
       onloaded={(loaded) => {
         if (loaded.monsters.length) source = 'own';
       }}
