@@ -308,15 +308,19 @@ function activityDamage(item: Obj, activity: Activity, context: Context): Damage
   return [...withMod, ...parts];
 }
 
-/** "DC 15", worked out the way the activity says: an ability, the spellcasting DC, or a number. */
-function saveDc(activity: Activity, context: Context): number | null {
-  const dc = obj(obj(activity.save).dc);
+/** A DC worked out the way Foundry stores it: from an ability, the spellcasting DC, or a number. */
+function dcOf(dc: Obj, context: Context): number | null {
   const calculation = text(dc.calculation);
-  // A "cast" activity uses the monster's spell save DC, like "spellcasting".
-  if (calculation === 'spellcasting' || activity.type === 'cast') return spellDc(context);
+  if (calculation === 'spellcasting') return spellDc(context);
   if (isAbility(calculation)) return SAVE_DC_BASE + context.proficiency + context.mods[calculation];
   const flat = bonusOf(dc.formula ?? dc.value, context);
   return flat || null;
+}
+
+/** "DC 15": a save activity's DC; a "cast" activity uses the monster's spell save DC. */
+function saveDc(activity: Activity, context: Context): number | null {
+  if (activity.type === 'cast') return spellDc(context);
+  return dcOf(obj(obj(activity.save).dc), context);
 }
 
 const spellDc = (context: Context): number =>
@@ -475,12 +479,17 @@ function lookup(plain: string[], values: Record<string, string>, context: Contex
   const value = ((): string | null => {
     if (path === '@name') return context.name;
     if (path === '@attributes.spell.dc') return String(spellDc(context));
+    const [group, key, field] = path.slice(1).split('.');
+    if (group === 'abilities' && isAbility(key) && field === 'dc') {
+      return String(SAVE_DC_BASE + context.proficiency + context.mods[key]);
+    }
     if (path.startsWith('@skills.') && path.endsWith('.passive')) {
       return String(PASSIVE_BASE + (skillBonus(context, path.split('.')[1] ?? '') ?? 0));
     }
     if (!found) return null;
     const { activity } = found;
     if (path === '@save.dc.value') return String(saveDc(activity, context) ?? '');
+    if (path === '@check.dc.value') return String(dcOf(obj(obj(activity.check).dc), context) ?? '');
     const affects = obj(obj(activity.target).affects);
     if (path === '@target.affects.type') return text(affects.type) || 'creature';
     if (path === '@target.affects.labels.statblock') {
