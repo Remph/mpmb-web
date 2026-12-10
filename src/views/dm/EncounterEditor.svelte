@@ -18,6 +18,7 @@
     type TreasureKind,
   } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { LAGER_LIMITS } from '../../lager/lager.ts';
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
@@ -92,11 +93,13 @@
   const setTreasure = (id: string, change: Partial<Treasure>) =>
     save({ treasure: encounter.treasure.map((t) => (t.id === id ? { ...t, ...change } : t)) });
   const removeTreasure = (id: string) => save({ treasure: encounter.treasure.filter((t) => t.id !== id) });
-  /** A whole number of at least 1 from a field; what isn't one keeps the old count. */
+  /** A whole number of at least 1 from a field, at most what the Lager takes; what isn't one keeps the old count. */
   const countFrom = (text: string, old: number) => {
     const value = Number.parseInt(text, 10);
-    return Number.isNaN(value) || value < 1 ? old : value;
+    return Number.isNaN(value) || value < 1 ? old : Math.min(value, LAGER_LIMITS.count);
   };
+  /** Where a treasure comes from as the select shows it: a kind no longer in the encounter is found afterwards. */
+  const fromOf = (row: Treasure) => (rows.some(({ monster }) => monster.id === row.from) ? (row.from ?? '') : '');
 
   function keepParty() {
     const party = partyFrom(partyText);
@@ -259,6 +262,7 @@
               <span>{d.treasureName}</span>
               <input
                 value={row.name}
+                maxlength={LAGER_LIMITS.itemName}
                 autocomplete="off"
                 onchange={(event) => setTreasure(row.id, { name: event.currentTarget.value.trim() || d.newTreasure })}
               />
@@ -283,7 +287,7 @@
             <label class="grow">
               <span>{d.treasureFrom}</span>
               <select
-                value={row.from ?? ''}
+                value={fromOf(row)}
                 onchange={(event) => setTreasure(row.id, { from: event.currentTarget.value || null })}
               >
                 {#each rows as { monster } (monster.id)}

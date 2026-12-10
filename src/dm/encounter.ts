@@ -285,8 +285,9 @@ export function startFight(
   combatants: readonly Combatant[],
   find: (id: string) => Monster | undefined = () => undefined,
 ): Fight {
-  // Treasure whose monster kind was taken out of the encounter afterwards would never drop: it counts as found.
-  const kinds = new Set(encounter.monsters.map((m) => m.monsterId));
+  // Treasure whose monster kind isn't in the fight would never drop: it counts as found. That is a kind taken out of
+  // the encounter after the treasure was set, and also one whose block is gone (an own monster deleted since).
+  const kinds = new Set(combatants.flatMap((c) => (c.kind === 'monster' && c.monsterId ? [c.monsterId] : [])));
   const carriedHere = (t: Treasure): boolean => t.from !== null && kinds.has(t.from);
   const escorted = encounter.npcs
     .filter((npc) => npc.role === 'escorted')
@@ -332,15 +333,23 @@ export function nextTurn(fight: Fight): Fight {
   const turn = nextIndex(fight.order, fight.turn);
   const round = turn <= fight.turn ? fight.round + 1 : fight.round;
   const lasts = (x: Condition) => x.untilRound === null || x.untilRound >= round;
+  // Escorted NPCs have no turn, but their conditions run out with the rounds like everyone's.
   const expired = Object.fromEntries(
-    fight.order.flatMap((c) => {
+    [...fight.order, ...fight.escorted].flatMap((c) => {
       const out = c.conditions.filter((x) => !lasts(x));
       return out.length ? [[c.key, out]] : [];
     }),
   );
   const step: FightStep = { round: fight.round, turn: fight.turn, expired };
-  const order = fight.order.map((c) => ({ ...c, conditions: c.conditions.filter(lasts) }));
-  return { ...fight, round, turn, order, history: [...fight.history, step].slice(-HISTORY_LIMIT) };
+  const keep = (c: Combatant) => ({ ...c, conditions: c.conditions.filter(lasts) });
+  return {
+    ...fight,
+    round,
+    turn,
+    order: fight.order.map(keep),
+    escorted: fight.escorted.map(keep),
+    history: [...fight.history, step].slice(-HISTORY_LIMIT),
+  };
 }
 
 /**
@@ -350,11 +359,18 @@ export function nextTurn(fight: Fight): Fight {
 export function previousTurn(fight: Fight): Fight {
   const step = fight.history.at(-1);
   if (!step) return fight;
-  const order = fight.order.map((c) => {
+  const restore = (c: Combatant) => {
     const back = (step.expired[c.key] ?? []).filter((x) => !c.conditions.some((now) => now.key === x.key));
     return back.length ? { ...c, conditions: [...c.conditions, ...back] } : c;
-  });
-  return { ...fight, round: step.round, turn: step.turn, order, history: fight.history.slice(0, -1) };
+  };
+  return {
+    ...fight,
+    round: step.round,
+    turn: step.turn,
+    order: fight.order.map(restore),
+    escorted: fight.escorted.map(restore),
+    history: fight.history.slice(0, -1),
+  };
 }
 
 /** Anyone in the fight: in the order, or an escorted NPC beside it. */
