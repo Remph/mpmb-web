@@ -202,28 +202,34 @@
               <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
             {/snippet}
             {#snippet hp()}
-              <HitPoints combatant={shown} {d} onharm={(amount) => harm(shown.key, amount)} />
-              <div class="conds">
-                <Conditions
-                  combatant={shown}
-                  round={fight.round}
-                  {d}
-                  onadd={(x, rounds) => addCondition(shown.key, x, rounds)}
-                  onremove={(x) => removeCondition(shown.key, x)}
-                />
-              </div>
+              <!-- Keyed: a damage or condition field left open must close when another creature shows, or the
+                   number typed for one would land on the next. -->
+              {#key shown.key}
+                <HitPoints combatant={shown} {d} onharm={(amount) => harm(shown.key, amount)} />
+                <div class="conds">
+                  <Conditions
+                    combatant={shown}
+                    round={fight.round}
+                    {d}
+                    onadd={(x, rounds) => addCondition(shown.key, x, rounds)}
+                    onremove={(x) => removeCondition(shown.key, x)}
+                  />
+                </div>
+              {/key}
             {/snippet}
           </StatBlock>
         {:else}
           <h2 class="player">{shown.name}</h2>
           <p class="note">{d.playerNote}</p>
-          <Conditions
-            combatant={shown}
-            round={fight.round}
-            {d}
-            onadd={(x, rounds) => addCondition(shown.key, x, rounds)}
-            onremove={(x) => removeCondition(shown.key, x)}
-          />
+          {#key shown.key}
+            <Conditions
+              combatant={shown}
+              round={fight.round}
+              {d}
+              onadd={(x, rounds) => addCondition(shown.key, x, rounds)}
+              onremove={(x) => removeCondition(shown.key, x)}
+            />
+          {/key}
         {/if}
       </section>
 

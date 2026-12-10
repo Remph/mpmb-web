@@ -85,11 +85,15 @@ export interface Combatant {
   conditions: Condition[];
 }
 
-/** What a turn changed, so "Back" can undo it: where the turn was and the conditions before any ran out. */
+/**
+ * What a turn changed, so "Back" can undo it: where the turn was and the conditions that ran out with it. Only those:
+ * a condition put on or taken off after the turn moved on stays as the game master left it.
+ */
 export interface FightStep {
   round: number;
   turn: number;
-  conditions: Record<string, Condition[]>;
+  /** By combatant key; only combatants who lost a condition. */
+  expired: Record<string, Condition[]>;
 }
 
 /** A row of the fight's loot pile, and whether it went to the Lager yet. */
@@ -320,9 +324,6 @@ export function nextMonster(fight: Fight): Combatant | undefined {
   return after.find((c) => c.kind !== 'player' && !isDown(c));
 }
 
-const conditionsOf = (order: readonly Combatant[]): Record<string, Condition[]> =>
-  Object.fromEntries(order.map((c) => [c.key, c.conditions]));
-
 /**
  * The next turn. Passing the end of the order starts a new round, and conditions whose last round is over come off.
  * The step before is kept for "Back".
@@ -330,19 +331,29 @@ const conditionsOf = (order: readonly Combatant[]): Record<string, Condition[]> 
 export function nextTurn(fight: Fight): Fight {
   const turn = nextIndex(fight.order, fight.turn);
   const round = turn <= fight.turn ? fight.round + 1 : fight.round;
-  const step: FightStep = { round: fight.round, turn: fight.turn, conditions: conditionsOf(fight.order) };
-  const order = fight.order.map((c) => ({
-    ...c,
-    conditions: c.conditions.filter((x) => x.untilRound === null || x.untilRound >= round),
-  }));
+  const lasts = (x: Condition) => x.untilRound === null || x.untilRound >= round;
+  const expired = Object.fromEntries(
+    fight.order.flatMap((c) => {
+      const out = c.conditions.filter((x) => !lasts(x));
+      return out.length ? [[c.key, out]] : [];
+    }),
+  );
+  const step: FightStep = { round: fight.round, turn: fight.turn, expired };
+  const order = fight.order.map((c) => ({ ...c, conditions: c.conditions.filter(lasts) }));
   return { ...fight, round, turn, order, history: [...fight.history, step].slice(-HISTORY_LIMIT) };
 }
 
-/** Undoes the last "Next turn": the turn, the round and any conditions that ran out with it. Hit points stay. */
+/**
+ * Undoes the last "Next turn": the turn, the round and any conditions that ran out with it, unless the same condition
+ * was put on again since. Hit points and conditions changed since stay.
+ */
 export function previousTurn(fight: Fight): Fight {
   const step = fight.history.at(-1);
   if (!step) return fight;
-  const order = fight.order.map((c) => ({ ...c, conditions: step.conditions[c.key] ?? c.conditions }));
+  const order = fight.order.map((c) => {
+    const back = (step.expired[c.key] ?? []).filter((x) => !c.conditions.some((now) => now.key === x.key));
+    return back.length ? { ...c, conditions: [...c.conditions, ...back] } : c;
+  });
   return { ...fight, round: step.round, turn: step.turn, order, history: fight.history.slice(0, -1) };
 }
 

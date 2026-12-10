@@ -110,3 +110,40 @@ test('the game master prepares an encounter and runs the fight', async ({ page }
   await page.getByRole('button', { name: 'End it' }).click();
   await expect(page.locator('.empty')).toContainText('No fight is running.');
 });
+
+// Review of PR 1.3: a field left open stays with its own creature, and a typed note survives a quick tap on "+".
+test('a typed name or note survives a tap on +, and an open damage field closes when another creature shows', async ({
+  page,
+}) => {
+  await page.goto('./#/dm/encounters');
+  await page.getByRole('button', { name: '+ New' }).click();
+  await expect(page).toHaveURL(ENCOUNTER_URL);
+  await page.getByRole('button', { name: '+ Add monsters' }).click();
+  const picker = page.getByRole('dialog', { name: 'Add monsters' });
+  await picker.getByLabel('Search').fill('goblin warrior');
+  await picker.getByRole('button', { name: 'Add Goblin Warrior' }).click();
+  await picker.getByRole('button', { name: 'Done' }).click();
+
+  // Leaving a field by tapping "+" saves twice at once: the second save must keep the first one's text.
+  await page.getByLabel('Name', { exact: true }).fill('Bridge toll');
+  await page.getByRole('button', { name: 'One more: Goblin Warrior' }).click();
+  await page.getByLabel('Notes').fill('They want silver.');
+  await page.getByRole('button', { name: 'One more: Goblin Warrior' }).click();
+  await expect(page.locator('.stepper b')).toHaveText('3');
+  await page.reload();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Bridge toll');
+  await expect(page.getByLabel('Notes')).toHaveValue('They want silver.');
+  await expect(page.locator('.stepper b')).toHaveText('3');
+
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  await page.getByRole('dialog', { name: 'Initiative' }).getByRole('button', { name: 'Begin round 1' }).click();
+  await expect(page).toHaveURL(FIGHT_URL);
+
+  // Damage typed for one goblin, then another tapped: the field closes, nobody is hurt.
+  await page.getByRole('button', { name: '− Damage' }).click();
+  await page.getByLabel('How much').fill('7');
+  await page.locator('.order .row').filter({ hasText: 'Goblin Warrior 2' }).click();
+  await expect(page.locator('.main h2')).toHaveText('Goblin Warrior 2');
+  await expect(page.getByLabel('How much')).toHaveCount(0);
+  await expect(page.locator('.order .hp b')).toHaveText(['10', '10', '10']);
+});
