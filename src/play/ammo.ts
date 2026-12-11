@@ -43,14 +43,20 @@ export const ammoChoices = (fields: FieldViews): string[] =>
 
 /**
  * Sets the count. Typing the amount in Acrobat makes MPMB take it as the new start (LoadAmmo); a tap on
- * − or + is like ticking a box, so the start is written back unless the count went above it.
+ * − or + is like ticking a box, so the start is written back, raised to the count when it went above it.
+ *
+ * The start is written every time, even when it equals the count: MPMB's LoadAmmo sets SaveAmount on
+ * every Amount edit, but only once the engine answers. The page shows these steps at once, so a step
+ * that left SaveAmount out kept the old start on the page until then, and a − tapped in that window
+ * counted from it (99 arrows, 30 typed, − tapped quickly: "71 used").
  */
 export function countSteps(ammo: Ammo, amount: number, newStart = false): Step[] {
   const next = Math.max(0, Math.round(amount));
-  const steps: Step[] = [{ edit: field(ammo.side, 'Amount'), text: String(next) }];
   const start = newStart ? next : Math.max(ammo.start, next);
-  if (start !== next) steps.push({ edit: field(ammo.side, 'SaveAmount'), text: String(start) });
-  return steps;
+  return [
+    { edit: field(ammo.side, 'Amount'), text: String(next) },
+    { edit: field(ammo.side, 'SaveAmount'), text: String(start) },
+  ];
 }
 
 /** After the fight: `back` of the used ones come back and the count is the new start. */

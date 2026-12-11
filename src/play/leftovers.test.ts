@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
 import { ScriptedHost } from '../../test/hosts.ts';
 import type { Engine } from '../engine/engine.ts';
-import type { Step } from '../session.svelte.ts';
+import { expected, type Step } from '../session.svelte.ts';
 import { viewsOf } from '../worker/views.ts';
 import { ammoChoices, collectSteps, countSteps, freeAmmoSide, half, pickSteps, readAmmo } from './ammo.ts';
 import type { Ammo } from './ammo.ts';
@@ -88,6 +88,48 @@ describe('ammunition', () => {
     play(engine, countSteps(first(engine), 12));
     play(engine, countSteps(first(engine), 40, true));
     expect(first(engine)).toMatchObject({ amount: 40, start: 40, used: 0 });
+  });
+
+  it('writes the start with every count, also when it equals the count', () => {
+    const ammo: Ammo = { side: 'Left', name: 'Arrows', amount: 99, start: 99, used: 0 };
+    const saved = (steps: Step[]): string | undefined => {
+      const step = steps.find((s) => 'edit' in s && s.edit === 'AmmoLeftDisplay.SaveAmount');
+      return step && 'edit' in step ? step.text : undefined;
+    };
+    expect(saved(countSteps(ammo, 30, true))).toBe('30');
+    expect(saved(countSteps(ammo, 98))).toBe('99');
+    expect(saved(countSteps(ammo, 100))).toBe('100');
+  });
+
+  it('counts from the typed start when − comes before the engine answers', () => {
+    // The page applies each tap at once (expected) and the engine's answer comes later. MPMB's LoadAmmo
+    // sets the start on every typed count, so the page must too, or the − reads the old start.
+    const engine = openSheet(referenceSheet('paladin8-warlock2'));
+    play(engine, [...pickSteps('Left', 'Arrows'), { edit: 'AmmoLeftDisplay.Amount', text: '99' }]);
+    let page = viewsOf(engine.doc);
+    const typed = countSteps(readAmmo(page)[0] as Ammo, 30, true);
+    page = expected(page, typed);
+    const less = countSteps(readAmmo(page)[0] as Ammo, 29);
+    page = expected(page, less);
+    expect(readAmmo(page)[0]).toMatchObject({ amount: 29, start: 30, used: 1 });
+    // The engine plays both later, in order, and agrees.
+    play(engine, [...typed, ...less]);
+    expect(first(engine)).toMatchObject({ amount: 29, start: 30, used: 1 });
+  });
+
+  it('keeps the raised start when − follows quick + taps', () => {
+    const engine = openSheet(referenceSheet('paladin8-warlock2'));
+    play(engine, [...pickSteps('Left', 'Arrows'), { edit: 'AmmoLeftDisplay.Amount', text: '20' }]);
+    let page = viewsOf(engine.doc);
+    const taps: Step[] = [];
+    [21, 22, 21].forEach((count) => {
+      const steps = countSteps(readAmmo(page)[0] as Ammo, count);
+      page = expected(page, steps);
+      taps.push(...steps);
+    });
+    expect(readAmmo(page)[0]).toMatchObject({ amount: 21, start: 22, used: 1 });
+    play(engine, taps);
+    expect(first(engine)).toMatchObject({ amount: 21, start: 22, used: 1 });
   });
 
   it('clears a counter with an empty name, as MPMB does', () => {
