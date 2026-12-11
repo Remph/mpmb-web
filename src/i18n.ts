@@ -1386,8 +1386,9 @@ export const ui = {
     buildUnknownFeat: 'MPMB kennt dieses Talent nicht: Schreibweise oder Quellen prüfen.',
     buildScoresLine: 'Wie die Grundwerte entstanden sind',
     buildMethod: 'Art der Grundwerte',
-    buildMethodArray: 'Standardreihe',
-    buildMethodPoints: 'Punktekauf',
+    // Soft hyphens: where the scores switch may break these on a phone ("Standard-reihe", not "Standar-dreihe").
+    buildMethodArray: 'Standard\u00ADreihe',
+    buildMethodPoints: 'Punkte\u00ADkauf',
     buildMethodTyped: 'Eintippen',
     buildPointsLeft: '{left} von {budget} Punkten übrig',
     buildPointsOver: '{over} Punkte zu viel',

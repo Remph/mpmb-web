@@ -439,18 +439,32 @@
     font-weight: 700;
   }
 
+  /*
+   * Equal segments, each label centred in its own: with each button as wide as its text, German "Standardreihe" filled
+   * its segment edge to edge and the three looked off centre; at 320-360 px the switch was cut off (overflow hidden).
+   * A German label that can't fit breaks at its soft hyphen (i18n: "Standard-reihe"; the browser's own hyphenation
+   * made "Standar-dreihe").
+   */
   .seg {
-    display: inline-flex;
+    display: inline-grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    max-width: 100%;
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
   }
 
   .seg button {
+    padding: 0.25rem 0.75rem;
     border: 0;
     border-radius: 0;
     color: var(--ink-muted);
     font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    hyphens: manual;
+    overflow-wrap: break-word;
   }
 
   .seg button + button {
@@ -599,7 +613,8 @@
   /* The rule for this step, in one line: what you tap is on the sheet. */
   .live {
     display: flex;
-    align-items: center;
+    /* The tick on the first line when the line wraps (German on a phone), not between the two. */
+    align-items: baseline;
     gap: 0.5rem;
     margin: 0 0 1rem;
     color: var(--ink-muted);
@@ -713,6 +728,16 @@
   @media (max-width: 699px) {
     .table {
       overflow-x: auto;
+    }
+
+    /* On a phone the switch has a line of its own (the header wraps): three equal thirds of the card. */
+    .head .seg {
+      display: grid;
+      width: 100%;
+    }
+
+    .head .seg button {
+      padding-inline: 0.25rem;
     }
 
     .row {
