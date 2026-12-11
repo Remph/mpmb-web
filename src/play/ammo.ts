@@ -43,7 +43,7 @@ export const ammoChoices = (fields: FieldViews): string[] =>
 
 /**
  * Sets the count. Typing the amount in Acrobat makes MPMB take it as the new start (LoadAmmo); a tap on
- * − or + is like ticking a box, so the start is written back unless the count went above it.
+ * − or + is like ticking a box, so the start is written back, raised to the count when it went above it.
  *
  * The start is written every time, even when it equals the count: MPMB's LoadAmmo sets SaveAmount on
  * every Amount edit, but only once the engine answers. The page shows these steps at once, so a step
