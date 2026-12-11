@@ -131,12 +131,15 @@
     }
     const index = picking.index;
     const taken = rows.filter((_, i) => i !== index).map((r) => r.key);
+    // The needs are the multiclass entry rules: on the only class they read as "a Barbarian needs Strength 13"
+    // (UI review 5, 04), so they show only when another class stays beside the one picked.
+    const multiclass = taken.length > 0;
     return info.classes
       .filter((c) => !taken.includes(c.key))
       .map((c) => ({
         value: c.key,
         label: c.name,
-        line: [fill(t.buildHitDie, { die: c.die }), c.prereqs && fill(t.buildNeeds, { what: c.prereqs })]
+        line: [fill(t.buildHitDie, { die: c.die }), multiclass && c.prereqs && fill(t.buildNeeds, { what: c.prereqs })]
           .filter(Boolean)
           .join(' · '),
         source: c.source,
@@ -299,7 +302,13 @@
 
 {#if picking}
   <PickList
-    title={picking.kind === 'subclass' ? t.buildSubclass : picking.kind === 'add' ? t.buildAddClass : t.buildClass}
+    title={picking.kind === 'subclass'
+      ? t.buildSubclass
+      : picking.kind === 'add'
+        ? rows.length
+          ? t.buildAddClass
+          : t.buildChooseClass
+        : t.buildClass}
     options={pickOptions}
     current={picking.kind === 'subclass' ? (rows[picking.index]?.subclass ?? '') : (rows[picking.index]?.key ?? '')}
     onpick={picked}

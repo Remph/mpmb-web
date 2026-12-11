@@ -83,9 +83,10 @@
     ending = false;
     await encounters.endFight();
   }
-  const unitChoices: { value: Units; label: 'metres' | 'feet' }[] = [
-    { value: 'm', label: 'metres' },
-    { value: 'ft', label: 'feet' },
+  /** The same words and order as a character's Sheet menu (UI review 5, 06 c); metres stay the default here. */
+  const unitChoices: { value: Units; label: 'imperial' | 'metric' }[] = [
+    { value: 'ft', label: 'imperial' },
+    { value: 'm', label: 'metric' },
   ];
 </script>
 

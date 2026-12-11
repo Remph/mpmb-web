@@ -56,3 +56,40 @@ test('an empty line on a notes page shows as a gap', async ({ page }) => {
   await page.evaluate("window.dispatchEvent(new Event('afterprint'))");
   expect(errors).toEqual([]);
 });
+
+test('the notes field shows the marks MPMB writes there as the sheet does', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  await page.addLocatorHandler(changesAlert, async () => {
+    await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+  });
+
+  await page.goto('./');
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page
+    .getByRole('dialog', { name: 'Source selection' })
+    .getByRole('button', { name: 'Apply' })
+    .click({ timeout: STARTUP });
+  await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
+
+  // An empty field is a text box at once. The line has MPMB's weapon-mastery shape (UI review 5, 05).
+  await page.getByRole('tab', { name: 'Notes' }).click();
+  const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
+  await notes.fill(
+    "#◆ Dagger: Nick# (Weapon Mastery, SRD'24 90)\nI can make the extra attack as part of the Attack action.",
+  );
+  await notes.blur();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  // Typing keeps the box open; Done shows the text as the sheet does: the name bold, no # marks.
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.locator('b.name')).toHaveText('◆ Dagger: Nick');
+  await expect(panel).not.toContainText('#');
+  await expect(notes).toBeHidden();
+
+  // Edit gives the marks back, as they stay in the sheet's field.
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(notes).toHaveValue(/^#◆ Dagger: Nick# /);
+  expect(errors).toEqual([]);
+});

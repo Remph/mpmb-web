@@ -61,12 +61,12 @@ test('the first New character asks once; "No, I know my way" is remembered and t
   // The switch shows the guide from the step the player is on (Class & level: the guide's "Name & class").
   await guideSwitch.click();
   await expect(guideSwitch).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('heading', { name: 'Name and class' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Name & class' })).toBeVisible();
   await expect(page.getByText('Step 2 of 9')).toBeVisible();
   await expect(rail.getByRole('link', { name: 'Leave the guide' })).toBeVisible();
   // Off again: the Build screen as before. The next New character follows the switch: no question, no guide.
   await guideSwitch.click();
-  await expect(page.getByRole('heading', { name: 'Name and class' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Name & class' })).toHaveCount(0);
 
   // Saved by now (the switch changes nothing on the sheet); back to the list, a second New character.
   await page.goto('./');
@@ -102,7 +102,7 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   await next('Name & class').click();
 
   // Name & class: no Level up, no second class, no hit points or experience cards in the guide.
-  await expect(page.getByRole('heading', { name: 'Name and class' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Name & class' })).toBeFocused();
   await page.getByRole('textbox', { name: 'Name' }).fill('Mira');
   await page.getByRole('textbox', { name: 'Name' }).press('Tab');
   await page.getByRole('button', { name: 'Choose a class' }).click();
@@ -124,7 +124,7 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   await page.goto(`${buildUrl}/gear`);
   await expect(page.getByRole('heading', { name: 'Armour & weapons' }).first()).toBeVisible();
   await rail.getByRole('button', { name: has('Name & class') }).click();
-  await expect(page.getByRole('heading', { name: 'Name and class' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Name & class' })).toBeFocused();
 
   await next('Species').click();
   await expect(page.getByRole('heading', { name: 'Species' }).first()).toBeVisible();
@@ -168,6 +168,15 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .getByRole('button', { name: startsWith('Survival') })
     .first()
     .click();
+  // The Soldier's gaming set and the Human's two languages: OK on MPMB's questions kept their stand-in names
+  // ("A Gaming Set", "from Human (1/2)"), so they are still picks (UI review 5, 03).
+  await expect(rail.getByRole('button', { name: has('Skills & languages') })).toContainText('3 picks still open');
+  for (const language of ['Elvish', 'Dwarvish']) {
+    await page.getByRole('button', { name: 'Pick a language from Human' }).first().click();
+    await page.getByRole('dialog', { name: 'Add language' }).getByRole('button', { name: language }).click();
+  }
+  await page.getByRole('button', { name: 'Pick A Gaming Set from Soldier (background)' }).click();
+  await page.getByRole('dialog', { name: 'Add tool' }).getByRole('button', { name: /^Dice/ }).first().click();
   await expect(page.getByText('✓ Nothing left to pick')).toBeVisible();
 
   // Choices: the fighting style; weapon mastery stays open, and Ready says so.

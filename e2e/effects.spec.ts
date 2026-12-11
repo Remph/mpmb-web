@@ -34,7 +34,7 @@ test('quick taps on an effect switch add its AC bonus once', async ({ page }) =>
   await page.getByRole('link', { name: 'Done: to the play view' }).click();
 
   // The AC tile, by its spoken name (the tile itself shows the short "AC").
-  const armorClass = page.getByRole('button', { name: /^Armor class \d/ });
+  const armorClass = page.getByRole('button', { name: /^Armour class \d/ });
   await expect(armorClass).toContainText('16');
   const card = page.locator('section[aria-labelledby=now-title]');
   await card.getByRole('button', { name: '+ Effect' }).click();
@@ -62,7 +62,7 @@ test('quick taps on an effect switch add its AC bonus once', async ({ page }) =>
   await expect(stance).toHaveAttribute('aria-pressed', 'true');
   await expect(armorClass).toContainText('18');
   // The tile says the effect adds to it (UI review 3, finding 05).
-  await expect(page.getByRole('button', { name: /^Armor class 18 \(\+2 from Made-up Stance\)/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Armour class 18 \(\+2 from Made-up Stance\)/ })).toBeVisible();
   await expect(page.locator('.top .status:not(.busy)')).toBeVisible();
   await expect(armorClass).toContainText('18');
 

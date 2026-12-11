@@ -114,7 +114,7 @@ test('hit dice line up and the stat tiles are equal with one-line labels, in Eng
   // The short words on screen, the full names for screen readers.
   await expect(page.locator('.tiles')).toContainText('Pass. Perc.');
   await expect(page.locator('.tiles .sr').filter({ hasText: 'Passive Perception' })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: /^Armor class \d+: mark how enemies roll/ })).toContainText('AC');
+  await expect(page.getByRole('button', { name: /^Armour class \d+: mark how enemies roll/ })).toContainText('AC');
   await markAc(page, /Disadvantage/);
   expect(await page.evaluate(MARK)).toEqual({ text: 'Foes: disadvantage', cut: false });
 

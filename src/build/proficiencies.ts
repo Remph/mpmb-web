@@ -195,6 +195,10 @@ export function skillChoices(fields: FieldViews, sources: SkillSource[]): SkillC
     });
 }
 
+/** Language and tool choices still holding MPMB's stand-in name ("from Rogue"): picks still to make. */
+export const openLangToolPicks = (fields: FieldViews): number =>
+  [...readLangTools(fields, 'Language'), ...readLangTools(fields, 'Tool')].filter((row) => row.open).length;
+
 /** Skill picks still open over all choices: the Build screen's badge. */
 export const openSkillPicks = (choices: SkillChoice[]): number =>
   choices.reduce((sum, c) => sum + Math.max(0, c.choose - c.chosen), 0);
@@ -212,6 +216,24 @@ export interface LangTool {
   sources: string[];
   /** A pick MPMB asked the player for (a species' "one language of your choice"): it may be changed. */
   choice: boolean;
+  /**
+   * A choice still holding MPMB's stand-in name ("from Rogue", "from Halfling (1/2)", "A Gaming Set"): the
+   * player answered MPMB's question with OK, which keeps the name it suggested as a reminder, in Acrobat too
+   * (AskUserOptions' commit). Not a language, so the step counts it as still open (UI review 5, 03).
+   */
+  open: boolean;
+}
+
+/**
+ * Whether a choice row still has MPMB's suggested name. MPMB tags the row "<source>_#_<what>_#_<n>-<i>" (SetProf)
+ * and suggests "<what>", or "<what> (i/n)" when the source gives more than one.
+ */
+export function stillMpmbName(name: string, submitName: string): boolean {
+  const [, what, count] = submitName.split('_#_');
+  if (!what) return false;
+  // "2-1": two to choose, this is the first. Try it: https://regex101.com/?regex=%5E(%5Cd%2B)-(%5Cd%2B)%24&testString=2-1
+  const [, n, i] = /^(\d+)-(\d+)$/.exec(count ?? '') ?? [];
+  return name === what || (n !== undefined && name === `${what} (${i}/${n})`);
 }
 
 // MPMB's tooltip of a row: "\"Common\" language proficiency was gained from:\n • Silver Dragonborn".
@@ -230,6 +252,7 @@ export function readLangTools(fields: FieldViews, kind: LangToolKind): LangTool[
         // MPMB names a choice "<source>_#_<what>_#_<n>-<i>" in the row's submitName (SetProf): a species'
         // "from Silver Dragonborn" language, but also a background's "A Gaming Set" the player picks one of.
         choice: (fields[field]?.submitName ?? '').includes('_#_'),
+        open: stillMpmbName(valueOf(fields, field), fields[field]?.submitName ?? ''),
       };
     })
     .filter((row) => row.name !== '');
@@ -315,8 +338,13 @@ export function readProficiencies(fields: FieldViews): Proficiencies {
     weapons: ticked(TRAINING.weapons),
     otherWeapons: valueOf(fields, OTHER_WEAPONS),
     otherArmour: valueOf(fields, OTHER_ARMOUR),
-    tools: readLangTools(fields, 'Tool').map((row) => row.name),
-    languages: readLangTools(fields, 'Language').map((row) => row.name),
+    // A choice still under MPMB's stand-in name ("from Rogue") is no language yet; the Build step shows it as open.
+    tools: readLangTools(fields, 'Tool')
+      .filter((row) => !row.open)
+      .map((row) => row.name),
+    languages: readLangTools(fields, 'Language')
+      .filter((row) => !row.open)
+      .map((row) => row.name),
     more: valueOf(fields, 'MoreProficiencies'),
   };
 }

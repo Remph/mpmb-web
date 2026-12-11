@@ -73,7 +73,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await page.getByRole('link', { name: 'Done: to the play view' }).click();
   await expect(page.locator('.attack').filter({ hasText: 'Longsword' })).toBeVisible();
   // The AC tile, by its spoken name (the tile itself shows the short "AC").
-  await expect(page.getByRole('button', { name: /^Armor class \d/ })).toContainText('16');
+  await expect(page.getByRole('button', { name: /^Armour class \d/ })).toContainText('16');
 
   // Speed (2026-11-07): the tile opens a window with MPMB's sources; a typed speed goes onto the sheet as in the
   // PDF, and MPMB keeps it.
@@ -121,7 +121,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
     .click();
   await expect(page.getByRole('button', { name: /^Longsword attack roll .*, advantage$/ })).toBeVisible();
   await page.getByRole('tab', { name: 'Profile' }).click();
-  await page.getByRole('button', { name: '+ XP' }).click();
+  await page.getByRole('button', { name: 'Add XP' }).click();
   const xpPad = page.getByRole('dialog', { name: 'Add experience points' });
   await xpPad.getByRole('button', { name: '1', exact: true }).click();
   await xpPad.getByRole('button', { name: '0', exact: true }).click();
@@ -467,7 +467,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   expect(stored).toMatchObject({ version: '24.2.0', previous: OLD, update: { from: OLD, to: '24.2.0', seen: false } });
 
   await page.getByRole('tab', { name: 'Notes' }).click();
-  await expect(page.getByRole('tabpanel').locator('textarea#notes')).toHaveValue('Test Notes');
+  await expect(page.getByRole('tabpanel').getByText('Test Notes', { exact: true })).toBeVisible();
   const notes = await page.evaluate(`new Promise((resolve) => {
     const open = indexedDB.open('mpmb-web');
     open.onsuccess = () => {
