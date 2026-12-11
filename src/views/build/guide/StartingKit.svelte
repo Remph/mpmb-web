@@ -162,6 +162,8 @@
   /* The other option of a group once one is taken: still readable (muted text, not opacity, keeps its contrast),
      clearly not the pick: dashed, no fill. */
   .option:disabled:not(.on) {
+    /* app.css fades every disabled button (opacity 0.55): muted text then read about 2.4:1 on Campfire light. */
+    opacity: 1;
     border-style: dashed;
     background: transparent;
     color: var(--ink-muted);
