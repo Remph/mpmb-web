@@ -166,6 +166,12 @@ const BOX_ID = /^r\d{3}$/;
  * Try it: https://regex101.com/?regex=%5ECurrently+already+known%3A+%28.%2A%29%5C.%24&flags=s&testString=Currently+already+known%3A+Common+and+Thieves%27+Cant.
  */
 const KNOWN = /^Currently already known: (.*)\.$/s;
+/**
+ * Where MPMB's English list of known languages splits: "Common, Elvish, and Thieves' Cant" or "Common and Elvish",
+ * so the list reads "Common und Elvish" in German. Matches ", ", ", and " and " and "; not "Halfling".
+ * Try it: https://regex101.com/?regex=%2C%3F+and+%7C%2C+&flags=g&testString=Common%2C+Elvish%2C+and+Thieves%27+Cant
+ */
+const LIST_SPLIT = /,? and |, /;
 /** The box's width in Acrobat's characters: a long language name ("Primordial (Auran)") fits. */
 const BOX_CHARS = 40;
 
@@ -180,7 +186,9 @@ function languageWords(
   const boxes = walk(elements).filter((e) => e.type === 'edit_text' && BOX_ID.test(e.item_id ?? ''));
   const source = textOf(byId(elements, 'txt3'));
   if (!boxes.length || !source) return null;
-  const known = KNOWN.exec(textOf(byId(elements, 'txtO')))?.[1] ?? '';
+  const list = new Intl.ListFormat(t.locale, { type: 'conjunction' });
+  const knownList = KNOWN.exec(textOf(byId(elements, 'txtO')))?.[1] ?? '';
+  const known = knownList ? list.format(knownList.split(LIST_SPLIT)) : '';
   const many = boxes.length > 1;
   const shown: DialogElement[] = boxes.flatMap((box, i) => {
     const id = box.item_id ?? '';
@@ -207,7 +215,6 @@ function languageWords(
   const typed = boxes
     .map((box) => String(state[box.item_id ?? ''] ?? '').trim())
     .filter((value) => value !== '' && !REMINDER.test(value));
-  const list = new Intl.ListFormat(t.locale, { type: 'conjunction' });
   return {
     eyebrow: t.mpmbAsks,
     title: many ? fill(t.langAskTitleN, { n: String(boxes.length) }) : t.langAskTitle,

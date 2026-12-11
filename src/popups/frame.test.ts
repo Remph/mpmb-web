@@ -253,6 +253,8 @@ describe('the language question in the app’s words', () => {
     expect(framed.title).toBe('Wähl noch 2 Sprachen');
     expect(texts(framed.elements)).toEqual(expect.arrayContaining(['Sprache 1', 'Sprache 2']));
     expect(walk(framed.elements).filter((e) => e.type === 'ok')[0]?.ok_name).toBe('Elvish und Dwarvish hinzufügen');
+    // MPMB's English list of known languages in the German sentence's own "und".
+    expect(texts(framed.elements)).toContain("Du sprichst schon Common und Thieves' Cant.");
   });
 
   test('a value the player typed is never taken for a reminder', () => {
