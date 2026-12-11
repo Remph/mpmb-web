@@ -17,6 +17,9 @@
   import GuideSwitch from './guide/GuideSwitch.svelte';
   import GuideWay from './guide/GuideWay.svelte';
   import ReadyStep from './guide/ReadyStep.svelte';
+  import StartingKit from './guide/StartingKit.svelte';
+  import { BACKGROUND_GOLD } from '../../engine/kits.ts';
+  import type { TakenKits } from '../../guide/guide.ts';
   import { setCount } from '../../build/modifiers.ts';
   import { ARMOUR_FIELD, weaponField, weaponRows } from '../../build/gear.ts';
   import { openSkillPicks, readLangTools, readSkillSources, skillChoices } from '../../build/proficiencies.ts';
@@ -336,7 +339,12 @@
       tipHead: t.guideChoicesTipHead,
       tip: t.guideChoicesTip,
     },
-    gear: { title: t.buildGearStep, body: t.guideGearBody, tipHead: t.guideGearTipHead, tip: t.guideGearTip },
+    gear: {
+      title: t.buildGearStep,
+      body: t.guideGearBody,
+      tipHead: t.guideGearTipHead,
+      tip: info?.kits.classKits ? t.guideGearTipKits : t.guideGearTip,
+    },
     spells: { title: t.buildSpellsStep, body: t.guideSpellsBody, tipHead: t.guideSpellsTipHead, tip: t.guideSpellsTip },
     ready: { title: t.guideStepReady },
   });
@@ -390,6 +398,22 @@
       guide.set(open.meta.id, false);
     }
     session.setGuide(on);
+  }
+
+  /**
+   * The guide's starting equipment (finding 10): a kit through MPMB's own item of the Inventory tab's equipment menu
+   * (`answer`), or the background's 50 GP, which MPMB has no item for, straight into the gold. Kept in the guide, so
+   * the card shows the pick and doesn't take it twice.
+   */
+  async function takeKit(which: TakenKits, answer: string | null) {
+    const taken = { ...(guided?.kits ?? {}), ...which };
+    guide.update(open.meta.id, { kits: taken });
+    if (answer) {
+      await pick('Equipment.menu', answer);
+    } else {
+      const gold = Number(valueOf(fields, 'Gold Pieces')) || 0;
+      change([{ edit: 'Gold Pieces', text: String(gold + BACKGROUND_GOLD) }]);
+    }
   }
 
   /** "Leave the guide" and "Start playing": the guide ends for this character; the play view opens. */
@@ -635,6 +659,16 @@
     {:else if place === 'feats'}
       <FeatsStep {info} {fields} {disabled} {change} {t} />
     {:else if place === 'gear'}
+      {#if guided}
+        <StartingKit
+          kits={info.kits}
+          taken={guided.kits ?? {}}
+          disabled={disabled || open.status === 'working'}
+          onclass={(option, kit) => void takeKit({ classOption: option }, kit.answer)}
+          onbackground={(choice, kit) => void takeKit({ background: choice }, kit?.answer ?? null)}
+          {t}
+        />
+      {/if}
       <GearStep {info} {fields} {disabled} {change} onsetup={(row, set) => void session.setAttackSetup(row, set)} {t} />
     {:else if place === 'choices'}
       <ChoicesStep {info} wanted={choice} {disabled} {pick} {t} />

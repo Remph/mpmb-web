@@ -34,6 +34,13 @@ const ESC_ADVICE = /\s*You can always use the \[ESC\] key to close this dialog\.
 /** A text of MPMB's as the app shows it: plain digits, no Escape advice. */
 export const mpmbText = (text: string): string => plainDigits(text).replace(ESC_ADVICE, '');
 
+/**
+ * MPMB's dialogs whose own name says nothing about the question ("Ask user" holds a species variant, a size, a magic
+ * item's form …): these take MPMB's first bold line as their title. Every other dialog names its window well
+ * ("Source selection", "Ability scores") and keeps its name.
+ */
+const NAMELESS = ['ASK USER DIALOG', 'SIMPLE TEXT DIALOG', 'COMPARE DIALOG', 'CHANGES ALERT DIALOG'];
+
 /** A title longer than this is a paragraph, not a title: the dialog keeps its name then. */
 const TITLE_MAX = 60;
 
@@ -86,14 +93,15 @@ const plainTree = (elements: DialogElement[]): DialogElement[] =>
   }));
 
 /**
- * The frame for any MPMB window: its first text becomes the title when it is a short bold line ("Select
- * proficiencies", "Changes Requiring Your Attention"); otherwise the dialog's name stays the title.
+ * The frame for any MPMB window: "MPMB asks" over the title. A dialog whose own name says nothing (NAMELESS) gets its
+ * first text as the title when that is a short bold line ("Select Size Category for Halfling").
  */
 function frame(description: DialogDescription, t: Texts, says: boolean): Framed {
   const elements = plainTree(description.elements ?? []);
   const first = walk(elements).filter((e) => e.type === 'static_text')[0];
   const firstText = textOf(first);
   const titled =
+    NAMELESS.includes(String(description.name ?? '')) &&
     first !== undefined &&
     (first.bold === true || first.font === 'heading' || first.font === 'title') &&
     firstText !== '' &&

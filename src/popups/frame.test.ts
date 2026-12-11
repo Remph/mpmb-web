@@ -170,7 +170,7 @@ describe('MPMB’s texts in the app’s frame', () => {
   test('any dialog: "MPMB asks", its first short bold line as the title (and not in the body twice)', () => {
     const framed = frameDialog(
       {
-        name: 'SOME DIALOG',
+        name: 'ASK USER DIALOG',
         elements: [
           { type: 'static_text', bold: true, name: 'Select Size Category for Halfling' },
           { type: 'static_text', name: `Choose ${maths('1')}.` },
@@ -182,6 +182,17 @@ describe('MPMB’s texts in the app’s frame', () => {
     );
     expect(framed).toMatchObject({ eyebrow: 'MPMB asks', title: 'Select Size Category for Halfling', kind: 'frame' });
     expect(texts(framed.elements)).toEqual(['Choose 1.']);
+  });
+
+  test('a dialog with a name of its own keeps it: "MPMB asks Source selection"', () => {
+    const framed = frameDialog(
+      { name: 'SOURCE SELECTION DIALOG', elements: [{ type: 'static_text', bold: true, name: 'Select resources' }] },
+      {},
+      {},
+      en,
+    );
+    expect(framed).toMatchObject({ eyebrow: 'MPMB asks', title: 'Source selection' });
+    expect(texts(framed.elements)).toEqual(['Select resources']);
   });
 
   test('a dialog whose first text is a paragraph keeps its own name as the title', () => {

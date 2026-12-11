@@ -138,10 +138,18 @@ export const GUIDE_KEY = 'mpmb-web.guide';
 /** The first step's answer: the free rules only, or add-on scripts too. */
 export type Books = 'free' | 'scripts';
 
+/** The starting equipment taken on the Armour & weapons step: the class's option (0 = A), the background's choice. */
+export interface TakenKits {
+  classOption?: number;
+  background?: 'kit' | 'gold';
+}
+
 /** A character the guide is on for. */
 export interface Guided {
   step: GuideStep;
   books: Books | null;
+  /** Kept so the card shows what was taken and isn't taken twice; the Inventory tab shows the items themselves. */
+  kits?: TakenKits;
 }
 
 export interface GuideStore {
@@ -160,6 +168,19 @@ export interface GuideStore {
 
 const isStep = (value: unknown): value is GuideStep => STEPS.includes(value as GuideStep);
 const isBooks = (value: unknown): value is Books => value === 'free' || value === 'scripts';
+
+/** The kits taken, as far as they read right; nothing when none was taken. */
+function kitsOf(value: unknown): { kits?: TakenKits } {
+  if (typeof value !== 'object' || value === null) return {};
+  const record = value as Record<string, unknown>;
+  const option = record['classOption'];
+  const background = record['background'];
+  const kits: TakenKits = {
+    ...(typeof option === 'number' && Number.isInteger(option) && option >= 0 ? { classOption: option } : {}),
+    ...(background === 'kit' || background === 'gold' ? { background } : {}),
+  };
+  return Object.keys(kits).length ? { kits } : {};
+}
 
 export const EMPTY_GUIDE: GuideStore = { asked: false, next: false, characters: {}, books: {} };
 
@@ -182,6 +203,7 @@ export function parseGuide(text: string | null): GuideStore {
       const guided: Guided = {
         step: isStep(entry['step']) ? entry['step'] : 'scripts',
         books: isBooks(books) ? books : null,
+        ...kitsOf(entry['kits']),
       };
       return [id, guided];
     }),

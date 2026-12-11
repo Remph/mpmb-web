@@ -152,6 +152,18 @@ describe('what the browser keeps', () => {
     expect(parseGuide(JSON.stringify(switched(store, 'abc', false, 'class'))).books).toEqual({ abc: 'free' });
   });
 
+  test('the starting equipment taken is kept; anything else is dropped', () => {
+    const stored = JSON.stringify({
+      characters: {
+        a: { step: 'gear', books: 'free', kits: { classOption: 1, background: 'gold' } },
+        b: { step: 'gear', books: 'free', kits: { classOption: -1, background: 'all' } },
+      },
+    });
+    const store = parseGuide(stored);
+    expect(store.characters['a']?.kits).toEqual({ classOption: 1, background: 'gold' });
+    expect(store.characters['b']).toEqual({ step: 'gear', books: 'free' });
+  });
+
   test('kept answers: only "free" and "scripts"', () => {
     expect(parseGuide(JSON.stringify({ books: { a: 'free', b: 'all', c: 'scripts' } })).books).toEqual({
       a: 'free',

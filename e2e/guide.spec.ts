@@ -130,6 +130,14 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   await expect(page.getByRole('button', { name: 'Add a class' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Hit points' })).toHaveCount(0);
 
+  // The switch off and on again: the guide still knows the Books answer (it said "Not chosen yet").
+  const guideSwitch = rail.getByRole('switch', { name: 'Guide for new players' });
+  await guideSwitch.click();
+  await expect(guideSwitch).toHaveAttribute('aria-checked', 'false');
+  await guideSwitch.click();
+  await expect(guideTitle(page, 'Class & level')).toBeVisible();
+  await expect(rail.getByRole('button', { name: has('Books & add-on scripts') })).toContainText('Only the free rules');
+
   // The play view's way in (the Combat tab's "Change weapons" opens …/build/gear) moves the guide there, and the
   // guide's own steps still move on from it (review of #122: the page froze, the guide snapped back to that step).
   const buildUrl = page.url();
@@ -198,6 +206,18 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .getByRole('button', { name: startsWith('Longsword') })
     .click();
   await expect(page.locator('.weapon').filter({ hasText: 'Longsword' }).locator('.hit')).toHaveText(signedNumber);
+
+  // Starting equipment (finding 10): the Soldier's kit through MPMB's own menu item; it brings the background's
+  // weapons too. One pick per group: the gold waits, greyed.
+  const kits = page.getByRole('region', { name: 'Starting equipment' });
+  const soldier = kits.getByRole('group', { name: 'Soldier' });
+  await expect(
+    kits.getByRole('group', { name: 'Fighter' }).getByRole('button', { name: has('Kit \\(A\\)') }),
+  ).toBeVisible();
+  await soldier.getByRole('button', { name: has('Kit \\(A\\)') }).click();
+  await expect(soldier.getByRole('button', { name: has('Kit \\(A\\)') })).toHaveAttribute('aria-pressed', 'true');
+  await expect(soldier.getByRole('button', { name: has('Gold \\(B\\)') })).toBeDisabled();
+  await expect(page.locator('.weapon').filter({ hasText: 'Spear' })).toBeVisible();
 
   // Choices: the fighting style; weapon mastery stays open, and Ready says so.
   await next('Choices').click();

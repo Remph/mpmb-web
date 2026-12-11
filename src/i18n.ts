@@ -1617,6 +1617,16 @@ export const ui = {
     dlgNext: 'Weiter zum nächsten Dialog',
     dlgDone: 'Fertig',
     dlgSelect: 'Auswählen',
+    // The guide's starting equipment (finding 10, Nick 2026-12-11; views/build/guide/StartingKit.svelte).
+    kitsTitle: 'Startausrüstung',
+    kitsLine:
+      'Klasse und Hintergrund geben dir je eine Ausrüstung oder Gold. Eine Ausrüstung trägt auch Rüstung und Waffen unten ein.',
+    kitsKit: 'Ausrüstung ({letter})',
+    kitsGold: 'Gold ({letter})',
+    kitsGoldOnly: '{gold} {gp}, um selbst einzukaufen',
+    kitsGP: 'GM',
+    kitsFoot:
+      'MPMBs eigene Ausrüstungen, dieselben wie unter Inventar › „Paket oder Startausrüstung“. Aus Versehen genommen? Gegenstände lassen sich im Inventar-Tab entfernen.',
     // MPMB's windows in the app's frame (finding 08, Nick 2026-12-11; src/popups/frame.ts).
     mpmbAsks: 'MPMB fragt',
     mpmbSays: 'MPMB sagt',
@@ -1726,6 +1736,8 @@ export const ui = {
     guideGearTipHead: 'Tipp:',
     guideGearTip:
       'Nimm eine Rüstung, in der deine Klasse geübt ist, und ein oder zwei Waffen. Den Rest der Startausrüstung verteilt vielleicht deine Spielleitung.',
+    guideGearTipKits:
+      'Die Ausrüstung der Klasse ist der schnellste Start: Sie bringt Rüstung, Waffen, ein Paket und etwas Gold. Nimm stattdessen Gold, wenn deine Spielleitung euch einkaufen lässt.',
     guideSpellsBody:
       'Dein Charakter kann zaubern. Zaubertricks gehen beliebig oft; andere Zauber brauchen Zauberplätze, die nach einer langen Rast wiederkommen.',
     guideSpellsTipHead: 'Unsicher?',
@@ -3332,6 +3344,16 @@ export const ui = {
     dlgNext: 'Continue to next dialog',
     dlgDone: 'Done',
     dlgSelect: 'Select',
+    // The guide's starting equipment (finding 10, Nick 2026-12-11; views/build/guide/StartingKit.svelte).
+    kitsTitle: 'Starting equipment',
+    kitsLine:
+      'Your class and your background each give a kit or gold. A kit also fills in the armour and weapons below.',
+    kitsKit: 'Kit ({letter})',
+    kitsGold: 'Gold ({letter})',
+    kitsGoldOnly: '{gold} {gp} to buy your own',
+    kitsGP: 'GP',
+    kitsFoot:
+      'MPMB’s own kits, the same as Inventory › “Pack or starting equipment”. Taken by mistake? Remove items on the Inventory tab.',
     // MPMB's windows in the app's frame (finding 08, Nick 2026-12-11; src/popups/frame.ts).
     mpmbAsks: 'MPMB asks',
     mpmbSays: 'MPMB says',
@@ -3438,6 +3460,8 @@ export const ui = {
     guideGearTipHead: 'Tip:',
     guideGearTip:
       'take armour your class is trained in and one or two weapons. Your DM may hand out the rest of your starting gear.',
+    guideGearTipKits:
+      'the class kit is the quickest start: it brings armour, weapons, a pack and some gold. Take gold instead if your DM lets you shop.',
     guideSpellsBody:
       'Your character can cast spells. Cantrips can be cast as often as you like; other spells use spell slots, which come back after a long rest.',
     guideSpellsTipHead: 'Not sure?',
