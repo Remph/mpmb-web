@@ -16,6 +16,10 @@ class EncountersState {
    * write them back over the file's).
    */
   loads = $state(0);
+  /** Counts the changes made here, for load() (not shown anywhere, so not state). */
+  private changes = 0;
+  /** Settles when every change's write so far is done, failed or not. */
+  private written: Promise<unknown> = Promise.resolve();
   private store: Promise<DmStore> | null = null;
 
   private open(): Promise<DmStore> {
@@ -36,10 +40,32 @@ class EncountersState {
     }
   }
 
+  /** A change: counted, and its write is waited for by a read that runs at the same time (load). */
+  private change(write: (store: DmStore) => Promise<void>): Promise<boolean> {
+    this.changes += 1;
+    const done = this.run(write);
+    this.written = Promise.all([this.written, done]);
+    return done;
+  }
+
+  /**
+   * Reads the encounters and the fight; called each time the area opens. A change made meanwhile (a quick "+ New"
+   * while the database still opens) must not be undone by it: the read starts only after the writes of the changes so
+   * far, and runs again when another change comes during it. Without that the read put back the list from before the
+   * new encounter, whose page then said "not found" (the deploy of #133 failed on it, 2026-12-11).
+   */
   async load(): Promise<void> {
     await this.run(async (store) => {
-      this.list = (await store.encounters()).map(encounterOf);
-      const fight = await store.fight();
+      let seen: number;
+      let list: Encounter[];
+      let fight: Fight | null;
+      do {
+        seen = this.changes;
+        await this.written;
+        list = (await store.encounters()).map(encounterOf);
+        fight = await store.fight();
+      } while (seen !== this.changes);
+      this.list = list;
       this.fight = fight && fightOf(fight);
     });
     this.ready = true;
@@ -54,7 +80,7 @@ class EncountersState {
     // A plain copy: the list's items are the state's proxies, which IndexedDB can't store.
     const changed = { ...($state.snapshot(encounter) as Encounter), changed: new Date().toISOString() };
     this.list = [changed, ...this.list.filter((e) => e.id !== changed.id)];
-    return this.run((store) => store.putEncounter(changed));
+    return this.change((store) => store.putEncounter(changed));
   }
 
   /** Adds or replaces encounters from a campaign file, keeping when each was last changed. */
@@ -64,14 +90,16 @@ class EncountersState {
       b.changed.localeCompare(a.changed),
     );
     this.loads += 1;
-    return this.run((store) => store.putEncounter(...list));
+    return this.change((store) => store.putEncounter(...list));
   }
 
+  /**
+   * Like save: the list changes at once, then the database. Reading the list back after the delete (as before) could
+   * miss an encounter saved during that read and drop it from the list, the same race as load's.
+   */
   remove(id: string): Promise<boolean> {
-    return this.run(async (store) => {
-      await store.deleteEncounter(id);
-      this.list = (await store.encounters()).map(encounterOf);
-    });
+    this.list = this.list.filter((e) => e.id !== id);
+    return this.change((store) => store.deleteEncounter(id));
   }
 
   /**
@@ -80,12 +108,12 @@ class EncountersState {
    */
   setFight(fight: Fight): Promise<boolean> {
     this.fight = fight;
-    return this.run((store) => store.putFight($state.snapshot(fight) as Fight));
+    return this.change((store) => store.putFight($state.snapshot(fight) as Fight));
   }
 
   endFight(): Promise<boolean> {
     this.fight = null;
-    return this.run((store) => store.endFight());
+    return this.change((store) => store.endFight());
   }
 }
 
