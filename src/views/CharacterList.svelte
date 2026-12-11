@@ -22,6 +22,8 @@
   let pdfInput: HTMLInputElement | undefined = $state();
   let backupInput: HTMLInputElement | undefined = $state();
   const importing = $derived(session.notes.some((n) => n.kind === 'busy'));
+  /** No character in this browser yet: the page leads to New character instead of Import. */
+  const empty = $derived(session.characters.length === 0);
 
   /** More names than this, and the reminder gives a count instead. */
   const MAX_NAMES = 3;
@@ -95,10 +97,21 @@
     <a class="button" href={MPMB_DOWNLOAD} target="_blank" rel="noopener" aria-label={t.getPdfLabel}>
       {t.getPdf}
     </a>
-    <button type="button" disabled={importing || creating} onclick={newCharacter}>{t.newCharacter}</button>
-    <button type="button" class="primary" disabled={importing} onclick={() => pdfInput?.click()}>
-      {t.importPdf}
-    </button>
+    <!--
+      While no character exists, making one is the main action, last in the row (finding 09, Nick picked A,
+      2026-12-11): a newcomer without MPMB's PDF needs none. Once there are characters, importing leads again.
+    -->
+    {#if empty}
+      <button type="button" disabled={importing} onclick={() => pdfInput?.click()}>{t.importPdf}</button>
+      <button type="button" class="primary" disabled={importing || creating} onclick={newCharacter}>
+        {t.newCharacter}
+      </button>
+    {:else}
+      <button type="button" disabled={importing || creating} onclick={newCharacter}>{t.newCharacter}</button>
+      <button type="button" class="primary" disabled={importing} onclick={() => pdfInput?.click()}>
+        {t.importPdf}
+      </button>
+    {/if}
   </div>
   <input
     bind:this={pdfInput}
@@ -110,7 +123,7 @@
   />
 </section>
 <p class="hint">
-  {fill(t.importHint, { version: SHEET_ID.version })}
+  {fill(empty ? t.startHintEmpty : t.importHint, { version: SHEET_ID.version })}
   {t.getPdfFrom} <a href={MPMB_PATREON} target="_blank" rel="noopener">{t.mpmbPatreon}</a>.
 </p>
 
@@ -175,7 +188,7 @@
     {/each}
   </ul>
 {:else if !importing}
-  <p class="empty">{t.noCharacters}</p>
+  <p class="empty"><b>{t.noCharacters}</b>{t.noCharactersHow}</p>
 {/if}
 
 <!-- The game master's area (M19): one line, for whoever leads the game. -->
@@ -414,6 +427,12 @@
     border-radius: 0.75rem;
     text-align: center;
     color: var(--ink-muted);
+  }
+
+  .empty b {
+    display: block;
+    margin-bottom: 0.375rem;
+    color: var(--ink);
   }
 
   .backups {

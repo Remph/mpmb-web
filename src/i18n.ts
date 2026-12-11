@@ -58,6 +58,8 @@ export const ui = {
 
     charactersTitle: 'Charaktere',
     importPdf: 'PDF importieren',
+    startHintEmpty:
+      'Mit „Neuer Charakter“ baust du einen Schritt für Schritt, ohne PDF; eine Anleitung erklärt jede Wahl. Oder importiere einen ausgefüllten Bogen von MPMB: Colorful A4, Version {version}.',
     importHint:
       'Importiere einen ausgefüllten Bogen von MPMB als PDF: Colorful A4, Version {version}. Mitgebrachte Zusatzskripte (Homebrew) kommen mit.',
     storedHere:
@@ -176,6 +178,8 @@ export const ui = {
     syncTooManyCharacters:
       '{name} bleibt vorerst nur auf diesem Gerät: dein Code gleicht schon {max} Charaktere ab, mehr geht nicht. Lösch einen, den du nicht mehr brauchst, dann geht er beim nächsten Abgleich mit.',
     noCharacters: 'Noch keine Charaktere.',
+    noCharactersHow:
+      'Fang mit „Neuer Charakter“ an: Die Anleitung führt dich in etwa 15 Minuten durch deinen ersten. Hast du einen ausgefüllten Bogen von MPMB? „PDF importieren“ holt ihn herein.',
     unnamed: 'Ohne Namen',
     addOnCountOne: '1 Zusatzskript',
     addOnCount: '{count} Zusatzskripte',
@@ -1767,6 +1771,8 @@ export const ui = {
 
     charactersTitle: 'Characters',
     importPdf: 'Import PDF',
+    startHintEmpty:
+      'Make a character step by step with New character, no PDF needed: a guide explains each choice. Or import a filled MPMB sheet: Colorful A4, version {version}.',
     importHint:
       'Import a filled MPMB sheet as a PDF: Colorful A4, version {version}. Add-on scripts (homebrew) in it come along.',
     storedHere: 'Characters stay in this browser on this device. A backup takes them to another device.',
@@ -1877,6 +1883,8 @@ export const ui = {
     syncTooManyCharacters:
       '{name} stays on this device only for now: your code already syncs {max} characters, the most there can be. Delete one you no longer need, and it goes out with the next sync.',
     noCharacters: 'No characters yet.',
+    noCharactersHow:
+      'Start with New character: the guide takes you through your first one in about 15 minutes. Have a filled MPMB sheet? Import PDF brings it in.',
     unnamed: 'Unnamed',
     addOnCountOne: '1 add-on script',
     addOnCount: '{count} add-on scripts',

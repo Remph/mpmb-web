@@ -43,6 +43,10 @@ test('the first New character asks once; "No, I know my way" is remembered and t
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./');
+  // No character yet: making one is the page's main action, and the empty list says how to start (finding 09).
+  await expect(page.getByRole('button', { name: 'New character' })).toHaveClass(has('primary'));
+  await expect(page.getByRole('button', { name: 'Import PDF' })).not.toHaveClass(has('primary'));
+  await expect(page.getByText('Start with New character')).toBeVisible();
   await page.getByRole('button', { name: 'New character' }).click();
   const question = page.getByRole('dialog', { name: 'Want a guide?' });
   // Escape makes no character and asks again next time.
@@ -73,6 +77,8 @@ test('the first New character asks once; "No, I know my way" is remembered and t
 
   // Saved by now (the switch changes nothing on the sheet); back to the list, a second New character.
   await page.goto('./');
+  // With a character in the list, importing leads again.
+  await expect(page.getByRole('button', { name: 'Import PDF' })).toHaveClass(has('primary'));
   await page.getByRole('button', { name: 'New character' }).click();
   await expect(page.getByRole('dialog', { name: 'Source selection' })).toBeVisible({ timeout: STARTUP });
   await expect(question).toHaveCount(0);
