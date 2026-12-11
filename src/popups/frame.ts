@@ -19,10 +19,30 @@ const MATHS_DIGIT = /[\u{1D7CE}-\u{1D7FF}]/gu;
 const FIRST_MATHS_DIGIT = 0x1d7ce;
 const DIGITS = 10;
 
+/**
+ * The same for its letters: bold, italic and bold italic A-Z and a-z run from U+1D400 to U+1D49B, 52 letters each
+ * (italic's h is U+210E, outside the run). Plain letters lose the emphasis, but read in the app's font.
+ * Try it: https://regex101.com/?regex=%5B%5Cu%7B1D400%7D-%5Cu%7B1D49B%7D%5Cu%7B210E%7D%5D&flags=gu&testString=%F0%9D%90%81%F0%9D%90%9A%F0%9D%90%9C%F0%9D%90%A4%20Back
+ */
+const MATHS_LETTER = /[\u{1D400}-\u{1D49B}\u{210E}]/gu;
+const FIRST_MATHS_LETTER = 0x1d400;
+const ITALIC_H = 0x210e;
+const LETTERS = 26;
+
+const plainLetter = (letter: string): string => {
+  const code = letter.codePointAt(0) ?? FIRST_MATHS_LETTER;
+  if (code === ITALIC_H) return 'h';
+  const at = (code - FIRST_MATHS_LETTER) % (LETTERS * 2);
+  return at < LETTERS
+    ? String.fromCharCode('A'.charCodeAt(0) + at)
+    : String.fromCharCode('a'.charCodeAt(0) + at - LETTERS);
+};
+
+/** MPMB's maths digits and letters as plain ones. */
 export const plainDigits = (text: string): string =>
-  text.replace(MATHS_DIGIT, (digit) =>
-    String(((digit.codePointAt(0) ?? FIRST_MATHS_DIGIT) - FIRST_MATHS_DIGIT) % DIGITS),
-  );
+  text
+    .replace(MATHS_DIGIT, (digit) => String(((digit.codePointAt(0) ?? FIRST_MATHS_DIGIT) - FIRST_MATHS_DIGIT) % DIGITS))
+    .replace(MATHS_LETTER, plainLetter);
 
 /**
  * MPMB's advice for Acrobat: the app's windows close with Escape and the × anyway. Only the Changes alert says it
@@ -204,6 +224,10 @@ const HP_NUMBERS = /changed from (\d+) to (\d+)/;
  */
 const XP_BACK = /Change XP back to (\d+)/;
 
+/** The elements without Acrobat's fixed widths: they fill the window instead. */
+const unsized = (elements: DialogElement[] = []): DialogElement[] =>
+  mapTree(elements, (e) => ({ ...e, width: undefined, char_width: undefined }));
+
 /** The Changes alert's parts the app words itself, by their check box's item_id; the others keep MPMB's words. */
 function changesWords(description: DialogDescription, t: Texts): Framed | null {
   const plain = plainTree(description.elements ?? []);
@@ -247,7 +271,11 @@ function changesWords(description: DialogDescription, t: Texts): Framed | null {
   const elements = mapTree(plain, (e) => {
     // The title and MPMB's explanation (with "has effected" and the Escape advice) go to the window's header.
     if (e.item_id === 'Hea0' || e.item_id === 'txt0') return null;
-    if (e.type === 'cluster') return ownPart(e);
+    // Every part as wide as the window: MPMB's 500 points left half of it empty.
+    if (e.type === 'cluster') {
+      const part = ownPart(e);
+      return { ...part, width: undefined, elements: unsized(part.elements) };
+    }
     if (e.type === 'ok' && e.item_id === 'CLOS') return { ...e, ok_name: t.dlgDone };
     return e;
   });

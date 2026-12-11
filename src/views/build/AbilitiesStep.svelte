@@ -142,9 +142,10 @@
   const writeBase = (scores: number[]) => write(withColumn(columns, 'base', scores));
 
   /** Runs MPMB's dialog with the columns as they are, so that it writes their totals onto the sheet. */
-  function apply() {
+  function apply(): Promise<void> {
     const column = info.scores.columns.findIndex((c) => c.type === 'base');
-    if (column !== -1) void setScores([{ column, scores: base }]);
+    // A plain copy: `base` can be the Build screen's state (a proxy), which can't go to the worker.
+    return column === -1 ? Promise.resolve() : setScores([{ column, scores: [...base] }]);
   }
 
   /**
@@ -154,16 +155,22 @@
    * lag after that (a sheet MPMB won't total), the old bar comes back with its button instead of a loop.
    */
   const lag = $derived(stale ? JSON.stringify([info.scores.columns, info.scores.totals]) : '');
-  /** The lag the step last ran MPMB's dialog for, and the reading it saw then. Raw: `info` is compared by identity. */
-  let tried = $state.raw<{ lag: string; info: BuilderInfo } | null>(null);
-  // Stuck: the same lag in a newer reading, so the dialog ran and changed nothing.
-  const stuck = $derived(stale && (disabled || (tried?.lag === lag && tried.info !== info)));
+  /**
+   * The lag the step last ran MPMB's dialog for, and the reading on screen once that run was over (null while it
+   * runs: MPMB may wait for the player, its hit points reminder). Raw: `info` is compared by identity.
+   */
+  let tried = $state.raw<{ lag: string; after: BuilderInfo | null } | null>(null);
+  // Stuck: a newer reading than the one at the end of the run still lags the same way, so the run changed nothing.
+  const stuck = $derived(stale && (disabled || (tried?.lag === lag && tried.after !== null && tried.after !== info)));
   $effect(() => {
     if (!lag || disabled || tried?.lag === lag) return;
     // apply() reads and writes the session's state: untracked, so only a new reading of the sheet runs this again.
     untrack(() => {
-      tried = { lag, info };
-      apply();
+      const run = { lag, after: null };
+      tried = run;
+      void apply().finally(() => {
+        if (tried === run) tried = { lag, after: untrack(() => info) };
+      });
     });
   });
 
@@ -235,7 +242,7 @@
   {#if stuck}
     <div class="stale">
       <span>{t.buildScoresStale}</span>
-      <button type="button" class="primary" {disabled} onclick={apply}>{t.buildScoresApply}</button>
+      <button type="button" class="primary" {disabled} onclick={() => void apply()}>{t.buildScoresApply}</button>
     </div>
   {:else}
     <p class="live">{t.buildScoresLive}</p>

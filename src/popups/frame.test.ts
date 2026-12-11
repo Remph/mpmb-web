@@ -163,6 +163,13 @@ describe('MPMB’s texts in the app’s frame', () => {
     expect(plainDigits('Dagger 1d4')).toBe('Dagger 1d4');
   });
 
+  test('maths letters too: 𝐁𝐚𝐜𝐤𝐠𝐫𝐨𝐮𝐧𝐝 reads Background', () => {
+    const bold = [...'Background'].map((c) =>
+      String.fromCodePoint(c === c.toUpperCase() ? 0x1d400 + c.charCodeAt(0) - 65 : 0x1d41a + c.charCodeAt(0) - 97),
+    );
+    expect(plainDigits(`score: ${bold.join('')}`)).toBe('score: Background');
+  });
+
   test('the Escape advice goes', () => {
     expect(mpmbText('Its functions.\nYou can always use the [ESC] key to close this dialog.')).toBe('Its functions.');
   });
