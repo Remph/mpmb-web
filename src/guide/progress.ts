@@ -19,7 +19,7 @@ export function backgroundAbilities(info: BuilderInfo, anywhere: boolean): numbe
 
 /**
  * The scores are done: base scores other than all 8s, the background's bonus given out (when there is a
- * background), and the totals on the sheet (no "Put them on the sheet" waiting).
+ * background), and the totals on the sheet (none waiting for MPMB's dialog).
  */
 export function scoresDone(info: BuilderInfo, anywhere: boolean): boolean {
   const { columns, ongoing, totals } = info.scores;

@@ -450,7 +450,14 @@
 
 <svelte:window bind:innerWidth={width} />
 
-<TopBar {open} back={{ href: playHref, label: t.buildBackToPlay }} {t} compact={phone} sync={session.syncMark(open)}>
+<TopBar
+  {open}
+  back={{ href: playHref, label: t.buildBackToPlay }}
+  {t}
+  compact={phone}
+  sync={session.syncMark(open)}
+  asking={session.popUps.asking}
+>
   {#if phone}
     <button type="button" class="menu-icon" aria-label={t.sheetMenu} onclick={() => (menuOpen = true)}>☰</button>
   {:else}
@@ -847,7 +854,7 @@
     color: var(--accent);
   }
 
-  /* The suggestion next to the tip: a second choice, outlined; the step's "Put them on the sheet" stays the filled one. */
+  /* The suggestion next to the tip: a second choice, outlined; the step's own buttons stay the filled ones. */
   .suggest {
     border-color: var(--accent);
     background: var(--surface);

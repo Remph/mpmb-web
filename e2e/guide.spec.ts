@@ -29,10 +29,13 @@ const signedNumber = /^[+-]\d+$/;
 /** The guide card's title: the step below it has a heading of the same name. */
 const guideTitle = (page: Page, name: string) => page.locator('#guide-card-title').filter({ hasText: name });
 
-/** MPMB's questions the guide leaves to the player (a size, a language, a gaming set): its defaults are fine here. */
+/**
+ * MPMB's questions the guide leaves to the player (a size, a language, a gaming set): its defaults are fine here. In
+ * the app's frame (finding 08) they are "MPMB asks …"; a language question's button says "Pick later" while empty.
+ */
 async function answerAskUser(page: Page): Promise<void> {
-  const ask = page.getByRole('dialog', { name: 'Ask user' });
-  await page.addLocatorHandler(ask, () => ask.getByRole('button', { name: 'OK', exact: true }).click(), {
+  const ask = page.getByRole('dialog', { name: /^MPMB asks/ });
+  await page.addLocatorHandler(ask, () => ask.getByRole('button', { name: /^(OK|Pick later)$/ }).click(), {
     noWaitAfter: true,
   });
 }
@@ -91,7 +94,7 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await answerAskUser(page);
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   const sources = page.getByRole('dialog', { name: 'Source selection' });
 
   await page.goto('./');

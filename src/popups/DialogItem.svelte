@@ -8,6 +8,7 @@
   import type { Texts } from '../i18n.ts';
   import DialogItem from './DialogItem.svelte';
   import { isUnseen } from './closer.ts';
+  import { mpmbText } from './frame.ts';
   import { acrobatLabel, closerLabel } from './labels.ts';
   import type { ListEntry } from './lists.ts';
   import { listEntries, selectEntry } from './lists.ts';
@@ -104,7 +105,8 @@
   /** Static text shows what the handlers loaded, or the text in the description. */
   const shownText = $derived.by(() => {
     const loaded = state[id];
-    return typeof loaded === 'string' && loaded !== '' ? loaded : label;
+    // Texts the handlers load are MPMB's too: plain digits, as frame.ts gives the description's texts.
+    return typeof loaded === 'string' && loaded !== '' ? mpmbText(loaded) : label;
   });
 
   function setCheck(value: boolean) {
@@ -185,6 +187,7 @@
         {disabled}
         readonly={element.readonly === true}
         aria-label={label || id}
+        placeholder={typeof element.placeholder === 'string' && element.placeholder ? element.placeholder : undefined}
         list={choices.length ? listId : undefined}
         value={String(state[id] ?? '')}
         oninput={(e) => set(id, e.currentTarget.value)}

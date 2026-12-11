@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { BUILD_STEPS } from '../views/build/steps.ts';
-import type { BuildStep } from '../views/build/steps.ts';
 import {
   abilityOrder,
   guideSteps,
@@ -39,9 +38,10 @@ describe('the guide’s steps', () => {
 
   test('the guide keeps the Build screen’s order (one order for both, Nick 2026-12-11)', () => {
     const all = guideSteps({ classChosen: true, spells: true, choices: true, feats: true });
-    const shared = all.filter((step): step is BuildStep => (BUILD_STEPS as readonly string[]).includes(step));
-    expect(shared).toEqual(BUILD_STEPS.filter((step) => shared.includes(step)));
-    expect(shared).toEqual(BUILD_STEPS.filter((step) => step !== 'modifiers'));
+    const build: readonly string[] = BUILD_STEPS;
+    const shared: string[] = all.filter((step) => build.includes(step));
+    // Every Build step but Modifiers, in the Build screen's order.
+    expect(shared).toEqual(build.filter((step) => step !== 'modifiers'));
   });
 
   test('before a class is chosen there are nine, with Choices (most classes bring one)', () => {

@@ -188,8 +188,10 @@ export function parseGuide(text: string | null): GuideStore {
   );
   const keptBooks = record['books'];
   const books: Record<string, Books> = Object.fromEntries(
-    (typeof keptBooks === 'object' && keptBooks !== null ? Object.entries(keptBooks as Record<string, unknown>) : [])
-      .filter((entry): entry is [string, Books] => isBooks(entry[1])),
+    (typeof keptBooks === 'object' && keptBooks !== null
+      ? Object.entries(keptBooks as Record<string, unknown>)
+      : []
+    ).filter((entry): entry is [string, Books] => isBooks(entry[1])),
   );
   // A character answered before the answers were kept apart: its guide entry still has the answer.
   for (const [id, guided] of Object.entries(characters)) if (guided.books && !books[id]) books[id] = guided.books;

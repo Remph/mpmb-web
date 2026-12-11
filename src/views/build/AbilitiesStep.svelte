@@ -6,6 +6,7 @@
   With the homebrew switch "background boosts anywhere" the background's bonus may go to any ability.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import {
     POINT_BUDGET,
     STANDARD_ARRAY,
@@ -146,6 +147,26 @@
     if (column !== -1) void setScores([{ column, scores: base }]);
   }
 
+  /**
+   * One rule for picking (finding 11, Nick 2026-12-11): numbers change the sheet as you tap, so there is no "Put them
+   * on the sheet" to press. When the sheet's totals lag behind the columns (a new background resets its column and
+   * MPMB waits for its dialog), the step runs MPMB's dialog itself, once for each reading: should the totals still
+   * lag after that (a sheet MPMB won't total), the old bar comes back with its button instead of a loop.
+   */
+  const lag = $derived(stale ? JSON.stringify([info.scores.columns, info.scores.totals]) : '');
+  /** The lag the step last ran MPMB's dialog for, and the reading it saw then. Raw: `info` is compared by identity. */
+  let tried = $state.raw<{ lag: string; info: BuilderInfo } | null>(null);
+  // Stuck: the same lag in a newer reading, so the dialog ran and changed nothing.
+  const stuck = $derived(stale && (disabled || (tried?.lag === lag && tried.info !== info)));
+  $effect(() => {
+    if (!lag || disabled || tried?.lag === lag) return;
+    // apply() reads and writes the session's state: untracked, so only a new reading of the sheet runs this again.
+    untrack(() => {
+      tried = { lag, info };
+      apply();
+    });
+  });
+
   function setMethod(next: Method) {
     picked = next;
     if (next === 'array' && methodOf(base) !== 'array') writeBase(toArray(base));
@@ -211,11 +232,13 @@
     {/each}
   </div>
 
-  {#if stale}
+  {#if stuck}
     <div class="stale">
       <span>{t.buildScoresStale}</span>
       <button type="button" class="primary" {disabled} onclick={apply}>{t.buildScoresApply}</button>
     </div>
+  {:else}
+    <p class="live">{t.buildScoresLive}</p>
   {/if}
 
   <div class="table" class:lean class:points={method === 'points'} role="table" aria-label={t.buildAbilities}>
@@ -564,6 +587,21 @@
     padding: 0.5rem 0.5rem 0.5rem 1rem;
     border: 1px solid var(--accent);
     border-radius: 0.75rem;
+  }
+
+  /* The rule for this step, in one line: what you tap is on the sheet. */
+  .live {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    color: var(--ink-muted);
+  }
+
+  .live::before {
+    content: '✓';
+    color: var(--ok);
+    font-weight: 800;
   }
 
   .notes {

@@ -73,9 +73,9 @@ async function checkPhoneView(page: Page, where: string) {
 
 test('on a phone, no Build step and no play tab is wider than the screen or zooms into a field', async ({ page }) => {
   await page.setViewportSize(PHONE);
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
   });
 
   await page.goto('./');

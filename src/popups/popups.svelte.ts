@@ -169,6 +169,14 @@ export class PopUpStack implements PopUps {
     this.replace(id, { ...entry, resolve: null });
   }
 
+  /**
+   * MPMB waits for the player: one of its alerts, menus, file pickers or dialogs is open and waiting for an answer
+   * (not the app's own questions). The top bar says "Waiting for your answer" then, instead of "Saving …".
+   */
+  get asking(): boolean {
+    return this.entries.some((e) => (e.kind === 'dialog' ? e.resolve !== null : e.kind !== 'choice'));
+  }
+
   private push(entry: NewEntry): void {
     this.entries = [...this.entries, { ...entry, id: this.nextId++ } as Entry];
   }

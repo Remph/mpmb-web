@@ -13,9 +13,9 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   page.on('pageerror', (error) => errors.push(error.message));
   // MPMB's reminder of what a change affected ("Changes alert") may come after any step: closed, as a
   // player would.
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
   });
 
   await page.goto('./');
@@ -46,8 +46,10 @@ test('a new character gets a class, a species, armour and a weapon, and the play
     .first()
     .click();
   await page.getByRole('button', { name: 'Take Dwarf' }).click();
-  // MPMB asks for the dwarf's two languages; its defaults are fine here.
-  await page.getByRole('dialog', { name: 'Ask user' }).getByRole('button', { name: 'OK', exact: true }).click();
+  // MPMB asks for the dwarf's two languages (in the app's words, finding 08); its defaults are fine here.
+  const languages = page.getByRole('dialog', { name: 'MPMB asks Pick 2 more languages' });
+  await expect(languages.getByRole('textbox', { name: 'Language 1' })).toHaveAttribute('placeholder', /^from Dwarf/);
+  await languages.getByRole('button', { name: 'Pick later' }).click();
   await expect(rail.getByRole('button', { name: /Species/ })).toContainText('Dwarf');
 
   // Armour & weapons: chain mail gives AC 16, a longsword gets MPMB's to hit.
@@ -294,9 +296,9 @@ test('a new character gets a class, a species, armour and a weapon, and the play
 test('a new wizard chooses spells on the Build screen, and the Spells tab shows them', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
   });
 
   await page.goto('./');
@@ -443,8 +445,8 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   await page.getByRole('button', { name: 'Sheet menu' }).click();
   await page.getByRole('button', { name: /^Level up/ }).click();
   await page.getByRole('dialog', { name: 'Level up to 11' }).getByRole('button', { name: 'Level up' }).click();
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
-  await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
+  await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('link', { name: 'Done: to the play view' }).click();
   await expect(page.getByRole('button', { name: /^Restore max HP to 68/ })).toBeVisible();
   await expect(page.getByText('Max lowered by 3')).toBeVisible();
