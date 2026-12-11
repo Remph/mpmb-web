@@ -1657,7 +1657,7 @@ export const ui = {
     guideBooksAdded: 'Hinzugefügt',
     guideBooksAddFile: '+ Skriptdatei hinzufügen …',
     guideBooksAsk: 'Unsicher? Frag deine Spielleitung, welche Bücher eure Runde nutzt.',
-    guideClassTitle: 'Name & Klasse',
+    guideClassTitle: 'Name und Klasse',
     guideClassBody:
       'Die Klasse ist das, worin dein Charakter gut ist: kämpfen, zaubern, schleichen oder heilen. Sie bestimmt das meiste, was du am Tisch tust.',
     guideClassTipHead: 'Neu im Spiel?',
@@ -3344,7 +3344,7 @@ export const ui = {
     guideBooksAdded: 'Added',
     guideBooksAddFile: '+ Add a script file …',
     guideBooksAsk: 'Not sure? Ask your DM which books your table uses.',
-    guideClassTitle: 'Name & class',
+    guideClassTitle: 'Name and class',
     guideClassBody:
       'Your class is what your character is good at: fighting, magic, sneaking or healing. It decides most of what you do at the table.',
     guideClassTipHead: 'New to the game?',
