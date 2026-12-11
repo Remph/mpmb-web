@@ -20,9 +20,14 @@
     afterName?: Snippet;
     /** With sync on (M15): whether the last change reached the service; "Synced" instead of "Saved" then. */
     sync?: 'synced' | 'waiting' | 'offline' | null;
+    /** One of MPMB's windows waits for the player's answer: the work can't go on before it (finding 08). */
+    asking?: boolean;
   }
 
-  let { open, back, t, children, onfold, compact = false, afterName, sync = null }: Props = $props();
+  let { open, back, t, children, onfold, compact = false, afterName, sync = null, asking = false }: Props = $props();
+
+  /** While MPMB waits for an answer nothing is being saved: the bar says who it waits for, without the spinner. */
+  const waiting = $derived(asking && (open.status === 'working' || open.status === 'saving'));
 
   const savedText = $derived(sync === 'synced' ? `✓ ${t.synced}` : sync === 'offline' ? t.savedHere : t.saved);
   const statusText = $derived(
@@ -55,7 +60,9 @@
     {/if}
     <p>{[open.meta.classes, open.meta.species].filter(Boolean).join(' · ')}</p>
   </div>
-  {#if statusText}
+  {#if waiting}
+    <span class="status waiting" aria-live="polite">{compact ? t.waitingShort : t.waitingAnswer}</span>
+  {:else if statusText}
     <span
       class="status"
       class:busy={open.status !== 'saved' && open.status !== 'readonly'}
@@ -122,6 +129,23 @@
   .status {
     color: var(--on-bar-muted, var(--ink-muted));
     font-size: 0.875rem;
+  }
+
+  /* MPMB waits for the player: the "where you are" colour and a dot, no spinner (nothing is being saved). */
+  .status.waiting {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--on-bar, var(--accent));
+    font-weight: 700;
+  }
+
+  .status.waiting::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentcolor;
   }
 
   .status.synced {

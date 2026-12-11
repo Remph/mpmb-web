@@ -6,7 +6,7 @@
   import type { DialogElement, DialogReply, DialogState, DialogView } from '../engine/host.ts';
   import type { Texts } from '../i18n.ts';
   import { findCloser } from './closer.ts';
-  import { dialogTitle } from './labels.ts';
+  import { frameDialog, takeReminders } from './frame.ts';
   import DialogItem from './DialogItem.svelte';
   import { alignTables } from './tables.ts';
   import Modal from './Modal.svelte';
@@ -46,13 +46,28 @@
     return out;
   };
 
+  /**
+   * MPMB's reminders ("from Rogue") in the language question's boxes, taken out the first time they show: the box
+   * starts empty with the reminder as its placeholder (frame.ts). Kept across the dialog's views.
+   */
+  let reminders: Record<string, string> = {};
+
   // The player's input lives here between events; each new view from the worker replaces it.
   let input: DialogState = $state({});
   $effect.pre(() => {
-    input = oneRadioPerGroup(view.state);
+    const next = oneRadioPerGroup(view.state);
+    const found = takeReminders(view.description, next);
+    reminders = { ...reminders, ...found };
+    // A box still holding MPMB's reminder shows empty; sent back empty, MPMB keeps the reminder (as in Acrobat).
+    Object.keys(reminders).forEach((id) => {
+      if (next[id] === reminders[id]) next[id] = '';
+    });
+    input = next;
   });
 
-  const closer = $derived(findCloser(view.description.elements));
+  /** MPMB's window in the app's frame, with the app's own words for the windows it knows (finding 08). */
+  const framed = $derived(frameDialog(view.description, input, reminders, t));
+  const closer = $derived(findCloser(framed.elements));
 
   const set = (id: string, value: unknown) => {
     input[id] = value;
@@ -67,13 +82,17 @@
 </script>
 
 <Modal
-  title={dialogTitle(String(view.description.name ?? ''))}
-  widest
+  eyebrow={framed.eyebrow}
+  title={framed.title}
+  sub={framed.sub}
+  widest={framed.kind === 'frame'}
+  wide={framed.kind !== 'frame'}
   onescape={() => onclose('cancel')}
   closeLabel={t.close}
 >
-  <div class="dialog" lang="en" aria-busy={!waiting} use:alignTables>
-    {#each view.description.elements ?? [] as element, i (i)}
+  <!-- MPMB's texts are English; the windows the app words itself are in the player's language. -->
+  <div class="dialog" lang={framed.kind === 'frame' ? 'en' : undefined} aria-busy={!waiting} use:alignTables>
+    {#each framed.elements as element, i (i)}
       <DialogItem {element} state={input} {view} {radioGroups} {t} {set} {onevent} {onclose} skip={closer} />
     {/each}
   </div>

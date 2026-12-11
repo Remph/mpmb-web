@@ -9,9 +9,9 @@ const STARTUP = 120_000;
 test('quick taps on an effect switch add its AC bonus once', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
   });
 
   await page.goto('./');

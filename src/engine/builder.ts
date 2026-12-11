@@ -6,6 +6,8 @@ import { CHOICES_SCRIPT, choicesOf } from './choices.ts';
 import type { Choice, RawChoices } from './choices.ts';
 import type { DialogReply, DialogView } from './host.ts';
 import { GEAR_SCRIPT } from './gear.ts';
+import { KITS_SCRIPT } from './kits.ts';
+import type { Kits } from './kits.ts';
 import type { GearInfo } from './gear.ts';
 import { ORIGINS_SCRIPT } from './origins.ts';
 import type { OriginsInfo } from './origins.ts';
@@ -81,6 +83,8 @@ export interface BuilderInfo {
   sources: string[];
   /** How many spellcasting sources MPMB knows (CurrentSpells: classes, feats, species): the guide's Spells step. */
   spellSources: number;
+  /** The first class's and the background's starting equipment, for the guide's Armour & weapons step (kits.ts). */
+  kits: Kits;
 }
 
 /**
@@ -167,6 +171,7 @@ export const BUILDER_INFO_SCRIPT = `(function () {
   info.tools = JSON.parse(${TOOLS_SCRIPT});
   info.gear = JSON.parse(${GEAR_SCRIPT});
   info.sources = JSON.parse(${SOURCES_SCRIPT});
+  info.kits = JSON.parse(${KITS_SCRIPT});
   var spellSources = 0;
   for (var src in CurrentSpells) if (CurrentSpells[src]) spellSources++;
   info.spellSources = spellSources;

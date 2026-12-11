@@ -13,6 +13,10 @@
 
   interface Props {
     title: string;
+    /** A small line over the title: whose window it is ("MPMB asks", finding 08). Part of the window's name. */
+    eyebrow?: string;
+    /** A line under the title, at the top of the body. */
+    sub?: string;
     /** Escape and the X: the pop-up's "cancel" answer. */
     onescape: () => void;
     /** The X button's name for screen readers ("Close" in the current language). */
@@ -31,6 +35,8 @@
 
   let {
     title,
+    eyebrow = '',
+    sub = '',
     onescape,
     closeLabel,
     wide = false,
@@ -97,8 +103,11 @@
   oncancel={cancel}
   onclose={closed}
 >
-  <h2 id={titleId}>{title}</h2>
+  <h2 id={titleId}>
+    {#if eyebrow}<span class="eyebrow">{eyebrow}</span>{/if}{title}
+  </h2>
   <div class="body">
+    {#if sub}<p class="sub">{sub}</p>{/if}
     {@render children()}
   </div>
   {#if actions}
@@ -182,6 +191,21 @@
     padding: 1rem 0.25rem 0.5rem 1.25rem;
     font-size: 1.125rem;
     line-height: 1.3;
+  }
+
+  .eyebrow {
+    display: block;
+    margin-bottom: 0.125rem;
+    color: var(--accent);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .sub {
+    margin: 0 0 0.75rem;
+    color: var(--ink-muted);
   }
 
   .body {

@@ -528,6 +528,7 @@
       {t}
       compact={phone}
       sync={session.syncMark(open)}
+      asking={session.popUps.asking}
       onfold={canFold && !phone ? () => setFolded(true) : undefined}
       afterName={phone && (listed.length || hasWildShape) && !elsewhereOnly ? switcher : undefined}
     >

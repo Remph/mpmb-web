@@ -168,6 +168,8 @@
       {/each}
     </ul>
   {/if}
+  <!-- One rule for picking (finding 11, Nick 2026-12-11): ticks change the sheet at once, and say so. -->
+  <p class="at-once">{t.buildTicksAtOnce}</p>
   <div class="skills">
     {#each SKILLS as [key] (key)}
       {@const line = skillLine(key)}
@@ -386,6 +388,12 @@
 
   .count.done {
     color: var(--ok);
+  }
+
+  .at-once {
+    margin: 0 0 0.5rem;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
   }
 
   .skills {

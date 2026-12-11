@@ -34,9 +34,9 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
   });
 
   await connect(page, 'Laptop');

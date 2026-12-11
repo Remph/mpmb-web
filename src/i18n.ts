@@ -58,6 +58,8 @@ export const ui = {
 
     charactersTitle: 'Charaktere',
     importPdf: 'PDF importieren',
+    startHintEmpty:
+      'Mit „Neuer Charakter“ baust du einen Schritt für Schritt, ohne PDF; eine Anleitung erklärt jede Wahl. Oder importiere einen ausgefüllten Bogen von MPMB: Colorful A4, Version {version}.',
     importHint:
       'Importiere einen ausgefüllten Bogen von MPMB als PDF: Colorful A4, Version {version}. Zusatzskripte darin kommen mit.',
     storedHere:
@@ -176,6 +178,8 @@ export const ui = {
     syncTooManyCharacters:
       '{name} bleibt vorerst nur auf diesem Gerät: dein Code gleicht schon {max} Charaktere ab, mehr geht nicht. Lösch einen, den du nicht mehr brauchst, dann geht er beim nächsten Abgleich mit.',
     noCharacters: 'Noch keine Charaktere.',
+    noCharactersHow:
+      'Fang mit „Neuer Charakter“ an: Die Anleitung führt dich in etwa 15 Minuten durch deinen ersten. Hast du einen ausgefüllten Bogen von MPMB? „PDF importieren“ holt ihn herein.',
     unnamed: 'Ohne Namen',
     addOnCountOne: '1 Zusatzskript',
     addOnCount: '{count} Zusatzskripte',
@@ -1382,8 +1386,9 @@ export const ui = {
     buildUnknownFeat: 'MPMB kennt dieses Talent nicht: Schreibweise oder Quellen prüfen.',
     buildScoresLine: 'Wie die Grundwerte entstanden sind',
     buildMethod: 'Art der Grundwerte',
-    buildMethodArray: 'Standardreihe',
-    buildMethodPoints: 'Punktekauf',
+    // Soft hyphens: where the scores switch may break these on a phone ("Standard-reihe", not "Standar-dreihe").
+    buildMethodArray: 'Standard\u00ADreihe',
+    buildMethodPoints: 'Punkte\u00ADkauf',
     buildMethodTyped: 'Eintippen',
     buildPointsLeft: '{left} von {budget} Punkten übrig',
     buildPointsOver: '{over} Punkte zu viel',
@@ -1409,6 +1414,8 @@ export const ui = {
     buildArrayHeld: '{value} (jetzt {ability})',
     buildScoresStale: 'Diese Gesamtwerte stehen noch nicht auf dem Bogen.',
     buildScoresApply: 'Auf den Bogen übernehmen',
+    buildScoresLive: 'Jede Änderung kommt gleich auf den Bogen.',
+    buildTicksAtOnce: 'Jeder Haken kommt sofort auf den Bogen.',
     buildScoresMore: 'Höchstwerte, eigene Spalten, Ehre oder Verstand: in MPMBs Dialog.',
     levelUpTitle: 'Aufstieg auf Stufe {level}',
     levelUpWhich: 'Welche Klasse bekommt die neue Stufe?',
@@ -1620,6 +1627,44 @@ export const ui = {
     dlgNext: 'Weiter zum nächsten Dialog',
     dlgDone: 'Fertig',
     dlgSelect: 'Auswählen',
+    // The guide's starting equipment (finding 10, Nick 2026-12-11; views/build/guide/StartingKit.svelte).
+    kitsTitle: 'Startausrüstung',
+    kitsLine:
+      'Klasse und Hintergrund geben dir je eine Ausrüstung oder Gold. Eine Ausrüstung trägt auch Rüstung und Waffen unten ein.',
+    kitsKit: 'Ausrüstung ({letter})',
+    kitsGold: 'Gold ({letter})',
+    kitsGoldOnly: '{gold} {gp}, um selbst einzukaufen',
+    kitsGP: 'GM',
+    kitsFoot:
+      'MPMBs eigene Ausrüstungen, dieselben wie unter Inventar › „Paket oder Startausrüstung“. Aus Versehen genommen? Gegenstände lassen sich im Inventar-Tab entfernen.',
+    // MPMB's windows in the app's frame (finding 08, Nick 2026-12-11; src/popups/frame.ts).
+    mpmbAsks: 'MPMB fragt',
+    mpmbSays: 'MPMB sagt',
+    waitingAnswer: 'Wartet auf deine Antwort',
+    waitingShort: 'Wartet auf dich',
+    langAskTitle: 'Wähl noch eine Sprache',
+    langAskTitleN: 'Wähl noch {n} Sprachen',
+    langAskFrom: '{source} gibt dir eine',
+    langAskFromN: '{source} gibt dir {n}',
+    langAskField: 'Sprache',
+    langAskFieldN: 'Sprache {n}',
+    langAskKnownAlready: 'Kennst du schon',
+    langAskKnown: 'Du sprichst schon {known}.',
+    langAskLater: 'Ändern geht auch später, unter Charakter bauen › Fertigkeiten & Sprachen.',
+    langAskAdd: '{names} hinzufügen',
+    langAskLaterButton: 'Später wählen',
+    changesTitle: 'Was sich geändert hat',
+    changesSubOne: 'Damit hat sich eine Sache auf dem Bogen geändert.',
+    changesSub: 'Damit haben sich {n} Dinge auf dem Bogen geändert.',
+    changesXP: 'Erfahrungspunkte',
+    changesXPLine: 'Jetzt {now} EP (vorher {was}): Stufe {level} braucht {now}.',
+    changesXPBack: 'EP zurück auf {xp}',
+    changesXPMute: 'Über EP nicht mehr Bescheid sagen',
+    changesHP: 'Trefferpunkte',
+    changesHPLine: 'Die maximalen TP sind jetzt {now} (vorher {was}).',
+    changesHPDice: 'Trefferwürfel oder maximale Trefferpunkte haben sich geändert.',
+    changesHPSee: 'Wie gerechnet?',
+    changesHPMute: 'Über Trefferpunkte nicht mehr Bescheid sagen',
     back: 'Zurück',
     menuTitle: 'Auswahl',
     dontShowAgain: 'Nicht mehr anzeigen',
@@ -1637,7 +1682,7 @@ export const ui = {
     guideStepOf: 'Schritt {n} von {total}',
     guideSteps: 'Schritte der Anleitung',
     guideStepScripts: 'Bücher & Zusatzskripte',
-    guideStepClass: 'Name & Klasse',
+    guideStepClass: 'Klasse & Stufe',
     guideStepReady: 'Bereit zum Spielen',
     guideBack: 'Zurück',
     guideBooksTitle: 'Spielt eure Gruppe mit mehr als den freien Regeln?',
@@ -1657,7 +1702,7 @@ export const ui = {
     guideBooksAdded: 'Hinzugefügt',
     guideBooksAddFile: '+ Skriptdatei hinzufügen …',
     guideBooksAsk: 'Unsicher? Frag deine Spielleitung, welche Bücher eure Runde nutzt.',
-    guideClassTitle: 'Name und Klasse',
+    guideClassTitle: 'Klasse & Stufe',
     guideClassBody:
       'Die Klasse ist das, worin dein Charakter gut ist: kämpfen, zaubern, schleichen oder heilen. Sie bestimmt das meiste, was du am Tisch tust.',
     guideClassTipHead: 'Neu im Spiel?',
@@ -1701,6 +1746,8 @@ export const ui = {
     guideGearTipHead: 'Tipp:',
     guideGearTip:
       'Nimm eine Rüstung, in der deine Klasse geübt ist, und ein oder zwei Waffen. Den Rest der Startausrüstung verteilt vielleicht deine Spielleitung.',
+    guideGearTipKits:
+      'Die Ausrüstung der Klasse ist der schnellste Start: Sie bringt Rüstung, Waffen, ein Paket und etwas Gold. Nimm stattdessen Gold, wenn deine Spielleitung euch einkaufen lässt.',
     guideSpellsBody:
       'Dein Charakter kann zaubern. Zaubertricks gehen beliebig oft; andere Zauber brauchen Zauberplätze, die nach einer langen Rast wiederkommen.',
     guideSpellsTipHead: 'Unsicher?',
@@ -1776,6 +1823,8 @@ export const ui = {
 
     charactersTitle: 'Characters',
     importPdf: 'Import PDF',
+    startHintEmpty:
+      'Make a character step by step with New character, no PDF needed: a guide explains each choice. Or import a filled MPMB sheet: Colorful A4, version {version}.',
     importHint: 'Import a filled MPMB sheet as a PDF: Colorful A4, version {version}. Add-on scripts in it come along.',
     storedHere: 'Characters stay in this browser on this device. A backup takes them to another device.',
     // M15 sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
@@ -1885,6 +1934,8 @@ export const ui = {
     syncTooManyCharacters:
       '{name} stays on this device only for now: your code already syncs {max} characters, the most there can be. Delete one you no longer need, and it goes out with the next sync.',
     noCharacters: 'No characters yet.',
+    noCharactersHow:
+      'Start with New character: the guide takes you through your first one in about 15 minutes. Have a filled MPMB sheet? Import PDF brings it in.',
     unnamed: 'Unnamed',
     addOnCountOne: '1 add-on script',
     addOnCount: '{count} add-on scripts',
@@ -3101,6 +3152,8 @@ export const ui = {
     buildArrayHeld: '{value} (now {ability})',
     buildScoresStale: 'These totals are not on the sheet yet.',
     buildScoresApply: 'Put them on the sheet',
+    buildScoresLive: 'Each change goes on the sheet as you tap.',
+    buildTicksAtOnce: 'Each tick goes on the sheet at once.',
     buildScoresMore: 'Maximums, columns of your own, Honor or Sanity: in MPMB’s dialog.',
     levelUpTitle: 'Level up to {level}',
     levelUpWhich: 'Which class gets the new level?',
@@ -3309,6 +3362,44 @@ export const ui = {
     dlgNext: 'Continue to next dialog',
     dlgDone: 'Done',
     dlgSelect: 'Select',
+    // The guide's starting equipment (finding 10, Nick 2026-12-11; views/build/guide/StartingKit.svelte).
+    kitsTitle: 'Starting equipment',
+    kitsLine:
+      'Your class and your background each give a kit or gold. A kit also fills in the armour and weapons below.',
+    kitsKit: 'Kit ({letter})',
+    kitsGold: 'Gold ({letter})',
+    kitsGoldOnly: '{gold} {gp} to buy your own',
+    kitsGP: 'GP',
+    kitsFoot:
+      'MPMB’s own kits, the same as Inventory › “Pack or starting equipment”. Taken by mistake? Remove items on the Inventory tab.',
+    // MPMB's windows in the app's frame (finding 08, Nick 2026-12-11; src/popups/frame.ts).
+    mpmbAsks: 'MPMB asks',
+    mpmbSays: 'MPMB says',
+    waitingAnswer: 'Waiting for your answer',
+    waitingShort: 'Waiting for you',
+    langAskTitle: 'Pick one more language',
+    langAskTitleN: 'Pick {n} more languages',
+    langAskFrom: '{source} gives you one',
+    langAskFromN: '{source} gives you {n}',
+    langAskField: 'Language',
+    langAskFieldN: 'Language {n}',
+    langAskKnownAlready: 'Already known',
+    langAskKnown: 'You know {known}.',
+    langAskLater: 'You can change it later under Build character › Skills & languages.',
+    langAskAdd: 'Add {names}',
+    langAskLaterButton: 'Pick later',
+    changesTitle: 'What changed',
+    changesSubOne: 'One thing on the sheet changed with it.',
+    changesSub: '{n} things on the sheet changed with it.',
+    changesXP: 'Experience points',
+    changesXPLine: 'Now {now} XP (was {was}): level {level} needs {now}.',
+    changesXPBack: 'Change XP back to {xp}',
+    changesXPMute: 'Don’t tell me about XP again',
+    changesHP: 'Hit points',
+    changesHPLine: 'Max HP is now {now} (was {was}).',
+    changesHPDice: 'Your hit dice or maximum hit points changed.',
+    changesHPSee: 'See how',
+    changesHPMute: 'Don’t tell me about hit points again',
     back: 'Back',
     menuTitle: 'Choose',
     dontShowAgain: 'Don’t show again',
@@ -3325,7 +3416,7 @@ export const ui = {
     guideStepOf: 'Step {n} of {total}',
     guideSteps: 'Guide steps',
     guideStepScripts: 'Books & add-on scripts',
-    guideStepClass: 'Name & class',
+    guideStepClass: 'Class & level',
     guideStepReady: 'Ready to play',
     guideBack: 'Back',
     guideBooksTitle: 'Does your group play with more than the free rules?',
@@ -3344,7 +3435,7 @@ export const ui = {
     guideBooksAdded: 'Added',
     guideBooksAddFile: '+ Add a script file …',
     guideBooksAsk: 'Not sure? Ask your DM which books your table uses.',
-    guideClassTitle: 'Name and class',
+    guideClassTitle: 'Class & level',
     guideClassBody:
       'Your class is what your character is good at: fighting, magic, sneaking or healing. It decides most of what you do at the table.',
     guideClassTipHead: 'New to the game?',
@@ -3387,6 +3478,8 @@ export const ui = {
     guideGearTipHead: 'Tip:',
     guideGearTip:
       'take armour your class is trained in and one or two weapons. Your DM may hand out the rest of your starting gear.',
+    guideGearTipKits:
+      'the class kit is the quickest start: it brings armour, weapons, a pack and some gold. Take gold instead if your DM lets you shop.',
     guideSpellsBody:
       'Your character can cast spells. Cantrips can be cast as often as you like; other spells use spell slots, which come back after a long rest.',
     guideSpellsTipHead: 'Not sure?',

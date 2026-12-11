@@ -6,6 +6,7 @@
   With the homebrew switch "background boosts anywhere" the background's bonus may go to any ability.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import {
     POINT_BUDGET,
     STANDARD_ARRAY,
@@ -141,10 +142,37 @@
   const writeBase = (scores: number[]) => write(withColumn(columns, 'base', scores));
 
   /** Runs MPMB's dialog with the columns as they are, so that it writes their totals onto the sheet. */
-  function apply() {
+  function apply(): Promise<void> {
     const column = info.scores.columns.findIndex((c) => c.type === 'base');
-    if (column !== -1) void setScores([{ column, scores: base }]);
+    // A plain copy: `base` can be the Build screen's state (a proxy), which can't go to the worker.
+    return column === -1 ? Promise.resolve() : setScores([{ column, scores: [...base] }]);
   }
+
+  /**
+   * One rule for picking (finding 11, Nick 2026-12-11): numbers change the sheet as you tap, so there is no "Put them
+   * on the sheet" to press. When the sheet's totals lag behind the columns (a new background resets its column and
+   * MPMB waits for its dialog), the step runs MPMB's dialog itself, once for each reading: should the totals still
+   * lag after that (a sheet MPMB won't total), the old bar comes back with its button instead of a loop.
+   */
+  const lag = $derived(stale ? JSON.stringify([info.scores.columns, info.scores.totals]) : '');
+  /**
+   * The lag the step last ran MPMB's dialog for, and the reading on screen once that run was over (null while it
+   * runs: MPMB may wait for the player, its hit points reminder). Raw: `info` is compared by identity.
+   */
+  let tried = $state.raw<{ lag: string; after: BuilderInfo | null } | null>(null);
+  // Stuck: a newer reading than the one at the end of the run still lags the same way, so the run changed nothing.
+  const stuck = $derived(stale && (disabled || (tried?.lag === lag && tried.after !== null && tried.after !== info)));
+  $effect(() => {
+    if (!lag || disabled || tried?.lag === lag) return;
+    // apply() reads and writes the session's state: untracked, so only a new reading of the sheet runs this again.
+    untrack(() => {
+      const run = { lag, after: null };
+      tried = run;
+      void apply().finally(() => {
+        if (tried === run) tried = { lag, after: untrack(() => info) };
+      });
+    });
+  });
 
   function setMethod(next: Method) {
     picked = next;
@@ -211,11 +239,13 @@
     {/each}
   </div>
 
-  {#if stale}
+  {#if stuck}
     <div class="stale">
       <span>{t.buildScoresStale}</span>
-      <button type="button" class="primary" {disabled} onclick={apply}>{t.buildScoresApply}</button>
+      <button type="button" class="primary" {disabled} onclick={() => void apply()}>{t.buildScoresApply}</button>
     </div>
+  {:else}
+    <p class="live">{t.buildScoresLive}</p>
   {/if}
 
   <div class="table" class:lean class:points={method === 'points'} role="table" aria-label={t.buildAbilities}>
@@ -409,18 +439,32 @@
     font-weight: 700;
   }
 
+  /*
+   * Equal segments, each label centred in its own: with each button as wide as its text, German "Standardreihe" filled
+   * its segment edge to edge and the three looked off centre; at 320-360 px the switch was cut off (overflow hidden).
+   * A German label that can't fit breaks at its soft hyphen (i18n: "Standard-reihe"; the browser's own hyphenation
+   * made "Standar-dreihe").
+   */
   .seg {
-    display: inline-flex;
+    display: inline-grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    max-width: 100%;
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
   }
 
   .seg button {
+    padding: 0.25rem 0.75rem;
     border: 0;
     border-radius: 0;
     color: var(--ink-muted);
     font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    hyphens: manual;
+    overflow-wrap: break-word;
   }
 
   .seg button + button {
@@ -566,6 +610,22 @@
     border-radius: 0.75rem;
   }
 
+  /* The rule for this step, in one line: what you tap is on the sheet. */
+  .live {
+    display: flex;
+    /* The tick on the first line when the line wraps (German on a phone), not between the two. */
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    color: var(--ink-muted);
+  }
+
+  .live::before {
+    content: '✓';
+    color: var(--ok);
+    font-weight: 800;
+  }
+
   .notes {
     margin-top: 1rem;
     padding: 0.75rem 1rem;
@@ -668,6 +728,16 @@
   @media (max-width: 699px) {
     .table {
       overflow-x: auto;
+    }
+
+    /* On a phone the switch has a line of its own (the header wraps): three equal thirds of the card. */
+    .head .seg {
+      display: grid;
+      width: 100%;
+    }
+
+    .head .seg button {
+      padding-inline: 0.25rem;
     }
 
     .row {

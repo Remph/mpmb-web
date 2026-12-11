@@ -47,9 +47,9 @@ async function engineAnswered(page: Page, weapon: string): Promise<void> {
 }
 
 async function closeChangesAlerts(page: Page): Promise<void> {
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
   });
 }
 

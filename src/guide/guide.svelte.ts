@@ -1,7 +1,7 @@
 // The guide's state for this browser (like the look and the homebrew switches: localStorage, not synced): whether
 // the first-time question was answered, whether the next New character gets the guide, and the characters the
 // guide is on for, with the step each one is at.
-import { GUIDE_KEY, parseGuide } from './guide.ts';
+import { GUIDE_KEY, parseGuide, switched, updated } from './guide.ts';
 import type { Books, GuideStep, GuideStore, Guided } from './guide.ts';
 
 function readStored(): string | null {
@@ -39,9 +39,7 @@ class GuideState {
    * it. Either way the next New character follows it: a player who switches it off doesn't want it next time.
    */
   set(id: string, on: boolean, step: GuideStep = 'scripts'): void {
-    const { [id]: _old, ...others } = this.store.characters;
-    const characters = on ? { ...others, [id]: { step, books: _old?.books ?? null } } : others;
-    this.keep({ ...this.store, asked: true, next: on, characters });
+    this.keep(switched(this.store, id, on, step));
   }
 
   /** A new character made with the guide on. */
@@ -51,9 +49,7 @@ class GuideState {
 
   /** Where the player is in the guide, or what they answered on its first step. */
   update(id: string, change: Partial<Guided>): void {
-    const now = this.store.characters[id];
-    if (!now) return;
-    this.keep({ ...this.store, characters: { ...this.store.characters, [id]: { ...now, ...change } } });
+    if (this.store.characters[id]) this.keep(updated(this.store, id, change));
   }
 
   /**
@@ -68,6 +64,10 @@ class GuideState {
   /** A character deleted from this browser takes its guide along. */
   forget(id: string): void {
     if (this.store.characters[id]) this.finish(id);
+    if (this.store.books[id]) {
+      const { [id]: _gone, ...books } = this.store.books;
+      this.keep({ ...this.store, books });
+    }
   }
 }
 

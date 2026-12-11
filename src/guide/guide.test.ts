@@ -1,5 +1,16 @@
 import { describe, expect, test } from 'vitest';
-import { abilityOrder, guideSteps, mainAbilities, parseGuide, placeIn, suggestScores } from './guide.ts';
+import { BUILD_STEPS } from '../views/build/steps.ts';
+import {
+  abilityOrder,
+  guideSteps,
+  mainAbilities,
+  parseGuide,
+  placeIn,
+  suggestScores,
+  switched,
+  takenFor,
+  updated,
+} from './guide.ts';
 
 const NO_CLASS = { classChosen: false, spells: false, choices: false, feats: false };
 const FIGHTER_1 = { classChosen: true, spells: false, choices: true, feats: false };
@@ -14,16 +25,24 @@ describe('the guide’s steps', () => {
       'background',
       'abilities',
       'skills',
-      'choices',
       'gear',
+      'choices',
       'ready',
     ]);
   });
 
-  test('a level 1 Wizard has ten: the spells come after armour and weapons', () => {
+  test('a level 1 Wizard has ten: the spells come after armour, weapons and choices', () => {
     const steps = guideSteps(WIZARD_1);
     expect(steps).toHaveLength(10);
-    expect(steps.slice(-3)).toEqual(['gear', 'spells', 'ready']);
+    expect(steps.slice(-4)).toEqual(['gear', 'choices', 'spells', 'ready']);
+  });
+
+  test('the guide keeps the Build screen’s order (one order for both, Nick 2026-12-11)', () => {
+    const all = guideSteps({ classChosen: true, spells: true, choices: true, feats: true });
+    const build: readonly string[] = BUILD_STEPS;
+    const shared: string[] = all.filter((step) => build.includes(step));
+    // Every Build step but Modifiers, in the Build screen's order.
+    expect(shared).toEqual(build.filter((step) => step !== 'modifiers'));
   });
 
   test('before a class is chosen there are nine, with Choices (most classes bring one)', () => {
@@ -44,7 +63,7 @@ describe('the guide’s steps', () => {
   test('a remembered step the character no longer has falls back to the one before it', () => {
     const steps = guideSteps(FIGHTER_1);
     expect(placeIn(steps, 'skills')).toBe('skills');
-    expect(placeIn(steps, 'spells')).toBe('gear');
+    expect(placeIn(steps, 'spells')).toBe('choices');
     expect(placeIn(steps, 'feats')).toBe('skills');
     expect(placeIn(steps, undefined)).toBe('scripts');
   });
@@ -92,8 +111,8 @@ describe('the ability score suggestion', () => {
 
 describe('what the browser keeps', () => {
   test('nothing kept: never asked, no guide next time, no characters', () => {
-    expect(parseGuide(null)).toEqual({ asked: false, next: false, characters: {} });
-    expect(parseGuide('not json')).toEqual({ asked: false, next: false, characters: {} });
+    expect(parseGuide(null)).toEqual({ asked: false, next: false, characters: {}, books: {} });
+    expect(parseGuide('not json')).toEqual({ asked: false, next: false, characters: {}, books: {} });
   });
 
   test('reads the answer and the characters, with their step and books', () => {
@@ -106,6 +125,8 @@ describe('what the browser keeps', () => {
       asked: true,
       next: true,
       characters: { abc: { step: 'abilities', books: 'free' } },
+      // Kept before the answers had their own place: the guide entry's answer counts.
+      books: { abc: 'free' },
     });
   });
 
@@ -115,6 +136,66 @@ describe('what the browser keeps', () => {
       asked: true,
       next: false,
       characters: { abc: { step: 'scripts', books: null } },
+      books: {},
     });
+  });
+
+  test('the switch off and on again keeps the first step’s answer (it showed "Not chosen yet")', () => {
+    let store = parseGuide(null);
+    store = switched(store, 'abc', true, 'scripts');
+    store = updated(store, 'abc', { books: 'free' });
+    store = updated(store, 'abc', { step: 'species' });
+    store = switched(store, 'abc', false, 'scripts');
+    expect(store.characters).toEqual({});
+    store = switched(store, 'abc', true, 'class');
+    expect(store.characters['abc']).toEqual({ step: 'class', books: 'free' });
+    // Through the browser's storage too.
+    expect(parseGuide(JSON.stringify(switched(store, 'abc', false, 'class'))).books).toEqual({ abc: 'free' });
+  });
+
+  test('the starting equipment taken is kept with what it was taken for; anything else is dropped', () => {
+    const stored = JSON.stringify({
+      characters: {
+        a: {
+          step: 'gear',
+          books: 'free',
+          kits: { classOption: 1, className: 'Rogue', background: 'gold', backgroundName: 'Criminal' },
+        },
+        b: { step: 'gear', books: 'free', kits: { classOption: -1, className: 'Rogue', background: 'all' } },
+        // Without the class's or background's name a pick can't be matched to the character any more.
+        c: { step: 'gear', books: 'free', kits: { classOption: 0, background: 'kit' } },
+      },
+    });
+    const store = parseGuide(stored);
+    expect(store.characters['a']?.kits).toEqual({
+      classOption: 1,
+      className: 'Rogue',
+      background: 'gold',
+      backgroundName: 'Criminal',
+    });
+    expect(store.characters['b']).toEqual({ step: 'gear', books: 'free' });
+    expect(store.characters['c']).toEqual({ step: 'gear', books: 'free' });
+  });
+
+  test('kept answers: only "free" and "scripts"', () => {
+    expect(parseGuide(JSON.stringify({ books: { a: 'free', b: 'all', c: 'scripts' } })).books).toEqual({
+      a: 'free',
+      c: 'scripts',
+    });
+  });
+});
+
+describe('the starting equipment taken', () => {
+  const taken = { classOption: 0, className: 'Rogue', background: 'kit' as const, backgroundName: 'Criminal' };
+
+  test('shows for the class and background it was taken for', () => {
+    expect(takenFor(taken, 'Rogue', 'Criminal')).toEqual({ classOption: 0, background: 'kit' });
+  });
+
+  test('a class or background changed afterwards offers its own kits again (review of #132)', () => {
+    expect(takenFor(taken, 'Fighter', 'Criminal')).toEqual({ background: 'kit' });
+    expect(takenFor(taken, 'Rogue', 'Sage')).toEqual({ classOption: 0 });
+    expect(takenFor(taken, null, null)).toEqual({});
+    expect(takenFor(undefined, 'Rogue', 'Criminal')).toEqual({});
   });
 });

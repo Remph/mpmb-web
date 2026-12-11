@@ -39,7 +39,7 @@ describe('the ability scores step is done', () => {
     expect(scoresDone(info(ARRAY, NONE, ARRAY), false)).toBe(false);
   });
 
-  test('not while the totals wait for "Put them on the sheet"', () => {
+  test('not while the totals on the sheet wait for MPMB’s dialog', () => {
     expect(scoresDone(info(ARRAY, BONUS, ARRAY), false)).toBe(false);
   });
 

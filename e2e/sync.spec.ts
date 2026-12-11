@@ -28,9 +28,9 @@ test('a character made on the laptop shows on the iPad, read only while open the
   ipad.on('pageerror', (error) => errors.push(`ipad: ${error.message}`));
   await Promise.all(
     [laptop, ipad].map((page) => {
-      const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+      const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
       return page.addLocatorHandler(changesAlert, async () => {
-        await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+        await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
       });
     }),
   );
@@ -99,9 +99,9 @@ test('with auto sync off, a change stays on this device until Sync now sends it'
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
   });
   const puts = (): number => service.log.filter((line) => line.startsWith('PUT')).length;
 

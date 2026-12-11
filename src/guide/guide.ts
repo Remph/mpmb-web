@@ -1,5 +1,6 @@
-// The guide for new players (design A, Nick picked it 2026-12-08): the Build screen's steps in the order a
-// first character needs them, each with a card that says what it is and one tip, and Back / Next at its end.
+// The guide for new players (design A, Nick picked it 2026-12-08): the Build screen's steps in the Build screen's
+// order (one order for both, Nick 2026-12-11: Armour & weapons before Choices, so weapon masteries are chosen with
+// the weapons already on the sheet), each with a card that says what it is and one tip, and Back / Next at its end.
 // This file is the pure part: which steps a character gets, when a step counts as done, the ability score
 // suggestion, and what the browser keeps (asked once per device, like the look; not synced).
 import { POINT_MIN, STANDARD_ARRAY } from '../build/abilities.ts';
@@ -27,8 +28,8 @@ const STEPS: readonly GuideStep[] = [
   'abilities',
   'skills',
   'feats',
-  'choices',
   'gear',
+  'choices',
   'spells',
   'ready',
 ];
@@ -53,8 +54,8 @@ export interface StepNeeds {
 export function guideSteps(needs: StepNeeds): GuideStep[] {
   const steps: GuideStep[] = ['scripts', 'class', 'species', 'background', 'abilities', 'skills'];
   if (needs.feats) steps.push('feats');
-  if (needs.choices || !needs.classChosen) steps.push('choices');
   steps.push('gear');
+  if (needs.choices || !needs.classChosen) steps.push('choices');
   if (needs.spells) steps.push('spells');
   steps.push('ready');
   return steps;
@@ -137,10 +138,35 @@ export const GUIDE_KEY = 'mpmb-web.guide';
 /** The first step's answer: the free rules only, or add-on scripts too. */
 export type Books = 'free' | 'scripts';
 
+/**
+ * The starting equipment taken on the Armour & weapons step: the class's option (0 = A), the background's choice,
+ * each with the name of the class or background it was taken for.
+ */
+export interface TakenKits {
+  classOption?: number;
+  className?: string;
+  background?: 'kit' | 'gold';
+  backgroundName?: string;
+}
+
+/**
+ * The picks that still belong to the character's class and background: a kit taken for a class the player changed
+ * afterwards (Rogue's A, then Fighter) doesn't mark the new class's A as taken or lock its B.
+ */
+export function takenFor(taken: TakenKits | undefined, classKits: string | null, background: string | null): TakenKits {
+  const now = taken ?? {};
+  return {
+    ...(now.classOption !== undefined && now.className === classKits ? { classOption: now.classOption } : {}),
+    ...(now.background !== undefined && now.backgroundName === background ? { background: now.background } : {}),
+  };
+}
+
 /** A character the guide is on for. */
 export interface Guided {
   step: GuideStep;
   books: Books | null;
+  /** Kept so the card shows what was taken and isn't taken twice; the Inventory tab shows the items themselves. */
+  kits?: TakenKits;
 }
 
 export interface GuideStore {
@@ -150,11 +176,36 @@ export interface GuideStore {
   next: boolean;
   /** The characters the guide is on for, by id, until "Start playing" or the guide is left. */
   characters: Record<string, Guided>;
+  /**
+   * The first step's answer for every character that gave one, kept after the guide is switched off or ends: the
+   * switch turned back on would otherwise show Books as "Not chosen yet" for a character that answered it.
+   */
+  books: Record<string, Books>;
 }
 
 const isStep = (value: unknown): value is GuideStep => STEPS.includes(value as GuideStep);
+const isBooks = (value: unknown): value is Books => value === 'free' || value === 'scripts';
 
-export const EMPTY_GUIDE: GuideStore = { asked: false, next: false, characters: {} };
+/** The kits taken, as far as they read right; nothing when none was taken. */
+function kitsOf(value: unknown): { kits?: TakenKits } {
+  if (typeof value !== 'object' || value === null) return {};
+  const record = value as Record<string, unknown>;
+  const option = record['classOption'];
+  const className = record['className'];
+  const background = record['background'];
+  const backgroundName = record['backgroundName'];
+  const kits: TakenKits = {
+    ...(typeof option === 'number' && Number.isInteger(option) && option >= 0 && typeof className === 'string'
+      ? { classOption: option, className }
+      : {}),
+    ...((background === 'kit' || background === 'gold') && typeof backgroundName === 'string'
+      ? { background, backgroundName }
+      : {}),
+  };
+  return Object.keys(kits).length ? { kits } : {};
+}
+
+export const EMPTY_GUIDE: GuideStore = { asked: false, next: false, characters: {}, books: {} };
 
 /** Reads what the browser kept; anything it can't read counts as never asked. */
 export function parseGuide(text: string | null): GuideStore {
@@ -164,7 +215,7 @@ export function parseGuide(text: string | null): GuideStore {
   } catch {
     stored = null;
   }
-  if (typeof stored !== 'object' || stored === null) return { ...EMPTY_GUIDE, characters: {} };
+  if (typeof stored !== 'object' || stored === null) return { ...EMPTY_GUIDE, characters: {}, books: {} };
   const record = stored as Record<string, unknown>;
   const kept = record['characters'];
   const entries = typeof kept === 'object' && kept !== null ? Object.entries(kept as Record<string, unknown>) : [];
@@ -174,10 +225,40 @@ export function parseGuide(text: string | null): GuideStore {
       const books = entry['books'];
       const guided: Guided = {
         step: isStep(entry['step']) ? entry['step'] : 'scripts',
-        books: books === 'free' || books === 'scripts' ? books : null,
+        books: isBooks(books) ? books : null,
+        ...kitsOf(entry['kits']),
       };
       return [id, guided];
     }),
   );
-  return { asked: record['asked'] === true, next: record['next'] === true, characters };
+  const keptBooks = record['books'];
+  const books: Record<string, Books> = Object.fromEntries(
+    (typeof keptBooks === 'object' && keptBooks !== null
+      ? Object.entries(keptBooks as Record<string, unknown>)
+      : []
+    ).filter((entry): entry is [string, Books] => isBooks(entry[1])),
+  );
+  // A character answered before the answers were kept apart: its guide entry still has the answer.
+  for (const [id, guided] of Object.entries(characters)) if (guided.books && !books[id]) books[id] = guided.books;
+  return { asked: record['asked'] === true, next: record['next'] === true, characters, books };
+}
+
+/**
+ * The Build screen's switch: on starts the guide for this character at `step`, with the first step's answer it gave
+ * before (kept in `books` after the guide was switched off); off ends it. Either way the next New character follows
+ * it: a player who switches it off doesn't want it next time.
+ */
+export function switched(store: GuideStore, id: string, on: boolean, step: GuideStep): GuideStore {
+  const { [id]: old, ...others } = store.characters;
+  const books = old?.books ?? store.books[id] ?? null;
+  const characters = on ? { ...others, [id]: { step, books } } : others;
+  return { ...store, asked: true, next: on, characters };
+}
+
+/** Where the player is in the guide, or what they answered on its first step (kept for the switch, see above). */
+export function updated(store: GuideStore, id: string, change: Partial<Guided>): GuideStore {
+  const now = store.characters[id];
+  if (!now) return store;
+  const books = change.books ? { ...store.books, [id]: change.books } : store.books;
+  return { ...store, characters: { ...store.characters, [id]: { ...now, ...change } }, books };
 }

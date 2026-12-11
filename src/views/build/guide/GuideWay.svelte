@@ -1,7 +1,7 @@
 <!--
   The guide's way on at the end of a step: what MPMB filled in (its Changes reminder, which the guide doesn't pop
   up), Back, how far the step is, and Next. Next is filled once the step is done; while the step's own button still
-  waits ("Put them on the sheet", "Choose a class"), it is outlined, so there is one main action at a time.
+  waits ("Choose a class", "Update spell sheet"), it is outlined, so there is one main action at a time.
 -->
 <script lang="ts">
   import type { Texts } from '../../../i18n.ts';

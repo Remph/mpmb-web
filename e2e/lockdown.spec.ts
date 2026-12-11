@@ -55,9 +55,9 @@ test('an add-on script finds no network, no storage and no way to load code from
   const { port } = other.address() as AddressInfo;
 
   try {
-    const changesAlert = page.getByRole('dialog', { name: 'Changes alert' });
+    const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
     await page.addLocatorHandler(changesAlert, async () => {
-      await changesAlert.getByRole('button', { name: 'Close', exact: true }).last().click();
+      await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
     });
 
     await page.goto('./');
