@@ -405,7 +405,12 @@
     }
   }
 
-  /* Phones: no layout of their own for the area in v1, but nothing breaks: the list, then the block. */
+  /*
+   * Phones: the list, then the block. The panel grows with the page; only the list itself keeps a height of its
+   * own. Capping the whole panel left the list what the search, filters and "+ New monster" didn't take: one row
+   * at 390x844, none at 320x640 (UI review 5, 01). The list keeps an inner scroll so the search and the stat block
+   * stay one short swipe apart instead of 300 rows apart; a short filtered list shrinks to its rows.
+   */
   @media (max-width: 699px) {
     .library {
       grid-template-columns: minmax(0, 1fr);
@@ -413,7 +418,12 @@
 
     .list-panel {
       position: static;
-      max-height: 60dvh;
+      max-height: none;
+    }
+
+    .list {
+      flex: none;
+      max-height: 65dvh;
     }
   }
 </style>

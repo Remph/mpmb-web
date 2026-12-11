@@ -7,7 +7,7 @@ test('the game master opens the monster list and reads a stat block', async ({ p
   await page.getByRole('link', { name: /^Game master/ }).click();
   await expect(page).toHaveURL(/#\/dm$/);
   await expect(page.getByRole('heading', { name: 'Game master' })).toBeVisible();
-  await expect(page.getByText('Pick a monster on the left.')).toBeVisible();
+  await expect(page.getByText('Pick a monster from the list.')).toBeVisible();
   const list = page.locator('.list');
   await expect(list.getByRole('link')).toHaveCount(331);
 
@@ -33,9 +33,9 @@ test('the game master opens the monster list and reads a stat block', async ({ p
   await expect(bite.locator('.cond')).toHaveText('Prone');
   await page.getByRole('switch', { name: 'Damage dice' }).click();
   await expect(bite.locator('.dmg')).toHaveText('5 (1d6 + 2)');
-  await page.getByRole('button', { name: 'Feet' }).click();
+  await page.getByRole('button', { name: 'Imperial' }).click();
   await expect(bite).toContainText('reach 5 ft');
-  await expect(page.getByRole('button', { name: 'Feet' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Imperial' })).toHaveAttribute('aria-pressed', 'true');
 
   // A reload opens the same monster with the same settings.
   await page.reload();

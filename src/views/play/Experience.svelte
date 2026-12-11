@@ -39,7 +39,7 @@
       <b>{fill(t.xpTotal, { xp: number(xp.total) })}</b>
       {#if xp.next !== null}<small>{fill(t.xpNext, { xp: number(xp.next) })}</small>{/if}
     </p>
-    <button type="button" {disabled} onclick={() => (adding = true)}>+ {t.xpAddShort}</button>
+    <button type="button" {disabled} onclick={() => (adding = true)}>{t.xpAddShort}</button>
   </div>
 </section>
 

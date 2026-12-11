@@ -154,7 +154,7 @@ test('a monster pasted in feet shows in metres when metres are picked, like the 
   const block = page.locator('.block');
   await expect(block).toContainText('6 m, swim 12 m');
   await expect(block).toContainText('reach 1.5 m');
-  await page.getByRole('button', { name: 'Feet' }).click();
+  await page.getByRole('button', { name: 'Imperial' }).click();
   await expect(block).toContainText('reach 5 ft.');
 });
 

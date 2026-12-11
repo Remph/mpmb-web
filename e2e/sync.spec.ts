@@ -66,14 +66,17 @@ test('a character made on the laptop shows on the iPad, read only while open the
   await expect(ipad.getByText(readOnlyLine)).toBeVisible({ timeout: STARTUP });
   await expect(ipad.getByText('Read only', { exact: true })).toBeVisible();
   await ipad.getByRole('tab', { name: 'Notes' }).click();
-  const ipadNotes = ipad.getByRole('textbox', { name: 'Notes', exact: true });
-  await expect(ipadNotes).toHaveValue('From the laptop');
-  await expect(ipadNotes).toBeDisabled();
+  // Notes with text show as read text (UI review 5, 05); read only, Edit stays off.
+  const ipadEdit = ipad.getByRole('button', { name: 'Edit', exact: true });
+  await expect(ipad.getByRole('tabpanel').getByText('From the laptop')).toBeVisible();
+  await expect(ipadEdit).toBeDisabled();
 
   // Take over: the iPad changes it, and the laptop, back on its list, finds it open on the iPad.
   await ipad.getByRole('button', { name: 'Take over' }).click();
   await ipad.getByRole('tab', { name: 'Notes' }).click({ timeout: STARTUP });
-  await expect(ipadNotes).toBeEnabled({ timeout: STARTUP });
+  await expect(ipadEdit).toBeEnabled({ timeout: STARTUP });
+  await ipadEdit.click();
+  const ipadNotes = ipad.getByRole('textbox', { name: 'Notes', exact: true });
   await ipadNotes.fill('From the iPad');
   await ipadNotes.blur();
   await expect(ipad.getByText('✓ Synced', { exact: true })).toBeVisible({ timeout: SYNCED });
@@ -82,7 +85,7 @@ test('a character made on the laptop shows on the iPad, read only while open the
   await laptop.locator('.characters a.card').first().click();
   await laptop.getByRole('dialog', { name: 'Open on iPad' }).getByRole('button', { name: 'Read only' }).click();
   await laptop.getByRole('tab', { name: 'Notes' }).click({ timeout: STARTUP });
-  await expect(laptopNotes).toHaveValue('From the iPad', { timeout: STARTUP });
+  await expect(laptop.getByRole('tabpanel').getByText('From the iPad')).toBeVisible({ timeout: STARTUP });
   expect(errors).toEqual([]);
   await laptopContext.close();
   await ipadContext.close();

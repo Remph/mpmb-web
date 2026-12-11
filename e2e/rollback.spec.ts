@@ -35,7 +35,10 @@ test('a change made after opening is rolled back from the Sheet menu', async ({ 
   await page.getByRole('link', { name: /Characters/ }).click();
   await page.locator('.characters a.card').first().click();
   await page.getByRole('tab', { name: 'Notes' }).click({ timeout: STARTUP });
-  await expect(notes).toHaveValue('Before the session', { timeout: STARTUP });
+  // Notes with text open as the sheet shows them (UI review 5, 05): Edit gives the text box.
+  await expect(page.getByRole('tabpanel').getByText('Before the session')).toBeVisible({ timeout: STARTUP });
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(notes).toHaveValue('Before the session');
   await writeNotes('A mistake');
 
   await page.getByRole('button', { name: /Sheet menu/ }).click();
@@ -49,6 +52,7 @@ test('a change made after opening is rolled back from the Sheet menu', async ({ 
     .click();
 
   await page.getByRole('tab', { name: 'Notes' }).click({ timeout: STARTUP });
+  // The text box stays open: the tab was being edited when the rollback came.
   await expect(notes).toHaveValue('Before the session', { timeout: STARTUP });
   // The sheet from before the rollback is the newest point now: the rollback can be undone.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
