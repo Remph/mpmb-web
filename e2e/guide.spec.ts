@@ -26,6 +26,9 @@ const has = (words: string): RegExp => new RegExp(words);
  */
 const signedNumber = /^[+-]\d+$/;
 
+/** The guide card's title: the step below it has a heading of the same name. */
+const guideTitle = (page: Page, name: string) => page.locator('#guide-card-title').filter({ hasText: name });
+
 /** MPMB's questions the guide leaves to the player (a size, a language, a gaming set): its defaults are fine here. */
 async function answerAskUser(page: Page): Promise<void> {
   const ask = page.getByRole('dialog', { name: 'Ask user' });
@@ -58,15 +61,15 @@ test('the first New character asks once; "No, I know my way" is remembered and t
   await expect(guideSwitch).toHaveAttribute('aria-checked', 'false');
   await expect(rail.getByRole('link', { name: 'Done: to the play view' })).toBeVisible();
 
-  // The switch shows the guide from the step the player is on (Class & level: the guide's "Name & class").
+  // The switch shows the guide from the step the player is on (Class & level, the same name in both).
   await guideSwitch.click();
   await expect(guideSwitch).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('heading', { name: 'Name and class' })).toBeVisible();
+  await expect(guideTitle(page, 'Class & level')).toBeVisible();
   await expect(page.getByText('Step 2 of 9')).toBeVisible();
   await expect(rail.getByRole('link', { name: 'Leave the guide' })).toBeVisible();
   // Off again: the Build screen as before. The next New character follows the switch: no question, no guide.
   await guideSwitch.click();
-  await expect(page.getByRole('heading', { name: 'Name and class' })).toHaveCount(0);
+  await expect(guideTitle(page, 'Class & level')).toHaveCount(0);
 
   // Saved by now (the switch changes nothing on the sheet); back to the list, a second New character.
   await page.goto('./');
@@ -96,13 +99,13 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   await expect(page.getByText('Step 1 of 9')).toBeVisible();
   const next = (step: string) => page.getByRole('button', { name: `Next: ${step}` });
   // Next is outlined until the step is answered, then the filled main action.
-  await expect(next('Name & class')).not.toHaveClass(has('primary'));
+  await expect(next('Class & level')).not.toHaveClass(has('primary'));
   await page.getByRole('button', { name: has('Only the free rules') }).click();
-  await expect(next('Name & class')).toHaveClass(has('primary'));
-  await next('Name & class').click();
+  await expect(next('Class & level')).toHaveClass(has('primary'));
+  await next('Class & level').click();
 
-  // Name & class: no Level up, no second class, no hit points or experience cards in the guide.
-  await expect(page.getByRole('heading', { name: 'Name and class' })).toBeFocused();
+  // Class & level: no Level up, no second class, no hit points or experience cards in the guide.
+  await expect(guideTitle(page, 'Class & level')).toBeFocused();
   await page.getByRole('textbox', { name: 'Name' }).fill('Mira');
   await page.getByRole('textbox', { name: 'Name' }).press('Tab');
   await page.getByRole('button', { name: 'Choose a class' }).click();
@@ -123,8 +126,8 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   const buildUrl = page.url();
   await page.goto(`${buildUrl}/gear`);
   await expect(page.getByRole('heading', { name: 'Armour & weapons' }).first()).toBeVisible();
-  await rail.getByRole('button', { name: has('Name & class') }).click();
-  await expect(page.getByRole('heading', { name: 'Name and class' })).toBeFocused();
+  await rail.getByRole('button', { name: has('Class & level') }).click();
+  await expect(guideTitle(page, 'Class & level')).toBeFocused();
 
   await next('Species').click();
   await expect(page.getByRole('heading', { name: 'Species' }).first()).toBeVisible();
@@ -170,11 +173,7 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .click();
   await expect(page.getByText('✓ Nothing left to pick')).toBeVisible();
 
-  // Choices: the fighting style; weapon mastery stays open, and Ready says so.
-  await next('Choices').click();
-  await page.getByRole('button', { name: startsWith('Defense') }).click();
-  await expect(rail.getByRole('button', { name: has('Choices') })).toContainText('1 still open');
-
+  // Armour & weapons before Choices (one order with the Build screen, Nick 2026-12-11).
   await next('Armour & weapons').click();
   await page.getByRole('button', { name: has('No armour') }).click();
   await page
@@ -190,6 +189,11 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .getByRole('button', { name: startsWith('Longsword') })
     .click();
   await expect(page.locator('.weapon').filter({ hasText: 'Longsword' }).locator('.hit')).toHaveText(signedNumber);
+
+  // Choices: the fighting style; weapon mastery stays open, and Ready says so.
+  await next('Choices').click();
+  await page.getByRole('button', { name: startsWith('Defense') }).click();
+  await expect(rail.getByRole('button', { name: has('Choices') })).toContainText('1 still open');
 
   await next('Ready to play').click();
   await expect(page.getByRole('heading', { name: 'Mira is ready to play' })).toBeVisible();
