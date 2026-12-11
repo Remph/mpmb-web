@@ -93,11 +93,13 @@ class EncountersState {
     return this.change((store) => store.putEncounter(...list));
   }
 
+  /**
+   * Like save: the list changes at once, then the database. Reading the list back after the delete (as before) could
+   * miss an encounter saved during that read and drop it from the list, the same race as load's.
+   */
   remove(id: string): Promise<boolean> {
-    return this.change(async (store) => {
-      await store.deleteEncounter(id);
-      this.list = (await store.encounters()).map(encounterOf);
-    });
+    this.list = this.list.filter((e) => e.id !== id);
+    return this.change((store) => store.deleteEncounter(id));
   }
 
   /**
