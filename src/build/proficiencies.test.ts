@@ -7,6 +7,7 @@ import { viewsOf } from '../worker/views.ts';
 import {
   freeLangToolRow,
   hasProficiencies,
+  openLangToolPicks,
   openSkillPicks,
   readLangTools,
   readSaveProficiencies,
@@ -15,6 +16,7 @@ import {
   readSkillSources,
   skillChoices,
   skillText,
+  stillMpmbName,
 } from './proficiencies.ts';
 import type { SkillSource } from './proficiencies.ts';
 import { ui } from '../i18n.ts';
@@ -196,12 +198,18 @@ describe('languages and tools', () => {
   it("reads the rows with their sources; the species' choices may be changed", () => {
     const fields = viewsOf(openSheet(referenceSheet('paladin8-warlock2')).doc);
     expect(readLangTools(fields, 'Language')).toEqual([
-      { field: 'Language 1', name: 'Common', sources: ['Silver Dragonborn'], choice: false },
-      { field: 'Language 2', name: 'Draconic', sources: ['Silver Dragonborn'], choice: true },
-      { field: 'Language 3', name: 'Elvish', sources: ['Silver Dragonborn'], choice: true },
+      { field: 'Language 1', name: 'Common', sources: ['Silver Dragonborn'], choice: false, open: false },
+      { field: 'Language 2', name: 'Draconic', sources: ['Silver Dragonborn'], choice: true, open: false },
+      { field: 'Language 3', name: 'Elvish', sources: ['Silver Dragonborn'], choice: true, open: false },
     ]);
     expect(readLangTools(fields, 'Tool')).toEqual([
-      { field: 'Tool 1', name: "Calligrapher's Supplies", sources: ['Acolyte (background)'], choice: false },
+      {
+        field: 'Tool 1',
+        name: "Calligrapher's Supplies",
+        sources: ['Acolyte (background)'],
+        choice: false,
+        open: false,
+      },
     ]);
     expect(freeLangToolRow(fields, 'Language')).toBe('Language 4');
   });
@@ -211,8 +219,38 @@ describe('languages and tools', () => {
     engine.edit('Background', 'Soldier');
     // MPMB names a group of tools with its article since c1044f6 ("A Gaming Set", "A Musical Instrument").
     expect(readLangTools(viewsOf(engine.doc), 'Tool')).toEqual([
-      { field: 'Tool 1', name: 'A Gaming Set', sources: ['Soldier (background)'], choice: true },
+      { field: 'Tool 1', name: 'A Gaming Set', sources: ['Soldier (background)'], choice: true, open: true },
     ]);
+  });
+
+  it("a choice answered with OK keeps MPMB's stand-in name and counts as still open (UI review 5, 03)", () => {
+    const engine = openSheet();
+    engine.edit('Class and Levels', 'Rogue 1');
+    engine.edit('Race', 'Halfling');
+    let fields = viewsOf(engine.doc);
+    expect(readLangTools(fields, 'Language').map((row) => [row.name, row.open])).toEqual([
+      ['Common', false],
+      ["Thieves' Cant", false],
+      ['from Rogue', true],
+      ['from Halfling (1/2)', true],
+      ['from Halfling (2/2)', true],
+    ]);
+    expect(openLangToolPicks(fields)).toBe(3);
+    // Not a language yet: the play view leaves it out.
+    expect(readProficiencies(fields).languages).toEqual(['Common', "Thieves' Cant"]);
+    // Picked: a language like any other.
+    engine.edit('Language 3', 'Elvish');
+    fields = viewsOf(engine.doc);
+    expect(openLangToolPicks(fields)).toBe(2);
+    expect(readProficiencies(fields).languages).toContain('Elvish');
+  });
+
+  it('only a choice row with exactly the name MPMB suggested is open', () => {
+    expect(stillMpmbName('from Rogue', "Rogue: Thieves' Cant_#_from Rogue_#_1-1")).toBe(true);
+    expect(stillMpmbName('from Halfling (2/2)', 'Halfling_#_from Halfling_#_2-2')).toBe(true);
+    expect(stillMpmbName('from Halfling (1/3)', 'Halfling_#_from Halfling_#_2-2')).toBe(false);
+    expect(stillMpmbName('Elvish', 'Halfling_#_from Halfling_#_2-1')).toBe(false);
+    expect(stillMpmbName('from Rogue', '')).toBe(false);
   });
 
   it('an emptied choice slot goes from the list and is the last row a new language takes', () => {
@@ -238,9 +276,9 @@ describe('languages and tools', () => {
     engine.edit('Language 3', '');
     let fields = viewsOf(engine.doc);
     expect(readLangTools(fields, 'Language')).toEqual([
-      { field: 'Language 1', name: 'Common', sources: ['Silver Dragonborn'], choice: false },
-      { field: 'Language 2', name: 'Giant', sources: ['Silver Dragonborn'], choice: true },
-      { field: 'Language 5', name: 'Orc', sources: [], choice: false },
+      { field: 'Language 1', name: 'Common', sources: ['Silver Dragonborn'], choice: false, open: false },
+      { field: 'Language 2', name: 'Giant', sources: ['Silver Dragonborn'], choice: true, open: false },
+      { field: 'Language 5', name: 'Orc', sources: [], choice: false, open: false },
     ]);
     expect(freeLangToolRow(fields, 'Language')).toBe('Language 4');
     // MPMB's RemoveLangTool finds both tagged rows, the filled and the emptied one, and the player's own stays.
@@ -253,7 +291,7 @@ describe('languages and tools', () => {
     const engine = openSheet(referenceSheet('paladin8-warlock2'));
     engine.edit('Language 4', 'Undercommon');
     const rows = readLangTools(viewsOf(engine.doc), 'Language');
-    expect(rows[3]).toEqual({ field: 'Language 4', name: 'Undercommon', sources: [], choice: false });
+    expect(rows[3]).toEqual({ field: 'Language 4', name: 'Undercommon', sources: [], choice: false, open: false });
   });
 });
 

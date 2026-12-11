@@ -22,7 +22,13 @@
   import type { TakenKits } from '../../guide/guide.ts';
   import { setCount } from '../../build/modifiers.ts';
   import { ARMOUR_FIELD, weaponField, weaponRows } from '../../build/gear.ts';
-  import { openSkillPicks, readLangTools, readSkillSources, skillChoices } from '../../build/proficiencies.ts';
+  import {
+    openLangToolPicks,
+    openSkillPicks,
+    readLangTools,
+    readSkillSources,
+    skillChoices,
+  } from '../../build/proficiencies.ts';
   import type { BuilderInfo } from '../../engine/builder.ts';
   import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
@@ -150,7 +156,10 @@
 
   const openChoices = $derived(info?.choices.filter((c) => c.open).length ?? 0);
   const modifiersSet = $derived(setCount(fields));
-  const skillsOpen = $derived(openSkillPicks(skillChoices(fields, readSkillSources(fields))));
+  // Skills to tick, and languages or tools still under MPMB's stand-in name ("from Rogue", UI review 5, 03).
+  const skillsOpen = $derived(
+    openSkillPicks(skillChoices(fields, readSkillSources(fields))) + openLangToolPicks(fields),
+  );
   const filled = (names: string[]) => names.map((n) => valueOf(fields, n)).filter(Boolean);
   const summaries = $derived<Record<BuildStep, string>>({
     class: info?.known.length

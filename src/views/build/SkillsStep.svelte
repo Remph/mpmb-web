@@ -72,7 +72,20 @@
     !isOn(fields, `${key} Prof`) && choices.some((c) => c.chosen < c.choose && c.skills.includes(key));
 
   const sourceLine = (row: LangTool): string =>
-    row.sources.length ? row.sources.join(', ') + (row.choice ? ` · ${t.skillsYourChoice}` : '') : t.skillsOwnPick;
+    row.sources.length
+      ? row.sources.join(', ') + (row.open ? ` · ${t.skillsStillOpen}` : row.choice ? ` · ${t.skillsYourChoice}` : '')
+      : t.skillsOwnPick;
+  /**
+   * A choice still under MPMB's stand-in name: "from Rogue" says nothing a newcomer can use, so it reads "A
+   * language"; a name that says what to pick ("A Gaming Set") stays.
+   */
+  const openLabel = (row: LangTool, kind: LangToolKind): string =>
+    row.name.startsWith('from ') ? (kind === 'Language' ? t.skillsALanguage : t.skillsATool) : row.name;
+  const pickLabel = (row: LangTool, kind: LangToolKind): string => {
+    const source = row.sources.join(', ');
+    if (!row.name.startsWith('from ')) return fill(t.skillsPickFor, { what: row.name, source });
+    return fill(kind === 'Language' ? t.skillsPickALanguage : t.skillsPickATool, { source });
+  };
 
   function take(name: string) {
     if (!picking) return;
@@ -186,9 +199,17 @@
       <h3>{title}</h3>
       <ul class="pills">
         {#each rows as row (row.field)}
-          <li class="pill" class:own={!row.sources.length}>
-            <span><b>{row.name}</b> <small>{sourceLine(row)}</small></span>
-            {#if row.choice}
+          <li class="pill" class:own={!row.sources.length} class:open={row.open}>
+            <span><b>{row.open ? openLabel(row, kind) : row.name}</b> <small>{sourceLine(row)}</small></span>
+            {#if row.open}
+              <button
+                type="button"
+                class="quiet pick"
+                aria-label={pickLabel(row, kind)}
+                {disabled}
+                onclick={() => (picking = { kind, row: row.field })}>{t.skillsPick}</button
+              >
+            {:else if row.choice}
               <button
                 type="button"
                 class="quiet icon"
@@ -477,6 +498,19 @@
 
   .pill:has(button) {
     padding-right: 0.0625rem;
+  }
+
+  /* A choice MPMB still waits for: drawn like the step's other open picks, with one clear way to make it. */
+  .pill.open {
+    border: 1px dashed var(--accent);
+  }
+
+  .pick {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    color: var(--accent);
+    font-weight: 700;
   }
 
   .pill small {

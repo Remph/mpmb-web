@@ -188,6 +188,15 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .getByRole('button', { name: startsWith('Survival') })
     .first()
     .click();
+  // The Soldier's gaming set and the Human's two languages: OK on MPMB's questions kept their stand-in names
+  // ("A Gaming Set", "from Human (1/2)"), so they are still picks (UI review 5, 03).
+  await expect(rail.getByRole('button', { name: has('Skills & languages') })).toContainText('3 picks still open');
+  for (const language of ['Elvish', 'Dwarvish']) {
+    await page.getByRole('button', { name: 'Pick a language from Human' }).first().click();
+    await page.getByRole('dialog', { name: 'Add language' }).getByRole('button', { name: language }).click();
+  }
+  await page.getByRole('button', { name: 'Pick A Gaming Set from Soldier (background)' }).click();
+  await page.getByRole('dialog', { name: 'Add tool' }).getByRole('button', { name: /^Dice/ }).first().click();
   await expect(page.getByText('✓ Nothing left to pick')).toBeVisible();
 
   // Armour & weapons before Choices (one order with the Build screen, Nick 2026-12-11).
