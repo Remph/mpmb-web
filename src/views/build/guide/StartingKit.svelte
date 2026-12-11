@@ -159,14 +159,12 @@
     color: var(--accent);
   }
 
-  /* The other option of a group once one is taken: still readable, clearly not the pick. */
+  /* The other option of a group once one is taken: still readable (muted text, not opacity, keeps its contrast),
+     clearly not the pick: dashed, no fill. */
   .option:disabled:not(.on) {
-    opacity: 0.55;
-  }
-
-  /* Taken: shown as chosen, not greyed like a button that can't be used. */
-  .option.on:disabled {
-    opacity: 1;
+    border-style: dashed;
+    background: transparent;
+    color: var(--ink-muted);
   }
 
   .foot {
