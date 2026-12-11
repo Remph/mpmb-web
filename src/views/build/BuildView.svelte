@@ -19,6 +19,7 @@
   import ReadyStep from './guide/ReadyStep.svelte';
   import StartingKit from './guide/StartingKit.svelte';
   import { BACKGROUND_GOLD } from '../../engine/kits.ts';
+  import { takenFor } from '../../guide/guide.ts';
   import type { TakenKits } from '../../guide/guide.ts';
   import { setCount } from '../../build/modifiers.ts';
   import { ARMOUR_FIELD, weaponField, weaponRows } from '../../build/gear.ts';
@@ -671,10 +672,15 @@
       {#if guided}
         <StartingKit
           kits={info.kits}
-          taken={guided.kits ?? {}}
+          taken={takenFor(guided.kits, info.kits.classKits?.name ?? null, info.kits.backgroundKit?.name ?? null)}
           disabled={disabled || open.status === 'working'}
-          onclass={(option, kit) => void takeKit({ classOption: option }, kit.answer)}
-          onbackground={(choice, kit) => void takeKit({ background: choice }, kit?.answer ?? null)}
+          onclass={(option, kit) =>
+            void takeKit({ classOption: option, className: info?.kits.classKits?.name ?? '' }, kit.answer)}
+          onbackground={(choice, kit) =>
+            void takeKit(
+              { background: choice, backgroundName: info?.kits.backgroundKit?.name ?? '' },
+              kit?.answer ?? null,
+            )}
           {t}
         />
       {/if}

@@ -67,8 +67,12 @@ export const mpmbText = (text: string): string => plainDigits(text).replace(ESC_
  */
 const NAMELESS = ['ASK USER DIALOG', 'SIMPLE TEXT DIALOG', 'COMPARE DIALOG', 'CHANGES ALERT DIALOG'];
 
-/** A title longer than this is a paragraph, not a title: the dialog keeps its name then. */
-const TITLE_MAX = 60;
+/**
+ * A title longer than this is a paragraph, not a title: the dialog keeps its name then. MPMB's headings carry a feat's
+ * or item's full name ("Select Spellcasting Ability for Magic Initiate [Wizard] (feat)", 62 letters, which the Sage
+ * background brings to every newcomer who picks it), so the limit leaves room for those.
+ */
+const TITLE_MAX = 120;
 
 export interface Framed {
   /** "MPMB asks" or "MPMB says": whose window it is. */

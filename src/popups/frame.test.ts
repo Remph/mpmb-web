@@ -192,6 +192,24 @@ describe('MPMB’s texts in the app’s frame', () => {
     expect(texts(framed.elements)).toEqual(['Choose 1.']);
   });
 
+  test('a long heading with a feat’s full name is still the title, not "Ask user" (Sage’s Magic Initiate)', () => {
+    const heading = 'Select Spellcasting Ability for Magic Initiate [Wizard] (feat)';
+    const framed = frameDialog(
+      {
+        name: 'ASK USER DIALOG',
+        elements: [
+          { type: 'static_text', item_id: 'head', font: 'heading', bold: true, name: heading },
+          { type: 'static_text', item_id: 'txtA', name: 'The spellcasting ability for Magic Initiate …' },
+        ],
+      },
+      {},
+      {},
+      en,
+    );
+    expect(framed.title).toBe(heading);
+    expect(texts(framed.elements)).toEqual(['The spellcasting ability for Magic Initiate …']);
+  });
+
   test('a dialog with a name of its own keeps it: "MPMB asks Source selection"', () => {
     const framed = frameDialog(
       { name: 'SOURCE SELECTION DIALOG', elements: [{ type: 'static_text', bold: true, name: 'Select resources' }] },

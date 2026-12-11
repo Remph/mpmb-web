@@ -138,10 +138,27 @@ export const GUIDE_KEY = 'mpmb-web.guide';
 /** The first step's answer: the free rules only, or add-on scripts too. */
 export type Books = 'free' | 'scripts';
 
-/** The starting equipment taken on the Armour & weapons step: the class's option (0 = A), the background's choice. */
+/**
+ * The starting equipment taken on the Armour & weapons step: the class's option (0 = A), the background's choice,
+ * each with the name of the class or background it was taken for.
+ */
 export interface TakenKits {
   classOption?: number;
+  className?: string;
   background?: 'kit' | 'gold';
+  backgroundName?: string;
+}
+
+/**
+ * The picks that still belong to the character's class and background: a kit taken for a class the player changed
+ * afterwards (Rogue's A, then Fighter) doesn't mark the new class's A as taken or lock its B.
+ */
+export function takenFor(taken: TakenKits | undefined, classKits: string | null, background: string | null): TakenKits {
+  const now = taken ?? {};
+  return {
+    ...(now.classOption !== undefined && now.className === classKits ? { classOption: now.classOption } : {}),
+    ...(now.background !== undefined && now.backgroundName === background ? { background: now.background } : {}),
+  };
 }
 
 /** A character the guide is on for. */
@@ -174,10 +191,16 @@ function kitsOf(value: unknown): { kits?: TakenKits } {
   if (typeof value !== 'object' || value === null) return {};
   const record = value as Record<string, unknown>;
   const option = record['classOption'];
+  const className = record['className'];
   const background = record['background'];
+  const backgroundName = record['backgroundName'];
   const kits: TakenKits = {
-    ...(typeof option === 'number' && Number.isInteger(option) && option >= 0 ? { classOption: option } : {}),
-    ...(background === 'kit' || background === 'gold' ? { background } : {}),
+    ...(typeof option === 'number' && Number.isInteger(option) && option >= 0 && typeof className === 'string'
+      ? { classOption: option, className }
+      : {}),
+    ...((background === 'kit' || background === 'gold') && typeof backgroundName === 'string'
+      ? { background, backgroundName }
+      : {}),
   };
   return Object.keys(kits).length ? { kits } : {};
 }

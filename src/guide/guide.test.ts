@@ -8,6 +8,7 @@ import {
   placeIn,
   suggestScores,
   switched,
+  takenFor,
   updated,
 } from './guide.ts';
 
@@ -152,16 +153,28 @@ describe('what the browser keeps', () => {
     expect(parseGuide(JSON.stringify(switched(store, 'abc', false, 'class'))).books).toEqual({ abc: 'free' });
   });
 
-  test('the starting equipment taken is kept; anything else is dropped', () => {
+  test('the starting equipment taken is kept with what it was taken for; anything else is dropped', () => {
     const stored = JSON.stringify({
       characters: {
-        a: { step: 'gear', books: 'free', kits: { classOption: 1, background: 'gold' } },
-        b: { step: 'gear', books: 'free', kits: { classOption: -1, background: 'all' } },
+        a: {
+          step: 'gear',
+          books: 'free',
+          kits: { classOption: 1, className: 'Rogue', background: 'gold', backgroundName: 'Criminal' },
+        },
+        b: { step: 'gear', books: 'free', kits: { classOption: -1, className: 'Rogue', background: 'all' } },
+        // Without the class's or background's name a pick can't be matched to the character any more.
+        c: { step: 'gear', books: 'free', kits: { classOption: 0, background: 'kit' } },
       },
     });
     const store = parseGuide(stored);
-    expect(store.characters['a']?.kits).toEqual({ classOption: 1, background: 'gold' });
+    expect(store.characters['a']?.kits).toEqual({
+      classOption: 1,
+      className: 'Rogue',
+      background: 'gold',
+      backgroundName: 'Criminal',
+    });
     expect(store.characters['b']).toEqual({ step: 'gear', books: 'free' });
+    expect(store.characters['c']).toEqual({ step: 'gear', books: 'free' });
   });
 
   test('kept answers: only "free" and "scripts"', () => {
@@ -169,5 +182,20 @@ describe('what the browser keeps', () => {
       a: 'free',
       c: 'scripts',
     });
+  });
+});
+
+describe('the starting equipment taken', () => {
+  const taken = { classOption: 0, className: 'Rogue', background: 'kit' as const, backgroundName: 'Criminal' };
+
+  test('shows for the class and background it was taken for', () => {
+    expect(takenFor(taken, 'Rogue', 'Criminal')).toEqual({ classOption: 0, background: 'kit' });
+  });
+
+  test('a class or background changed afterwards offers its own kits again (review of #132)', () => {
+    expect(takenFor(taken, 'Fighter', 'Criminal')).toEqual({ background: 'kit' });
+    expect(takenFor(taken, 'Rogue', 'Sage')).toEqual({ classOption: 0 });
+    expect(takenFor(taken, null, null)).toEqual({});
+    expect(takenFor(undefined, 'Rogue', 'Criminal')).toEqual({});
   });
 });
