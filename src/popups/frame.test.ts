@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { DialogDescription, DialogElement } from '../engine/host.ts';
 import { ui } from '../i18n.ts';
 import { frameDialog, mpmbText, plainDigits, takeReminders } from './frame.ts';
+import { acrobatLabel } from './labels.ts';
 
 const en = ui.en;
 const de = ui.de;
@@ -232,6 +233,14 @@ describe('the language question in the app’s words', () => {
     expect(texts(framed.elements)).toContain("You know Common and Thieves' Cant.");
     // Left empty, MPMB keeps its reminder: the button says that the choice comes later.
     expect(walk(framed.elements).filter((e) => e.type === 'ok')[0]?.ok_name).toBe('Pick later');
+  });
+
+  test('an "&" in the app’s own words shows as one "&", as the page draws element texts like Acrobat', () => {
+    const framed = frameDialog(languageAsk(), { r000: '' }, { r000: 'from Rogue' }, en);
+    const later = walk(framed.elements).filter((e) => String(e.name ?? '').startsWith('You can change it later'))[0];
+    expect(acrobatLabel(String(later?.name))).toBe(
+      'You can change it later under Build character › Skills & languages.',
+    );
   });
 
   test('the button names what is typed', () => {

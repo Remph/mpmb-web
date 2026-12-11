@@ -7,7 +7,13 @@
 import type { DialogDescription, DialogElement, DialogState } from '../engine/host.ts';
 import { fill } from '../i18n.ts';
 import type { Texts } from '../i18n.ts';
-import { dialogTitle } from './labels.ts';
+import { acrobatLabel, dialogTitle } from './labels.ts';
+
+/**
+ * The app's own words in an element's text: the page draws element texts as Acrobat does, where one "&" marks a
+ * keyboard shortcut and is dropped ("Skills & languages" showed as "Skills  languages"), so "&" goes in as "&&".
+ */
+const own = (text: string): string => text.split('&').join('&&');
 
 /**
  * MPMB writes numbers in Unicode's "mathematical bold" digits (its toUni, for bold inside plain text); the app's
@@ -129,7 +135,7 @@ function frame(description: DialogDescription, t: Texts, says: boolean): Framed 
     !firstText.includes('\n');
   return {
     eyebrow: says ? t.mpmbSays : t.mpmbAsks,
-    title: titled ? firstText : dialogTitle(String(description.name ?? '')),
+    title: titled ? acrobatLabel(firstText) : dialogTitle(String(description.name ?? '')),
     sub: '',
     elements: titled ? mapTree(elements, (e, original) => (original === first ? null : e)) : elements,
     kind: 'frame',
@@ -185,9 +191,15 @@ function languageWords(
         type: 'view',
         alignment: 'align_fill',
         elements: [
-          { type: 'static_text', name: label, bold: true },
-          { type: 'edit_text', item_id: id, name: label, placeholder: placeholders[id] ?? '', char_width: BOX_CHARS },
-          { type: 'static_text', item_id: warning, name: t.langAskKnownAlready },
+          { type: 'static_text', name: own(label), bold: true },
+          {
+            type: 'edit_text',
+            item_id: id,
+            name: own(label),
+            placeholder: placeholders[id] ?? '',
+            char_width: BOX_CHARS,
+          },
+          { type: 'static_text', item_id: warning, name: own(t.langAskKnownAlready) },
         ],
       },
     ];
@@ -199,12 +211,17 @@ function languageWords(
   return {
     eyebrow: t.mpmbAsks,
     title: many ? fill(t.langAskTitleN, { n: String(boxes.length) }) : t.langAskTitle,
-    sub: many ? fill(t.langAskFromN, { source, n: String(boxes.length) }) : fill(t.langAskFrom, { source }),
+    sub: many
+      ? fill(t.langAskFromN, { source: acrobatLabel(source), n: String(boxes.length) })
+      : fill(t.langAskFrom, { source: acrobatLabel(source) }),
     elements: [
       ...shown,
-      ...(known ? [{ type: 'static_text', name: fill(t.langAskKnown, { known }) }] : []),
-      { type: 'static_text', name: t.langAskLater, font: 'palette' },
-      { type: 'ok', ok_name: typed.length ? fill(t.langAskAdd, { names: list.format(typed) }) : t.langAskLaterButton },
+      ...(known ? [{ type: 'static_text', name: fill(own(t.langAskKnown), { known }) }] : []),
+      { type: 'static_text', name: own(t.langAskLater), font: 'palette' },
+      {
+        type: 'ok',
+        ok_name: own(typed.length ? fill(t.langAskAdd, { names: list.format(typed) }) : t.langAskLaterButton),
+      },
     ],
     kind: 'language',
     placeholders,
@@ -240,12 +257,13 @@ function changesWords(description: DialogDescription, t: Texts): Framed | null {
     const words = (heading: string, line: string, buttons: Record<string, string>, mute: string): DialogElement => ({
       ...mapTree([cluster], (e, original) => {
         if (original === cluster) return e;
-        if (original === text) return { ...e, name: line, width: undefined };
-        if (e.type === 'button' && e.item_id && buttons[e.item_id]) return { ...e, name: buttons[e.item_id] };
-        if (e.type === 'check_box') return { ...e, name: mute };
+        if (original === text) return { ...e, name: own(line), width: undefined };
+        const button = e.type === 'button' ? buttons[e.item_id ?? ''] : undefined;
+        if (button) return { ...e, name: own(button) };
+        if (e.type === 'check_box') return { ...e, name: own(mute) };
         return { ...e, width: undefined };
       })[0],
-      name: heading,
+      name: own(heading),
       width: undefined,
     });
     if (has('chXP')) {
@@ -276,7 +294,7 @@ function changesWords(description: DialogDescription, t: Texts): Framed | null {
       const part = ownPart(e);
       return { ...part, width: undefined, elements: unsized(part.elements) };
     }
-    if (e.type === 'ok' && e.item_id === 'CLOS') return { ...e, ok_name: t.dlgDone };
+    if (e.type === 'ok' && e.item_id === 'CLOS') return { ...e, ok_name: own(t.dlgDone) };
     return e;
   });
   return {
