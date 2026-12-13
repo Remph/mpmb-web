@@ -503,6 +503,67 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   expect(errors).toEqual([]);
 });
 
+test("a character saved on an older sheet of the same form moves over as it is, without MPMB's import", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  // The SRD paladin as Acrobat saved it, on the kept v24.2.0, whose fields are the current sheet's
+  // (carry-over.ts). A group character lost its hand-made changes through MPMB's import (2026-12-13).
+  const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
+    info: Record<string, string>;
+  };
+  const OLD = paladin.info.SheetVersion ?? '';
+  const NOW = CURRENT_SHEET.version;
+  expect(OLD).toBe('24.2.0');
+  const day = '2026-11-01T00:00:00.000Z';
+  const backup = {
+    format: 'mpmb-web-backup',
+    version: 1,
+    created: day,
+    sheet: { type: 'Colorful - A4', version: OLD },
+    characters: [
+      {
+        meta: {
+          id: 'older-paladin',
+          name: 'Test Paladin / Warlock',
+          classes: 'Paladin 8, Warlock 2',
+          species: '',
+          addOns: { files: [], manual: false },
+          created: day,
+          updated: day,
+        },
+        data: paladin,
+      },
+    ],
+  };
+
+  await page.goto('./');
+  await page
+    .locator('input[accept=".json,application/json"]')
+    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+  await page.getByRole('link', { name: /Test Paladin/ }).click();
+  const line = page.getByRole('status').filter({ hasText: `Updated to MPMB's sheet v${NOW}.` });
+  await expect(line).toBeVisible({ timeout: STARTUP });
+  await expect(line).toContainText('Everything you see is as before.');
+  expect(await page.evaluate(STORED)).toMatchObject({
+    version: NOW,
+    previous: OLD,
+    update: { from: OLD, to: NOW, seen: false, changes: 0, carried: true },
+  });
+  // The window says how it moved, and MPMB's import notes aren't there: the import didn't run.
+  await line.getByRole('button', { name: 'See what changed' }).click();
+  const window = page.getByRole('dialog', { name: `Updated to MPMB's sheet v${NOW}` });
+  await expect(window).toContainText(`The new sheet has the same fields as v${OLD}`);
+  await expect(window).toContainText('Every entry you see is as before.');
+  await expect(window.getByRole('button', { name: "MPMB's notes on the import (English)" })).toHaveCount(0);
+  // The window's main button (its ✕ is named the same).
+  await window.getByText('Keep the update', { exact: true }).click();
+  await expect(line).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 /**
  * The older paladin in the browser's storage: its sheet version, its copy from before the update, its update
  * entry. As a string: the browser's IndexedDB types aren't in the e2e tests' TypeScript setup.

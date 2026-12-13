@@ -46,11 +46,19 @@ export async function loadSheetPack(version: string): Promise<SheetPack | null> 
   return { version, scripts, sheet: await sheet() };
 }
 
-/** The current sheet under the test version: its document info says so, as an older PDF's would. */
+/**
+ * The current sheet under the test version: its document info says so, as an older PDF's would. One tooltip
+ * differs, so that its form isn't the current one and the update takes MPMB's import (the browser tests'
+ * way through it); a character on the kept v24.2.0 shows the carry-over (carry-over.ts).
+ */
 async function testPack(version: string): Promise<SheetPack> {
   const [{ mpmbScripts }, sheet] = await Promise.all([
     import('./engine/scripts.ts'),
     import('./engine/data/colorful-a4.json').then((m) => m.default as unknown as PackedSheet),
   ]);
-  return { version, scripts: [...mpmbScripts], sheet: { ...sheet, info: { ...sheet.info, SheetVersion: version } } };
+  const fields = sheet.fields.map(([name, field]): PackedSheet['fields'][number] =>
+    name === 'Player Name' ? [name, { ...field, userName: 'Player name (older test sheet)' }] : [name, field],
+  );
+  const info = { ...sheet.info, SheetVersion: version };
+  return { version, scripts: [...mpmbScripts], sheet: { ...sheet, info, fields } };
 }

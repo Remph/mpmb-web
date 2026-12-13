@@ -34,7 +34,7 @@
 </script>
 
 <Modal title={fill(t.updTitle, { to: update.to })} onescape={onkeep} closeLabel={t.updKeep} wide>
-  <p class="lead">{fill(t.updLead, { from: update.from, name })}</p>
+  <p class="lead">{fill(update.carried ? t.updLeadCarried : t.updLead, { from: update.from, name })}</p>
   {#if !details}
     <p>{t.updNoDetails}</p>
   {:else if changes.length === 0}

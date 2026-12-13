@@ -111,6 +111,15 @@ export class EngineClient {
     }) as Promise<Done<Opened>>;
   }
 
+  /**
+   * Opens a character saved on the older sheet of `pack` on the current sheet as it is, in a fresh worker,
+   * when the two sheets have the same form; null when they don't (then nothing is open: the character needs
+   * MPMB's import, `migrate`).
+   */
+  carry(character: CharacterData, pack: SheetPack): Promise<Done<Opened | null>> {
+    return this.restart({ type: 'carry', character, pack }) as Promise<Done<Opened | null>>;
+  }
+
   /** Switches the guide for new players on or off for the open sheet (see the `open` command). */
   guide(on: boolean): Promise<Done> {
     return this.send({ type: 'guide', on });

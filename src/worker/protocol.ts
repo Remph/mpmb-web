@@ -26,6 +26,12 @@ export type Command =
        */
       guide?: boolean;
     }
+  /**
+   * Opens a character saved on the older sheet of `pack` on the current sheet, as it is, when both sheets have
+   * the same form (carry-over.ts); otherwise opens nothing. Returns Opened, or null when the forms differ and
+   * the character needs MPMB's import (`migrate`).
+   */
+  | { type: 'carry'; character: CharacterData; pack: SheetPack }
   /** Switches the guide on or off for the open sheet (see `open`). */
   | { type: 'guide'; on: boolean }
   /** Opens a character from a filled MPMB PDF (Colorful A4 v24.2.1, or the version of `pack`). */

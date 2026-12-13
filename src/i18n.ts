@@ -210,6 +210,8 @@ export const ui = {
     updTitle: 'Auf MPMBs Bogen v{to} aktualisiert',
     updLead:
       'MPMBs eigener Import hat {name} von v{from} auf den neuen Bogen gebracht. Was von Hand geändert war, kann dabei verloren gehen.',
+    updLeadCarried:
+      'Der neue Bogen hat dieselben Felder wie v{from}, darum kam {name} so herüber, wie er war, mit allem von Hand Geänderten.',
     updListOne: 'Dieser Eintrag ist anders als vorher:',
     updList: 'Diese {count} Einträge sind anders als vorher:',
     updNone: 'Alle sichtbaren Einträge sind wie vorher.',
@@ -1966,6 +1968,8 @@ export const ui = {
     updTitle: "Updated to MPMB's sheet v{to}",
     updLead:
       "MPMB's own import moved {name} from v{from} to the new sheet. Things changed by hand may not have come along.",
+    updLeadCarried:
+      'The new sheet has the same fields as v{from}, so {name} moved over as it was, with everything changed by hand.',
     updListOne: 'This entry differs from before:',
     updList: 'These {count} entries differ from before:',
     updNone: 'Every entry you see is as before.',
