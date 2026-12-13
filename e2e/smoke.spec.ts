@@ -564,6 +564,72 @@ test("a character saved on an older sheet of the same form moves over as it is, 
   expect(errors).toEqual([]);
 });
 
+test('after an undo, the line offering the update again closes, and the Sheet menu keeps the offer', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  // The SRD paladin on the kept v24.2.0 whose update was undone (Remph's pick B, 2026-12-13).
+  const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
+    info: Record<string, string>;
+  };
+  const OLD = paladin.info.SheetVersion ?? '';
+  const NOW = CURRENT_SHEET.version;
+  const day = '2026-11-01T00:00:00.000Z';
+  const sheetUpdate = { from: OLD, to: NOW, date: day, seen: true, changes: 0, undone: true, carried: true };
+  const backup = {
+    format: 'mpmb-web-backup',
+    version: 1,
+    created: day,
+    sheet: { type: 'Colorful - A4', version: OLD },
+    characters: [
+      {
+        meta: {
+          id: 'older-paladin',
+          name: 'Test Paladin / Warlock',
+          classes: 'Paladin 8, Warlock 2',
+          species: '',
+          addOns: { files: [], manual: false },
+          created: day,
+          updated: day,
+          sheetUpdate,
+        },
+        data: paladin,
+      },
+    ],
+  };
+
+  await page.goto('./');
+  await page
+    .locator('input[accept=".json,application/json"]')
+    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+  await page.getByRole('link', { name: /Test Paladin/ }).click();
+  const stays = page.getByRole('status').filter({ hasText: `stays on MPMB's sheet v${OLD}` });
+  await expect(stays).toBeVisible({ timeout: STARTUP });
+  await stays.getByRole('button', { name: 'Not now: the Sheet menu keeps the update' }).click();
+  await expect(stays).toBeHidden();
+  expect(await page.evaluate(STORED)).toMatchObject({ version: OLD, update: { undone: true, parked: true } });
+  // Opened again, the line stays closed.
+  await page.reload();
+  await expect(page.getByText('Saved')).toBeVisible({ timeout: STARTUP });
+  await expect(stays).toBeHidden();
+  // The Sheet menu's tile updates it.
+  await page.getByRole('button', { name: 'Sheet menu' }).click();
+  await page
+    .getByRole('dialog', { name: 'Sheet menu' })
+    .getByRole('button', { name: new RegExp(`^Update to sheet v${NOW.replaceAll('.', '\\.')}`) })
+    .click();
+  const line = page.getByRole('status').filter({ hasText: `Updated to MPMB's sheet v${NOW}.` });
+  await expect(line).toBeVisible({ timeout: STARTUP });
+  // A new update entry: neither undone nor parked.
+  const after = (await page.evaluate(STORED)) as { version: string; update: Record<string, unknown> };
+  expect(after).toMatchObject({ version: NOW, update: { from: OLD, to: NOW, seen: false } });
+  expect(after.update.undone).toBeFalsy();
+  expect(after.update.parked).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
 /**
  * The older paladin in the browser's storage: its sheet version, its copy from before the update, its update
  * entry. As a string: the browser's IndexedDB types aren't in the e2e tests' TypeScript setup.

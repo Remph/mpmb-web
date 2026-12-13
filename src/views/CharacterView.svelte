@@ -394,7 +394,9 @@
   // After a sheet update (M11): the line until the player keeps or undoes it; after an undo, the line that
   // offers the update again.
   const sheetUpdate = $derived(open.meta.sheetUpdate);
-  const updateLine = $derived(sheetUpdate && (!sheetUpdate.seen || sheetUpdate.undone) ? sheetUpdate : null);
+  const updateLine = $derived(
+    sheetUpdate && (!sheetUpdate.seen || (sheetUpdate.undone && !sheetUpdate.parked)) ? sheetUpdate : null,
+  );
   /** The "What changed" window's contents once loaded; undefined while it is closed. */
   let updateDetails = $state<PreviousVersion | null | undefined>(undefined);
   async function showUpdate() {
@@ -580,6 +582,7 @@
         onshow={showUpdate}
         onkeep={keepUpdate}
         onagain={() => void session.updateAgain()}
+        onlater={() => void session.parkUpdate()}
       />
     {/if}
   </div>
