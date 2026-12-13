@@ -171,10 +171,16 @@ function processChoicesWeaponMasteries() {
  * @param {array} [abilities] array of abilities to add. Does all 6 if `!abilities`
  * @param {number} [iScoresMaximum] add a scoresMaximum for each ability with the given number
  * @param {boolean} [bAddNameAbbreviations] set to true if only the 3-letter abbreviation of the ability should be added to the choices' name
- * @param {boolean} [bAddNameAbbreviations] set to true if only the 3-letter abbreviation of the ability should be added to the choices' description
+ * @param {boolean} [bAddDescriptionAbbreviations] set to true if only the 3-letter abbreviation of the ability should be added to the choices' description
  */
 function addAbilityScoreChoicesToFeat(oFeat, abilities, iScoresMaximum, bAddNameAbbreviations, bAddDescriptionAbbreviations) {
+	if (typeof oFeat === "string") oFeat = FeatsList[oFeat];
+	if (!oFeat || oFeat instanceof Object !== true) return;
 	if (!abilities) abilities = ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"];
+	if (!oFeat.choices) {
+		oFeat.choices = [];
+		if (oFeat.choicesNotInMenu === undefined) oFeat.choicesNotInMenu = true;
+	}
 	for (var i = 0; i < abilities.length; i++) {
 		var abi = abilities[i];
 		// Make sure what we got is usable
@@ -192,7 +198,6 @@ function addAbilityScoreChoicesToFeat(oFeat, abilities, iScoresMaximum, bAddName
 		var abiLC = abi.toLowerCase();
 		var abiAbbr = abi.substring(0, 3);
 		var abiIdx = AbilityScores[abiLC].index;
-		if (!oFeat.choices) oFeat.choices = [];
 		// Add it to the choices array if it doesn't exist
 		if (oFeat.choices.indexOf(abi) === -1) oFeat.choices.push(abi);
 		// Create an object for it if it doesn't exist
@@ -210,7 +215,6 @@ function addAbilityScoreChoicesToFeat(oFeat, abilities, iScoresMaximum, bAddName
 			if (oFeat.calculate) oFeat[abiLC].calculate = oFeat.calculate;
 		}
 	}
-	if (oFeat.choicesNotInMenu === undefined) oFeat.choicesNotInMenu = true;
 };
 
 /** Create a range object to use with getHighestTotal, given a certain base range
@@ -394,7 +398,8 @@ function dynamicFeatureCreation() {
 			}
 			featNames.forEach(function (obj) {
 				var lessonsOfTheFirstOnesName = "Lessons of the First Ones: " + obj.name;
-				invocationFeature[lessonsOfTheFirstOnesName.toLowerCase()] = {
+				var lotfoKey = lessonsOfTheFirstOnesName.toLowerCase();
+				invocationFeature[lotfoKey] = {
 					name: lessonsOfTheFirstOnesName,
 					source: obj.source,
 					minlevel: 2,
@@ -404,6 +409,10 @@ function dynamicFeatureCreation() {
 					description: "",
 					featsAdd: [{ key: obj.key, choice: obj.choice }],
 				};
+				if (obj.name.length > 32 || (typePF && obj.name.length > 24)) {
+					// Some feat names are too long, so compensate by making the extraname shorter
+					invocationFeature[lotfoKey].extraname = "Invocation";
+				}
 				invocationFeature.extrachoices.push(lessonsOfTheFirstOnesName);
 			});
 		}

@@ -33,7 +33,13 @@ function Value(field, FldValue, tooltip, submitNm) {
 };
 
 function What(field) {
-	return tDoc.getField(field) ? tDoc.getField(field).value : BackwardsCompatible[field] ? eval(BackwardsCompatible[field]) : "";
+	var val = tDoc.getField(field) ? tDoc.getField(field).value :
+		BackwardsCompatible[field] ? eval(BackwardsCompatible[field]) : "";
+	if (val && typeof val === "string") {
+		// Correct Acrobat sometimes changing line breaks into carriage returns
+		val = val.replace(/\r/g, "\n");
+	}
+	return val;
 };
 
 function Who(field) {
@@ -75,8 +81,12 @@ function Checkbox(field, FldValue, tooltip, submitNm) {
 function desc(arr, joinStr, preStr) {
 	joinStr = joinStr ? joinStr : "\n";
 	if (preStr === undefined) preStr = joinStr;
-	if (!isArray(arr)) return preStr + arr;
-	return preStr + arr.join(joinStr);
+	var text = !isArray(arr) ? arr : arr.reduce( function (renderDescription, n) {
+		var joiner = renderDescription ? joinStr : "";
+		var txt = !isArray(n) ? n : formatArrayToTable(n, true, joinStr);
+		return renderDescription + joiner + txt;
+	}, "");
+	return preStr + text;
 };
 
 // Call all the prototypes within their own function so we can call it again when importing, forcing the latest version
@@ -281,10 +291,6 @@ function setPrototypes() {
 	Array.prototype.replace = function (regexp_substr, newSubStr_function) {
 		return this.toString().replace(regexp_substr, newSubStr_function);
 	};
-	Array.prototype.search = function (regexpObj) {
-		// Used by older versions (v13.0.8 - 13.1.0), but kept for backwards compatibility
-		return this.find(regexpObj);
-	};
 	Array.prototype.find = function (regexpObj) {
 		if (regexpObj instanceof RegExp !== true) regexpObj = regexpObj.toString().RegEscape();
 		for (var i = 0; i < this.length; i++) {
@@ -292,6 +298,7 @@ function setPrototypes() {
 		}
 		return -1;
 	};
+	Array.prototype.search = Array.prototype.find; // Used by older versions (v13.0.8 - 13.1.0), thus kept for backwards compatibility
 	Array.prototype.findIndex = Array.prototype.findIndex || function (callback) {
 		if (this === null) {
 			throw new TypeError("Array.prototype.findIndex called on null or undefined");
@@ -724,6 +731,13 @@ function clean(input, remove, diacretics) {
 //convert string to usable, complex regex
 function MakeRegex(inputString, extraRegex) {
 	return RegExp("^(?=.*\\b" + inputString.replace(/\W/g, " ").replace(/^ +| +$/g, "").RegEscape().replace(/('?s'?)\b/ig, "\($1\)?").replace(/ +/g, "s?\\b)(?=.*\\b") + "s?\\b)" + (extraRegex ? extraRegex : "") + ".*$", "i");
+};
+
+function getCompareRegex(inputString, flags, bReturnString) {
+	if (!inputString || typeof inputString !== "string") return inputString;
+	if (flags === undefined) flags = "i";
+	var preparedString = inputString.RegEscape().replace(/([^\S\r\n]*\t+[^\S\r\n]*)+/g, "[^\S\r\n]+").replace(/[\r\n]+/g, "[\\r\\n]+[^\S\r\n]*");
+	return !bReturnString ? RegExp(preparedString, flags) : preparedString;
 };
 
 function toUni(input, format) {
@@ -1619,6 +1633,28 @@ function getLetterRange(str, aOpt) {
 	return sRng; // higher than the last, so just return the last
 };
 
+// format an array of arrays of strings as a table
+function formatArrayToTable(arr, bReturnRichTextStyled, lineJoinStr) {
+	if (!lineJoinStr) lineJoinStr = "\n";
+	if (!isArray(arr)) return arr;
+	var bIgnoreUnicode = !What("UseUnicode");
+	return arr.reduce(function (finalStr, t, idx) {
+		var richTextHeader = idx === 0 && bReturnRichTextStyled;
+		var joinString = richTextHeader ? "**\t**" : "\t";
+		var tableRow = typeof t === "string" ? t :
+			isArray(t) ? t.join(joinString) : false;
+		if (!tableRow) return finalStr;
+		if (richTextHeader) {
+			tableRow = "**" + tableRow + "**";
+			tableRow = tableRow.replace(/(^|\s)\*{4}|\*{4}(\s|$)/g, "$1"); // Fix for empty header row array entries
+		} else if (idx === 0) {
+			tableRow = bIgnoreUnicode ? tableRow.toUpperCase() : toUni(tableRow, "**");
+		}
+		var lineBreakT = finalStr ? lineJoinStr : "";
+		return finalStr + lineBreakT + tableRow;
+	}, "");
+};
+
 // format a descriptionFull attribute
 function formatDescriptionFull(sDescFull, bReturnRichTextStyled) {
 	var bIgnoreUnicode = !What("UseUnicode");
@@ -1628,21 +1664,7 @@ function formatDescriptionFull(sDescFull, bReturnRichTextStyled) {
 			var lineBreak = renderDescription ? "\n" : "";
 			if (isArray(n)) {
 				// Table, every entry in the array is a row, with the first one being the headers
-				var renderTable = n.reduce(function (finalStr, t, idx) {
-					var richTextHeader = idx === 0 && bReturnRichTextStyled;
-					var joinString = richTextHeader ? "**\t**" : "\t";
-					var tableRow = typeof t === "string" ? t :
-						isArray(t) ? t.join(joinString) : false;
-					if (!tableRow) return finalStr;
-					if (richTextHeader) {
-						tableRow = "**" + tableRow + "**";
-						tableRow = tableRow.replace(/(^|\s)\*{4}|\*{4}(\s|$)/g, "$1"); // Fix for empty header row array entries
-					} else if (idx === 0) {
-						tableRow = bIgnoreUnicode ? tableRow.toUpperCase() : toUni(tableRow, "**");
-					}
-					var lineBreakT = finalStr ? "\n" : "";
-					return finalStr + lineBreakT + tableRow;
-				}, "");
+				var renderTable = formatArrayToTable(n, bReturnRichTextStyled);
 				// Add a line break between a table and a following paragraph, if any
 				var lineBreakEnd = idx !== arr.length - 1 ? "\n" : "";
 				return renderDescription + lineBreak + lineBreak + renderTable + lineBreakEnd;
@@ -1728,18 +1750,21 @@ function formatSpan(parentSpan, newText, formatChars, idx) {
 }
 // Pick out the formatting characters and create separate spans for them
 function richTextReduce(spans, span, idx, orig) {
+	// Get the formatting groups
+	var matches = span.text.match(/(([*_~#]+).+?\2)/g);
 	// Make sure line height is set
 	if (span.linespacing === undefined) span.linespacing = CurrentVars.linespacing !== undefined ? CurrentVars.linespacing : typePF ? 11 : 10;
 	/** On the Printer Friendly sheet:
 	 * Change line height for the first line so it can accommodate font size increase.
-	 * But only do this for lines with default line height and if the first paragraph
-	 * fits fully on the first line.
+	 * But only do this for lines with default line height, if the first paragraph
+	 * fits fully on the first line, and if they are set to increase font size.
 	 */
-	if (typePF && event.target.firstParagraph && event.target.firstLineOneParagraph && span.linespacing === 11) {
+	if (typePF && event.target.firstParagraph && event.target.firstLineOneParagraph && span.linespacing === 11 && matches && matches.find(/^[*_~]*#[^#]/) !== -1) {
 		span.linespacing = 7.25; // Slightly above default font size
 	}
-	if (idx !== orig.length - 1 && span.endParagraph && !/[\r\n]$/.test(span.text)) span.text += "\r";
-	var matches = span.text.match(/(([*_~#]+).+?\2)/g);
+	if (idx !== orig.length - 1 && span.endParagraph && !/[\r\n]$/.test(span.text)) {
+		span.text += "\n";
+	}
 	if (matches) {
 		var remainingText = span.text;
 		var i = 0;
@@ -1749,6 +1774,7 @@ function richTextReduce(spans, span, idx, orig) {
 			if (match) {
 				var matchIndex = remainingText.indexOf(match);
 				var preMatch = remainingText.substr(0, matchIndex);
+				var postMatch = remainingText.substr(matchIndex + match.length);
 				var matchParts = match.match(/^([*_~#]+)(.+?)\1$/);
 				var formatChars = matchParts[1];
 				var cleanedMatch = matchParts[2];
@@ -1763,7 +1789,6 @@ function richTextReduce(spans, span, idx, orig) {
 						remainingText = remainingText.substr(preMatch.length);
 					}
 				}
-				var postMatch = remainingText.substr(matchIndex + match.length);
 				if (postMatch && /^\s+$/.test(postMatch)) {
 					// Just whitespace, no point making it its own span
 					match += postMatch;
@@ -1783,7 +1808,7 @@ function richTextReduce(spans, span, idx, orig) {
 		spans.push(span);
 	}
 	// Store if we are done with the first paragraph
-	if (event.target.firstParagraph && /[\r\n]$/.test(span.text)) event.target.firstParagraph = false;
+	if (event.target.firstParagraph && /\r|\n/.test(span.text)) event.target.firstParagraph = false;
 	return spans;
 }
 // Field Format event, i.e.: .setAction("Format", "formatRichText();");
@@ -1795,7 +1820,7 @@ function formatRichText() {
 		if (typePF) {
 			// Correct issue if the first line has its size increased (Printer Friendly only)
 			event.target.firstParagraph = true;
-			var firstPar = event.target.value.match(/^.*?(?=[\r\n]|$)/);
+			var firstPar = event.richValue[0] ? event.richValue[0].text.replace(/[\n\r]$/, "") : false;
 			if (!event.target.charsPerLine) {
 				event.target.charsPerLine = 75;
 				var rect = false;
@@ -1810,7 +1835,7 @@ function formatRichText() {
 				// If we have dimensions, roughly estimate the amount of characters on the first line
 				if (rect) event.target.charsPerLine = Math.floor(( rect[2] - rect[0] ) / 3.25);
 			}
-			event.target.firstLineOneParagraph = firstPar && firstPar[0].length < event.target.charsPerLine;
+			event.target.firstLineOneParagraph = firstPar && firstPar.length < event.target.charsPerLine;
 		}
 		// Format the rich text using the formatting characters
 		var spans = event.richValue.reduce(richTextReduce, []);
@@ -1823,21 +1848,31 @@ function formatRichText() {
 // Field Validate event, i.e.: `.setAction("Validate", "correctRichTextLineSpacing();");`
 function correctRichTextLineSpacing() {
 	if (!event.target.richText) return;
-	// Make sure the linespacing adheres to the sheet
 	var val = event.richValue;
 	if (!val) return;
-	var processed = CurrentVars.fixRichTextFormatting ? false : val.every(function (span) { return span.linespacing !== undefined; });
+	var processed = CurrentVars.fixRichTextFormatting ? false : val.every(function (span) {
+		return span.linespacing !== undefined && !/ {9}/.test(span.text);
+	});
 	if (processed) return;
 	var style = event.target.defaultStyle;
 	var lineHeight = CurrentVars.linespacing !== undefined ? CurrentVars.linespacing : typePF ? 11 : 10;
 	var spans = val.map(function (span, idx, spans) {
+		// Make sure the linespacing adheres to the sheet's setting
 		if (span.linespacing === undefined || CurrentVars.fixRichTextFormatting) {
 			span.linespacing = lineHeight;
 		}
+		// Correct tabs being turned into nine spaces
+		if (span.acrobatmarkup !== undefined || / {9}/.test(span.text)) {
+			span.text = span.text.replace(/(?: {9})+(?! )/g, function (m) {
+				return m.replace(/ {9}/g, "\t");
+			});
+		}
+		// Remove `endParagraph` attribute in favour of line break character
 		if (idx !== spans.length - 1 && span.endParagraph && !/[\r\n]$/.test(span.text)) {
 			span.endParagraph = false;
 			span.text += "\n";
 		}
+		// Enforce default style if set to do so
 		if (CurrentVars.fixRichTextFormatting && style) {
 			span.fontFamily = style.fontFamily;
 			span.textColor = style.textColor;

@@ -13,6 +13,7 @@ import { changeLabel } from '../src/views/update/labels.ts';
 import { openSheet, referenceSheet } from './characters.ts';
 import type { ReferenceCharacter } from './characters.ts';
 import { ScriptedHost } from './hosts.ts';
+import { asCurrentScripts } from './upstream-changes.ts';
 
 /** The reference character updated onto a blank sheet: the entries the update window would list. */
 function updated(name: ReferenceCharacter): { field: string; before: string; now: string }[] {
@@ -31,8 +32,20 @@ describe('what an update changed', () => {
     expect(updated('paladin8-warlock2')).toEqual([]);
   });
 
-  test("the wizard: the Staff of the Magi's spell page", () => {
-    expect(updated('wizard10-evoker').map((c) => c.field)).toEqual([
+  test("the wizard: the Staff of the Magi's spell page, and v24.2.1's damage spell texts", () => {
+    const changes = updated('wizard10-evoker');
+    changes
+      .filter((c) => c.field.startsWith('SSfront#0.'))
+      .forEach((c) => expect(c.now).toBe(asCurrentScripts(c.before)));
+    expect(changes.map((c) => c.field)).toEqual([
+      // The reference was saved on v24.2.0: these spells lose a stray comma after "dmg" (test/upstream-changes.ts).
+      'SSfront#0.spells.description.18',
+      'SSfront#0.spells.description.19',
+      'SSfront#0.spells.description.34',
+      'SSfront#0.spells.description.35',
+      'SSfront#0.spells.description.39',
+      'SSfront#0.spells.description.53',
+      'SSfront#0.spells.description.54',
       'SSmore#0.spellshead.attack.0',
       'SSmore#0.spellshead.dc.0',
       'SSmore#0.spells.description.36',

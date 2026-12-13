@@ -7,7 +7,7 @@ The document-level JavaScript of
 by Joost Wijnen (morepurplemorebetter), Flapkan Productions, GPL-3.0 (see `mpmb/LICENSE` and
 `mpmb/README.md`). The app runs these scripts unchanged on its stand-in for Acrobat's JavaScript API.
 
-- Upstream commit: `6e52abad4f9dfaee004faf2296e07cfc4cbc107f` (2026-11-09, v24.2.0-5-g6e52aba).
+- Upstream commit: `7374420af97805d7d565fac60dd21cd9178be2ea` (2026-12-12, v24.2.1-2-g7374420).
 - Copied: `_functions/`, `_variables/`, `LICENSE`, `README.md`. Nothing in them is changed.
 - To update: see "Updating" below. `.github/workflows/upstream-check.yml` goes red once a week while upstream
   has commits newer than the one above (GitHub mails the owner); run it by hand under Actions any time.
