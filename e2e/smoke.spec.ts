@@ -4,6 +4,7 @@
 // what unit tests can't: the worker, the page's headers, the pop-ups and the routes working together.
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -251,7 +252,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await expect(sheet).toHaveCount(0);
 
   // Fill MPMB PDF (M10): a file that isn't a PDF gets a plain answer. With MPMB_BLANK_PDF (a blank
-  // Colorful A4 v24.2.0; the repo doesn't hold MPMB's PDF) the fighter goes into it and downloads.
+  // Colorful A4 v24.2.1; the repo doesn't hold MPMB's PDF) the fighter goes into it and downloads.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
   await page.getByRole('button', { name: /^Fill MPMB PDF/ }).click();
   const fillWindow = page.getByRole('dialog', { name: 'Fill MPMB PDF' });
@@ -364,6 +365,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   // The SRD paladin as Acrobat saved it, marked as saved on the older sheet that the test build offers
   // (VITE_TEST_OLD_VERSION in playwright.config.ts), restored from a backup.
   const OLD = '24.1.0';
+  const NOW = CURRENT_SHEET.version;
   const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
     info: Record<string, string>;
   };
@@ -398,7 +400,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
           created: day,
           updated: day,
         },
-        data: JSON.parse(fs.readFileSync('test/characters/wizard10-evoker.json', 'utf8')) as unknown,
+        data: currentCharacter('wizard10-evoker'),
       },
     ],
   };
@@ -412,7 +414,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   // update must not take over its sheet once the old one has opened (review of #39: the wizard's screen
   // showed the paladin, and the next tap saved the paladin over the wizard).
   await page.getByRole('link', { name: /Test Paladin/ }).click();
-  await expect(page.getByText('Moving Test Paladin / Warlock to sheet v24.2.0').first()).toBeVisible({
+  await expect(page.getByText(`Moving Test Paladin / Warlock to sheet v${NOW}`).first()).toBeVisible({
     timeout: STARTUP,
   });
   await page.getByRole('link', { name: /Characters/ }).click();
@@ -458,7 +460,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
 
   // Two engines start (the old sheet and the new one) and MPMB's import runs between them. The line under the
   // top bar says so (M11, the owner's pick A).
-  const line = page.getByRole('status').filter({ hasText: "Updated to MPMB's sheet v24.2.0." });
+  const line = page.getByRole('status').filter({ hasText: `Updated to MPMB's sheet v${NOW}.` });
   await expect(line).toBeVisible({ timeout: STARTUP });
   // MPMB's import only moves the paladin's limited features and bonus actions to other rows, which the app
   // doesn't count, and empties its main Notes, which the app brings back (UI review 2, findings 01 and 03).
@@ -466,7 +468,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   await expect(page.getByText('Test Paladin / Warlock').first()).toBeVisible();
   // Saved on the current sheet, and the version before is kept.
   const stored = await page.evaluate(STORED);
-  expect(stored).toMatchObject({ version: '24.2.0', previous: OLD, update: { from: OLD, to: '24.2.0', seen: false } });
+  expect(stored).toMatchObject({ version: NOW, previous: OLD, update: { from: OLD, to: NOW, seen: false } });
 
   await page.getByRole('tab', { name: 'Notes' }).click();
   await expect(page.getByRole('tabpanel').getByText('Test Notes', { exact: true })).toBeVisible();
@@ -481,7 +483,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
 
   // What changed: nothing to check.
   await line.getByRole('button', { name: 'See what changed' }).click();
-  const window = page.getByRole('dialog', { name: "Updated to MPMB's sheet v24.2.0" });
+  const window = page.getByRole('dialog', { name: `Updated to MPMB's sheet v${NOW}` });
   await expect(window).toContainText('Every entry you see is as before.');
   await window.getByRole('button', { name: "MPMB's notes on the import (English)" }).click();
   await expect(window).toContainText('might not have transferred');
@@ -490,14 +492,14 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   const stays = page.getByRole('status').filter({ hasText: `stays on MPMB's sheet v${OLD}` });
   await expect(stays).toBeVisible({ timeout: STARTUP });
   expect(await page.evaluate(STORED)).toMatchObject({ version: OLD, previous: null });
-  await stays.getByRole('button', { name: 'Update to v24.2.0' }).click();
+  await stays.getByRole('button', { name: `Update to v${NOW}` }).click();
   await expect(line).toBeVisible({ timeout: STARTUP });
   // ✕ keeps the update: the line goes, and the list no longer marks the character.
   await line.getByRole('button', { name: 'Keep the update and close this line' }).click();
   await expect(line).toBeHidden();
-  expect(await page.evaluate(STORED)).toMatchObject({ version: '24.2.0', previous: OLD, update: { seen: true } });
+  expect(await page.evaluate(STORED)).toMatchObject({ version: NOW, previous: OLD, update: { seen: true } });
   await page.getByRole('link', { name: /Characters/ }).click();
-  await expect(page.getByText('Updated to sheet v24.2.0')).toBeHidden();
+  await expect(page.getByText(`Updated to sheet v${NOW}`)).toBeHidden();
   expect(errors).toEqual([]);
 });
 

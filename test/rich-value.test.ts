@@ -9,6 +9,7 @@ import { applyCharacter, diffCharacter } from '../src/engine/sheet-data.ts';
 import { blankSheet } from '../src/engine/sheet.ts';
 import { ScriptedHost } from './hosts.ts';
 import { openSheet, referenceSheet } from './characters.ts';
+import { asCurrentSheet } from './upstream-changes.ts';
 
 /** The unit labels MPMB sets as rich text when the units change. */
 const UNIT_LABELS = [
@@ -41,7 +42,7 @@ describe('the runs MPMB sets are saved', () => {
     const acrobat = referenceSheet('paladin8-warlock2');
     UNIT_LABELS.forEach((name) => {
       expect(ours.fields[name]?.value, name).toBe(acrobat.fields[name]?.value);
-      expect(ours.fields[name]?.richValue, name).toBe(acrobat.fields[name]?.richValue);
+      expect(ours.fields[name]?.richValue, name).toBe(asCurrentSheet(acrobat.fields[name]?.richValue ?? ''));
     });
   });
 
@@ -49,7 +50,7 @@ describe('the runs MPMB sets are saved', () => {
     const saved = diffCharacter(blankSheet(), metricSheet().snapshot());
     const sheet = applyCharacter(blankSheet(), saved);
     expect(sheet.fields['Display.Weighttxt.LbKg']?.richValue).toBe(
-      referenceSheet('paladin8-warlock2').fields['Display.Weighttxt.LbKg']?.richValue,
+      asCurrentSheet(referenceSheet('paladin8-warlock2').fields['Display.Weighttxt.LbKg']?.richValue ?? ''),
     );
   });
 

@@ -13,7 +13,7 @@ the PDF sheets from MPMB directly: [MPMB's website](https://www.flapkan.com/down
 ## How to use it
 
 1. Open the app on a laptop or tablet (phones work too).
-2. Start a new character, or import a filled MPMB PDF (Colorful A4 v24.2.0).
+2. Start a new character, or import a filled MPMB PDF (Colorful A4 v24.2.1).
 3. Build it: class, species, background, feats, spells and gear.
 4. Play it: tap a check, an attack or a spell to roll it; track hit points, spell slots and rests.
 

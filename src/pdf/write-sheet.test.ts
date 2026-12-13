@@ -1,7 +1,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- page sizes, positions and flags are the test data */
 // The writer, read back with the reader. A small sheet made here with pdf-lib checks the moves MPMB
 // makes (values, a page spawned from a template with renaming, deleting it again, the pictures). The real
-// sheet runs too when MPMB_BLANK_PDF names a blank Colorful A4 v24.2.0 PDF: the app doesn't ship MPMB's
+// sheet runs too when MPMB_BLANK_PDF names a blank Colorful A4 v24.2.1 PDF: the app doesn't ship MPMB's
 // PDF, so neither does the repo. Then both reference characters must come back field for field.
 import fs from 'node:fs';
 import {
@@ -18,7 +18,9 @@ import {
 } from '@cantoo/pdf-lib';
 import { describe, expect, test } from 'vitest';
 import { REFERENCE_CHARACTERS, referenceSheet } from '../../test/characters.ts';
+import type { ReferenceCharacter } from '../../test/characters.ts';
 import { buildRichValue, parseRichValue, richValueText } from '../engine/rich-text.ts';
+import { SHEET_ID } from '../engine/sheet-id.ts';
 import type { SheetSnapshot } from '../engine/types.ts';
 import { FF } from '../engine/types.ts';
 import { dataUrl } from './icons.ts';
@@ -591,12 +593,22 @@ const JPEG = Uint8Array.from(
   (c) => c.charCodeAt(0),
 );
 
+/**
+ * A reference character on the real sheet's version. The references were saved in Acrobat on v24.2.0; the
+ * writer checks the version, and v24.2.1 has the same fields, so only the version number moves. (MPMB's
+ * update of a character is tested in test/sheet-changes.test.ts.)
+ */
+function current(name: ReferenceCharacter): SheetSnapshot {
+  const sheet = referenceSheet(name);
+  return { ...sheet, info: { ...sheet.info, SheetVersion: SHEET_ID.version } };
+}
+
 describe.runIf(BLANK_PDF)('the real sheet (MPMB_BLANK_PDF)', () => {
   test.each(REFERENCE_CHARACTERS)(
     '%s comes back field for field, with its pages',
     async (name) => {
       const blank = new Uint8Array(fs.readFileSync(BLANK_PDF ?? ''));
-      const target = referenceSheet(name);
+      const target = current(name);
       const back = await readSheetPdf(await writeSheetPdf(blank, target));
       expect(back.numPages).toBe(target.numPages);
       expect(back.calcOrder).toEqual(target.calcOrder);
@@ -607,7 +619,7 @@ describe.runIf(BLANK_PDF)('the real sheet (MPMB_BLANK_PDF)', () => {
 
   test('megabytes of imported add-on scripts come back, and the export is a base for the next one', async () => {
     const blank = new Uint8Array(fs.readFileSync(BLANK_PDF ?? ''));
-    const target = referenceSheet('paladin8-warlock2');
+    const target = current('paladin8-warlock2');
     const field = 'User_Imported_Files.Stringified';
     // What MPMB keeps there: its add-on scripts, about 3 MB for a group with a few of them.
     const scripts = `({'My add-on.js':${JSON.stringify('var x = "Fire Bolt • ✦";\n'.repeat(120_000))}})`;
@@ -625,7 +637,7 @@ describe.runIf(BLANK_PDF)('the real sheet (MPMB_BLANK_PDF)', () => {
     const pixels = { width: 2, height: 1, channels: 3, data: new Uint8Array([200, 30, 30, 30, 30, 200]) };
     const symbol = dataUrl('image/png', await encodePng(pixels));
     const target = {
-      ...referenceSheet('paladin8-warlock2'),
+      ...current('paladin8-warlock2'),
       images: { portrait: { src: portrait, thumb: portrait }, symbol: { src: symbol, thumb: symbol } },
     };
     const back = await readSheetPdf(await writeSheetPdf(blank, target));

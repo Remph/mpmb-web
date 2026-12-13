@@ -99,6 +99,21 @@ describe('add-on scripts in a sheet', () => {
     expect(engine.doc.states.get('User_Imported_Files.Stringified')?.value).not.toContain('broken');
   });
 
+  test('an add-on made for sheet v24.2.1 runs without a complaint', () => {
+    // Newer add-ons check the sheet's version themselves and refuse to run on an older sheet (MPMB's
+    // 2026/12/13 WotC script did so on v24.2.0); RequiredSheetVersion only warns.
+    const NEWER = `var iFileName = "Newer Lantern.js";
+RequiredSheetVersion("24.2.1");
+if (sheetVersion < semVersToNmbr("24.2.1")) throw "This add-on script was made for a newer version of the sheet (v24.2.1).";
+${LANTERN.split('\n').slice(2).join('\n')}`;
+    const host = new ScriptedHost();
+    const engine = openSheet(characterSheet(sheetWith({ '2026/12/13 - Newer Lantern.js': NEWER })), host);
+    expect(engine.stats.errors).toEqual([]);
+    expect(host.asked).toEqual([]);
+    expect(addOnsOf(engine).files).toEqual(['2026/12/13 - Newer Lantern.js']);
+    expect(engine.evaluate('MagicItemsList["lantern of testing"].name')).toBe('Lantern of Testing');
+  });
+
   test('a sheet without add-ons has none', () => {
     expect(addOnsOf(openSheet())).toEqual({ files: [], manual: false });
   });

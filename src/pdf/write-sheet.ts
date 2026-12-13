@@ -1,5 +1,5 @@
 // Writes a character into an MPMB sheet PDF the player brings (M10): the reverse of read-sheet.ts. The
-// app never ships MPMB's PDF; the player picks their own copy of the same sheet (Colorful A4 v24.2.0,
+// app never ships MPMB's PDF; the player picks their own copy of the same sheet (Colorful A4 v24.2.1,
 // blank is best), and this writes the open character into it so that it opens in Acrobat as if it had
 // been filled there.
 //

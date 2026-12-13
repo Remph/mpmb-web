@@ -1,9 +1,9 @@
 // The left column's layout (UI review 4, findings 03 and 04), measured in the browser because only real text
 // widths show it: the hit dice rows share their columns, and the stat tiles are equal with one-line labels, in
 // German too (its long words once widened a column and wrapped "Passive Wahrnehmung").
-import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
@@ -71,9 +71,7 @@ async function checkLayout(page: Page, lang: string): Promise<void> {
 
 test('hit dice line up and the stat tiles are equal with one-line labels, in English and German', async ({ page }) => {
   // The SRD paladin with a third kind of hit die and a long count ("12/20"), as a multiclass character may have.
-  const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
-    fields: Record<string, { value: string }>;
-  };
+  const paladin = currentCharacter('paladin8-warlock2');
   Object.assign(paladin.fields, {
     'HD1 Level': { value: '20' },
     'HD1 Used': { value: '8' },
@@ -86,7 +84,7 @@ test('hit dice line up and the stat tiles are equal with one-line labels, in Eng
     format: 'mpmb-web-backup',
     version: 1,
     created: day,
-    sheet: { type: 'Colorful - A4', version: '24.2.0' },
+    sheet: CURRENT_SHEET,
     characters: [
       {
         meta: {

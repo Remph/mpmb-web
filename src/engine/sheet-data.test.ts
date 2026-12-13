@@ -12,10 +12,10 @@ describe('packed blank sheet', () => {
     expect(packSheet(unpackSheet(packed))).toEqual(packed);
   });
 
-  test('is the Colorful A4 sheet v24.2.0, as SHEET_ID tells the page', () => {
+  test('is the Colorful A4 sheet v24.2.1, as SHEET_ID tells the page', () => {
     const blank = blankSheet();
     expect(blank.info.SheetType).toBe('Colorful - A4');
-    expect(blank.info.SheetVersion).toBe('24.2.0');
+    expect(blank.info.SheetVersion).toBe('24.2.1');
     expect(SHEET_ID).toEqual({ type: blank.info.SheetType, version: blank.info.SheetVersion });
     expect(Object.keys(blank.templates)).toContain('SSfront');
   });

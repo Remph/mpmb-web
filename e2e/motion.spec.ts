@@ -1,9 +1,9 @@
 // Motion (Nick picked all eight mock-ups, 2026-11-29). The other specs run with reduced motion (playwright.config.ts);
 // these switch it back on and check that each movement ends where the app without motion would be, and that a device
 // set to reduce motion gets none of it. The SRD reference paladin, 92 hit points, +2 Halberd +8 / 1d10+4.
-import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
@@ -19,13 +19,13 @@ const HALF = 0.5;
 
 /** The paladin as a backup file, restored on the start page. */
 async function openPaladin(page: Page): Promise<void> {
-  const paladin: unknown = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8'));
+  const paladin = currentCharacter('paladin8-warlock2');
   const day = '2026-11-29T00:00:00.000Z';
   const backup = {
     format: 'mpmb-web-backup',
     version: 1,
     created: day,
-    sheet: { type: 'Colorful - A4', version: '24.2.0' },
+    sheet: CURRENT_SHEET,
     characters: [
       {
         meta: {
