@@ -46,7 +46,13 @@ import type { Fetch, Lease } from './sync/api.ts';
 import { LagerStore } from './lager/lager.svelte.ts';
 import type { KeyValues } from './sync/account.ts';
 import type { UltCharges } from './homebrew/ult.ts';
-import type { CharacterHomebrew, CharacterMeta, PreviousVersion, StoredCharacter } from './store/characters.ts';
+import type {
+  CharacterHomebrew,
+  CharacterMeta,
+  PreviousVersion,
+  SheetUpdate,
+  StoredCharacter,
+} from './store/characters.ts';
 import type { PointReason, RestorePoint } from './store/restore-points.ts';
 import type { Effect } from './play/effects.ts';
 import type { Beast, InForm } from './play/wild-shapes.ts';
@@ -841,15 +847,17 @@ export class Session {
 
   /**
    * Opens a character saved on an older sheet version that the app keeps: updated onto the current sheet
-   * and saved, with the copy from before kept (Remph, 2026-11-04). Without shared memory, or when the
-   * update fails, it opens on its own version and stays there until the next try.
+   * and saved, with the copy from before kept (Remph, 2026-11-04). When the new sheet has the same form, the
+   * character's entries move over as they are (carry-over.ts, Remph 2026-12-13); otherwise MPMB's import
+   * moves it, which needs shared memory. Without it, or when the update fails, it opens on its own version
+   * and stays there until the next try.
    */
   private async openOlder(stored: StoredCharacter, pack: SheetPack, shown: () => boolean): Promise<void> {
     // Loading the older version's pack took a moment: the player may have gone on meanwhile.
     if (!shown()) throw new UpdateLeft();
     const store = this.store;
     const undone = stored.meta.sheetUpdate?.undone === true && stored.meta.sheetUpdate.to === SHEET_ID.version;
-    if (!store || !this.client.answersPopUps || undone) {
+    if (!store || undone) {
       await this.client.open(stored.data, pack);
       return;
     }
@@ -857,18 +865,38 @@ export class Session {
     const texts = { name, from: pack.version, to: SHEET_ID.version };
     const busy = this.note('busy', fill(this.t.sheetUpdating, texts));
     try {
-      const { migrated, before } = await this.migrate((source) => source.open(stored.data, pack), shown);
+      const moved =
+        (await this.carry(stored, pack)) ??
+        (this.client.answersPopUps
+          ? await this.migrate((source) => source.open(stored.data, pack), shown).then(({ migrated, before }) => ({
+              before,
+              addOns: migrated.result.addOns,
+              summary: migrated.result.summary ?? '',
+              carried: false,
+            }))
+          : null);
+      if (!moved) {
+        this.notes = this.notes.filter((n) => n.id !== busy);
+        await this.client.open(stored.data, pack);
+        return;
+      }
+      // Left while it moved: the client's worker may hold another character by now (see migrate).
+      if (!shown()) throw new UpdateLeft();
       const data = await this.client.save();
-      const changes = sheetChanges(before, await this.client.values(), { from: pack.version, to: SHEET_ID.version });
-      const sheetUpdate = {
+      const changes = sheetChanges(moved.before, await this.client.values(), {
+        from: pack.version,
+        to: SHEET_ID.version,
+      });
+      const sheetUpdate: SheetUpdate = {
         from: pack.version,
         to: SHEET_ID.version,
         date: new Date().toISOString(),
         seen: false,
         changes: changes.length,
+        ...(moved.carried ? { carried: true } : {}),
       };
-      const meta = describeCharacter(data, migrated.result.addOns, { ...stored.meta, sheetUpdate });
-      await store.putUpdated({ meta, data }, { ...stored, summary: migrated.result.summary ?? '', changes });
+      const meta = describeCharacter(data, moved.addOns, { ...stored.meta, sheetUpdate });
+      await store.putUpdated({ meta, data }, { ...stored, summary: moved.summary, changes });
       this.sync.changed();
       if (this.current?.meta.id === meta.id) this.current.meta = meta;
       await this.refresh();
@@ -884,6 +912,28 @@ export class Session {
       }
       this.note('error', fill(this.t.sheetUpdateFailed, { ...texts, reason: this.explain(err) }), busy);
       await this.client.open(stored.data, pack);
+    }
+  }
+
+  /**
+   * Opens the character on the current sheet as it is (the client's `carry`), when the older sheet has the same
+   * form; null when it doesn't. What the player saw comes from the old sheet, opened on its own version in a
+   * second worker meanwhile: both take a few seconds. No pop-ups and no shared memory needed.
+   */
+  private async carry(
+    stored: StoredCharacter,
+    pack: SheetPack,
+  ): Promise<{ before: FieldValues; addOns: AddOns; summary: string; carried: true } | null> {
+    const source = new EngineClient(CLOSED_POP_UPS, this.newWorker);
+    try {
+      const seen = source.open(stored.data, pack).then(() => source.values());
+      // Not left unhandled while the client's answer comes first (null: the result isn't needed).
+      seen.catch(() => undefined);
+      const carried = await this.client.carry(stored.data, pack);
+      if (!carried.result) return null;
+      return { before: await seen, addOns: carried.result.addOns, summary: '', carried: true };
+    } finally {
+      source.close();
     }
   }
 

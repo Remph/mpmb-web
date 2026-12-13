@@ -26,6 +26,7 @@ import { mpmbScripts } from '../engine/scripts.ts';
 import { withAppLists } from '../engine/app-lists.ts';
 import { COMPANION_OPTIONS_SCRIPT, readCompanionOptions } from '../engine/companion-options.ts';
 import { readWildShapeOptions, WILD_SHAPE_OPTIONS_SCRIPT } from '../engine/wild-shape-options.ts';
+import { carryOver, sameForm } from '../engine/carry-over.ts';
 import { CHARACTER_FORMAT, FORMAT_VERSION, applyCharacter, diffCharacter, unpackSheet } from '../engine/sheet-data.ts';
 import type { SheetPack } from '../engine/sheet-pack.ts';
 import { blankSheet } from '../engine/sheet.ts';
@@ -287,6 +288,13 @@ const COMMANDS: { [K in Command['type']]: (command: Extract<Command, { type: K }
       if (!character) opened().evaluate(AUTO_HP_SCRIPT);
       return result;
     });
+  },
+  // A fresh worker runs the current sheet (see EngineClient.carry), the version the character moves to.
+  carry: ({ character, pack }): Opened | null => {
+    const older = unpackSheet(pack.sheet);
+    const newer = sheetVersion.blank();
+    if (!sameForm(older, newer)) return null;
+    return open(applyCharacter(newer, carryOver(character, older, newer)));
   },
   guide: ({ on }) => {
     guiding = on;

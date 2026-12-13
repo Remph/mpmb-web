@@ -70,6 +70,11 @@ export interface SheetUpdate {
   changes: number;
   /** The player went back to the version before: the character stays on `from` until they update again. */
   undone?: boolean;
+  /**
+   * The character's entries moved over as they were, because the new sheet has the same form (carry-over.ts);
+   * without it, MPMB's import moved it.
+   */
+  carried?: boolean;
 }
 
 export interface StoredCharacter {
