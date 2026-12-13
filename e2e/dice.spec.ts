@@ -1,9 +1,9 @@
 // M14 dice rolls (mock B, Nick 2026-11-15): a tap on a to-hit, a skill or initiative rolls at once with the mark on
 // the sheet, and the roll card at the bottom shows the dice; damage and the advantage window come from the card.
 // The SRD reference paladin: +2 Halberd +8 / 1d10+4, Stealth marked with disadvantage (heavy armour).
-import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
@@ -29,13 +29,13 @@ const GUIDING_BOLT_CRIT_AT_2 = 10;
 
 /** The paladin as a backup file, restored on the start page. */
 async function openPaladin(page: Page): Promise<void> {
-  const paladin: unknown = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8'));
+  const paladin = currentCharacter('paladin8-warlock2');
   const day = '2026-11-15T00:00:00.000Z';
   const backup = {
     format: 'mpmb-web-backup',
     version: 1,
     created: day,
-    sheet: { type: 'Colorful - A4', version: '24.2.0' },
+    sheet: CURRENT_SHEET,
     characters: [
       {
         meta: {

@@ -16,7 +16,7 @@ import { REFERENCE_CHARACTERS, openSheet, referenceSheet } from './characters.ts
 import type { ReferenceCharacter } from './characters.ts';
 import { byTemplateOrder, compareSheets } from './compare.ts';
 import { ScriptedHost } from './hosts.ts';
-import { asCurrentScripts } from './upstream-changes.ts';
+import { asCurrentSheet } from './upstream-changes.ts';
 
 /** Fields that differ after the import, by MPMB's design or MPMB's behaviour elsewhere. */
 const EXPECTED: Record<string, string> = {
@@ -93,7 +93,7 @@ describe.each(REFERENCE_CHARACTERS)('%s imported into a blank sheet', (name) => 
     ]);
     // The reference PDFs are v24.2.0; the import runs the current scripts (test/upstream-changes.ts).
     const unexplained = diffs.filter(
-      (d) => !(d.field in EXPECTED) && !TO_CHECK[name].test(d.field) && asCurrentScripts(d.acrobat) !== d.ours,
+      (d) => !(d.field in EXPECTED) && !TO_CHECK[name].test(d.field) && asCurrentSheet(d.acrobat) !== d.ours,
     );
     expect(unexplained.map((d) => `${d.field}: ${d.acrobat} -> ${d.ours}`)).toEqual([]);
   });

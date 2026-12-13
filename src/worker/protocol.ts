@@ -28,7 +28,7 @@ export type Command =
     }
   /** Switches the guide on or off for the open sheet (see `open`). */
   | { type: 'guide'; on: boolean }
-  /** Opens a character from a filled MPMB PDF (Colorful A4 v24.2.0, or the version of `pack`). */
+  /** Opens a character from a filled MPMB PDF (Colorful A4 v24.2.1, or the version of `pack`). */
   | { type: 'importPdf'; bytes: ArrayBuffer; pack?: SheetPack }
   /** The values a player sees on the open sheet (FieldValues), to tell what a sheet update changed. */
   | { type: 'values' }
@@ -45,7 +45,7 @@ export type Command =
    */
   | { type: 'migrate'; port: MessagePort; buffer: SharedArrayBuffer; images?: SheetImages }
   /**
-   * The open character written into the player's own copy of the sheet (a blank Colorful A4 v24.2.0 is
+   * The open character written into the player's own copy of the sheet (a blank Colorful A4 v24.2.1 is
    * best); returns the filled PDF's bytes.
    */
   | { type: 'exportPdf'; bytes: ArrayBuffer }

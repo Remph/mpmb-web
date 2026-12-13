@@ -13,7 +13,7 @@ by Joost Wijnen (morepurplemorebetter), Flapkan Productions, GPL-3.0 (see `mpmb/
   has commits newer than the one above (GitHub mails the owner); run it by hand under Actions any time.
 
 The blank-sheet data in `src/engine/data/colorful-a4.json` (field names, field scripts, calculation
-order, templates, bookmarks) comes from MPMB's Colorful A4 PDF v24.2.0, which MPMB distributes under
+order, templates, bookmarks) comes from MPMB's Colorful A4 PDF v24.2.1, which MPMB distributes under
 the same licence; `tools/extract-sheet.ts` makes it from the PDF.
 
 ## Updating

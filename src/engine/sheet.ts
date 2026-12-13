@@ -1,4 +1,4 @@
-// The blank Colorful A4 sheet (v24.2.0) that ships with the app, and characters opened on it.
+// The blank Colorful A4 sheet (v24.2.1) that ships with the app, and characters opened on it.
 import blankData from './data/colorful-a4.json';
 import { applyCharacter, unpackSheet } from './sheet-data.ts';
 import type { CharacterData, PackedSheet } from './sheet-data.ts';

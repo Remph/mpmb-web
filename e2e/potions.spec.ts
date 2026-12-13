@@ -1,9 +1,9 @@
 // M17 potions (Nick picked mock A, 2026-11-16): a Drink button on a healing potion's gear row opens a window; an
 // action heals the full value, a bonus action rolls the dice. The healing and one potion fewer reach the sheet at
 // once, and the dice card offers Undo. The SRD reference paladin carries 5 Potion of Healing (2d4+2).
-import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 const STARTUP = 120_000;
 const LAPTOP = { width: 1440, height: 900 };
@@ -13,13 +13,13 @@ const FULL_POTION = 10;
 const LEAST = 4;
 
 async function openPaladin(page: Page): Promise<void> {
-  const paladin: unknown = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8'));
+  const paladin = currentCharacter('paladin8-warlock2');
   const day = '2026-11-16T00:00:00.000Z';
   const backup = {
     format: 'mpmb-web-backup',
     version: 1,
     created: day,
-    sheet: { type: 'Colorful - A4', version: '24.2.0' },
+    sheet: CURRENT_SHEET,
     characters: [
       {
         meta: {

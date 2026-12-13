@@ -17,7 +17,7 @@ import { viewsOf } from '../src/worker/views.ts';
 import { REFERENCE_CHARACTERS, openSheet, referenceSheet } from './characters.ts';
 import type { ReferenceCharacter } from './characters.ts';
 import { ScriptedHost } from './hosts.ts';
-import { asCurrentScripts } from './upstream-changes.ts';
+import { asCurrentScripts, asCurrentSheet } from './upstream-changes.ts';
 
 type Answer = (view: DialogView) => DialogReply | null;
 
@@ -175,13 +175,17 @@ function misplaced(want: Record<string, Widget[]>, got: Record<string, Widget[]>
 }
 
 /**
- * Both sides' differences, one line each: "page.field: Acrobat | app". Acrobat's side as the current
- * scripts would write it (test/upstream-changes.ts).
+ * Both sides' differences, one line each: "page.field: Acrobat | app". Acrobat's side as the app's sheet
+ * would have it (test/upstream-changes.ts): the current sheet, or with `asCurrentScripts` the reference's own.
  */
-function differences(want: Record<string, string>, got: Record<string, string>): string {
+function differences(
+  want: Record<string, string>,
+  got: Record<string, string>,
+  asOurs: (value: string) => string = asCurrentSheet,
+): string {
   const SHOWN = 80;
   return [...new Set([...Object.keys(want), ...Object.keys(got)])]
-    .filter((k) => (want[k] === undefined ? undefined : asCurrentScripts(want[k])) !== got[k])
+    .filter((k) => (want[k] === undefined ? undefined : asOurs(want[k])) !== got[k])
     .sort()
     .map(
       (k) => `${k}: ${JSON.stringify(want[k] ?? '').slice(0, SHOWN)} | ${JSON.stringify(got[k] ?? '').slice(0, SHOWN)}`,
@@ -204,6 +208,6 @@ describe.each(REFERENCE_CHARACTERS)('%s built in the app', (name) => {
   test('MPMB making the spell sheet again in the app gives what Acrobat made', () => {
     const again = openSheet(referenceSheet(name));
     applySpellPicks(again, [], (_answer, job) => job(), null);
-    expect(differences(spellFields(acrobat), spellFields(again))).toBe('');
+    expect(differences(spellFields(acrobat), spellFields(again), asCurrentScripts)).toBe('');
   });
 });

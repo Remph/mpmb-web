@@ -6,6 +6,7 @@ import { REFERENCE_CHARACTERS, referenceSheet } from '../../test/characters.ts';
 import { blankSheet } from './sheet.ts';
 import { buildRichValue, currentRichValue, parseRichValue, richValueText, sameText } from './rich-text.ts';
 import type { FieldDef } from './types.ts';
+import { asCurrentSheet } from '../../test/upstream-changes.ts';
 
 /** Every field with an /RV and a text value, on the blank sheet and the reference characters. */
 const withRv = (): [string, FieldDef & { richValue: string; value: string }][] =>
@@ -63,7 +64,7 @@ describe('writing it', () => {
       { text: 'K', textSize: 7, alignment: 'center' },
       { text: 'G', textSize: 4.9, alignment: 'center' },
     ];
-    expect(buildRichValue(spans, blank)).toBe(sheet.fields['Display.Weighttxt.LbKg']?.richValue);
+    expect(buildRichValue(spans, blank)).toBe(asCurrentSheet(sheet.fields['Display.Weighttxt.LbKg']?.richValue ?? ''));
   });
 
   test('the speed label a calculation sets, in metric', () => {
@@ -75,7 +76,7 @@ describe('writing it', () => {
       { text: ' S', textSize: 6 },
       { text: 'PEED', textSize: 4.2 },
     ];
-    expect(buildRichValue(spans, blank)).toBe(sheet.fields['Display.Speed.Enc']?.richValue);
+    expect(buildRichValue(spans, blank)).toBe(asCurrentSheet(sheet.fields['Display.Speed.Enc']?.richValue ?? ''));
   });
 
   test('a colour, a font of its own and text outside ASCII', () => {

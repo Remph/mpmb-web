@@ -2,29 +2,22 @@
 // (src/views/update/labels.ts), on both SRD reference characters imported into a blank sheet the way the app
 // updates a character.
 import { describe, expect, test } from 'vitest';
-import { ImportHost, importSheet } from '../src/engine/import-sheet.ts';
 import { fieldValues, sheetChanges } from '../src/engine/sheet-changes.ts';
 import type { FieldValues } from '../src/engine/sheet-changes.ts';
 import { blankSheet } from '../src/engine/sheet.ts';
-import { serveDocument, sourceDocument } from '../src/engine/source-doc.ts';
-import type { SourceReply, SourceRequest } from '../src/engine/source-doc.ts';
+import { SHEET_ID } from '../src/engine/sheet-id.ts';
 import { ui } from '../src/i18n.ts';
 import { changeLabel } from '../src/views/update/labels.ts';
-import { openSheet, referenceSheet } from './characters.ts';
+import { updatedSheet } from './characters.ts';
 import type { ReferenceCharacter } from './characters.ts';
-import { ScriptedHost } from './hosts.ts';
-import { asCurrentScripts } from './upstream-changes.ts';
+import { asCurrentSheet } from './upstream-changes.ts';
 
 /** The reference character updated onto a blank sheet: the entries the update window would list. */
 function updated(name: ReferenceCharacter): { field: string; before: string; now: string }[] {
-  const old = openSheet(referenceSheet(name));
-  const host = new ImportHost(new ScriptedHost());
-  const fresh = openSheet(blankSheet(), host);
-  const serve = serveDocument(old.tools.realm.global, old.tools.copy);
-  const link = (request: SourceRequest): SourceReply =>
-    JSON.parse(JSON.stringify(serve(JSON.parse(JSON.stringify(request)) as SourceRequest))) as SourceReply;
-  importSheet(fresh, sourceDocument(fresh.tools, link), host);
-  return sheetChanges(fieldValues(old.snapshot()), fieldValues(fresh.snapshot()));
+  const { old, fresh } = updatedSheet(name);
+  // As the app does: the sheet's own version number in its info lines is the update itself.
+  const versions = { from: old.snapshot().info.SheetVersion ?? '', to: SHEET_ID.version };
+  return sheetChanges(fieldValues(old.snapshot()), fieldValues(fresh.snapshot()), versions);
 }
 
 describe('what an update changed', () => {
@@ -36,7 +29,7 @@ describe('what an update changed', () => {
     const changes = updated('wizard10-evoker');
     changes
       .filter((c) => c.field.startsWith('SSfront#0.'))
-      .forEach((c) => expect(c.now).toBe(asCurrentScripts(c.before)));
+      .forEach((c) => expect(c.now).toBe(asCurrentSheet(c.before)));
     expect(changes.map((c) => c.field)).toEqual([
       // The reference was saved on v24.2.0: these spells lose a stray comma after "dmg" (test/upstream-changes.ts).
       'SSfront#0.spells.description.18',

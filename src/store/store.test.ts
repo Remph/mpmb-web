@@ -375,7 +375,7 @@ describe('backups', () => {
     const backup = makeBackup([character('Anna', '2026-10-01T00:00:00Z')], SHEET_ID, now);
     const read = readBackup(JSON.stringify(backup), SHEET_ID);
     expect(read).toEqual(backup);
-    expect(read.sheet).toEqual({ type: 'Colorful - A4', version: '24.2.0' });
+    expect(read.sheet).toEqual({ type: 'Colorful - A4', version: SHEET_ID.version });
   });
 
   test('characters of an older sheet the app keeps can be restored; those of an unknown version not', () => {
