@@ -75,6 +75,11 @@ export interface SheetUpdate {
    * without it, MPMB's import moved it.
    */
   carried?: boolean;
+  /**
+   * After an undo, the player closed the line that offers the update again ("Not now"): the Sheet menu keeps
+   * the offer as a tile instead (Remph's pick B, 2026-12-13).
+   */
+  parked?: boolean;
 }
 
 export interface StoredCharacter {

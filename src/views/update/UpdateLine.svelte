@@ -1,7 +1,8 @@
 <!--
   The line under the top bar after MPMB's import moved the character to a new sheet version (M11, Remph's pick A):
   how many entries changed, "See what changed", and ✕ to keep the update. After an undo it says the character
-  stays on its old sheet and offers the update again.
+  stays on its old sheet and offers the update again; its ✕ moves that offer to the Sheet menu (Remph's pick B,
+  2026-12-13).
 -->
 <script lang="ts">
   import type { Texts } from '../../i18n.ts';
@@ -14,8 +15,10 @@
     onshow: () => void;
     onkeep: () => void;
     onagain: () => void;
+    /** After an undo: "Not now", the Sheet menu keeps the offer (SheetMenu's tile). */
+    onlater: () => void;
   }
-  let { update, t, onshow, onkeep, onagain }: Props = $props();
+  let { update, t, onshow, onkeep, onagain, onlater }: Props = $props();
   const changed = $derived(
     update.changes ? counted(t.updLineChangedOne, t.updLineChanged, update.changes) : t.updLineNone,
   );
@@ -27,6 +30,7 @@
     <p>{fill(t.updUndoneLine, { from: update.from, to: update.to })}</p>
     <div class="buttons">
       <button type="button" onclick={onagain}>{fill(t.updAgain, { to: update.to })}</button>
+      <button type="button" class="close" aria-label={t.updLater} title={t.updLater} onclick={onlater}>✕</button>
     </div>
   {:else}
     <p><strong>{fill(t.updLine, { to: update.to })}</strong> {changed}</p>

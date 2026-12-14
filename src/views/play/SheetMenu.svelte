@@ -115,6 +115,10 @@
     location.hash = buildHref;
   }
 
+  function updateSheet() {
+    onclose();
+    void session.updateAgain();
+  }
   function setUnits(system: UnitSystem) {
     if (system === units) return;
     onclose();
@@ -177,6 +181,15 @@
       {#if onfillpdf}
         <button type="button" class="tile" disabled={busy} onclick={onfillpdf}>
           <b>{t.fillPdfTitle}</b><small>{t.menuFillPdfLine}</small>
+        </button>
+      {/if}
+      {#if open.meta.sheetUpdate?.undone}
+        <!-- After an undo the update waits here too; the line under the top bar can be closed (Remph's pick B). -->
+        {@const update = open.meta.sheetUpdate}
+        <button type="button" class="tile" disabled={busy} onclick={updateSheet}>
+          <b>{fill(t.menuUpdateSheet, { to: update.to })}</b><small
+            >{fill(t.menuUpdateSheetLine, { from: update.from })}</small
+          >
         </button>
       {/if}
     </div>

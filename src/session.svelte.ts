@@ -1023,7 +1023,8 @@ export class Session {
     await this.running;
     const previous = await this.store.previous(open.meta.id);
     if (!previous) return;
-    const meta = { ...previous.meta, sheetUpdate: { ...update, seen: true, undone: true } };
+    const { parked: _parked, ...rest } = update;
+    const meta = { ...previous.meta, sheetUpdate: { ...rest, seen: true, undone: true } };
     await this.store.putBack({ meta, data: previous.data });
     this.sync.changed();
     await this.refresh();
@@ -1036,9 +1037,24 @@ export class Session {
     const update = open?.meta.sheetUpdate;
     if (!open || !update?.undone || !this.store) return;
     await this.running;
-    await this.store.putMeta({ ...$state.snapshot(open.meta), sheetUpdate: { ...update, undone: false } });
+    const { parked: _parked, ...rest } = update;
+    await this.store.putMeta({ ...$state.snapshot(open.meta), sheetUpdate: { ...rest, undone: false } });
     await this.refresh();
     await this.open(open.meta.id);
+  }
+
+  /**
+   * A character whose update was undone: the player closes the line that offers it again ("Not now"). The
+   * offer moves to the Sheet menu (a tile under Character) until they update.
+   */
+  async parkUpdate(): Promise<void> {
+    const open = this.current;
+    const update = open?.meta.sheetUpdate;
+    if (!open || !update?.undone || !this.store) return;
+    open.meta = { ...open.meta, sheetUpdate: { ...update, parked: true } };
+    await this.store.putMeta($state.snapshot(open.meta));
+    this.sync.changed();
+    await this.refresh();
   }
 
   /** Leaves the open character, after the last action on it is saved. */
