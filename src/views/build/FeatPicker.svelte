@@ -1,117 +1,119 @@
 <!--
-  MOCK (feat descriptions in the picker, parked item 18): three ways to read a feat before taking it.
-  `variant`: 'a' list + text (tap shows, "Take" adds), 'b' a chevron per row opens the text under it,
-  'c' MPMB's short text in every row.
+  The feats step's "Add a feat" window (parked item 18, Nick picked mock A on 2026-12-14): read a feat before
+  taking it. As in the species and background steps, a tap in the list only shows the feat's rule text; the one
+  main action "Take Grappler" adds it. Wide, the text sits beside the list; on a phone it takes the list's
+  place, with a way back.
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import RichText from '../play/RichText.svelte';
-  import type { PickOption } from './pick.ts';
-
-  interface FeatOption extends PickOption {
-    full: string;
-    short: string;
-  }
+  import type { FeatOption } from './pick.ts';
 
   interface Props {
     title: string;
     options: FeatOption[];
-    variant: 'a' | 'b' | 'c';
-    onpick: (value: string) => void;
+    disabled: boolean;
+    ontake: (value: string) => void;
     onclose: () => void;
     t: Texts;
   }
 
-  let { title, options, variant, onpick, onclose, t }: Props = $props();
+  let { title, options, disabled, ontake, onclose, t }: Props = $props();
+  /** From this many entries a search field helps more than it costs (as in PickList). */
   const SEARCH_FROM = 9;
+  /** Below this the window is a bottom sheet with room for one column: the text replaces the list. */
+  const ONE_COLUMN = '(max-width: 699px)';
   let query = $state('');
-  let opened = $state<string[]>([]);
   let shown = $state('');
+  let detail: HTMLElement | undefined = $state();
+  let heading: HTMLElement | undefined = $state();
+  let list: HTMLElement | undefined = $state();
   const shownOptions = $derived(
     options.filter((o) => `${o.label} ${o.line ?? ''}`.toLowerCase().includes(query.trim().toLowerCase())),
   );
-  const shownFeat = $derived(options.filter((o) => o.value === shown)[0]);
-  const toggle = (v: string) => (opened = opened.includes(v) ? opened.filter((o) => o !== v) : [...opened, v]);
+  const feat = $derived(options.filter((o) => o.value === shown)[0]);
+
+  async function show(value: string) {
+    shown = value;
+    await tick();
+    // A new feat starts at the top of its text, not where the last one was scrolled to.
+    if (detail) detail.scrollTop = 0;
+    // On a phone the list is gone now: take focus (and the reader) to the feat's name.
+    if (matchMedia(ONE_COLUMN).matches) heading?.focus();
+  }
+
+  async function back() {
+    const was = shown;
+    shown = '';
+    await tick();
+    // Back where the player was in the list.
+    list?.querySelector<HTMLElement>(`[data-value="${CSS.escape(was)}"]`)?.focus();
+  }
 </script>
 
 <Modal {title} onescape={onclose} closeLabel={t.close} wide>
-  {#if variant === 'a'}
-    <div class="split" class:reading={shownFeat}>
-      <div class="list">
-        {#if options.length >= SEARCH_FROM}
-          <input class="search" type="search" bind:value={query} placeholder={t.buildSearch} aria-label={t.buildSearch} />
-        {/if}
-        <ul>
-          {#each shownOptions as option (option.value)}
-            <li>
-              <button
-                type="button"
-                class="row"
-                class:on={option.value === shown}
-                aria-pressed={option.value === shown}
-                onclick={() => (shown = option.value)}
-              >
-                <span class="text">
-                  <b>{option.label}</b>
-                  {#if option.line}<small>{option.line}</small>{/if}
-                </span>
-                {#if option.source}<span class="source">{option.source}</span>{/if}
-              </button>
-            </li>
-          {/each}
-        </ul>
-      </div>
-      <div class="detail">
-        {#if shownFeat}
-          <button type="button" class="quiet back" onclick={() => (shown = '')}>‹ {t.buildAddFeat.replace(/^\+\s*/, '')}</button>
-          <h3>{shownFeat.label}</h3>
-          <p class="meta">{[shownFeat.line, shownFeat.source].filter(Boolean).join(' · ')}</p>
-          <div class="rule" lang="en"><RichText text={shownFeat.full || shownFeat.short} /></div>
-          <button type="button" class="primary take" onclick={() => onpick(shownFeat.value)}
-            >{fill(t.buildTake, { name: shownFeat.label })}</button
-          >
-        {:else}
-          <p class="hint">Tap a feat to read it here.</p>
-        {/if}
-      </div>
-    </div>
-  {:else}
-    {#if options.length >= SEARCH_FROM}
-      <input class="search" type="search" bind:value={query} placeholder={t.buildSearch} aria-label={t.buildSearch} />
-    {/if}
-    <ul>
-      {#each shownOptions as option (option.value)}
-        {@const open = opened.includes(option.value)}
-        <li class="flex">
-          <button type="button" class="row" onclick={() => onpick(option.value)}>
-            <span class="text">
-              <b>{option.label}</b>
-              {#if option.line}<small>{option.line}</small>{/if}
-              {#if variant === 'c' && option.short}<span class="short" lang="en">{option.short}</span>{/if}
-            </span>
-            {#if option.source}<span class="source">{option.source}</span>{/if}
-          </button>
-          {#if variant === 'b' && (option.full || option.short)}
+  <div class="split" class:reading={feat}>
+    <div class="list" bind:this={list}>
+      {#if options.length >= SEARCH_FROM}
+        <input class="search" type="search" bind:value={query} placeholder={t.buildSearch} aria-label={t.buildSearch} />
+      {/if}
+      <ul>
+        {#each shownOptions as option (option.value)}
+          <li>
             <button
               type="button"
-              class="more"
-              aria-expanded={open}
-              aria-label={fill(t.buildOptionText, { name: option.label })}
-              onclick={() => toggle(option.value)}><span class="chevron" aria-hidden="true"></span></button
+              data-value={option.value}
+              class:on={option.value === shown}
+              aria-pressed={option.value === shown}
+              onclick={() => show(option.value)}
             >
-            {#if open}
-              <div class="full" lang="en"><RichText text={option.full || option.short} /></div>
-            {/if}
-          {/if}
-        </li>
-      {/each}
-    </ul>
-  {/if}
+              <span class="text">
+                <b>{option.label}</b>
+                {#if option.line}<small>{option.line}</small>{/if}
+              </span>
+              {#if option.source}<span class="source">{option.source}</span>{/if}
+            </button>
+          </li>
+        {:else}
+          <li class="none">{t.buildNothingFound}</li>
+        {/each}
+      </ul>
+    </div>
+    <div class="detail" bind:this={detail}>
+      {#if feat}
+        <!-- Svelte trims the space inside the span: it stands on its own. -->
+        <button type="button" class="quiet back" onclick={back}
+          ><span aria-hidden="true">‹</span>{' '}{t.buildFeatBack}</button
+        >
+        <h3 tabindex="-1" bind:this={heading}>{feat.label}</h3>
+        <p class="meta">{[feat.line, feat.source].filter(Boolean).join(' · ')}</p>
+        {#if feat.text}
+          <div class="rule" lang="en"><RichText text={feat.text} /></div>
+          {#if !t.locale.startsWith('en')}<p class="note">{t.buildEnglishNote}</p>{/if}
+        {:else}
+          <p class="note">{t.buildFeatNoText}</p>
+        {/if}
+        <button type="button" class="primary take" {disabled} onclick={() => ontake(feat.value)}>
+          {fill(t.buildTake, { name: feat.label })}
+        </button>
+      {:else}
+        <p class="hint">{t.buildFeatReadHint}</p>
+      {/if}
+    </div>
+  </div>
 </Modal>
 
 <style>
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
   .search {
     width: 100%;
     min-height: 44px;
@@ -132,29 +134,18 @@
     list-style: none;
   }
 
-  li.flex {
+  li button {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-  }
-
-  .row {
-    display: flex;
-    flex: 1;
     align-items: center;
     gap: 0.75rem;
-    min-width: 0;
+    width: 100%;
     min-height: 56px;
     padding: 0.375rem 0.75rem;
     border-radius: 0.625rem;
     text-align: left;
   }
 
-  .split .row {
-    width: 100%;
-  }
-
-  .row.on {
+  li button.on {
     border-color: var(--accent);
     background: var(--accent-soft);
   }
@@ -165,10 +156,16 @@
     min-width: 0;
   }
 
+  b {
+    font-weight: 700;
+  }
+
   small,
   .source,
+  .none,
   .hint,
-  .meta {
+  .meta,
+  .note {
     color: var(--ink-muted);
     font-size: 0.875rem;
   }
@@ -177,71 +174,25 @@
     flex: none;
   }
 
-  .short {
-    display: -webkit-box;
-    margin-top: 0.25rem;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    font-size: 0.9375rem;
-    line-height: 1.35;
-  }
-
-  .more {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 44px;
-    padding: 0;
-  }
-
-  .more[aria-expanded='true'] {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .chevron {
-    width: 0.625rem;
-    height: 0.625rem;
-    margin-top: -0.3125rem;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg);
-  }
-
-  .more[aria-expanded='true'] .chevron {
-    margin-top: 0.3125rem;
-    transform: rotate(-135deg);
-  }
-
-  .full {
-    flex-basis: 100%;
-    padding: 0.625rem 0.75rem;
-    border-radius: 0.5rem;
-    background: var(--paper);
-    font-size: 0.9375rem;
-    line-height: 1.4;
-  }
-
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: 1rem;
-    align-items: start;
-  }
-
+  /* Beside the list it stays in view while the list scrolls; a long rule scrolls inside it. */
   .detail {
     position: sticky;
     top: 0;
+    max-height: calc(100svh - 8rem);
+    overflow-y: auto;
     padding: 0.75rem 1rem 1rem;
     border-radius: 0.625rem;
     background: var(--paper);
   }
 
-  .detail h3 {
+  h3 {
     margin: 0;
     font-size: 1.25rem;
+    line-height: 1.25;
+  }
+
+  h3:focus {
+    outline: none;
   }
 
   .meta {
@@ -253,6 +204,11 @@
     line-height: 1.4;
   }
 
+  .hint,
+  .note {
+    margin: 0.5rem 0 0;
+  }
+
   .take {
     width: 100%;
     margin-top: 1rem;
@@ -262,6 +218,7 @@
     display: none;
   }
 
+  /* The bottom sheet on a phone: one column, the text in the list's place. */
   @media (max-width: 699px) {
     .split {
       grid-template-columns: minmax(0, 1fr);
@@ -272,14 +229,18 @@
       display: none;
     }
 
-    .back {
-      display: block;
-      margin: -0.25rem 0 0.5rem -0.5rem;
-      color: var(--accent);
-    }
-
     .detail {
       position: static;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .back {
+      display: block;
+      min-height: 44px;
+      margin: -0.375rem 0 0.25rem -0.5rem;
+      padding: 0 0.5rem;
+      color: var(--accent);
     }
   }
 </style>

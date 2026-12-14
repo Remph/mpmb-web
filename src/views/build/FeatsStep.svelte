@@ -1,6 +1,7 @@
 <!--
   Build step 5: the feats (M6). The character's feats from MPMB's nine "Feat Name" lines, each with what
-  it does, and one way to add another: MPMB's feats from the chosen sources, then the feat's form when it
+  it does, and one way to add another: MPMB's feats from the chosen sources, each to read before it is taken
+  (FeatPicker, parked item 18), then the feat's form when it
   has several (Magic Initiate: Cleric, Druid or Wizard). The name goes into the first free line as MPMB
   would read it typed ("Magic Initiate [Cleric]"); MPMB checks the prerequisites itself and asks.
 -->
@@ -14,8 +15,6 @@
   import type { FieldViews } from '../../worker/views.ts';
   import PickList from './PickList.svelte';
   import FeatPicker from './FeatPicker.svelte';
-  // MOCK switch
-  const mockVariant = (localStorage.getItem('mpmb-web.mock-feat') ?? '') as '' | 'a' | 'b' | 'c';
 
   interface Props {
     info: BuilderInfo;
@@ -71,8 +70,7 @@
           .filter(Boolean)
           .join(' · '),
         source: f.source,
-        full: f.full,
-        short: f.description,
+        text: f.full || f.description,
       })),
   );
 
@@ -137,21 +135,12 @@
   {#if !t.locale.startsWith('en') && lines.length}<p class="note">{t.buildEnglishNote}</p>{/if}
 </section>
 
-{#if picking === 'feat' && mockVariant}
+{#if picking === 'feat'}
   <FeatPicker
     title={t.buildAddFeat.replace(/^\+\s*/, '')}
     options={featOptions}
-    variant={mockVariant}
-    onpick={pickedFeat}
-    onclose={() => (picking = null)}
-    {t}
-  />
-{:else if picking === 'feat'}
-  <PickList
-    title={t.buildAddFeat.replace(/^\+\s*/, '')}
-    options={featOptions}
-    current=""
-    onpick={pickedFeat}
+    {disabled}
+    ontake={pickedFeat}
     onclose={() => (picking = null)}
     {t}
   />

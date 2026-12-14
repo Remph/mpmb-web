@@ -51,7 +51,11 @@ describe('species, backgrounds and feats from MPMB', () => {
     // Magic Initiate may be taken twice; epic boons need level 19.
     expect(initiate?.taken).toBe(false);
     expect(origins.feats.filter((f) => f.key === 'boon of fate')[0]?.meets).toBe(false);
-    expect(origins.feats.filter((f) => f.key === 'grappler')[0]?.meets).toBe(true);
+    const grappler = origins.feats.filter((f) => f.key === 'grappler')[0];
+    expect(grappler?.meets).toBe(true);
+    // The picker's text (parked item 18): MPMB's full rule text with its bold names, not the short sheet line.
+    expect(grappler?.full).toContain('**Punch and Grab**');
+    expect(grappler?.full).not.toBe(grappler?.description);
     expect(origins.featLines[0]).toEqual({ key: 'magic initiate', choice: 'cleric' });
   });
 
