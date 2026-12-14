@@ -13,6 +13,9 @@
   import type { Step } from '../../session.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import PickList from './PickList.svelte';
+  import FeatPicker from './FeatPicker.svelte';
+  // MOCK switch
+  const mockVariant = (localStorage.getItem('mpmb-web.mock-feat') ?? '') as '' | 'a' | 'b' | 'c';
 
   interface Props {
     info: BuilderInfo;
@@ -68,6 +71,8 @@
           .filter(Boolean)
           .join(' · '),
         source: f.source,
+        full: f.full,
+        short: f.description,
       })),
   );
 
@@ -132,7 +137,16 @@
   {#if !t.locale.startsWith('en') && lines.length}<p class="note">{t.buildEnglishNote}</p>{/if}
 </section>
 
-{#if picking === 'feat'}
+{#if picking === 'feat' && mockVariant}
+  <FeatPicker
+    title={t.buildAddFeat.replace(/^\+\s*/, '')}
+    options={featOptions}
+    variant={mockVariant}
+    onpick={pickedFeat}
+    onclose={() => (picking = null)}
+    {t}
+  />
+{:else if picking === 'feat'}
   <PickList
     title={t.buildAddFeat.replace(/^\+\s*/, '')}
     options={featOptions}
