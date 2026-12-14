@@ -35,15 +35,14 @@ describe.each(REFERENCE_CHARACTERS)('%s typed in', (name) => {
 });
 
 describe('MPMB behaviour that depends on the order of input', () => {
-  // Weapons keep their weight through every recalculation (the ability scores dialog and others
-  // trigger one), and in metric ApplyWeapon converts the already converted weight again, halving
-  // it each time (Functions2.js, `fields.Weight = isReCalc ? What(...)` then `* massMod`). The
-  // reference paladin switched to metric last, so Acrobat saved the halberd's 3 kg. Switching first
-  // halves it twice; Acrobat runs the same code, so the sheet does this in Acrobat too.
-  test('a weapon added in metric loses weight on each recalculation', () => {
+  // Weapons keep their weight through every recalculation (the ability scores dialog and others trigger one). MPMB's
+  // ApplyWeapon converted the already converted metric weight again, halving it each time; the reference paladin
+  // switched to metric last, so Acrobat saved the halberd's 3 kg. With the fix (src/engine/upstream-fixes.ts)
+  // switching first gives the same 3 kg.
+  test('a weapon added in metric keeps its weight through recalculations', () => {
     const paladin = PLAYERS['paladin8-warlock2'];
     const engine = play({ ...paladin, actions: [METRIC_UNITS, ...paladin.actions.filter((a) => a !== METRIC_UNITS)] });
-    expect(engine.values()['BlueText.Attack.1.Weight']).toBe('0.75');
+    expect(engine.values()['BlueText.Attack.1.Weight']).toBe('3');
   });
 });
 

@@ -24,8 +24,6 @@ const EXPECTED: Record<string, string> = {
   'Line.fixed': 'hidden test text',
   'Line.adventuringGear': 'hidden test text',
   'Line.SpellSlots': 'hidden test text',
-  // MPMB's metric weapon weight: every recalculation halves it again (docs: upstream.md).
-  'BlueText.Attack.1.Weight': "MPMB's metric weight",
   // MPMB's own bookkeeping, rebuilt by the import in the order it applies things.
   'CurrentSpells.Stringified': 'bookkeeping',
   'CurrentEvals.Stringified': 'bookkeeping',

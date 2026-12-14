@@ -17,9 +17,24 @@ export interface UpstreamFix {
   edits: readonly UpstreamEdit[];
 }
 
-// Empty for now. The last two (v24.2.0, ApplyWildshape: `pop.` for `prop.`, and the Perception field name without
-// its dot) were fixed upstream in 6e52aba (2026-11-09) and dropped with that update. The next slip goes here.
-export const UPSTREAM_FIXES: readonly UpstreamFix[] = [];
+// Earlier fixes (v24.2.0, ApplyWildshape: `pop.` for `prop.`, and the Perception field name without its dot) were
+// fixed upstream in 6e52aba (2026-11-09) and dropped with that update.
+export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
+  {
+    // v24.2.1 (and the 2014 sheet): when ApplyWeapon recalculates an attack row (isReCalc, from ReCalcWeapons), it
+    // reads the weight back from the sheet, which is already in the sheet's unit, and converts it from pounds to
+    // kilograms again. So on a metric sheet every recalculation halves each weapon's weight (Halberd 3 kg, then 1.5,
+    // then 0.75). ReCalcWeapons runs on every import (sheet update, other sheet types) and on level and feat
+    // changes, in Acrobat too. A recalculation now writes the weight back as it is, which also keeps one typed in.
+    name: 'ApplyWeapon',
+    edits: [
+      {
+        find: /Value\(keyFld, RoundTo\(fields\[weaKey\] \* massMod, 0\.001, true\)\);/g,
+        replace: 'Value(keyFld, isReCalc ? fields[weaKey] : RoundTo(fields[weaKey] * massMod, 0.001, true));',
+      },
+    ],
+  },
+];
 
 /** Applies the fixes whose faulty text is still in the loaded scripts; returns the names of those it applied. */
 export function applyUpstreamFixes(realm: Realm, fixes: readonly UpstreamFix[] = UPSTREAM_FIXES): string[] {
