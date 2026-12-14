@@ -143,13 +143,17 @@
   const KEEP_WITH_LEVEL = 2;
 </script>
 
-{#snippet spellColumns()}
+<!-- `continued`: the list's name for the rest of a list, whose titles repeat on every page it runs on to. -->
+{#snippet spellColumns(continued: string | null)}
   <colgroup>
     <col class="c-mark" /><col class="c-name" /><col class="c-time" /><col class="c-range" /><col class="c-comp" /><col
       class="c-duration"
     /><col />
   </colgroup>
   <thead>
+    {#if continued}<tr class="continued">
+        <th colspan="7">{fill(t.printContinued, { list: continued })}</th>
+      </tr>{/if}
     <tr>
       <th class="mark"></th>
       <th>{t.printName}</th>
@@ -446,7 +450,7 @@
         {#each features as block, i (i)}
           <div class="block">
             {#if block.title}<h3>{block.title}</h3>{/if}
-            <RichText text={block.text} />
+            <RichText text={block.text} paper />
           </div>
         {/each}
       </div>
@@ -455,13 +459,15 @@
 
   {#if has('spells') && spells.length}
     <section class="part spells">
-      <h2 class="part-title">{t.spells} <small>{name}</small></h2>
-      {#each spells as source (source.key)}
+      {#each spells as source, s (source.key)}
         {@const [first, ...later] = source.levels}
         <div class="source">
           <!-- The list's start (heading, column titles, first level row, first spells) holds together: Firefox
                leaves a table's heading alone at a page's end otherwise, whatever break-after says. -->
           <div class="list-start">
+            <!-- The part's title lives in the first list's start: Spells may now begin under the Features, and
+                 the title must not end that page alone. -->
+            {#if s === 0}<h2 class="part-title">{t.spells} <small>{name}</small></h2>{/if}
             <h3>
               {source.title}
               <small
@@ -475,7 +481,7 @@
               >
             </h3>
             <table class="spell-table">
-              {@render spellColumns()}
+              {@render spellColumns(null)}
               {#if first}
                 <tbody>
                   {@render levelRow(first.level)}
@@ -491,7 +497,7 @@
             <!-- The rest of the list: its rows break freely, and a level's row keeps its first spells. Its
                  column titles repeat on every page it runs on to; on its first page, the list's start above covers them. -->
             <table class="spell-table more">
-              {@render spellColumns()}
+              {@render spellColumns(source.title)}
               {#if first.spells.length > KEEP_WITH_LEVEL}
                 <tbody>
                   {#each first.spells.slice(KEEP_WITH_LEVEL) as spell (spell.row)}{@render spellRow(
@@ -583,17 +589,20 @@
 
   {#if has('profile')}
     <section class="part profile">
-      <h2 class="part-title">{t.tabProfile} <small>{name}</small></h2>
-      <div class="profile-top">
-        {#if images.portrait}<img class="portrait-large" src={images.portrait.src} alt="" />{/if}
-        <dl class="rows facts">
-          {#each FACTS as [field, label] (field)}
-            {#if text(field)}<div>
-                <dt>{label}</dt>
-                <dd>{text(field)}</dd>
-              </div>{/if}
-          {/each}
-        </dl>
+      <!-- It starts under the gear: its title, portrait and facts stay together (the portrait was cut in two). -->
+      <div class="part-start">
+        <h2 class="part-title">{t.tabProfile} <small>{name}</small></h2>
+        <div class="profile-top">
+          {#if images.portrait}<img class="portrait-large" src={images.portrait.src} alt="" />{/if}
+          <dl class="rows facts">
+            {#each FACTS as [field, label] (field)}
+              {#if text(field)}<div>
+                  <dt>{label}</dt>
+                  <dd>{text(field)}</dd>
+                </div>{/if}
+            {/each}
+          </dl>
+        </div>
       </div>
       {#if text('Background_Appearance')}<h3>{t.appearance}</h3>
         <p class="pre">{text('Background_Appearance')}</p>{/if}
@@ -664,7 +673,9 @@
   }
 
   /* The short parts (gear, profile, notes) follow each other on the same sheet, and the gear follows the
-     spells' last page: a list's short tail no longer gets a sheet to itself. */
+     spells' last page: a list's short tail no longer gets a sheet to itself. The spells follow the features
+     (a wizard's features fill half a sheet); only the main page keeps a sheet to itself. */
+  .part.features + .part.spells,
   .part.spells + .part.inventory,
   .part.inventory + .part,
   .part.profile + .part,
@@ -826,8 +837,13 @@
     margin: 2mm 0 1mm;
   }
 
+  /* A label on two lines (German "Passive Wahrnehmung") pushes nothing down: every value sits at the box's
+     bottom. */
   .numbers div {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
   }
 
   /* Pencil marks: a box, a circle, a line to write on. */
@@ -1153,8 +1169,18 @@
     -webkit-print-color-adjust: exact;
   }
 
+  /* The rest's titles are two rows (the list's name, then the columns), so it moves up by both. */
   .spell-table.more {
-    margin-top: calc(-1 * var(--spell-head));
+    margin-top: calc(-2 * var(--spell-head));
+  }
+
+  /* No line under the list's name: a line adds to the row's height, and the rest would then sit lower than
+     the start's last row. */
+  .spell-table thead .continued th {
+    border-bottom: 0;
+    color: var(--p-accent);
+    font-size: 7.5pt;
+    font-weight: 700;
   }
 
   .spell-table .level-row th {
