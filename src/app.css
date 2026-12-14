@@ -493,9 +493,9 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
-/* Paper (M10): the print sheet alone, on A4 with room for a printer's edge. */
+/* Paper (M10): the print sheet alone, with room for a printer's edge. No size: the paper picked in the print
+ * dialog (A4 or US Letter) is the one printed on. */
 @page {
-  size: A4;
   margin: 12mm 12mm 13mm;
 }
 

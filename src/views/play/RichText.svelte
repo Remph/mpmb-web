@@ -16,9 +16,12 @@
     choose?: { href: (feature: string) => string; label: string } | null;
     /** Show an empty line (or several) as a gap: for notes the player wrote. */
     gaps?: boolean;
+    /** On paper: MPMB's usage note that points at the PDF's "Choose Feature" button means nothing there, so it
+     *  is left out (print review, finding 12). */
+    paper?: boolean;
   }
 
-  let { text, choose = null, gaps = false }: Props = $props();
+  let { text, choose = null, gaps = false, paper = false }: Props = $props();
   const blocks = $derived(textBlocks(text, gaps));
 </script>
 
@@ -28,7 +31,7 @@
   {:else}
     <p class:gap>
       {#each line.runs as run, j (j)}
-        {#if run.role === 'usage' && choose && pointsToChooseFeature(run.text)}<a
+        {#if run.role === 'usage' && paper && pointsToChooseFeature(run.text)}{:else if run.role === 'usage' && choose && pointsToChooseFeature(run.text)}<a
             class="usage choose"
             href={choose.href(feature)}>{choose.label}</a
           >{:else if run.role === 'name'}<b class="name">{run.text}</b>{:else if run.role === 'usage'}<span
