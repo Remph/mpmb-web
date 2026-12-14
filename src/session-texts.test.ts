@@ -26,10 +26,10 @@ describe('failure texts', () => {
   test('name what went wrong with a PDF', () => {
     expect(failureText(new EngineError('bad', 'unreadable-pdf'), en)).toBe(en.unreadablePdf);
     expect(failureText(new EngineError('no', 'wrong-sheet', 'Printer Friendly v24.2.0'), en)).toBe(
-      `This is not a Colorful A4 sheet, version ${SHEET_ID.version} (it is Printer Friendly v24.2.0).`,
+      `This is not a “Colorful” or “Printer Friendly” sheet, version ${SHEET_ID.version} (it is Printer Friendly v24.2.0).`,
     );
     expect(failureText(new EngineError('no', 'wrong-sheet'), de)).toBe(
-      `Das ist kein Colorful-A4-Bogen in Version ${SHEET_ID.version}.`,
+      `Das ist kein Bogen „Colorful“ oder „Printer Friendly“ in Version ${SHEET_ID.version}.`,
     );
   });
 

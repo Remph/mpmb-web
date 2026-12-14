@@ -129,8 +129,13 @@ export class EngineClient {
    * Opens a filled MPMB PDF (of the version of `pack`, when given), in a fresh worker. The bytes move to
    * the worker (the buffer empties).
    */
-  importPdf(bytes: ArrayBuffer, pack?: SheetPack): Promise<Done<Opened>> {
-    return this.restart({ type: 'importPdf', bytes, ...(pack ? { pack } : {}) }) as Promise<Done<Opened>>;
+  importPdf(bytes: ArrayBuffer, pack?: SheetPack, otherType = false): Promise<Done<Opened>> {
+    return this.restart({
+      type: 'importPdf',
+      bytes,
+      ...(pack ? { pack } : {}),
+      ...(otherType ? { otherType } : {}),
+    }) as Promise<Done<Opened>>;
   }
 
   /** The values a player sees on the open sheet. */
@@ -147,8 +152,25 @@ export class EngineClient {
    * Updates the character that another client serves onto the current sheet, in a fresh worker, and keeps
    * it open there (see the worker's `migrate`).
    */
-  migrate(port: MessagePort, buffer: SharedArrayBuffer, images?: SheetImages): Promise<Done<Migrated>> {
-    return this.restart({ type: 'migrate', port, buffer, ...(images ? { images } : {}) }) as Promise<Done<Migrated>>;
+  migrate(
+    port: MessagePort,
+    buffer: SharedArrayBuffer,
+    images?: SheetImages,
+    other?: { onto?: ArrayBuffer; prepared: string[] },
+  ): Promise<Done<Migrated>> {
+    return this.restart({
+      type: 'migrate',
+      port,
+      buffer,
+      ...(images ? { images } : {}),
+      ...(other?.onto ? { onto: other.onto } : {}),
+      ...(other ? { prepared: other.prepared } : {}),
+    }) as Promise<Done<Migrated>>;
+  }
+
+  /** The spells ticked as prepared on the open sheet ("source|spell"), for a `migrate` between sheet types. */
+  async prepared(): Promise<string[]> {
+    return (await this.send({ type: 'prepared' })).result as string[];
   }
 
   /** The open character in the player's copy of the sheet: the filled PDF. The bytes move to the worker. */
@@ -334,6 +356,7 @@ export class EngineClient {
  */
 function transferOf(command: Command): Transferable[] {
   if (command.type === 'importPdf' || command.type === 'exportPdf') return [command.bytes];
-  if (command.type === 'serve' || command.type === 'migrate') return [command.port];
+  if (command.type === 'migrate') return command.onto ? [command.port, command.onto] : [command.port];
+  if (command.type === 'serve') return [command.port];
   return [];
 }

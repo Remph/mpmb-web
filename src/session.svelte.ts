@@ -13,6 +13,7 @@ import type { ChangeKind } from './engine/guided.ts';
 import type { FieldValues } from './engine/sheet-changes.ts';
 import type { CharacterData } from './engine/sheet-data.ts';
 import { SHEET_ID } from './engine/sheet-id.ts';
+import { isKnownSheetType, isOtherSheetType } from './engine/sheet-types.ts';
 import type { SheetPack } from './engine/sheet-pack.ts';
 import { keptVersions, loadSheetPack } from './sheet-versions.ts';
 import { FF } from './engine/types.ts';
@@ -374,7 +375,7 @@ export class Session {
   private async importPdf(file: File): Promise<void> {
     const busy = this.note('busy', fill(this.t.reading, { file: file.name }));
     try {
-      const { opened, from } = await this.openPdf(file);
+      const { opened, from, fromType } = await this.openPdf(file);
       const data = await this.client.save();
       // The PDF's portrait comes as it was put in (up to a few MB): scaled down before it is stored.
       const images = await fitImages(data.images);
@@ -395,7 +396,12 @@ export class Session {
       const done = count
         ? counted(this.t.importedAddOnsOne, this.t.importedAddOns, count, { name })
         : fill(this.t.imported, { name });
-      this.note('ok', from ? fill(this.t.importedUpdated, { name, from, to: SHEET_ID.version }) : done, busy);
+      const message = fromType
+        ? fill(this.t.importedOtherSheet, { name, type: fromType })
+        : from
+          ? fill(this.t.importedUpdated, { name, from, to: SHEET_ID.version })
+          : done;
+      this.note('ok', message, busy);
     } catch (err) {
       this.note('error', fill(this.t.importFailed, { file: file.name, reason: this.explain(err) }), busy);
     } finally {
@@ -405,19 +411,33 @@ export class Session {
 
   /**
    * Opens a PDF in the client's worker. A PDF of an older sheet version that the app keeps is opened on
-   * that version in a second worker and updated onto the current sheet (`from`: its version then).
+   * that version in a second worker and updated onto the current sheet (`from`: its version then). A PDF of
+   * another sheet type (Colorful Letter, Printer Friendly; sheet-types.ts) goes the same way, on its own
+   * version's scripts, and moves onto Colorful A4 (`fromType`: its sheet type).
    */
-  private async openPdf(file: File): Promise<{ opened: Done<Opened>; from: string | null }> {
+  private async openPdf(file: File): Promise<{ opened: Done<Opened>; from: string | null; fromType: string | null }> {
     try {
-      return { opened: await this.client.importPdf(await file.arrayBuffer()), from: null };
+      return { opened: await this.client.importPdf(await file.arrayBuffer()), from: null, fromType: null };
     } catch (err) {
       const found = err instanceof EngineError && err.code === 'wrong-sheet' ? err.found : undefined;
-      const pack = found?.type === SHEET_ID.type ? await loadSheetPack(found.version) : null;
-      if (!found || !pack || !this.client.answersPopUps) throw err;
+      if (!found || !isKnownSheetType(found.type) || !this.client.answersPopUps) throw err;
+      const other = isOtherSheetType(found.type);
+      // A PDF of another type and the current version runs on the current scripts (no pack).
+      const pack = other && found.version === SHEET_ID.version ? undefined : await loadSheetPack(found.version);
+      if (pack === null) throw err;
       // The bytes moved to the first worker; the file is read again.
       const bytes = await file.arrayBuffer();
-      const { migrated } = await this.migrate((source) => source.importPdf(bytes, pack));
-      return { opened: migrated, from: found.version };
+      const { migrated } = await this.migrate(
+        (source) => source.importPdf(bytes, pack, other),
+        undefined,
+        this.client,
+        other ? {} : undefined,
+      );
+      return {
+        opened: migrated,
+        from: found.version === SHEET_ID.version ? null : found.version,
+        fromType: other ? found.type : null,
+      };
     }
   }
 
@@ -430,6 +450,13 @@ export class Session {
   private async migrate(
     openOld: (source: EngineClient) => Promise<unknown>,
     wanted: () => boolean = () => true,
+    /** Where the character goes: the client's worker, or another one (another sheet type to fill). */
+    target: EngineClient = this.client,
+    /**
+     * Between sheet types (sheet-types.ts): `onto`, a blank sheet of another type to import
+     * into instead of the current Colorful A4 (fillAny). The spells ticked as prepared come along.
+     */
+    other?: { onto?: ArrayBuffer },
   ): Promise<{ migrated: Done<Migrated>; before: FieldValues }> {
     const source = new EngineClient(CLOSED_POP_UPS, this.newWorker);
     try {
@@ -438,6 +465,8 @@ export class Session {
       const { images } = await source.save();
       // What the player saw, to tell them what the update changed.
       const before = await source.values();
+      // MPMB's import between sheet types drops some prepared ticks, or all with the spell sheets it leaves out.
+      const prepared = other ? await source.prepared() : [];
       const { port1, port2 } = new MessageChannel();
       const link = createLink();
       await source.serve(port1, link.buffer);
@@ -445,7 +474,7 @@ export class Session {
       // old sheet opened here, the client's worker may hold another character by now and must not be
       // restarted for this update (review of #39).
       if (!wanted()) throw new UpdateLeft();
-      const migrated = await this.client.migrate(port2, link.buffer, images);
+      const migrated = await target.migrate(port2, link.buffer, images, other && { ...other, prepared });
       if (migrated.result.summary === null) throw new UpdateStopped(this.t.sheetUpdateStopped);
       return { migrated, before };
     } finally {
@@ -1572,18 +1601,50 @@ export class Session {
    * The open character written into the player's own copy of MPMB's sheet (M10), after the work before
    * it; returns the filled PDF and its file name, or throws an Error whose message the window shows.
    */
-  async fillPdf(file: File): Promise<{ pdf: Blob; name: string }> {
+  async fillPdf(file: File): Promise<{ pdf: Blob; name: string; converted: boolean }> {
     const open = this.current;
     await this.running;
     if (!open || this.current !== open || readOnly(open.status)) throw new Error(this.t.fillPdfNoSheet);
     try {
-      const { result } = await this.client.exportPdf(await file.arrayBuffer());
+      const { result, converted } = await this.fillAny(file);
       return {
         pdf: new Blob([result as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }),
         name: filledPdfName(open.meta.name),
+        converted,
       };
     } catch (err) {
       throw new Error(err instanceof EngineError && !err.code ? err.message : this.explain(err));
+    }
+  }
+
+  /**
+   * The open character in the player's blank PDF. A Colorful A4 sheet is filled as it is; a sheet of
+   * another type (sheet-types.ts) of the same version (`converted`) gets the character through MPMB's own
+   * import, as a player who changes sheets in Acrobat does: a second worker opens the character as it is saved now, a
+   * third opens the player's blank and imports from it, then fills the blank. The client's worker, the
+   * character on screen, stays as it is.
+   */
+  private async fillAny(file: File): Promise<{ result: Uint8Array; converted: boolean }> {
+    try {
+      return { result: (await this.client.exportPdf(await file.arrayBuffer())).result, converted: false };
+    } catch (err) {
+      const found = err instanceof EngineError && err.code === 'wrong-sheet' ? err.found : undefined;
+      const fits = found && isOtherSheetType(found.type) && found.version === SHEET_ID.version;
+      if (!fits || !this.client.answersPopUps) throw err;
+      const character = await this.client.save();
+      // A character kept on an older sheet (its update undone) is saved as changes to that sheet's blank, so
+      // it opens on that version, as in the client's worker; MPMB's import then moves it on, as in Acrobat.
+      const from = character.info.SheetVersion;
+      const pack = from && from !== SHEET_ID.version ? await loadSheetPack(from) : null;
+      const target = new EngineClient(CLOSED_POP_UPS, this.newWorker);
+      try {
+        await this.migrate((source) => source.open(character, pack ?? undefined), undefined, target, {
+          onto: await file.arrayBuffer(),
+        });
+        return { result: (await target.exportPdf(await file.arrayBuffer())).result, converted: true };
+      } finally {
+        target.close();
+      }
     }
   }
 
