@@ -1,13 +1,14 @@
 <!--
-  MPMB's feature text with its marks (**bold**, #bold#, *italic*), one paragraph per line. Like the 2024
-  sheet, a feature's name stands out in the accent colour, its source is quieter and its uses sit in an
-  outlined pill; a line that is all bold (a class, a species) is a heading. MPMB's note to use the PDF's
-  "Choose Feature" button becomes a link to the Build screen's Choices step, where the app has it. Empty
-  lines are dropped, except in notes (`gaps`), where a player's empty line becomes a gap.
+  MPMB's feature text with its marks (**bold**, #bold#, *italic*), one paragraph per line, its tab tables as
+  tables. Like the 2024 sheet, a feature's name stands out in the accent colour, its source is quieter and
+  its uses sit in an outlined pill; a line that is all bold (a class, a species) is a heading. MPMB's note
+  to use the PDF's "Choose Feature" button becomes a link to the Build screen's Choices step, where the app
+  has it. Empty lines are dropped, except in notes (`gaps`), where a player's empty line becomes a gap.
 -->
 <script lang="ts">
   import { pointsToChooseFeature, splitAtChooseButton } from '../../build/choose-link.ts';
-  import { featureLine, spacedLines } from '../../play/read.ts';
+  import { textBlocks } from '../../play/text-blocks.ts';
+  import type { TextLine } from '../../play/text-blocks.ts';
 
   interface Props {
     text: string;
@@ -18,28 +19,14 @@
   }
 
   let { text, choose = null, gaps = false }: Props = $props();
-  const spaced = $derived(spacedLines(text));
-  const lines = $derived(spaced.map(({ line }) => featureLine(line)));
-  /** The lines that get a gap above them; none outside notes. */
-  const gapAbove = $derived(spaced.map(({ gap }) => gaps && gap));
-  /**
-   * The feature each line belongs to: its own name, or the last name above it, so a link in a description's
-   * second line still leads to that feature's choice.
-   */
-  const features = $derived(
-    lines.reduce<string[]>((names, line) => {
-      const own = 'runs' in line ? line.runs.filter((run) => run.role === 'name')[0]?.text : undefined;
-      return [...names, own ?? ('heading' in line ? '' : (names.at(-1) ?? ''))];
-    }, []),
-  );
+  const blocks = $derived(textBlocks(text, gaps));
 </script>
 
-{#each lines as line, i (i)}
+{#snippet lineOf({ line, gap, feature }: TextLine)}
   {#if 'heading' in line}
-    <h3 class:gap={gapAbove[i]}>{line.heading}</h3>
+    <h3 class:gap>{line.heading}</h3>
   {:else}
-    {@const feature = features[i] ?? ''}
-    <p class:gap={gapAbove[i]}>
+    <p class:gap>
       {#each line.runs as run, j (j)}
         {#if run.role === 'usage' && choose && pointsToChooseFeature(run.text)}<a
             class="usage choose"
@@ -54,6 +41,33 @@
               >{:else}{part}{/if}{/each}{:else}{run.text}{/if}
       {/each}
     </p>
+  {/if}
+{/snippet}
+
+{#each blocks as block, i (i)}
+  {#if block.kind === 'table'}
+    <!-- MPMB's tab table (a magic item's levers, a staff's charges): its own columns, like the PDF's tab stops. -->
+    <table class="tabs" class:gap={block.gap}>
+      <tbody>
+        {#each block.rows as row, r (r)}
+          <tr>
+            {#each row as cell, c (c)}
+              <td
+                >{#each cell as run, k (k)}{#if run.bold}<b>{run.text}</b>{:else if run.italic}<i>{run.text}</i
+                    >{:else}{run.text}{/if}{/each}</td
+              >
+            {/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {:else if block.lines.length === 1 && block.lines[0]}
+    {@render lineOf(block.lines[0])}
+  {:else}
+    <!-- A heading or a feature's name with the line after it: a column or page never ends between them. -->
+    <div class="keep">
+      {#each block.lines as line, j (j)}{@render lineOf(line)}{/each}
+    </div>
   {/if}
 {/each}
 
@@ -71,8 +85,29 @@
     font-weight: 800;
   }
 
-  h3:first-child {
+  h3:first-child,
+  .keep:first-child > h3:first-child {
     margin-top: 0;
+  }
+
+  .keep {
+    break-inside: avoid;
+  }
+
+  .tabs {
+    max-width: 70ch;
+    margin: 0 0 0.375rem;
+    border-collapse: collapse;
+  }
+
+  .tabs td {
+    padding: 0.125rem 0.75rem 0.125rem 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  .tabs tr {
+    break-inside: avoid;
   }
 
   /* About one empty line of the text's own size, where the player left one (margins collapse with the

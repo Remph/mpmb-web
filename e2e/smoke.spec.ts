@@ -246,8 +246,12 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
   const sheet = page.locator('.print-sheet');
   await expect(sheet.locator('.attacks')).toContainText('Longsword');
-  // Homebrew stays in the app.
-  await expect(sheet).not.toContainText('Ult charges');
+  // The ult prints at the top of Limited features (Nick, 2026-12-14): its name and a count box, empty for
+  // a pencil (the print's default).
+  const printedUlt = sheet.locator('.limited li').first();
+  await expect(printedUlt).toContainText('Battle Roar');
+  await expect(printedUlt).toContainText('Ult charges');
+  await expect(printedUlt.locator('.pool')).toHaveText('/ 30');
   await page.evaluate("window.dispatchEvent(new Event('afterprint'))");
   await expect(sheet).toHaveCount(0);
 

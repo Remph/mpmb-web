@@ -981,6 +981,7 @@
     images={open.images}
     parts={(printParts ?? printable).filter((part) => printable.includes(part))}
     blank={printBlank}
+    {ult}
     {t}
   />
 {/if}

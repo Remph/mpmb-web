@@ -37,6 +37,7 @@
   import { recoveryText, spellLevelName } from '../../play/labels.ts';
   import { readSpells } from '../../play/spells.ts';
   import type { Spell } from '../../play/spells.ts';
+  import type { UltCharges } from '../../homebrew/ult.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import RichText from '../play/RichText.svelte';
 
@@ -45,10 +46,12 @@
     images: SheetImages;
     parts: PrintPart[];
     blank: boolean;
+    /** The ult charges (the group's house rule, app-only), or null while their homebrew switch is off. */
+    ult?: UltCharges | null;
     t: Texts;
   }
 
-  let { fields, images, parts, blank, t }: Props = $props();
+  let { fields, images, parts, blank, ult = null, t }: Props = $props();
   const has = (part: PrintPart): boolean => parts.includes(part);
 
   const name = $derived(valueOf(fields, 'PC Name') || t.unnamed);
@@ -136,7 +139,60 @@
   const hpCurrent = $derived(blank ? '' : shortNumber(hp.current ?? hp.max));
   const hpTemp = $derived(blank ? '' : shortNumber(hp.temp));
   const deathSaveBoxes = [0, 1, 2];
+  /** A spell level's row never ends a page alone: it keeps this many spells with it. */
+  const KEEP_WITH_LEVEL = 2;
 </script>
+
+{#snippet spellColumns()}
+  <colgroup>
+    <col class="c-mark" /><col class="c-name" /><col class="c-time" /><col class="c-range" /><col class="c-comp" /><col
+      class="c-duration"
+    /><col />
+  </colgroup>
+  <thead>
+    <tr>
+      <th class="mark"></th>
+      <th>{t.printName}</th>
+      <th>{t.castingTime}</th>
+      <th>{t.spellRange}</th>
+      <th>{t.spellComponents}</th>
+      <th>{t.spellDuration}</th>
+      <th>{t.printSpellNotes}</th>
+    </tr>
+  </thead>
+{/snippet}
+
+{#snippet levelRow(level: number)}
+  <tr class="level-row">
+    <th colspan="7">{spellLevelName(level, t)}</th>
+  </tr>
+{/snippet}
+
+{#snippet spellRow(spell: Spell, level: number)}
+  <tr>
+    <td class="mark">
+      {#each spellMarks(spell.mark, blank) as paper, k (k)}{#if paper.kind === 'star'}<span class="always">★</span
+          >{:else}<span class={paper.kind} class:on={paper.on}></span>{/if}{/each}
+    </td>
+    <td class="name">
+      {spell.fullName || spell.name} <small>{flags(spell)}</small>
+      {#if spell.mark.free !== null}<small class="note"
+          >{fill(t.printFreeCast, { rest: t[REST[spell.mark.free]] })}</small
+        >{/if}
+      {#if spell.mark.atWill && level > 0}<small class="note">{t.spellAtWill}</small>{/if}
+      {#if spell.mark.charges !== null}<small class="note">{fill(t.spellCharges, { count: spell.mark.charges })}</small
+        >{/if}
+      {#if spell.options.length}<small class="note"
+          >{spell.options.map((option) => option.fullName || option.name).join(', ')}</small
+        >{/if}
+    </td>
+    <td>{spell.time}</td>
+    <td>{spell.range}</td>
+    <td>{spell.components}</td>
+    <td>{spell.duration}</td>
+    <td class="small">{spell.summary}</td>
+  </tr>
+{/snippet}
 
 <div class="print-sheet" aria-hidden="true">
   {#if has('main')}
@@ -308,8 +364,8 @@
               {#each attacks as attack (attack.row)}
                 <tr>
                   <td class="name">{attack.name}</td>
-                  <td class="big">{attack.toHit}</td>
-                  <td>{attack.damage} <small>{attack.damageType}</small></td>
+                  <td class="big to-hit">{attack.toHit}</td>
+                  <td><span class="roll">{attack.damage}</span> <small>{attack.damageType}</small></td>
                   <td class="small">{[attack.range, attack.description].filter(Boolean).join('; ')}</td>
                 </tr>
               {/each}
@@ -333,9 +389,19 @@
               </div>{/if}
           </dl>
 
-          {#if limited.length}
+          {#if limited.length || ult}
             <h2>{t.limitedFeatures}</h2>
             <ul class="limited">
+              {#if ult}
+                <!-- The ult as a count to write down, like a pool: its charges fill over a fight, too many for circles. -->
+                <li>
+                  <span class="name"
+                    >{ult.name || t.ultTitle}
+                    {#if ult.name}<small>{t.ultTitle}</small>{/if}</span
+                  >
+                  <span class="pool"><span class="line">{blank ? '' : ult.charges}</span> / {ult.max}</span>
+                </li>
+              {/if}
               {#each limited as feature (feature.row)}
                 <li>
                   <span class="name">{feature.name} <small>{recoveryText(feature.recovery, t)}</small></span>
@@ -391,66 +457,68 @@
     <section class="part spells">
       <h2 class="part-title">{t.spells} <small>{name}</small></h2>
       {#each spells as source (source.key)}
+        {@const [first, ...later] = source.levels}
         <div class="source">
-          <h3>
-            {source.title}
-            <small
-              >{[
-                source.dc && `${t.spellSaveDcShort} ${source.dc}`,
-                source.attack && `${t.spellAttackShort} ${source.attack}`,
-                source.prepareMax !== null && fill(t.printPrepareMax, { count: source.prepareMax }),
-              ]
-                .filter(Boolean)
-                .join(' · ')}</small
-            >
-          </h3>
-          <table class="spell-table">
-            <thead>
-              <tr>
-                <th class="mark"></th>
-                <th>{t.printName}</th>
-                <th>{t.castingTime}</th>
-                <th>{t.spellRange}</th>
-                <th>{t.spellComponents}</th>
-                <th>{t.spellDuration}</th>
-                <th>{t.printSpellNotes}</th>
-              </tr>
-            </thead>
-            {#each source.levels as lvl (lvl.level)}
-              <tbody>
-                <tr class="level-row">
-                  <th colspan="7">{spellLevelName(lvl.level, t)}</th>
-                </tr>
-                {#each lvl.spells as spell (spell.row)}
-                  <tr>
-                    <td class="mark">
-                      {#each spellMarks(spell.mark, blank) as paper, k (k)}{#if paper.kind === 'star'}<span
-                            class="always">★</span
-                          >{:else}<span class={paper.kind} class:on={paper.on}></span>{/if}{/each}
-                    </td>
-                    <td class="name">
-                      {spell.fullName || spell.name} <small>{flags(spell)}</small>
-                      {#if spell.mark.free !== null}<small class="note"
-                          >{fill(t.printFreeCast, { rest: t[REST[spell.mark.free]] })}</small
-                        >{/if}
-                      {#if spell.mark.atWill && lvl.level > 0}<small class="note">{t.spellAtWill}</small>{/if}
-                      {#if spell.mark.charges !== null}<small class="note"
-                          >{fill(t.spellCharges, { count: spell.mark.charges })}</small
-                        >{/if}
-                      {#if spell.options.length}<small class="note"
-                          >{spell.options.map((option) => option.fullName || option.name).join(', ')}</small
-                        >{/if}
-                    </td>
-                    <td>{spell.time}</td>
-                    <td>{spell.range}</td>
-                    <td>{spell.components}</td>
-                    <td>{spell.duration}</td>
-                    <td class="small">{spell.summary}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            {/each}
-          </table>
+          <!-- The list's start (heading, column titles, first level row, first spells) holds together: Firefox
+               leaves a table's heading alone at a page's end otherwise, whatever break-after says. -->
+          <div class="list-start">
+            <h3>
+              {source.title}
+              <small
+                >{[
+                  source.dc && `${t.spellSaveDcShort} ${source.dc}`,
+                  source.attack && `${t.spellAttackShort} ${source.attack}`,
+                  source.prepareMax !== null && fill(t.printPrepareMax, { count: source.prepareMax }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}</small
+              >
+            </h3>
+            <table class="spell-table">
+              {@render spellColumns()}
+              {#if first}
+                <tbody>
+                  {@render levelRow(first.level)}
+                  {#each first.spells.slice(0, KEEP_WITH_LEVEL) as spell (spell.row)}{@render spellRow(
+                      spell,
+                      first.level,
+                    )}{/each}
+                </tbody>
+              {/if}
+            </table>
+          </div>
+          {#if first && (first.spells.length > KEEP_WITH_LEVEL || later.length)}
+            <!-- The rest of the list: its rows break freely, and a level's row keeps its first spells. Its
+                 column titles repeat on every page it runs on to; on its first page, the list's start above covers them. -->
+            <table class="spell-table more">
+              {@render spellColumns()}
+              {#if first.spells.length > KEEP_WITH_LEVEL}
+                <tbody>
+                  {#each first.spells.slice(KEEP_WITH_LEVEL) as spell (spell.row)}{@render spellRow(
+                      spell,
+                      first.level,
+                    )}{/each}
+                </tbody>
+              {/if}
+              {#each later as lvl (lvl.level)}
+                <tbody class="level-start">
+                  {@render levelRow(lvl.level)}
+                  {#each lvl.spells.slice(0, KEEP_WITH_LEVEL) as spell (spell.row)}{@render spellRow(
+                      spell,
+                      lvl.level,
+                    )}{/each}
+                </tbody>
+                {#if lvl.spells.length > KEEP_WITH_LEVEL}
+                  <tbody>
+                    {#each lvl.spells.slice(KEEP_WITH_LEVEL) as spell (spell.row)}{@render spellRow(
+                        spell,
+                        lvl.level,
+                      )}{/each}
+                  </tbody>
+                {/if}
+              {/each}
+            </table>
+          {/if}
         </div>
       {/each}
       <p class="legend">{t.printSpellLegend}</p>
@@ -459,23 +527,26 @@
 
   {#if has('inventory')}
     <section class="part inventory">
-      <h2 class="part-title">{t.tabInventory} <small>{name}</small></h2>
-      <dl class="coins">
-        {#each inventory.coins as coin (coin.key)}
-          <div>
-            <dt>{coinLabel[coin.key]}</dt>
-            <dd>{coin.amount}</dd>
-          </div>
-        {/each}
-        {#if inventory.carried}<div class="wide">
-            <dt>{t.printCarried}</dt>
-            <dd>
-              {inventory.capacity
-                ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
-                : inventory.carried}
-            </dd>
-          </div>{/if}
-      </dl>
+      <!-- It may start under the spells now: its title stays with the coins. -->
+      <div class="part-start">
+        <h2 class="part-title">{t.tabInventory} <small>{name}</small></h2>
+        <dl class="coins">
+          {#each inventory.coins as coin (coin.key)}
+            <div>
+              <dt>{coinLabel[coin.key]}</dt>
+              <dd>{coin.amount}</dd>
+            </div>
+          {/each}
+          {#if inventory.carried}<div class="wide">
+              <dt>{t.printCarried}</dt>
+              <dd>
+                {inventory.capacity
+                  ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
+                  : inventory.carried}
+              </dd>
+            </div>{/if}
+        </dl>
+      </div>
       {#if inventory.magicItems.length}
         <h3>{t.magicItems}</h3>
         <ul class="magic">
@@ -592,7 +663,9 @@
     break-before: page;
   }
 
-  /* The short parts (gear, profile, notes) follow each other on the same sheet. */
+  /* The short parts (gear, profile, notes) follow each other on the same sheet, and the gear follows the
+     spells' last page: a list's short tail no longer gets a sheet to itself. */
+  .part.spells + .part.inventory,
   .part.inventory + .part,
   .part.profile + .part,
   .part.notes + .part.notes {
@@ -902,6 +975,17 @@
     font-weight: 700;
   }
 
+  /* The to-hit is what a player looks for: it never breaks ("DC 16"), nor do the dice; the name gets room
+     before the description does. */
+  .attacks .to-hit,
+  .attacks .roll {
+    white-space: nowrap;
+  }
+
+  .attacks .name {
+    width: 25mm;
+  }
+
   .attacks tr.empty td {
     height: 5mm;
   }
@@ -969,6 +1053,16 @@
     font-size: 7.5pt;
   }
 
+  /* MPMB's tab tables (RichText): this sheet's lines and size. */
+  .flow :global(.tabs) {
+    margin: 0 0 1mm;
+  }
+
+  .flow :global(.tabs td) {
+    padding: 0.3mm 2mm 0.3mm 0;
+    border-bottom: 0.5pt solid var(--p-faint);
+  }
+
   .flow :global(.source) {
     color: var(--p-muted);
     font-size: 7.5pt;
@@ -982,6 +1076,10 @@
     margin-bottom: 2mm;
   }
 
+  .list-start .spell-table {
+    margin-bottom: 0;
+  }
+
   .spell-table .mark {
     width: 4mm;
     /* ★ and a circle side by side for a species' once-a-day spell. */
@@ -989,9 +1087,74 @@
     text-align: center;
   }
 
-  /* A spell level moves to the next page whole when it fits there, so its heading never ends a page. */
-  .spell-table tbody {
+  /* Every spell table has the same columns, so a list's start and its rest line up (and lists under each
+     other too). */
+  .spell-table {
+    table-layout: fixed;
+  }
+
+  /* Room for a ★ and a circle side by side (a species' once-a-day spell). */
+  .c-mark {
+    width: 7.5mm;
+  }
+
+  .c-name {
+    width: 26%;
+  }
+
+  .c-time,
+  .c-range {
+    width: 11%;
+  }
+
+  .c-comp {
+    width: 10%;
+  }
+
+  .c-duration {
+    width: 12%;
+  }
+
+  /* One line of column titles at a fixed height: the rest of a list hides its first copy of them by exactly
+     this much (below). */
+  .spell-table thead th {
+    height: var(--spell-head);
+    padding-block: 0;
+    overflow: hidden;
+    line-height: var(--spell-head);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+
+  .source {
+    --spell-head: 4mm;
+  }
+
+  /* A list's start stays on one page, and a level's row with its first spells. */
+  .list-start,
+  .spell-table .level-start {
     break-inside: avoid;
+  }
+
+  /* The rest of a list repeats its column titles on every new page (the browser does that for a thead), but
+     right under the list's start they would show twice: the rest moves up by their height and the start,
+     drawn above it on a white ground, covers them. At the top of a new page the browser drops the negative
+     margin, so the titles show there. */
+  .list-start {
+    position: relative;
+    z-index: 1;
+  }
+
+  .list-start th,
+  .list-start td {
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .spell-table.more {
+    margin-top: calc(-1 * var(--spell-head));
   }
 
   .spell-table .level-row th {
@@ -1019,6 +1182,10 @@
   .legend {
     color: var(--p-muted);
     font-size: 7pt;
+  }
+
+  .part-start {
+    break-inside: avoid;
   }
 
   .coins {
