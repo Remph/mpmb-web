@@ -30,6 +30,10 @@ Still in development, built for one play group first.
 Node 22 and pnpm 10: `pnpm install`, then `pnpm dev`. Commands and where things are:
 [docs/development.md](docs/development.md). How it goes live: [docs/deploy.md](docs/deploy.md).
 
+## Host it yourself
+
+A static site plus a few required headers, and an optional sync service: [docs/self-hosting.md](docs/self-hosting.md).
+
 ## Credits and licence
 
 - Sheet logic and data: [MPMB's Character Record Sheet](https://github.com/morepurplemorebetter/2024_MPMBs-Character-Record-Sheet)
