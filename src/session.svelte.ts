@@ -412,8 +412,8 @@ export class Session {
   /**
    * Opens a PDF in the client's worker. A PDF of an older sheet version that the app keeps is opened on
    * that version in a second worker and updated onto the current sheet (`from`: its version then). A PDF of
-   * another sheet type (Colorful Letter, Printer Friendly; sheet-types.ts) goes the same way, on its own version's scripts, and moves onto
-   * Colorful A4 (`fromType`: its sheet type).
+   * another sheet type (Colorful Letter, Printer Friendly; sheet-types.ts) goes the same way, on its own
+   * version's scripts, and moves onto Colorful A4 (`fromType`: its sheet type).
    */
   private async openPdf(file: File): Promise<{ opened: Done<Opened>; from: string | null; fromType: string | null }> {
     try {
@@ -1619,8 +1619,8 @@ export class Session {
 
   /**
    * The open character in the player's blank PDF. A Colorful A4 sheet is filled as it is; a sheet of
-   * another type (sheet-types.ts) of the same version (`converted`) gets the character through MPMB's own import, as a
-   * player who changes sheets in Acrobat does: a second worker opens the character as it is saved now, a
+   * another type (sheet-types.ts) of the same version (`converted`) gets the character through MPMB's own
+   * import, as a player who changes sheets in Acrobat does: a second worker opens the character as it is saved now, a
    * third opens the player's blank and imports from it, then fills the blank. The client's worker, the
    * character on screen, stays as it is.
    */

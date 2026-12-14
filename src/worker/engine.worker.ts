@@ -249,8 +249,8 @@ const opened = (): Engine => {
 
 /**
  * The sheet this worker runs (see sheetVersion); a PDF of another type or version doesn't fit its data.
- * `otherType`: another sheet type (Colorful Letter, Printer Friendly) of the same version is fine too (sheet-types.ts): it opens with its
- * own fields, which the PDF holds, and only moves on with MPMB's import. `expected`: the info to match
+ * `otherType`: another sheet type (Colorful Letter, Printer Friendly; sheet-types.ts) of the same version is
+ * fine too: it opens with its own fields, which the PDF holds, and only moves on with MPMB's import. `expected`: the info to match
  * instead of the blank's (the sheet open in this worker, for a PDF to fill).
  */
 function checkSheetType(sheet: SheetSnapshot, otherType = false, expected = sheetVersion.blank().info): void {
