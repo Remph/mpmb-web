@@ -1,10 +1,13 @@
 // MPMB's ApplyWeapon converted a weapon's weight from pounds to kilograms again each time it recalculated an attack
 // row, so on a metric sheet every recalculation halved it (src/engine/upstream-fixes.ts). Recalculations run on
 // every import (sheet update, other sheet types) and on level changes, so weights shrank without anyone touching them.
+import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { UPSTREAM_FIXES } from '../src/engine/upstream-fixes.ts';
 import type { DialogAnswer } from './hosts.ts';
 import { openSheet } from './characters.ts';
 import { ScriptedHost } from './hosts.ts';
+import { keptFolder } from './kept-sheet.ts';
 
 const UNITS_DIALOG = 'SET UNIT SYSTEM AND DECIMAL SEPARATOR';
 const WEIGHT = 'BlueText.Attack.1.Weight';
@@ -59,4 +62,15 @@ describe('a weapon’s weight on a metric sheet', () => {
     imperial.engine.evaluate('ReCalcWeapons(false)');
     expect(imperial.weight()).toBe('6');
   });
+});
+
+// The fix rewrites ApplyWeapon's text and quietly does nothing once that text is gone. Characters still saved on the
+// kept older sheet open with its own scripts, so the faulty line must match there too, not only in vendor/mpmb/.
+test.each([
+  ['current', new URL('../vendor/mpmb/_functions/Functions2.js', import.meta.url)],
+  ['kept', new URL('_functions/Functions2.js', keptFolder)],
+])('the weight fix finds its line in the %s scripts', (_, file) => {
+  const source = fs.readFileSync(file, 'utf8');
+  const edit = UPSTREAM_FIXES.find((fix) => fix.name === 'ApplyWeapon')?.edits[0];
+  expect(source.match(edit!.find)).toHaveLength(1);
 });
