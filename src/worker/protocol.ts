@@ -34,8 +34,12 @@ export type Command =
   | { type: 'carry'; character: CharacterData; pack: SheetPack }
   /** Switches the guide on or off for the open sheet (see `open`). */
   | { type: 'guide'; on: boolean }
-  /** Opens a character from a filled MPMB PDF (Colorful A4 v24.2.1, or the version of `pack`). */
-  | { type: 'importPdf'; bytes: ArrayBuffer; pack?: SheetPack }
+  /**
+   * Opens a character from a filled MPMB PDF (Colorful A4 v24.2.1, or the version of `pack`). `otherType`: a
+   * sheet of another type (sheet-types.ts) of that version is fine too; it opens only to be served to a
+   * `migrate` onto Colorful A4.
+   */
+  | { type: 'importPdf'; bytes: ArrayBuffer; pack?: SheetPack; otherType?: boolean }
   /** The values a player sees on the open sheet (FieldValues), to tell what a sheet update changed. */
   | { type: 'values' }
   /**
@@ -47,12 +51,24 @@ export type Command =
   /**
    * Opens the blank current sheet and imports the character the other worker serves into it, with MPMB's
    * own "Import from another sheet" (import-sheet.ts); then puts the pictures on it, which the import
-   * leaves out. Returns Migrated.
+   * leaves out. `onto`: a player's blank PDF of another sheet type to import into instead, to fill it next
+   * (`exportPdf`). `prepared`: the spells ticked as prepared on the old sheet (`prepared`), ticked again
+   * after an import between sheet types, which drops some ticks or makes the spell sheets anew. Returns
+   * Migrated.
    */
-  | { type: 'migrate'; port: MessagePort; buffer: SharedArrayBuffer; images?: SheetImages }
+  | {
+      type: 'migrate';
+      port: MessagePort;
+      buffer: SharedArrayBuffer;
+      images?: SheetImages;
+      onto?: ArrayBuffer;
+      prepared?: string[];
+    }
+  /** The spells ticked as prepared on the open sheet, as "source|spell" keys (string[]), for `migrate`. */
+  | { type: 'prepared' }
   /**
-   * The open character written into the player's own copy of the sheet (a blank Colorful A4 v24.2.1 is
-   * best); returns the filled PDF's bytes.
+   * The open character written into the player's own copy of the sheet, of the open sheet's type and
+   * version (a blank one is best); returns the filled PDF's bytes.
    */
   | { type: 'exportPdf'; bytes: ArrayBuffer }
   | { type: 'edit'; field: string; text: string; cancelable?: boolean }

@@ -8,6 +8,7 @@
 // MPMB's "which file?" dialog itself and keeps MPMB's closing "Things to consider about the import"
 // pop-up for the app to show; every other pop-up goes to the player as usual.
 import type { Engine } from './engine.ts';
+import type { SheetSnapshot } from './types.ts';
 import type { AlertReply, AlertRequest, DialogReply, DialogView, Host, MenuItem } from './host.ts';
 import { ALERT_ANSWER } from './host.ts';
 
@@ -146,4 +147,38 @@ export function importSheet(engine: Engine, source: object, host: ImportHost): s
     engine.offerDocument(null);
   }
   return host.summary;
+}
+
+/**
+ * MPMB's line in its closing pop-up when the import left the spell sheets out (FunctionsImport.js): between
+ * two sheet types it copies spell rows only from a spell sheet of one page, because the pages of the types
+ * hold different numbers of rows.
+ */
+const SPELL_SHEETS_SKIPPED = 'No spell sheets have been generated.';
+
+/**
+ * After an import from another sheet type that left the spell sheets out, makes them again with MPMB's
+ * "(Re)generate a Spell Sheet" (`generate`, the app pressing OK in MPMB's spell dialogs). The import copied
+ * every spell choice into CurrentSpells first, so the new pages list the same spells; a player in Acrobat
+ * presses the same button next. Spells ticked as prepared start unticked, as on any new spell sheet.
+ * Returns whether it made them.
+ */
+export function remakeSkippedSpellSheets(engine: Engine, summary: string | null, generate: () => void): boolean {
+  if (!summary?.includes(SPELL_SHEETS_SKIPPED)) return false;
+  const casters = Number(engine.evaluate('CurrentCasters && CurrentCasters.incl ? CurrentCasters.incl.length : 0'));
+  if (!casters) return false;
+  generate();
+  engine.runTimers();
+  engine.doc.formatAll();
+  return true;
+}
+
+/**
+ * A blank sheet with MPMB's welcome turned off, to import into: in Acrobat the player imports into a sheet
+ * they opened before, and the import sets the same field anyway. Changes `sheet` itself.
+ */
+export function quietSheet(sheet: SheetSnapshot): SheetSnapshot {
+  const remember = sheet.fields['Opening Remember'];
+  if (remember) remember.value = 'Yes';
+  return sheet;
 }
