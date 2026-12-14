@@ -104,6 +104,8 @@
     padding: 0.125rem 0.75rem 0.125rem 0;
     border-bottom: 1px solid var(--line);
     vertical-align: top;
+    /* A long word in a cell must not widen the page on a phone. */
+    overflow-wrap: anywhere;
   }
 
   .tabs tr {
