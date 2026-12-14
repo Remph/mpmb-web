@@ -1,5 +1,6 @@
 // Ultimate ability charges: a house rule of the owner's group, not part of MPMB's sheet. They live only in
-// the app (in the character's list entry, so backups carry them) and never go into a PDF.
+// the app (in the character's list entry, so backups carry them) and never go into MPMB's PDF; the app's own
+// print shows them (Nick, 2026-12-14).
 
 /** Where the ult shows in the Combat tab's Actions card, if anywhere. */
 export type UltKind = 'none' | 'action' | 'bonus' | 'reaction';
