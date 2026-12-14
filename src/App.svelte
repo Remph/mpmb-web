@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fill, pickLanguage, ui, type Lang } from './i18n';
   import { MPMB_PATREON } from './mpmb-links.ts';
+  import { privacyUrl } from './privacy.ts';
   import PopUpLayer from './popups/PopUpLayer.svelte';
   import { Session } from './session.svelte.ts';
   import CharacterList from './views/CharacterList.svelte';
@@ -248,6 +249,8 @@
         <button type="button" class="link" onclick={() => (about = true)}>{t.aboutTitle}</button>
         <a href={SOURCE_URL}>{t.source}</a>
         <a href={MPMB_PATREON}>{t.supportMpmb}</a>
+        <!-- remph.de's policy covers the app and its sync (src/privacy.ts). -->
+        <a href={privacyUrl(lang)}>{t.privacy}</a>
         {#if BUILD.commit}
           <!-- Which version is online, linked to its exact source (GPL); also handy in bug reports. -->
           <a href={sourceUrl(BUILD.commit)}>{fill(t.version, { commit: BUILD.commit.slice(0, 7), date: builtOn })}</a>

@@ -19,6 +19,7 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
+import { forgetOldTries } from './attempts.ts';
 import { connect, migrate, type Db } from './db.ts';
 import { changeLager, readLager, sinceOf } from './lager.ts';
 import { databaseDebug, health, type ConnectedDebug, type DatabaseDebug, type DatabaseState } from './health.ts';
@@ -58,6 +59,9 @@ import {
 
 /** Passenger hands the port in; by hand it is this one (`node dist/app.cjs`, then open localhost:3000/health). */
 const DEFAULT_PORT = 3000;
+const MS_PER_HOUR = 3_600_000;
+/** Old wrong-try counts are deleted with a request at most this often (maybeForget). */
+export const SWEEP_EVERY_MS = MS_PER_HOUR;
 /** The largest body: a character with a portrait is a few megabytes; MySQL's default packet limit is 16 MB. */
 const MIB = 1_048_576;
 const BODY_MIB = 12;
@@ -142,6 +146,21 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
     return migrated;
   };
 
+  // When old wrong-try counts were last deleted (attempts.ts forgetOldTries): with a request, at most once an hour,
+  // so the webspace needs no cron job. Passenger may run more than one process; each sweeps on its own, which is
+  // harmless.
+  let swept = Number.NEGATIVE_INFINITY;
+  async function maybeForget(database: Db, now: number): Promise<void> {
+    if (now - swept < SWEEP_EVERY_MS) return;
+    swept = now;
+    try {
+      await forgetOldTries(database, now);
+    } catch (error) {
+      // The request goes on; the next hour tries again.
+      console.error(error);
+    }
+  }
+
   /** The database's state, and the error code when it can't be reached (logged in full for Plesk's log). */
   async function databaseState(): Promise<{
     state: DatabaseState;
@@ -170,6 +189,7 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
     const form = new URLSearchParams(await readText(req, FORM_LIMIT));
     if (!db) return sendHtml(res, OK, adminPage(lang, noDatabaseView(lang)), ADMIN_HEADERS);
     await ready();
+    await maybeForget(db, clock());
     const view = await adminPost({ db, now: clock() }, form, addressOf(req), env.ADMIN_PASSWORD ?? '', lang);
     return sendHtml(res, OK, adminPage(lang, view), ADMIN_HEADERS);
   }
@@ -189,6 +209,7 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
       await ready();
       // `ready` rejects without a database, so it is there from here on.
       const context: Context = { db: db as Db, now: clock() };
+      await maybeForget(context.db, context.now);
       if (parts[0] === 'login' && parts.length === 1 && req.method === 'POST') {
         // Anyone may call /login, so it reads no more than a sign-in needs (security audit 2026-11-20, finding 04).
         const body = await readJson(req, FORM_LIMIT);

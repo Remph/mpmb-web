@@ -9,6 +9,7 @@
   import type { Texts } from '../i18n.ts';
   import { MPMB_DOWNLOAD, MPMB_PATREON } from '../mpmb-links.ts';
   import Modal from '../popups/Modal.svelte';
+  import { privacyUrl } from '../privacy.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from '../version.ts';
 
   interface Props {
@@ -17,6 +18,9 @@
   }
 
   let { onclose, t }: Props = $props();
+
+  // The window gets the texts, not the language; their locale is the language's code.
+  const privacy = $derived(privacyUrl(t.locale === 'de' ? 'de' : 'en'));
 
   const builtOn = $derived(
     BUILD.date &&
@@ -45,6 +49,7 @@
     <li><a href={MPMB_DOWNLOAD} target="_blank" rel="noopener">{t.aboutGetPdf}</a></li>
     <li><a href={MPMB_PATREON} target="_blank" rel="noopener">{t.supportMpmb}</a></li>
     <li><a href={SOURCE_URL} target="_blank" rel="noopener">{t.source}</a></li>
+    <li><a href={privacy} target="_blank" rel="noopener">{t.privacy}</a></li>
     {#if BUILD.commit}
       <!-- Which version is online, linked to its exact source (GPL); also handy in bug reports. -->
       <li>

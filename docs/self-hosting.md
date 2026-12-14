@@ -17,6 +17,9 @@ pnpm build          # the app, in dist/
 
 `pnpm preview` serves `dist/` on localhost with the right headers, for a first look.
 
+The start page and the About window link to a privacy policy, by default remph.de's (which covers only the copy at
+remph.de/mpmb/). Point it at your own when you build: `VITE_PRIVACY_URL=https://example.org/privacy pnpm build`.
+
 ## 2. Upload
 
 Copy everything in `dist/` to your server, including the hidden `.htaccess`. Any folder works (the build uses
