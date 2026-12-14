@@ -30,7 +30,8 @@
   type Phase =
     | { step: 'pick' }
     | { step: 'working' }
-    | { step: 'done'; pdf: Blob; file: string }
+    /** `converted`: a Printer Friendly sheet, filled through MPMB's import (session.fillPdf). */
+    | { step: 'done'; pdf: Blob; file: string; converted: boolean }
     | { step: 'failed'; reason: string };
   let phase = $state<Phase>({ step: 'pick' });
   let input: HTMLInputElement | undefined = $state();
@@ -42,9 +43,9 @@
     if (!file) return;
     phase = { step: 'working' };
     try {
-      const { pdf, name: fileName } = await session.fillPdf(file);
+      const { pdf, name: fileName, converted } = await session.fillPdf(file);
       session.download(pdf, fileName);
-      phase = { step: 'done', pdf, file: fileName };
+      phase = { step: 'done', pdf, file: fileName, converted };
     } catch (err) {
       phase = { step: 'failed', reason: err instanceof Error ? err.message : String(err) };
     }
@@ -64,6 +65,9 @@
       <p class="working">{fill(t.fillPdfWorking, { name: name || t.unnamed })}</p>
     {:else if phase.step === 'done'}
       <p class="done">{fill(t.fillPdfDone, { file: phase.file })}</p>
+      {#if phase.converted}
+        <p>{t.fillPdfConverted}</p>
+      {/if}
       <p>{t.fillPdfAcrobat}</p>
       <p class="muted">
         {t.fillPdfScript} <a href={SCRIPT_SOURCE} target="_blank" rel="noopener">{t.fillPdfScriptLink}</a>

@@ -20,7 +20,7 @@ import type { UnitSystem } from '../engine/builder.ts';
 import { Engine } from '../engine/engine.ts';
 import type { SheetScript } from '../engine/engine.ts';
 import type { AlertReply, AlertRequest, DialogReply, DialogView, Host, MenuItem } from '../engine/host.ts';
-import { ImportHost, importSheet } from '../engine/import-sheet.ts';
+import { ImportHost, importSheet, quietSheet, remakeSkippedSpellSheets } from '../engine/import-sheet.ts';
 import { currentRealm } from '../engine/realm.ts';
 import { mpmbScripts } from '../engine/scripts.ts';
 import { withAppLists } from '../engine/app-lists.ts';
@@ -30,6 +30,7 @@ import { carryOver, sameForm } from '../engine/carry-over.ts';
 import { CHARACTER_FORMAT, FORMAT_VERSION, applyCharacter, diffCharacter, unpackSheet } from '../engine/sheet-data.ts';
 import type { SheetPack } from '../engine/sheet-pack.ts';
 import { blankSheet } from '../engine/sheet.ts';
+import { isOtherSheetType } from '../engine/sheet-types.ts';
 import { repairSpawnedWidgets } from '../engine/spawned-widgets.ts';
 import { fieldValues } from '../engine/sheet-changes.ts';
 import { serveDocument, sourceDocument } from '../engine/source-doc.ts';
@@ -41,8 +42,12 @@ import { answerScores } from '../engine/scores.ts';
 import {
   COUNT_SPELL_SHEETS_SCRIPT,
   SPELLS_READ_SCRIPT,
+  answerSpellDialogs,
   applySpellPicks,
+  generateSpellSheets,
   keepingPrepared,
+  preparedSpells,
+  tickPrepared,
   newSpellRow,
   readSpellsInfo,
 } from '../engine/spells.ts';
@@ -220,8 +225,9 @@ function sendMenu(): void {
 function open(sheet: SheetSnapshot, sheetHost: Host = host): Opened {
   if (engine) throw new Error('This worker already has a sheet open; open the next one in a new worker.');
   engine = Engine.load({
-    // Spell sheet pages the app made before 2026-11 have their rows at the first spell page's places.
-    sheet: repairSpawnedWidgets(sheetVersion.blank(), sheet).sheet,
+    // Spell sheet pages the app made before 2026-11 have their rows at the first spell page's places. Only
+    // Colorful A4 characters were ever made by the app; another sheet type's pages aren't the blank's.
+    sheet: isOtherSheetType(sheet.info.SheetType) ? sheet : repairSpawnedWidgets(sheetVersion.blank(), sheet).sheet,
     scripts: withAppLists(sheetVersion.scripts),
     host: sheetHost,
     realm: currentRealm(),
@@ -241,11 +247,17 @@ const opened = (): Engine => {
   return engine;
 };
 
-/** The sheet this worker runs (see sheetVersion); a PDF of another type or version doesn't fit its data. */
-function checkSheetType(sheet: SheetSnapshot): void {
-  const blank = sheetVersion.blank().info;
+/**
+ * The sheet this worker runs (see sheetVersion); a PDF of another type or version doesn't fit its data.
+ * `otherType`: a Printer Friendly sheet of the same version is fine too (sheet-types.ts): it opens with its
+ * own fields, which the PDF holds, and only moves on with MPMB's import. `expected`: the info to match
+ * instead of the blank's (the sheet open in this worker, for a PDF to fill).
+ */
+function checkSheetType(sheet: SheetSnapshot, otherType = false, expected = sheetVersion.blank().info): void {
+  const blank = expected;
   const { SheetType: type, SheetVersion: version } = sheet.info;
-  if (type !== blank.SheetType || version !== blank.SheetVersion) {
+  const typeFits = type === blank.SheetType || (otherType && isOtherSheetType(type));
+  if (!typeFits || version !== blank.SheetVersion) {
     const what = type || version ? `${type ?? '?'} v${version ?? '?'}` : '';
     throw new CommandError(
       'wrong-sheet',
@@ -302,18 +314,21 @@ const COMMANDS: { [K in Command['type']]: (command: Extract<Command, { type: K }
   // The PDF opens as it is, with its own field scripts: MPMB changes some at run time (setAction, e.g.
   // the calculations of limited features), so they are part of the character. checkSheetType makes
   // sure the rest equals the sheet the app ships. Its add-on scripts run while it opens, see add-ons.ts.
-  importPdf: async ({ bytes, pack }) => {
+  // `otherType`: a Printer Friendly PDF, opened only to be served to MPMB's import onto Colorful A4.
+  importPdf: async ({ bytes, pack, otherType }) => {
     usePack(pack);
     const sheet = await readPdf(bytes);
-    checkSheetType(sheet);
+    checkSheetType(sheet, otherType === true);
     return open(sheet);
   },
   // The PDF is read first (its own type check, and the writer needs it read anyway), then the open
-  // character goes into it.
+  // character goes into it. It must be the open sheet's type: Colorful A4, or the Printer Friendly sheet
+  // a `migrate` with `onto` opened.
   exportPdf: async ({ bytes }) => {
     const sheet = await readPdf(bytes);
-    checkSheetType(sheet);
-    return writeSheetPdf(bytes, opened().snapshot(), sheet);
+    const target = opened().snapshot();
+    checkSheetType(sheet, false, target.info);
+    return writeSheetPdf(bytes, target, sheet);
   },
   edit: ({ field, text, cancelable }) => keeping((sheet) => sheet.edit(field, text, { cancelable })),
   click: ({ field, widget, shift, newRow }) =>
@@ -322,7 +337,9 @@ const COMMANDS: { [K in Command['type']]: (command: Extract<Command, { type: K }
   save: () => diffCharacter(sheetVersion.blank(), opened().snapshot()),
   values: () => fieldValues(opened().snapshot()),
   serve: ({ port, buffer }) => serve(opened(), port, buffer),
-  migrate: ({ port, buffer, images }) => migrate(port, buffer, images),
+  migrate: async ({ port, buffer, images, onto, prepared }) =>
+    migrate(port, buffer, images, onto && (await ontoSheet(onto)), prepared),
+  prepared: () => preparedSpells(viewsOf(opened().doc)),
   addOns: () => addOnsOf(opened()),
   scriptFiles: () => scriptFilesOf(opened()),
   setScripts: ({ changes, quiet }) => setScripts(opened(), changes, quiet),
@@ -375,10 +392,33 @@ const quietBlank = (): SheetSnapshot =>
     fields: { 'Opening Remember': { value: 'Yes' } },
   });
 
-/** Updates the character another worker serves (see `serve`) onto the current sheet. */
-function migrate(port: MessagePort, buffer: SharedArrayBuffer, images: SheetImages = {}): Migrated {
+/**
+ * A player's blank Printer Friendly sheet to import a character into, for a filled PDF of that type: of
+ * this worker's version, its welcome turned off as in quietBlank.
+ */
+async function ontoSheet(bytes: ArrayBuffer): Promise<SheetSnapshot> {
+  const sheet = await readPdf(bytes);
+  // Only the version can differ from the blank's here: a Colorful A4 PDF is filled without an import.
+  checkSheetType(sheet, true);
+  if (!isOtherSheetType(sheet.info.SheetType))
+    throw new Error('A Colorful A4 sheet is filled as it is, not imported into.');
+  return quietSheet(sheet);
+}
+
+/**
+ * Updates the character another worker serves (see `serve`) onto the current sheet, or onto `onto` (a blank
+ * sheet of another type, see ontoSheet). Between sheet types MPMB's import may leave out the spell sheets;
+ * they are made again (remakeSkippedSpellSheets), and the spells of `prepared` get their tick back.
+ */
+function migrate(
+  port: MessagePort,
+  buffer: SharedArrayBuffer,
+  images: SheetImages = {},
+  onto?: SheetSnapshot,
+  prepared?: string[],
+): Migrated {
   const importHost = new ImportHost(host);
-  open(quietBlank(), importHost);
+  open(onto ?? quietBlank(), importHost);
   const sheet = opened();
   // The scripts wait for each answer: the request goes out on the port, the answer comes back through
   // the shared buffer while this worker sleeps.
@@ -399,6 +439,9 @@ function migrate(port: MessagePort, buffer: SharedArrayBuffer, images: SheetImag
   try {
     const summary = importSheet(sheet, sourceDocument(sheet.tools, link), importHost);
     if (dead.lost) throw new Error(`The old sheet stopped answering during the update. ${dead.lost.message}`);
+    // The old sheet isn't asked anything more: MPMB's spell choices were copied in the import.
+    remakeSkippedSpellSheets(sheet, summary, () => answered(answerSpellDialogs, () => generateSpellSheets(sheet)));
+    if (prepared) tickPrepared(sheet, new Set(prepared));
     // The app carries the pictures itself (the import's own icon copy is turned off, see ImportHost).
     (Object.entries(images) as [ImageSlot, SheetImage][]).forEach(([slot, image]) => sheet.setImage(slot, image));
     return { addOns: addOnsOf(sheet), summary };

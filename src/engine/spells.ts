@@ -388,13 +388,14 @@ const preparedIn = (fields: FieldViews): Set<string> =>
     ),
   );
 
+/** The spells ticked as prepared on a sheet, as "source|spell" keys (for tickPrepared in another worker). */
+export const preparedSpells = (fields: FieldViews): string[] => [...preparedIn(fields)];
+
 /**
- * MPMB's new spell sheet pages start with no spell ticked as prepared. This ticks the spells that were
- * prepared in `before` and are on the new pages again, by a click on MPMB's own box as the player would
- * do. Spells no longer on the sheet just drop out.
+ * Ticks the spells of `prepared` ("source|spell" keys) that are on the sheet and not ticked yet, by a click
+ * on MPMB's own box as the player would do. Spells no longer on the sheet just drop out.
  */
-function tickAgain(engine: Engine, before: FieldViews): void {
-  const prepared = preparedIn(before);
+export function tickPrepared(engine: Engine, prepared: ReadonlySet<string>): void {
   if (prepared.size === 0) return;
   readSpells(viewsOf(engine.doc))
     .flatMap((source) =>
@@ -403,6 +404,14 @@ function tickAgain(engine: Engine, before: FieldViews): void {
       ),
     )
     .forEach((spell) => engine.click(checkboxField(spell)));
+}
+
+/**
+ * MPMB's new spell sheet pages start with no spell ticked as prepared. This ticks the spells that were
+ * prepared in `before` and are on the new pages again (tickPrepared).
+ */
+function tickAgain(engine: Engine, before: FieldViews): void {
+  tickPrepared(engine, preparedIn(before));
 }
 
 /**
@@ -454,6 +463,11 @@ export function applySpellPicks(
   answered(answerSpellDialogs, () => engine.evaluate(GENERATE_SCRIPT));
   engine.runTimers();
   tickAgain(engine, before);
+}
+
+/** MPMB's "(Re)generate a Spell Sheet" with the choices CurrentSpells holds; run it with answerSpellDialogs. */
+export function generateSpellSheets(engine: Engine): void {
+  engine.evaluate(GENERATE_SCRIPT);
 }
 
 /** MPMB's cReturn for "Insert empty rows" > "1 empty row" in a spell row's menu. */

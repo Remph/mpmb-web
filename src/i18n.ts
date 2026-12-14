@@ -59,9 +59,9 @@ export const ui = {
     charactersTitle: 'Charaktere',
     importPdf: 'PDF importieren',
     startHintEmpty:
-      'Mit „Neuer Charakter“ baust du einen Schritt für Schritt, ohne PDF; eine Anleitung erklärt jede Wahl. Oder importiere einen ausgefüllten Bogen von MPMB: Colorful A4, Version {version}.',
+      'Mit „Neuer Charakter“ baust du einen Schritt für Schritt, ohne PDF; eine Anleitung erklärt jede Wahl. Oder importiere einen ausgefüllten Bogen von MPMB: Colorful A4 oder Printer Friendly, Version {version}.',
     importHint:
-      'Importiere einen ausgefüllten Bogen von MPMB als PDF: Colorful A4, Version {version}. Zusatzskripte darin kommen mit.',
+      'Importiere einen ausgefüllten Bogen von MPMB als PDF: Colorful A4 oder Printer Friendly, Version {version}. Zusatzskripte darin kommen mit.',
     storedHere:
       'Charaktere bleiben in diesem Browser auf diesem Gerät. Mit einer Sicherung nimmst du sie auf ein anderes Gerät mit.',
     // M15 sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
@@ -195,7 +195,7 @@ export const ui = {
     importedAddOns: '{name} importiert, mit {count} Zusatzskripten.',
     importFailed: '{file}: {reason}',
     unreadablePdf: 'Das ist keine lesbare PDF-Datei.',
-    wrongSheet: 'Das ist kein Colorful-A4-Bogen in Version {version}{found}.',
+    wrongSheet: 'Das ist kein Bogen „Colorful A4“ oder „Printer Friendly“ in Version {version}{found}.',
     wrongSheetFound: ' (sondern {what})',
     engineFailed: 'Der Bogen ließ sich nicht öffnen: {reason}',
     sheetUpdating: '{name} kommt auf Bogen v{to} …',
@@ -241,6 +241,8 @@ export const ui = {
     updNotes3: 'Notizen (Bogenseite 3)',
     updClassFeatures: 'Klassenmerkmale',
     importedUpdated: '{name} importiert und von Bogen v{from} auf v{to} aktualisiert.',
+    importedOtherSheet:
+      '{name} importiert. Der Bogen war „{type}“; MPMB Web arbeitet mit Colorful A4, also hat MPMBs eigener Import den Charakter übertragen, wie in Acrobat. Klassenmerkmale, Notizen und alles, was du von Hand geändert hast, solltest du kurz prüfen.',
     sameCharacterTitle: 'Diesen Charakter gibt es schon',
     sameCharacter: '„{name}“ ({classes}) ist schon da. Durch den Import ersetzen oder als weiteren Charakter behalten?',
     replace: 'Ersetzen',
@@ -1475,7 +1477,7 @@ export const ui = {
     fillPdfTitle: 'MPMB-PDF ausfüllen',
     menuFillPdfLine: 'Dein eigener MPMB-Bogen, ausgefüllt für Acrobat',
     fillPdfIntro:
-      'Schreibt diesen Charakter in deine eigene Kopie von MPMBs Bogen, damit du in Adobe Acrobat weitermachen kannst. MPMB Web enthält das PDF nicht: wähle einen leeren Bogen „Colorful A4“, Version {version}.',
+      'Schreibt diesen Charakter in deine eigene Kopie von MPMBs Bogen, damit du in Adobe Acrobat weitermachen kannst. MPMB Web enthält das PDF nicht: wähle einen leeren Bogen in Version {version}, „Colorful A4“, „Printer Friendly“ oder „Printer Friendly - Redesign“.',
     fillPdfGet: 'Noch keinen? Es gibt ihn auf',
     mpmbWebsite: 'MPMBs Website',
     fillPdfOr: 'und auf',
@@ -1487,6 +1489,8 @@ export const ui = {
     fillPdfScript:
       'Das PDF bekommt ein kleines Skript, mit dem Acrobat die Werte beim ersten Öffnen einmal zeichnet. Sonst ändert es nichts.',
     fillPdfScriptLink: 'Skript ansehen',
+    fillPdfConverted:
+      'Das ist kein Colorful-A4-Bogen, also kam der Charakter über MPMBs eigenen Import hinein, wie beim Wechsel des Bogens in Acrobat. Klassenmerkmale, Notizen und was du von Hand geändert hast, können fehlen: prüfe sie in Acrobat.',
     fillPdfAgain: 'Noch einmal herunterladen',
     fillPdfOther: 'Anderes PDF wählen …',
     fillPdfFailed: 'Das hat nicht geklappt. {reason}',
@@ -1829,8 +1833,9 @@ export const ui = {
     charactersTitle: 'Characters',
     importPdf: 'Import PDF',
     startHintEmpty:
-      'Make a character step by step with New character, no PDF needed: a guide explains each choice. Or import a filled MPMB sheet: Colorful A4, version {version}.',
-    importHint: 'Import a filled MPMB sheet as a PDF: Colorful A4, version {version}. Add-on scripts in it come along.',
+      'Make a character step by step with New character, no PDF needed: a guide explains each choice. Or import a filled MPMB sheet: Colorful A4 or Printer Friendly, version {version}.',
+    importHint:
+      'Import a filled MPMB sheet as a PDF: Colorful A4 or Printer Friendly, version {version}. Add-on scripts in it come along.',
     storedHere: 'Characters stay in this browser on this device. A backup takes them to another device.',
     // M15 sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
     storedSynced: 'Your characters are kept in this browser and at the sync. A backup is a copy of your own.',
@@ -1956,7 +1961,7 @@ export const ui = {
     importedAddOns: '{name} imported, with {count} add-on scripts.',
     importFailed: '{file}: {reason}',
     unreadablePdf: 'This is not a readable PDF file.',
-    wrongSheet: 'This is not a Colorful A4 sheet, version {version}{found}.',
+    wrongSheet: 'This is not a “Colorful A4” or “Printer Friendly” sheet, version {version}{found}.',
     wrongSheetFound: ' (it is {what})',
     engineFailed: 'The sheet could not be opened: {reason}',
     sheetUpdating: 'Moving {name} to sheet v{to} …',
@@ -2002,6 +2007,8 @@ export const ui = {
     updNotes3: 'Notes (sheet page 3)',
     updClassFeatures: 'Class features',
     importedUpdated: '{name} imported and updated from sheet v{from} to v{to}.',
+    importedOtherSheet:
+      "{name} imported. The sheet was “{type}”; MPMB Web works on Colorful A4, so MPMB's own import moved the character across, as in Acrobat. Take a quick look at class features, notes and anything you changed by hand.",
     sameCharacterTitle: 'This character is already here',
     sameCharacter: '“{name}” ({classes}) is already here. Replace it with the import, or keep both?',
     replace: 'Replace',
@@ -3217,7 +3224,7 @@ export const ui = {
     fillPdfTitle: 'Fill MPMB PDF',
     menuFillPdfLine: 'Your own MPMB sheet, filled in for Acrobat',
     fillPdfIntro:
-      "Writes this character into your own copy of MPMB's sheet, so you can go on in Adobe Acrobat. MPMB Web doesn't include the PDF: choose a blank “Colorful A4” sheet, version {version}.",
+      "Writes this character into your own copy of MPMB's sheet, so you can go on in Adobe Acrobat. MPMB Web doesn't include the PDF: choose a blank sheet, version {version}: “Colorful A4”, “Printer Friendly” or “Printer Friendly - Redesign”.",
     fillPdfGet: "Don't have one? Get it from",
     mpmbWebsite: "MPMB's website",
     fillPdfOr: 'or',
@@ -3229,6 +3236,8 @@ export const ui = {
     fillPdfScript:
       'The PDF gets a small script that has Acrobat draw the values once when it first opens. It changes nothing else.',
     fillPdfScriptLink: 'See the script',
+    fillPdfConverted:
+      "This isn't a Colorful A4 sheet, so the character went in through MPMB's own import, as when you change sheets in Acrobat. Class features, notes and anything you changed by hand may be missing: check them in Acrobat.",
     fillPdfAgain: 'Download again',
     fillPdfOther: 'Choose another PDF …',
     fillPdfFailed: "That didn't work. {reason}",
