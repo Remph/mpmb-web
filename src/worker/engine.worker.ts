@@ -249,7 +249,7 @@ const opened = (): Engine => {
 
 /**
  * The sheet this worker runs (see sheetVersion); a PDF of another type or version doesn't fit its data.
- * `otherType`: a Printer Friendly sheet of the same version is fine too (sheet-types.ts): it opens with its
+ * `otherType`: another sheet type (Colorful Letter, Printer Friendly) of the same version is fine too (sheet-types.ts): it opens with its
  * own fields, which the PDF holds, and only moves on with MPMB's import. `expected`: the info to match
  * instead of the blank's (the sheet open in this worker, for a PDF to fill).
  */
@@ -314,7 +314,7 @@ const COMMANDS: { [K in Command['type']]: (command: Extract<Command, { type: K }
   // The PDF opens as it is, with its own field scripts: MPMB changes some at run time (setAction, e.g.
   // the calculations of limited features), so they are part of the character. checkSheetType makes
   // sure the rest equals the sheet the app ships. Its add-on scripts run while it opens, see add-ons.ts.
-  // `otherType`: a Printer Friendly PDF, opened only to be served to MPMB's import onto Colorful A4.
+  // `otherType`: a PDF of another sheet type, opened only to be served to MPMB's import onto Colorful A4.
   importPdf: async ({ bytes, pack, otherType }) => {
     usePack(pack);
     const sheet = await readPdf(bytes);
@@ -322,7 +322,7 @@ const COMMANDS: { [K in Command['type']]: (command: Extract<Command, { type: K }
     return open(sheet);
   },
   // The PDF is read first (its own type check, and the writer needs it read anyway), then the open
-  // character goes into it. It must be the open sheet's type: Colorful A4, or the Printer Friendly sheet
+  // character goes into it. It must be the open sheet's type: Colorful A4, or the other sheet type
   // a `migrate` with `onto` opened.
   exportPdf: async ({ bytes }) => {
     const sheet = await readPdf(bytes);
@@ -393,7 +393,7 @@ const quietBlank = (): SheetSnapshot =>
   });
 
 /**
- * A player's blank Printer Friendly sheet to import a character into, for a filled PDF of that type: of
+ * A player's blank sheet of another type to import a character into, for a filled PDF of that type: of
  * this worker's version, its welcome turned off as in quietBlank.
  */
 async function ontoSheet(bytes: ArrayBuffer): Promise<SheetSnapshot> {

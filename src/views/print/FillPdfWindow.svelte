@@ -30,7 +30,7 @@
   type Phase =
     | { step: 'pick' }
     | { step: 'working' }
-    /** `converted`: a Printer Friendly sheet, filled through MPMB's import (session.fillPdf). */
+    /** `converted`: another sheet type, filled through MPMB's import (session.fillPdf). */
     | { step: 'done'; pdf: Blob; file: string; converted: boolean }
     | { step: 'failed'; reason: string };
   let phase = $state<Phase>({ step: 'pick' });

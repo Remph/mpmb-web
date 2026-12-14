@@ -411,8 +411,8 @@ export class Session {
 
   /**
    * Opens a PDF in the client's worker. A PDF of an older sheet version that the app keeps is opened on
-   * that version in a second worker and updated onto the current sheet (`from`: its version then). A
-   * Printer Friendly PDF (sheet-types.ts) goes the same way, on its own version's scripts, and moves onto
+   * that version in a second worker and updated onto the current sheet (`from`: its version then). A PDF of
+   * another sheet type (Colorful Letter, Printer Friendly; sheet-types.ts) goes the same way, on its own version's scripts, and moves onto
    * Colorful A4 (`fromType`: its sheet type).
    */
   private async openPdf(file: File): Promise<{ opened: Done<Opened>; from: string | null; fromType: string | null }> {
@@ -422,7 +422,7 @@ export class Session {
       const found = err instanceof EngineError && err.code === 'wrong-sheet' ? err.found : undefined;
       if (!found || !isKnownSheetType(found.type) || !this.client.answersPopUps) throw err;
       const other = isOtherSheetType(found.type);
-      // A Printer Friendly PDF of the current version runs on the current scripts (no pack).
+      // A PDF of another type and the current version runs on the current scripts (no pack).
       const pack = other && found.version === SHEET_ID.version ? undefined : await loadSheetPack(found.version);
       if (pack === null) throw err;
       // The bytes moved to the first worker; the file is read again.
@@ -450,10 +450,10 @@ export class Session {
   private async migrate(
     openOld: (source: EngineClient) => Promise<unknown>,
     wanted: () => boolean = () => true,
-    /** Where the character goes: the client's worker, or another one (a Printer Friendly sheet to fill). */
+    /** Where the character goes: the client's worker, or another one (another sheet type to fill). */
     target: EngineClient = this.client,
     /**
-     * Between sheet types (Printer Friendly, sheet-types.ts): `onto`, a blank sheet of another type to import
+     * Between sheet types (sheet-types.ts): `onto`, a blank sheet of another type to import
      * into instead of the current Colorful A4 (fillAny). The spells ticked as prepared come along.
      */
     other?: { onto?: ArrayBuffer },
@@ -1618,8 +1618,8 @@ export class Session {
   }
 
   /**
-   * The open character in the player's blank PDF. A Colorful A4 sheet is filled as it is; a Printer
-   * Friendly sheet of the same version (`converted`) gets the character through MPMB's own import, as a
+   * The open character in the player's blank PDF. A Colorful A4 sheet is filled as it is; a sheet of
+   * another type (sheet-types.ts) of the same version (`converted`) gets the character through MPMB's own import, as a
    * player who changes sheets in Acrobat does: a second worker opens the character as it is saved now, a
    * third opens the player's blank and imports from it, then fills the blank. The client's worker, the
    * character on screen, stays as it is.

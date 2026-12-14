@@ -59,9 +59,9 @@ export const ui = {
     charactersTitle: 'Charaktere',
     importPdf: 'PDF importieren',
     startHintEmpty:
-      'Mit „Neuer Charakter“ baust du einen Schritt für Schritt, ohne PDF; eine Anleitung erklärt jede Wahl. Oder importiere einen ausgefüllten Bogen von MPMB: Colorful A4 oder Printer Friendly, Version {version}.',
+      'Mit „Neuer Charakter“ baust du einen Schritt für Schritt, ohne PDF; eine Anleitung erklärt jede Wahl. Oder importiere einen ausgefüllten Bogen von MPMB: Colorful (A4 oder Letter) oder Printer Friendly, Version {version}.',
     importHint:
-      'Importiere einen ausgefüllten Bogen von MPMB als PDF: Colorful A4 oder Printer Friendly, Version {version}. Zusatzskripte darin kommen mit.',
+      'Importiere einen ausgefüllten Bogen von MPMB als PDF: Colorful (A4 oder Letter) oder Printer Friendly, Version {version}. Zusatzskripte darin kommen mit.',
     storedHere:
       'Charaktere bleiben in diesem Browser auf diesem Gerät. Mit einer Sicherung nimmst du sie auf ein anderes Gerät mit.',
     // M15 sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
@@ -195,7 +195,7 @@ export const ui = {
     importedAddOns: '{name} importiert, mit {count} Zusatzskripten.',
     importFailed: '{file}: {reason}',
     unreadablePdf: 'Das ist keine lesbare PDF-Datei.',
-    wrongSheet: 'Das ist kein Bogen „Colorful A4“ oder „Printer Friendly“ in Version {version}{found}.',
+    wrongSheet: 'Das ist kein Bogen „Colorful“ oder „Printer Friendly“ in Version {version}{found}.',
     wrongSheetFound: ' (sondern {what})',
     engineFailed: 'Der Bogen ließ sich nicht öffnen: {reason}',
     sheetUpdating: '{name} kommt auf Bogen v{to} …',
@@ -1477,7 +1477,7 @@ export const ui = {
     fillPdfTitle: 'MPMB-PDF ausfüllen',
     menuFillPdfLine: 'Dein eigener MPMB-Bogen, ausgefüllt für Acrobat',
     fillPdfIntro:
-      'Schreibt diesen Charakter in deine eigene Kopie von MPMBs Bogen, damit du in Adobe Acrobat weitermachen kannst. MPMB Web enthält das PDF nicht: wähle einen leeren Bogen in Version {version}, „Colorful A4“, „Printer Friendly“ oder „Printer Friendly - Redesign“.',
+      'Schreibt diesen Charakter in deine eigene Kopie von MPMBs Bogen, damit du in Adobe Acrobat weitermachen kannst. MPMB Web enthält das PDF nicht: wähle einen leeren Bogen in Version {version}, „Colorful“ (A4 oder Letter), „Printer Friendly“ oder „Printer Friendly - Redesign“.',
     fillPdfGet: 'Noch keinen? Es gibt ihn auf',
     mpmbWebsite: 'MPMBs Website',
     fillPdfOr: 'und auf',
@@ -1833,9 +1833,9 @@ export const ui = {
     charactersTitle: 'Characters',
     importPdf: 'Import PDF',
     startHintEmpty:
-      'Make a character step by step with New character, no PDF needed: a guide explains each choice. Or import a filled MPMB sheet: Colorful A4 or Printer Friendly, version {version}.',
+      'Make a character step by step with New character, no PDF needed: a guide explains each choice. Or import a filled MPMB sheet: Colorful (A4 or Letter) or Printer Friendly, version {version}.',
     importHint:
-      'Import a filled MPMB sheet as a PDF: Colorful A4 or Printer Friendly, version {version}. Add-on scripts in it come along.',
+      'Import a filled MPMB sheet as a PDF: Colorful (A4 or Letter) or Printer Friendly, version {version}. Add-on scripts in it come along.',
     storedHere: 'Characters stay in this browser on this device. A backup takes them to another device.',
     // M15 sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
     storedSynced: 'Your characters are kept in this browser and at the sync. A backup is a copy of your own.',
@@ -1961,7 +1961,7 @@ export const ui = {
     importedAddOns: '{name} imported, with {count} add-on scripts.',
     importFailed: '{file}: {reason}',
     unreadablePdf: 'This is not a readable PDF file.',
-    wrongSheet: 'This is not a “Colorful A4” or “Printer Friendly” sheet, version {version}{found}.',
+    wrongSheet: 'This is not a “Colorful” or “Printer Friendly” sheet, version {version}{found}.',
     wrongSheetFound: ' (it is {what})',
     engineFailed: 'The sheet could not be opened: {reason}',
     sheetUpdating: 'Moving {name} to sheet v{to} …',
@@ -3224,7 +3224,7 @@ export const ui = {
     fillPdfTitle: 'Fill MPMB PDF',
     menuFillPdfLine: 'Your own MPMB sheet, filled in for Acrobat',
     fillPdfIntro:
-      "Writes this character into your own copy of MPMB's sheet, so you can go on in Adobe Acrobat. MPMB Web doesn't include the PDF: choose a blank sheet, version {version}: “Colorful A4”, “Printer Friendly” or “Printer Friendly - Redesign”.",
+      "Writes this character into your own copy of MPMB's sheet, so you can go on in Adobe Acrobat. MPMB Web doesn't include the PDF: choose a blank sheet, version {version}: “Colorful” (A4 or Letter), “Printer Friendly” or “Printer Friendly - Redesign”.",
     fillPdfGet: "Don't have one? Get it from",
     mpmbWebsite: "MPMB's website",
     fillPdfOr: 'or',

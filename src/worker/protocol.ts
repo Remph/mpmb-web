@@ -36,7 +36,7 @@ export type Command =
   | { type: 'guide'; on: boolean }
   /**
    * Opens a character from a filled MPMB PDF (Colorful A4 v24.2.1, or the version of `pack`). `otherType`: a
-   * Printer Friendly sheet of that version is fine too (sheet-types.ts); it opens only to be served to a
+   * sheet of another type (sheet-types.ts) of that version is fine too; it opens only to be served to a
    * `migrate` onto Colorful A4.
    */
   | { type: 'importPdf'; bytes: ArrayBuffer; pack?: SheetPack; otherType?: boolean }
@@ -51,7 +51,7 @@ export type Command =
   /**
    * Opens the blank current sheet and imports the character the other worker serves into it, with MPMB's
    * own "Import from another sheet" (import-sheet.ts); then puts the pictures on it, which the import
-   * leaves out. `onto`: a player's blank Printer Friendly PDF to import into instead, to fill it next
+   * leaves out. `onto`: a player's blank PDF of another sheet type to import into instead, to fill it next
    * (`exportPdf`). `prepared`: the spells ticked as prepared on the old sheet (`prepared`), ticked again
    * after an import between sheet types, which drops some ticks or makes the spell sheets anew. Returns
    * Migrated.

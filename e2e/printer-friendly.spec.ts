@@ -1,8 +1,8 @@
-// MPMB's Printer Friendly sheets (src/engine/sheet-types.ts) in the browser: Fill MPMB PDF on a blank
-// Printer Friendly sheet goes through MPMB's import in other workers, and the filled PDF imports again onto
-// Colorful A4. Needs MPMB's blank PDFs, which the repo doesn't hold: MPMB_PF_BLANK_PDF and
-// MPMB_PFR_BLANK_PDF name a blank v24.2.1 "Printer Friendly" and "Printer Friendly - Redesign" sheet; a run
-// without them skips these tests.
+// MPMB's other sheet types (src/engine/sheet-types.ts) in the browser: Fill MPMB PDF on a blank Colorful
+// Letter or Printer Friendly sheet goes through MPMB's import in other workers, and the filled PDF imports
+// again onto Colorful A4. Needs MPMB's blank PDFs, which the repo doesn't hold: MPMB_LETTER_BLANK_PDF,
+// MPMB_PF_BLANK_PDF and MPMB_PFR_BLANK_PDF name a blank v24.2.1 "Colorful - Letter", "Printer Friendly" and
+// "Printer Friendly - Redesign" sheet; a run without them skips these tests.
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
@@ -11,6 +11,7 @@ import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 const SLOW = 120_000;
 
 const BLANKS = [
+  { type: 'Colorful - Letter', env: 'MPMB_LETTER_BLANK_PDF' },
   { type: 'Printer Friendly', env: 'MPMB_PF_BLANK_PDF' },
   { type: 'Printer Friendly - Redesign', env: 'MPMB_PFR_BLANK_PDF' },
 ] as const;
@@ -52,7 +53,7 @@ for (const { type, env } of BLANKS) {
     await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
     await page.getByRole('link', { name: /Test Wizard/ }).click();
 
-    // Fill MPMB PDF: the window names the three sheets, and a Printer Friendly blank says how it was filled.
+    // Fill MPMB PDF: the window names the sheets, and a blank of another type says how it was filled.
     await page.getByRole('button', { name: /Sheet menu/ }).click({ timeout: SLOW });
     await page.getByRole('button', { name: /^Fill MPMB PDF/ }).click();
     const fillWindow = page.getByRole('dialog', { name: 'Fill MPMB PDF' });
@@ -65,7 +66,7 @@ for (const { type, env } of BLANKS) {
     await expect(fillWindow).toContainText("This isn't a Colorful A4 sheet");
     await fillWindow.getByRole('button', { name: 'Close' }).last().click();
 
-    // The filled Printer Friendly PDF imports onto Colorful A4, as a second wizard.
+    // The filled PDF imports onto Colorful A4, as a second wizard.
     await page.goto('./');
     await page
       .locator('input[accept=".pdf,application/pdf"]')
