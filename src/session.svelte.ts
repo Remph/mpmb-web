@@ -1632,9 +1632,15 @@ export class Session {
       const fits = found && isOtherSheetType(found.type) && found.version === SHEET_ID.version;
       if (!fits || !this.client.answersPopUps) throw err;
       const character = await this.client.save();
+      // A character kept on an older sheet (its update undone) is saved as changes to that sheet's blank, so
+      // it opens on that version, as in the client's worker; MPMB's import then moves it on, as in Acrobat.
+      const from = character.info.SheetVersion;
+      const pack = from && from !== SHEET_ID.version ? await loadSheetPack(from) : null;
       const target = new EngineClient(CLOSED_POP_UPS, this.newWorker);
       try {
-        await this.migrate((source) => source.open(character), undefined, target, { onto: await file.arrayBuffer() });
+        await this.migrate((source) => source.open(character, pack ?? undefined), undefined, target, {
+          onto: await file.arrayBuffer(),
+        });
         return { result: (await target.exportPdf(await file.arrayBuffer())).result, converted: true };
       } finally {
         target.close();
