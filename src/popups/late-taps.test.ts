@@ -50,4 +50,17 @@ describe('LateTaps', () => {
     expect(late.next({ off: false })).toBeUndefined();
     expect(late.overlay({ x: false })).toEqual({ x: true });
   });
+
+  it('skips a tap the new view turned off and sends the next one at once, keeping both changes', () => {
+    const late = new LateTaps();
+    late.edit('x', true);
+    late.hold({ type: 'event', id: 'off' });
+    late.edit('y', 'z');
+    late.hold({ type: 'close', result: 'ok' });
+    late.edit('later', 1);
+    expect(late.next({ off: false })).toEqual({ type: 'close', result: 'ok' });
+    expect(late.waiting).toBe(false);
+    // The OK goes out with the dropped tap's change and its own on top of the new state.
+    expect(late.overlay({ x: false, y: '', later: 0 })).toEqual({ x: true, y: 'z', later: 1 });
+  });
 });
