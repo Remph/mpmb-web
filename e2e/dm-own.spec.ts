@@ -199,7 +199,11 @@ test('a monster comes in from a Foundry export, with its numbers worked out', as
     ],
   };
   await page.goto('./#/dm');
-  await page.locator('input[type=file][multiple]').setInputFiles({
+  // Until the app has opened its storage the start page shows, and its PDF import is a file input that takes several
+  // files too: on a slow runner the file went there and the monster never came in (deploy of #144, 2026-12-15).
+  // So wait for the monster list's own button, and pick the input inside the list.
+  await expect(page.getByRole('button', { name: 'From Foundry' })).toBeVisible();
+  await page.locator('.library input[type=file][multiple]').setInputFiles({
     name: 'fvtt-Actor-flour-sack-mimic.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(actor)),
