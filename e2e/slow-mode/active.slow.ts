@@ -25,3 +25,29 @@ test('slow mode is on: databases say they are open late', async ({ page }) => {
   // All eight under a quarter of the maximum by chance: about 1 in 65,000.
   expect(Math.max(...waits)).toBeGreaterThanOrEqual(storageMs / 4);
 });
+
+/** Messages a worker sends at once for the order check: many, so two due within a millisecond are likely. */
+const MESSAGES = 300;
+
+test('slow mode keeps the engine answers in order', async ({ page }) => {
+  await page.goto('./');
+  const mode = page.locator('html');
+  await expect(mode).toHaveAttribute('data-slow-mode', /^\d+\/\d+$/);
+  const engineMs = Number((await mode.getAttribute('data-slow-mode'))?.split('/')[1]);
+  test.skip(engineMs === 0, 'E2E_SLOW_ENGINE_MS=0: engine answers are not held back in this run');
+  // The app counts on the worker's order (a dialog's "closed" before the next dialog). One timer per answer once let
+  // Firefox swap two that were due within a millisecond, and the suite failed for slow mode's sake, not the app's.
+  const got = await page.evaluate<number[]>(`new Promise((resolve) => {
+    const code = 'for (let i = 0; i < ${MESSAGES}; i++) postMessage(i);';
+    const worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    const seen = [];
+    worker.onmessage = ({ data }) => {
+      seen.push(data);
+      if (seen.length === ${MESSAGES}) {
+        worker.terminate();
+        resolve(seen);
+      }
+    };
+  })`);
+  expect(got).toEqual(Array.from({ length: MESSAGES }, (_, i) => i));
+});
