@@ -68,14 +68,34 @@ class SlowWorker extends RealWorker {
     super(url, options);
   }
 
+  /** Answers on their way, oldest first, each with the time it may reach the app. */
+  private queue: { at: number; deliver: () => void }[] = [];
+
   private delayed(fn: (event: MessageEvent) => void): (event: MessageEvent) => void {
     return (event) => {
       const now = performance.now();
       this.last = Math.max(this.last, now + someOf(settings.engineMs));
-      setTimeout(() => {
-        if (!this.ended) fn.call(this, event);
-      }, this.last - now);
+      this.queue.push({ at: this.last, deliver: () => fn.call(this, event) });
+      if (this.queue.length === 1) this.drain();
     };
+  }
+
+  /**
+   * Lets the oldest answer through once its time has come, then the next. One timer at a time, not one per answer:
+   * the browser may run two timers that are due within a millisecond of each other the wrong way round (setTimeout
+   * rounds its delay), and then an answer overtook the one before it (a dialog's "closed" after the next dialog).
+   */
+  private drain(): void {
+    const first = this.queue[0];
+    if (!first) return;
+    setTimeout(
+      () => {
+        this.queue.shift();
+        if (!this.ended) first.deliver();
+        this.drain();
+      },
+      Math.max(0, first.at - performance.now()),
+    );
   }
 
   set onmessage(fn: ((event: MessageEvent) => void) | null) {

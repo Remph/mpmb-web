@@ -10,6 +10,7 @@
   import DialogItem from './DialogItem.svelte';
   import { alignTables } from './tables.ts';
   import Modal from './Modal.svelte';
+  import { LateTaps, type DialogAction } from './late-taps.ts';
 
   interface Props {
     view: DialogView;
@@ -52,7 +53,11 @@
    */
   let reminders: Record<string, string> = {};
 
-  // The player's input lives here between events; each new view from the worker replaces it.
+  /** Taps while the worker still works on the last one: they go out when it waits again (late-taps.ts). */
+  const late = new LateTaps();
+
+  // The player's input lives here between events; each new view from the worker replaces it, keeping what the player
+  // changed after the last tap went out.
   let input: DialogState = $state({});
   $effect.pre(() => {
     const next = oneRadioPerGroup(view.state);
@@ -62,7 +67,14 @@
     Object.keys(reminders).forEach((id) => {
       if (next[id] === reminders[id]) next[id] = '';
     });
-    input = next;
+    input = late.overlay(next);
+  });
+
+  // The worker waits again: the oldest held tap goes out, with the state as the player sees it now.
+  $effect(() => {
+    if (!waiting || !late.waiting) return;
+    const action = late.next(view.enabled);
+    if (action) send(action);
   });
 
   /** MPMB's window in the app's frame, with the app's own words for the windows it knows (finding 08). */
@@ -71,14 +83,20 @@
 
   const set = (id: string, value: unknown) => {
     input[id] = value;
+    late.edit(id, value);
   };
   const current = (): DialogState => $state.snapshot(input);
-  const onevent = (id: string) => {
-    if (waiting) answer({ type: 'event', id, state: current() });
+  const send = (action: DialogAction) => {
+    late.sent();
+    answer({ ...action, state: current() });
   };
-  const onclose = (result: string) => {
-    if (waiting) answer({ type: 'close', result, state: current() });
+  /** A tap goes out at once if the worker waits for one and nothing older is held, else it waits its turn. */
+  const tap = (action: DialogAction) => {
+    if (waiting && !late.waiting) send(action);
+    else late.hold(action);
   };
+  const onevent = (id: string) => tap({ type: 'event', id });
+  const onclose = (result: string) => tap({ type: 'close', result });
 </script>
 
 <Modal
