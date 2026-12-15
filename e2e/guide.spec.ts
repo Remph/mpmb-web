@@ -34,7 +34,10 @@ const guideTitle = (page: Page, name: string) => page.locator('#guide-card-title
  * the app's frame (finding 08) they are "MPMB asks …"; a language question's button says "Pick later" while empty.
  */
 async function answerAskUser(page: Page): Promise<void> {
-  const ask = page.getByRole('dialog', { name: /^MPMB asks/ });
+  // Only a question the engine waits on: after the OK the window stays (busy) until the engine says it closed, and a
+  // second OK there could find its button gone and wait for it until the test's time ran out (found by slow mode).
+  // No wait for the window to go after the OK: MPMB may ask the next question at once, under the same name.
+  const ask = page.getByRole('dialog', { name: /^MPMB asks/ }).filter({ has: page.locator('[aria-busy="false"]') });
   await page.addLocatorHandler(ask, () => ask.getByRole('button', { name: /^(OK|Pick later)$/ }).click(), {
     noWaitAfter: true,
   });
