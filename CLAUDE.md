@@ -54,8 +54,7 @@ Slow mode (`pnpm e2e:slow`) is not a check for every PR (owner, 2026-12-15). It 
 GitHub workflow fails after a deploy, to find other flaky tests too. It builds the app with late storage and engine
 answers (`e2e/slow-mode/`) and runs every browser test three times without retries, so the races that only failed on
 the deploy's slow runner fail here instead, without Actions minutes. A test that fails in some runs is flaky: report it
-and fix it on its own branch and PR. The owner's split: the slow run goes in a Sonnet 5.5 medium thread, the fix of a
-flaky test it finds in an Opus 5.5 medium thread. Settings (repeats, delays) and how to rerun one test:
+and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun one test:
 `docs/development.md`, "Slow mode".
 
 ## Reviews
