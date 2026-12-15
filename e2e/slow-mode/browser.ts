@@ -8,8 +8,8 @@
 //   come after the app's own quick write of a pick, and a tap in between reads stale data or misses a moving row.
 //
 // Each delay is drawn anew between none and its maximum, so repeated runs try different orders: a race shows as a
-// test that fails in some runs. The maxima come
-// from `window.__MPMB_SLOW__`, which tools/e2e-slow.ts writes in front of this script.
+// test that fails in some runs. The maxima come from `window.__MPMB_SLOW__`, which the build's plugin
+// (e2e/slow-mode/plugin.ts) writes in front of this script.
 
 interface SlowSettings {
   /** Most milliseconds an IndexedDB database waits before it says it is open. */
