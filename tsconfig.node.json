@@ -19,5 +19,13 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e/**/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite.slow.config.ts",
+    "playwright.config.ts",
+    "playwright.slow.config.ts",
+    "e2e/**/*.ts"
+  ],
+  // Runs in the page: checked with the app's settings in tsconfig.test.json.
+  "exclude": ["e2e/slow-mode/browser.ts"]
 }

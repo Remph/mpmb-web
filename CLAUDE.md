@@ -16,7 +16,8 @@ TypeScript, built with pnpm. Public repo, GPL-3.0-or-later.
 
 In the repo root: `pnpm install`, `pnpm test` (Vitest), `pnpm check` (svelte-check and tsc),
 `pnpm build`, `pnpm format:check` (`pnpm format` fixes; Prettier, config in `.prettierrc.json`).
-`pnpm e2e` runs the browser tests (Playwright, Firefox; it builds first). `pnpm test:db` runs the tests that need
+`pnpm e2e` runs the browser tests (Playwright, Firefox; it builds first); `pnpm e2e:slow` runs them in slow mode (below).
+`pnpm test:db` runs the tests that need
 a MySQL or MariaDB (`server/README.md`, "Tests"). `pnpm dev` serves the app locally.
 
 ## Git (human in the loop)
@@ -48,6 +49,14 @@ For any change in `server/`, `src/sync/`, `src/lager/` or `test/fake-sync.ts`, a
 skips those tests without a database, so it stays green without them). In a cloud session it needs MariaDB once:
 the setup lines in `server/README.md`, "Tests" (about a minute). The deploy runs it too, against a MariaDB
 container.
+
+For any change in `src/` or `e2e/`, also run `pnpm e2e:slow` before the PR is reported ready, and list its result
+too. Slow mode builds the app with late storage and engine answers (`e2e/slow-mode/`) and runs every browser test
+three times without retries: the races that only failed on the deploy's slow runner fail here instead, without Actions
+minutes. A test that fails in some runs is flaky: name it in the PR and report it, but fix it on its own branch and PR,
+not in the change that found it (unless the change caused it). The owner's split (2026-12-15): the slow run goes in a
+Sonnet 5.5 medium thread, the fix of a flaky test it finds in an Opus 5.5 medium thread. Settings (repeats, delays)
+and how to rerun one test: `docs/development.md`, "Slow mode".
 
 ## Reviews
 

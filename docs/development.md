@@ -14,10 +14,38 @@ pnpm check          # type checks
 pnpm build          # static build in dist/
 pnpm format:check   # Prettier
 pnpm e2e            # browser smoke test (Playwright, Firefox; builds first)
+pnpm e2e:slow       # the same in slow mode, each test three times (below)
 pnpm test:db        # the sync service's tests on a real MariaDB/MySQL (server/README.md, "Tests")
 ```
 
 The smoke test needs Firefox for Playwright once: `pnpm exec playwright install firefox`.
+
+### Slow mode
+
+Flaky browser tests showed up only on the deploy's runner, which is slower than a laptop: a tap after a pick before
+the engine's numbers moved the row, a load that overwrote a change made while the database still opened, a file sent
+to the start page before the DM view showed. `pnpm e2e:slow` makes those races likely on any machine:
+
+- `vite.slow.config.ts` builds the app into `dist-slow/` with one more script, `e2e/slow-mode/browser.ts`, loaded
+  before the app. It tells the app late that an IndexedDB database is open (0 to 1.5 s), and hands it each engine
+  answer late, in order (0 to 250 ms). Every delay is drawn anew, so each run tries another order.
+- `playwright.slow.config.ts` runs the whole suite on that build, each test three times, two browsers at once, no
+  retries, with twice the normal wait for each expect. `e2e/slow-mode/active.slow.ts` checks that the delays are really on.
+- A summary for scripts lands in `test-results/slow-mode.json`.
+
+Settings, all optional:
+
+```sh
+E2E_REPEAT=5 pnpm e2e:slow                 # each test five times (or: pnpm e2e:slow --repeat-each 5)
+E2E_SLOW_STORAGE_MS=3000 pnpm e2e:slow     # storage up to 3 s late
+E2E_SLOW_ENGINE_MS=500 pnpm e2e:slow       # each engine answer up to 0.5 s late
+E2E_WORKERS=1 pnpm e2e:slow                # one browser at a time, like pnpm e2e
+pnpm e2e:slow e2e/smoke.spec.ts -g "older sheet" --repeat-each 10   # one test, ten times
+```
+
+A test that fails in only some runs is flaky. Before fixing it, find the race (a probe that holds the one answer it
+waits for, as in the reviews of #102, #133, #134 and #145), then fix the app or the test's wait: wait for something
+only the engine's answer or the opened store shows, never for a fixed time.
 
 ## Where things are
 

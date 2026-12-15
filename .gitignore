@@ -8,3 +8,4 @@ dist
 .idea
 test-results
 playwright-report
+dist-slow
