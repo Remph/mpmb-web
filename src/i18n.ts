@@ -1375,6 +1375,9 @@ export const ui = {
     buildPickVariantFirst: 'Wähle zuerst eine Variante',
     buildOnSheet: 'Auf dem Bogen ✓',
     buildEnglishNote: 'Die Regeltexte kommen von MPMB und sind englisch.',
+    buildFeatReadHint: 'Tippe ein Talent an, um zu lesen, was es kann.',
+    buildFeatBack: 'Alle Talente',
+    buildFeatNoText: 'MPMB hat keinen Text zu diesem Talent.',
     buildSkills: 'Fertigkeiten',
     buildTools: 'Werkzeuge',
     buildFeatsLine:
@@ -3125,6 +3128,9 @@ export const ui = {
     buildPickVariantFirst: 'Pick a variant first',
     buildOnSheet: 'On the sheet ✓',
     buildEnglishNote: 'MPMB’s rules texts are in English.',
+    buildFeatReadHint: 'Tap a feat to read what it does.',
+    buildFeatBack: 'All feats',
+    buildFeatNoText: 'MPMB has no text for this feat.',
     buildSkills: 'Skills',
     buildTools: 'Tools',
     buildFeatsLine:

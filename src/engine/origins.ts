@@ -75,6 +75,8 @@ export interface FeatInfo {
   meets: boolean | null;
   /** MPMB's short description (the one it writes on the sheet). */
   description: string;
+  /** MPMB's full rule text (its descriptionFull, as MPMB formats it, with its marks); empty where it has none. */
+  full: string;
   /** Its forms, without those the character has and may not take twice. */
   choices: FeatChoice[];
   /** Whether the character already has it and can't take it (or another of its forms) again. */
@@ -211,6 +213,7 @@ export const ORIGINS_SCRIPT = `(function () {
       key: fKey, name: String(f.name), source: source(f), type: f.type ? String(f.type) : '',
       prerequisite: f.prerequisite ? String(f.prerequisite) : '', meets: meets,
       description: f.description ? String(f.description) : '', choices: choices,
+      full: f.descriptionFull ? String(formatDescriptionFull(f.descriptionFull, true)) : '',
       // Every form taken (Magic Initiate as cleric, druid and wizard) counts as taken too.
       taken: (CurrentFeats.known.indexOf(fKey) !== -1 && !f.allowDuplicates) || (ch.length > 0 && !choices.length)
     });
