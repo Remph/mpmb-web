@@ -24,7 +24,8 @@ The smoke test needs Firefox for Playwright once: `pnpm exec playwright install 
 
 Flaky browser tests showed up only on the deploy's runner, which is slower than a laptop: a tap after a pick before
 the engine's numbers moved the row, a load that overwrote a change made while the database still opened, a file sent
-to the start page before the DM view showed. `pnpm e2e:slow` makes those races likely on any machine:
+to the start page before the DM view showed. `pnpm e2e:slow` makes those races likely on any machine. It runs
+periodically and after any workflow fails after a deploy, not for every pull request (`CLAUDE.md`, "Checks"):
 
 - `vite.slow.config.ts` builds the app into `dist-slow/` with one more script, `e2e/slow-mode/browser.ts`, loaded
   before the app. It tells the app late that an IndexedDB database is open (0 to 1.5 s), and hands it each engine
