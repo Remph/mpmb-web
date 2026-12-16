@@ -28,7 +28,7 @@
     readToggles,
   } from '../../play/read.ts';
   import type { Condition } from '../../play/read.ts';
-  import { applyDamage, applyHealing, maxNow, tickedDeathSaves } from '../../play/rules.ts';
+  import { applyDamage, applyHealing, endRaise, maxNow, tickedDeathSaves } from '../../play/rules.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import Modal from '../../popups/Modal.svelte';
   import NumberPad from './NumberPad.svelte';
@@ -123,51 +123,55 @@
   /** The bar shows hit points of the whole maximum; a lowered part is hatched at its end. */
   const percent = (n: number): string => `${hp.max ? Math.min(100, (n / hp.max) * 100) : 0}%`;
   const lost = $derived(hp.lowered !== null && hp.max !== null ? hp.max - hp.lowered : 0);
-  // MOCK (temporary max HP): which direction to show; localStorage mpmb-web.mock-maxhp = a | b | c.
-  const mock = (typeof localStorage !== 'undefined' && localStorage.getItem('mpmb-web.mock-maxhp')) || '';
   const raisedBy = $derived(hp.raised !== null && hp.max !== null ? hp.raised - hp.max : 0);
-  let raisesMax = $state(false);
-  /** The bar while the max is raised: everything measured against the raised max. */
+  /** The bar under a raised maximum: measured against the raised one, so the raise is its end. */
   const ofTop = (n: number): string => `${top ? Math.min(100, Math.max(0, (n / top) * 100)) : 0}%`;
   const dying = $derived(current === 0 || hp.deathSaves.successes > 0 || hp.deathSaves.failures > 0);
 
-  let pad: 'damage' | 'heal' | 'temp' | 'raise' | null = $state(null);
+  let pad: 'damage' | 'heal' | 'temp' | null = $state(null);
   /** The damage window's switch: this hit lowers the maximum too (Life Drain). Off each time it opens. */
   let lowersMax = $state(false);
+  /** The Heal window's switch: this raises the maximum too (Aid; Nick picked it, 2026-12-16). Off each time it opens. */
+  let raisesMax = $state(false);
+  function openHeal() {
+    raisesMax = false;
+    pad = 'heal';
+  }
   let picking = $state(false);
 
-  /** An empty field stays empty when the result is full health, like a fresh MPMB sheet. */
-  const hpText = (n: number): string => (n === hp.max ? '' : String(n));
+  /**
+   * An empty field stays empty when the result is full health, like a fresh MPMB sheet. Not while the
+   * "current maximum" box holds a raise: empty would mean full at the raised maximum then.
+   */
+  const hpText = (n: number, raised = hp.raised): string => (n === hp.max && raised === null ? '' : String(n));
   const tempText = (n: number): string => (n > 0 ? String(n) : '');
 
   function applyPad(amount: number) {
     const kind = pad;
     pad = null;
     if (kind === 'temp') return change([{ edit: 'HP Temp', text: tempText(amount) }]);
-    if (kind === 'raise') return setRaise(amount);
-    const raising = raisesMax;
-    raisesMax = false;
-    if (kind === 'heal' && raising && hp.max !== null) return setRaise(raisedBy + amount);
-    const next = kind === 'damage' ? applyDamage(hp, amount, lowersMax) : applyHealing(hp, amount);
+    const next = kind === 'damage' ? applyDamage(hp, amount, lowersMax) : applyHealing(hp, amount, raisesMax);
+    // `raised` is left out when the raise stays as it was.
+    const raised = next.raised === undefined ? hp.raised : next.raised;
     const steps: Step[] = [];
     // MPMB's "current maximum" box; the hit points get written as a number then, as empty means the full maximum.
-    if (next.lowered !== hp.lowered) steps.push({ edit: 'HP Max Current', text: String(next.lowered ?? '') });
-    if (next.current !== current || (next.lowered !== null && hp.current === null))
-      steps.push({ edit: 'HP Current', text: hpText(next.current) });
+    if (next.lowered !== hp.lowered || raised !== hp.raised)
+      steps.push({ edit: 'HP Max Current', text: String(raised ?? next.lowered ?? '') });
+    if (next.current !== current || ((next.lowered !== null || raised !== null) && hp.current === null))
+      steps.push({ edit: 'HP Current', text: hpText(next.current, raised) });
     if (next.temp !== temp) steps.push({ edit: 'HP Temp', text: tempText(next.temp) });
     // Back above 0 hit points: the death saves start over.
     if (current === 0 && next.current > 0) steps.push(...tickedDeathSaves(fields).map((click) => ({ click })));
     change(steps);
   }
 
-  /** MOCK: the max raised by `by` (0 ends it); hit points move with it, never above the new max. */
-  function setRaise(by: number) {
-    if (hp.max === null) return;
-    const next = Math.max(0, Math.min(hp.max + by, current + by - raisedBy));
-    change([
-      { edit: 'HP Max Current', text: by > 0 ? String(hp.max + by) : '' },
-      { edit: 'HP Current', text: String(by > 0 ? next : Math.min(current, hp.max)) },
-    ]);
+  /** End: the raise ran out early (Aid lasts 8 hours); hit points above the normal maximum go with it. */
+  function endRaised() {
+    const next = endRaise(hp);
+    const steps: Step[] = [{ edit: 'HP Max Current', text: '' }];
+    if (next.current !== current || hp.current === null)
+      steps.push({ edit: 'HP Current', text: hpText(next.current, null) });
+    change(steps);
   }
 
   /** Restore: the maximum is whole again; hit points stay where they are. */
@@ -366,8 +370,10 @@
 
 {#snippet raised()}
   <div class="lowered raised">
-    <span>{fill(t.hpMaxRaised, { count: raisedBy })} · <small>{fill(t.hpMaxNormal, { max: hp.max ?? 0 })}</small></span>
-    <button type="button" {disabled} aria-label={fill(t.hpMaxEndLabel, { max: hp.max ?? 0 })} onclick={() => setRaise(0)}
+    <span
+      >{fill(t.hpMaxRaised, { count: raisedBy })}{' '}<small>· {fill(t.hpMaxNormal, { max: hp.max ?? 0 })}</small></span
+    >
+    <button type="button" {disabled} aria-label={fill(t.hpMaxEndLabel, { max: hp.max ?? 0 })} onclick={endRaised}
       >{t.hpMaxEnd}</button
     >
   </div>
@@ -375,10 +381,12 @@
 
 {#snippet bar()}
   <div class="bar" aria-hidden="true">
-    {#if raisedBy > 0 && mock}
+    {#if raisedBy > 0}
+      <!-- The raise at the bar's end in the Temp HP blue: a tint for its room, filled as far as hit points reach. -->
       <em style:left={ofTop(hp.max ?? 0)}></em>
       <i style:width={ofTop(current)}></i>
-      {#if current > (hp.max ?? 0)}<u style:left={ofTop(hp.max ?? 0)} style:width={ofTop(current - (hp.max ?? 0))}></u>{/if}
+      {#if current > (hp.max ?? 0)}<u style:left={ofTop(hp.max ?? 0)} style:width={ofTop(current - (hp.max ?? 0))}
+        ></u>{/if}
     {:else}
       <i style:width={percent(current)}></i>
       {#if lost > 0}<b style:width={percent(lost)}></b>{/if}
@@ -387,8 +395,7 @@
 {/snippet}
 
 {#snippet maxText()}
-  {#if top !== null}<span class="max" class:up={raisedBy > 0 && mock}>/ {top}</span>{/if}
-  {#if raisedBy > 0 && mock === 'b'}<span class="temp up-chip">{fill(t.raiseChip, { count: raisedBy })}</span>{/if}
+  {#if top !== null}<span class="max" class:up={raisedBy > 0}>/ {top}</span>{/if}
 {/snippet}
 
 {#snippet lowered()}
@@ -441,7 +448,7 @@
           pad = 'damage';
         }}><b aria-hidden="true">−</b><small>{t.damage}</small></button
       >
-      <button type="button" {disabled} onclick={() => (pad = 'heal')}
+      <button type="button" {disabled} onclick={() => openHeal()}
         ><b aria-hidden="true">+</b><small>{t.heal}</small></button
       >
     </div>
@@ -453,7 +460,7 @@
       </p>
     {/if}
     {#if lost > 0}{@render lowered()}{/if}
-    {#if raisedBy > 0 && (mock === 'a' || mock === 'c')}{@render raised()}{/if}
+    {#if raisedBy > 0}{@render raised()}{/if}
     {#if dying}{@render deathSaves()}{/if}
   </section>
 {:else}
@@ -469,7 +476,7 @@
     </p>
     {@render bar()}
     {#if lost > 0}{@render lowered()}{/if}
-    {#if raisedBy > 0 && (mock === 'a' || mock === 'c')}{@render raised()}{/if}
+    {#if raisedBy > 0}{@render raised()}{/if}
     <div class="buttons">
       <button
         type="button"
@@ -480,9 +487,8 @@
           pad = 'damage';
         }}>{t.damage}</button
       >
-      <button type="button" {disabled} onclick={() => (pad = 'heal')}>{t.heal}</button>
+      <button type="button" {disabled} onclick={() => openHeal()}>{t.heal}</button>
       <button type="button" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
-      {#if mock === 'b'}<button type="button" {disabled} onclick={() => (pad = 'raise')}>{t.maxHpButton}</button>{/if}
     </div>
     {#if hp.hitDice.length}{@render hitDice()}{/if}
     {#if dying}{@render deathSaves()}{/if}
@@ -747,18 +753,18 @@
       <span>{t.lowersMax}<small>{t.lowersMaxHint}</small></span>
     </label>
   </NumberPad>
-{:else if pad === 'heal' || pad === 'temp' || pad === 'raise'}
+{:else if pad === 'heal' || pad === 'temp'}
   <!-- One window for both, so the phone's Heal / Temp HP switch keeps the typed number and the focus. -->
   <NumberPad
-    title={pad === 'heal' ? t.healTitle : pad === 'temp' ? t.tempTitle : t.raiseTitle}
-    hint={pad === 'heal' ? '' : pad === 'temp' ? t.tempHint : t.raiseHint}
+    title={pad === 'heal' ? t.healTitle : t.tempTitle}
+    hint={pad === 'heal' ? '' : t.tempHint}
     applyLabel={pad === 'heal' ? t.heal : t.apply}
     onapply={applyPad}
     onclose={() => (pad = null)}
     top={phone ? healOrTemp : undefined}
     {t}
   >
-    {#if pad === 'heal' && mock === 'a'}
+    {#if pad === 'heal'}
       <label class="lowers">
         <input type="checkbox" bind:checked={raisesMax} />
         <span>{t.raisesMax}<small>{t.raisesMaxHint}</small></span>
@@ -772,9 +778,6 @@
   <div class="switch-two" role="group" aria-label={t.healTitle}>
     <button type="button" aria-pressed={pad === 'heal'} onclick={() => (pad = 'heal')}>{t.heal}</button>
     <button type="button" aria-pressed={pad === 'temp'} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
-    {#if mock === 'b'}<button type="button" aria-pressed={pad === 'raise'} onclick={() => (pad = 'raise')}
-        >{t.maxHpButton}</button
-      >{/if}
   </div>
 {/snippet}
 
@@ -956,21 +959,18 @@
     font-weight: 700;
   }
 
-  /* MOCK: a raised max reads in the temp colour, the "extra for now" colour of Temp HP. */
+  /* A raised maximum reads in the Temp HP colour: both are extra hit points for a while. */
   .raised,
   .max.up {
     color: var(--temp);
   }
 
+  /* "· sonst 92" wraps as one piece on a 320 px phone, never the number alone. */
   .raised small {
     color: var(--ink-muted);
     font-size: inherit;
     font-weight: 500;
-  }
-
-  .up-chip {
-    margin-left: 0.375rem;
-    vertical-align: 0.2em;
+    white-space: nowrap;
   }
 
   .bar em {
@@ -1029,7 +1029,6 @@
   /* Each button as wide as its word plus padding, the rest shared out ("Temp HP" is the longest). */
   .buttons {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.375rem;
   }
 
@@ -1511,8 +1510,7 @@
   /* The Heal window's two kinds on a phone: a two-part switch above the number. */
   .switch-two {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     margin-bottom: 0.5rem;
     border: 1px solid var(--line);
     border-radius: 0.625rem;

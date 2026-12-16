@@ -21,12 +21,25 @@ export interface HpChange {
   temp: number;
   /** The lowered maximum after the change, or null when the maximum is whole. */
   lowered: number | null;
+  /**
+   * Only when the change moved MPMB's "current maximum" box from or to a raised maximum: the raised maximum
+   * after it, or null once it is gone. Left out when the raise stays as it was.
+   */
+  raised?: number | null;
 }
 
-/** What the hit point arithmetic needs; companions have no lowered maximum. */
+/** What the hit point arithmetic needs; companions have no lowered or raised maximum. */
 type HpNow = Pick<HitPoints, 'current' | 'max' | 'temp'> & { lowered?: number | null; raised?: number | null };
 
-/** The most hit points the character can have right now: the lowered maximum while there is one. */
+/**
+ * A new "current maximum" (the box next to the maximum) split the way the sheet reads it: below the
+ * maximum it is lowered, above it raised, equal to it neither.
+ */
+function boxChange(max: number, box: number): Pick<HpChange, 'lowered' | 'raised'> {
+  return { lowered: box < max ? box : null, raised: box > max ? box : null };
+}
+
+/** The most hit points the character can have right now: the raised or lowered maximum while there is one. */
 export const maxNow = (hp: Pick<HpNow, 'max' | 'lowered' | 'raised'>): number | null =>
   hp.raised ?? hp.lowered ?? hp.max;
 
@@ -44,14 +57,32 @@ export function applyDamage(hp: HpNow, amount: number, lowersMax = false): HpCha
   const current = Math.max(0, currentOf(hp) - (amount - fromTemp));
   const top = maxNow(hp);
   if (!lowersMax || top === null) return { current, temp: temp - fromTemp, lowered: hp.lowered ?? null };
-  const lowered = Math.max(0, top - amount);
-  return { current: Math.min(current, lowered), temp: temp - fromTemp, lowered };
+  const box = Math.max(0, top - amount);
+  // From a raised maximum the attack takes the raise first: the box may still be above the maximum.
+  if (hp.raised != null && hp.max != null)
+    return { current: Math.min(current, box), temp: temp - fromTemp, ...boxChange(hp.max, box) };
+  return { current: Math.min(current, box), temp: temp - fromTemp, lowered: box };
 }
 
-/** Healing never goes above the maximum (a lowered one included) and leaves temporary hit points alone. */
-export function applyHealing(hp: HpNow, amount: number): HpChange {
+/**
+ * Healing never goes above the maximum (a raised or lowered one included) and leaves temporary hit points
+ * alone. With `raisesMax` the maximum goes up by the amount too, and the hit points with it, as the Aid
+ * spell does (SRD 5.2.1); a lowered maximum rises from where it is.
+ */
+export function applyHealing(hp: HpNow, amount: number, raisesMax = false): HpChange {
+  const temp = hp.temp ?? 0;
+  if (raisesMax && hp.max != null) {
+    const box = (maxNow(hp) ?? hp.max) + amount;
+    return { current: currentOf(hp) + amount, temp, ...boxChange(hp.max, box) };
+  }
   const top = maxNow(hp) ?? Infinity;
-  return { current: Math.min(top, currentOf(hp) + amount), temp: hp.temp ?? 0, lowered: hp.lowered ?? null };
+  return { current: Math.min(top, currentOf(hp) + amount), temp, lowered: hp.lowered ?? null };
+}
+
+/** Ending a raised maximum (the spell ran out): the maximum is the normal one again, hit points no higher. */
+export function endRaise(hp: HpNow): HpChange {
+  const current = Math.min(currentOf(hp), hp.max ?? Infinity);
+  return { current, temp: hp.temp ?? 0, lowered: null, raised: null };
 }
 
 /**
@@ -94,8 +125,8 @@ export const tickedDeathSaves = (fields: FieldViews): string[] => DEATH_SAVES.fi
 export function longRest(fields: FieldViews): RestEdits {
   const values: Record<string, string> = { 'HP Current': '', 'HP Temp': '' };
   const hp = readHitPoints(fields);
-  // A lowered maximum lasts until a long rest (SRD 5.2.1, Wight's Life Drain); a box that only repeats
-  // the maximum stays as the player typed it.
+  // A lowered maximum lasts until a long rest (SRD 5.2.1, Wight's Life Drain), and the raises the app
+  // knows end by then (Aid lasts 8 hours); a box that only repeats the maximum stays as the player typed it.
   if (hp.lowered !== null || hp.raised !== null) values['HP Max Current'] = '';
   hp.hitDice.forEach((hd) => (values[`HD${hd.row} Used`] = ''));
   readLimitedFeatures(fields)

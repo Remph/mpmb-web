@@ -38,6 +38,7 @@ describe('play view values', () => {
       current: null,
       max: 92,
       lowered: null,
+      raised: null,
       temp: null,
       hitDice: [
         { row: 1, die: 'd10', total: 8, used: 0 },

@@ -8,6 +8,7 @@ import {
   applyDamage,
   applyHealing,
   dawn,
+  endRaise,
   dawnFeatures,
   followMaxHp,
   longRest,
@@ -64,6 +65,78 @@ describe('hit points', () => {
       lowered: 40,
     });
     expect(applyDamage({ current: null, max: 92, lowered: 40, temp: null }, 10).current).toBe(30);
+  });
+
+  it('raises the maximum and the hit points together when asked (Aid)', () => {
+    // 80 of 92, Aid at +5: 85 of 97.
+    expect(applyHealing({ current: 80, max: 92, temp: 3 }, 5, true)).toEqual({
+      current: 85,
+      temp: 3,
+      lowered: null,
+      raised: 97,
+    });
+    // Unhurt (empty field): full at the raised maximum, written as a number by the view.
+    expect(applyHealing({ current: null, max: 92, temp: null }, 5, true)).toMatchObject({ current: 97, raised: 97 });
+    // A second raise stacks on the first.
+    expect(applyHealing({ current: 85, max: 92, raised: 97, temp: null }, 5, true)).toMatchObject({ raised: 102 });
+    // From a lowered maximum it rises from there: 40 + 5 stays a lowered 45.
+    expect(applyHealing({ current: 30, max: 92, lowered: 40, temp: null }, 5, true)).toEqual({
+      current: 35,
+      temp: 0,
+      lowered: 45,
+      raised: null,
+    });
+  });
+
+  it('heals up to a raised maximum, and leaves the raise as it is', () => {
+    expect(applyHealing({ current: 80, max: 92, raised: 97, temp: null }, 50)).toEqual({
+      current: 97,
+      temp: 0,
+      lowered: null,
+    });
+    expect(applyDamage({ current: 97, max: 92, raised: 97, temp: null }, 10)).toEqual({
+      current: 87,
+      temp: 0,
+      lowered: null,
+    });
+  });
+
+  it('takes a Life Drain off a raised maximum first', () => {
+    expect(applyDamage({ current: 97, max: 92, raised: 97, temp: null }, 3, true)).toEqual({
+      current: 94,
+      temp: 0,
+      lowered: null,
+      raised: 94,
+    });
+    expect(applyDamage({ current: 97, max: 92, raised: 97, temp: null }, 5, true)).toMatchObject({
+      lowered: null,
+      raised: null,
+    });
+    expect(applyDamage({ current: 97, max: 92, raised: 97, temp: null }, 10, true)).toEqual({
+      current: 87,
+      temp: 0,
+      lowered: 87,
+      raised: null,
+    });
+  });
+
+  it('ends a raise with hit points no higher than the normal maximum', () => {
+    expect(endRaise({ current: 95, max: 92, raised: 97, temp: 2 })).toEqual({
+      current: 92,
+      temp: 2,
+      lowered: null,
+      raised: null,
+    });
+    expect(endRaise({ current: 60, max: 92, raised: 97, temp: null }).current).toBe(60);
+    expect(endRaise({ current: null, max: 92, raised: 97, temp: null }).current).toBe(92);
+  });
+
+  it('reads a raised maximum only when it is above the maximum', () => {
+    const max = readHitPoints(paladin).max!;
+    const up = readHitPoints(withValues(paladin, { 'HP Max Current': String(max + 5) }));
+    expect(up).toMatchObject({ raised: max + 5, lowered: null });
+    expect(readHitPoints(withValues(paladin, { 'HP Max Current': String(max) })).raised).toBeNull();
+    expect(readHitPoints(withValues(paladin, { 'HP Max Current': String(max - 5) })).raised).toBeNull();
   });
 
   it('reads a lowered maximum only when it is below the maximum', () => {
@@ -145,6 +218,21 @@ describe('rests', () => {
     expect(longRest(withValues(paladin, { 'HP Max Current': String(max) })).values).not.toHaveProperty(
       'HP Max Current',
     );
+  });
+
+  it('a long rest ends a raised maximum', () => {
+    const max = readHitPoints(paladin).max!;
+    expect(longRest(withValues(paladin, { 'HP Max Current': String(max + 5) })).values).toMatchObject({
+      'HP Max Current': '',
+      'HP Current': '',
+    });
+  });
+
+  it('a level change moves a raised maximum along', () => {
+    const max = readHitPoints(paladin).max!;
+    const before = withValues(paladin, { 'HP Max Current': String(max + 5) });
+    const after = withValues(before, { 'HP Max': String(max + 9) });
+    expect(readHitPoints(withValues(after, followMaxHp(before, after))).raised).toBe(max + 14);
   });
 
   it('a short rest gives back what MPMB marks "regain 1/SR"', () => {

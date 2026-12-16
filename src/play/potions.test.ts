@@ -73,6 +73,13 @@ describe('drinking heals like the Heal window', () => {
     expect(healing(paladin, 10).edits).toEqual([]);
   });
 
+  it('heals up to a raised maximum, writing the normal maximum as a number', () => {
+    // Max 92 raised to 97: an empty field would mean 97.
+    const hurt = withValues(paladin, { 'HP Max Current': '97', 'HP Current': '88' });
+    expect(healing(hurt, 4).edits).toEqual([{ edit: 'HP Current', text: '92' }]);
+    expect(healing(hurt, 20).edits).toEqual([{ edit: 'HP Current', text: '97' }]);
+  });
+
   it('clears the death saves when it brings the character back from 0', () => {
     const dying = withValues(paladin, { 'HP Current': '0', 'Death Save Fail1': 'Yes' });
     const result = healing(dying, 5);

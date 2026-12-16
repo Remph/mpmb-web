@@ -99,7 +99,8 @@ export function healing(fields: FieldViews, amount: number): Healing {
   const top = maxNow(hp);
   const before = hp.current ?? top ?? 0;
   const next = applyHealing(hp, amount);
-  const text = next.current === hp.max ? '' : String(next.current);
+  // Under a raised maximum an empty field would mean full at the raised one: write the number.
+  const text = next.current === hp.max && hp.raised === null ? '' : String(next.current);
   const old = valueOf(fields, 'HP Current');
   const changed = text !== old && !(text === '' && hp.current === null);
   const edits = changed ? [{ edit: 'HP Current', text }] : [];
