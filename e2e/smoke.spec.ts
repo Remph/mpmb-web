@@ -119,7 +119,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await expect(roll.getByRole('button', { name: /^(Critical damage|Damage) \dd8/ })).toBeVisible();
   await roll.getByRole('button', { name: /^Mark/ }).click();
   await page
-    .getByRole('dialog', { name: 'Attack rolls' })
+    .getByRole('dialog', { name: 'All attack rolls' })
     .getByRole('button', { name: /Advantage/ })
     .click();
   await expect(page.getByRole('button', { name: /^Longsword attack roll .*, advantage$/ })).toBeVisible();
