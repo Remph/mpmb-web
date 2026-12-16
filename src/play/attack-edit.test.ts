@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
 import { ScriptedHost } from '../../test/hosts.ts';
 import type { Engine } from '../engine/engine.ts';
+import { keepChoices, readSetup, setupSteps, withChoice } from './attack-setup.ts';
 import type { Step } from '../session.svelte.ts';
 import { viewsOf } from '../worker/views.ts';
 import {
@@ -120,5 +121,25 @@ describe('own attacks and the order', () => {
       [3, 'Tail Slap'],
       [4, 'Staff'],
     ]);
+  });
+
+  it("keeps a moved row's proficiency choice through MPMB's next recalculation", () => {
+    const host = new ScriptedHost({ menus: [['Move down']] });
+    const engine = openSheet(referenceSheet('wizard10-evoker'), host);
+    run(engine, nameSteps(viewsOf(engine.doc), 2, 'Tail Slap'));
+    // The staff without proficiency, a choice the app keeps for row 1.
+    const start = viewsOf(engine.doc);
+    run(engine, setupSteps(start, 1, { proficient: false }));
+    const choices = movedChoices(withChoice(start, [], 1, { proficient: false }), 1, 2);
+    movePresses(1, 2).forEach((p) => engine.click(p.field));
+    expect(value(engine, 'Attack.2.Weapon Selection')).toBe('Staff of the Magi');
+    expect(readSetup(viewsOf(engine.doc), 2).proficient).toBe(false);
+    // New weapon training: MPMB ticks the staff's box again, and the kept choice takes it back off in its new row.
+    const before = viewsOf(engine.doc);
+    engine.click('Proficiency Weapon Martial');
+    const after = viewsOf(engine.doc);
+    expect(readSetup(after, 2).proficient).toBe(true);
+    run(engine, keepChoices(before, after, choices, new Set()));
+    expect(readSetup(viewsOf(engine.doc), 2).proficient).toBe(false);
   });
 });
