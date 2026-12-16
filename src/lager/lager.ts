@@ -111,6 +111,42 @@ export function sameItem(lager: Lager, group: string, name: string): LagerItem |
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
 
 /**
+ * A typed count (session notes 2026-12-16, note 1) as the op that gets there: the difference to the count shown now,
+ * like the gold box, so a "+1" someone else sent meanwhile isn't undone. Null when nothing changes or the item is gone.
+ */
+export function countTo(lager: Lager, id: string, to: number): Op | null {
+  const item = lager.items.find((entry) => entry.id === id);
+  if (!item) return null;
+  const by = clamp(to, LAGER_LIMITS.count) - item.count;
+  return by ? { op: 'count', id, by } : null;
+}
+
+/**
+ * "Change several" (note 2): per item, the change it will get once the player applies. Kept as differences, not
+ * totals, for the same reason as countTo; the row shows where the count will end up.
+ */
+export type CountDraft = Readonly<Record<string, number>>;
+
+/** The draft with `id` changed by `by`, never below 0 or above the limit for the count shown now. */
+export function stepDraft(draft: CountDraft, item: LagerItem, by: number): CountDraft {
+  const next = clamp(item.count + (draft[item.id] ?? 0) + by, LAGER_LIMITS.count) - item.count;
+  return { ...draft, [item.id]: next };
+}
+
+/** The draft with `id` set to end at `to` (a number typed while "Change several" is on). */
+export function draftTo(draft: CountDraft, item: LagerItem, to: number): CountDraft {
+  return { ...draft, [item.id]: clamp(to, LAGER_LIMITS.count) - item.count };
+}
+
+/** The draft as one request: an op per item that still exists and changes. The service applies all or none. */
+export function draftOps(lager: Lager, draft: CountDraft): Op[] {
+  return lager.items.flatMap((item): Op[] => {
+    const by = draft[item.id] ?? 0;
+    return by ? [{ op: 'count', id: item.id, by }] : [];
+  });
+}
+
+/**
  * The Lager after `ops`, as the service will make it (server/lager.ts): shown at once while the request is on its
  * way, then replaced by the service's answer. Everything the service ignores (a removed item, a group that is
  * gone, an id that exists) this ignores too.
