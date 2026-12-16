@@ -22,6 +22,7 @@ import { fitImages, fitPicture } from './play/pictures.ts';
 import { followMaxHp } from './play/rules.ts';
 import { withDouble } from './play/edge.ts';
 import type { Edge } from './play/edge.ts';
+import { movedChoices, movePresses } from './play/attack-edit.ts';
 import { keepChoices, readChoices, setupSteps, withChoice } from './play/attack-setup.ts';
 import type { AttackSetup } from './play/attack-setup.ts';
 import type { Texts } from './i18n.ts';
@@ -1008,6 +1009,17 @@ export class Session {
     const choices = withChoice(open.fields, readChoices(open.meta.homebrew?.attackChoices), row, set);
     await this.setHomebrew({ attackChoices: choices });
     await this.change(steps);
+  }
+
+  /**
+   * Moves an attack row to another row with MPMB's own Move up/down (the Attacks card's Edit mode,
+   * src/play/attack-edit.ts), one press per row passed; the player's proficiency and ability choices go along.
+   */
+  async moveAttack(from: number, to: number): Promise<void> {
+    const open = this.current;
+    if (!open || readOnly(open.status) || from === to) return;
+    await this.setHomebrew({ attackChoices: movedChoices(readChoices(open.meta.homebrew?.attackChoices), from, to) });
+    await Promise.all(movePresses(from, to).map((press) => this.pick(press.field, press.answer)));
   }
 
   private async setHomebrew(values: CharacterHomebrew): Promise<void> {

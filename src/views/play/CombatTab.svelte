@@ -36,6 +36,7 @@
   import { dice } from '../../play/dice.svelte.ts';
   import type { DamageAsk } from '../../play/dice.svelte.ts';
   import AttackSetup from './AttackSetup.svelte';
+  import AttacksEditor from './AttacksEditor.svelte';
   import NumberPad from './NumberPad.svelte';
   import Stepper from './Stepper.svelte';
 
@@ -49,13 +50,35 @@
     ult?: UltCharges | null;
     /** An attack row's proficiency or ability (the chip's window); the session remembers it. */
     onsetup: (row: number, set: Partial<AttackSetupValues>) => void;
+    /** Moves an attack row to another row (the Edit mode's arrows); resolves once the sheet shows it. */
+    onmove: (from: number, to: number) => Promise<void>;
     /** Rolls marked double (house rule, src/play/edge.ts) and how to change that. */
     doubles?: DoubleMarks;
     ondouble?: (boxes: string, edge: Edge, double: boolean) => void;
     t: Texts;
   }
 
-  let { fields, characterId, disabled, change, ult = null, onsetup, doubles = {}, ondouble, t }: Props = $props();
+  let {
+    fields,
+    characterId,
+    disabled,
+    change,
+    ult = null,
+    onsetup,
+    onmove,
+    doubles = {},
+    ondouble,
+    t,
+  }: Props = $props();
+
+  /** The Attacks card's Edit mode (AttacksEditor): order, names, to hit and damage by hand. */
+  let editing = $state(false);
+  let editButton: HTMLButtonElement | undefined = $state();
+  async function stopEditing() {
+    editing = false;
+    await tick();
+    editButton?.focus();
+  }
 
   const attacks = $derived(readAttacks(fields));
   const perAction = $derived(attacksPerAction(fields));
@@ -186,50 +209,70 @@
   <div class="head">
     <h2 id="attacks-title">{t.attacks}</h2>
     {#if Number(perAction) > 1}<span class="muted">{fill(t.attacksPerAction, { count: perAction })}</span>{/if}
-    <a class="change" href={gearHref(characterId)}>{t.combatChangeWeapons}</a>
-  </div>
-  {#each attacks as attack (attack.row)}
-    <div class="attack">
-      <span class="title"
-        ><span class="name">{attack.name}</span>
-        <AttackSetup row={attack.row} name={attack.name} {fields} {disabled} onset={onsetup} {change} {t} /></span
-      >
-      <span class="hit">
-        {#if isAttackRoll(attack.toHit)}
+    {#if editing}
+      <span class="editing">{t.attackEditLabel}</span>
+    {:else}
+      <span class="actions">
+        {#if attacks.length}
           <button
             type="button"
-            class="badge"
-            aria-label={`${fill(t.attackRollsOf, { name: attack.name })} ${attack.toHit}${attackEdge ? `, ${edgeLabel(attackEdge)}` : ''}`}
-            onclick={(ev) => rollAttack(attack, ev.currentTarget)}
-            >{attack.toHit}
-            {#if attackEdge}<small class="edge {attackEdge}" aria-hidden="true"
-                >{arrowOf(attackEdge, attackDouble)} {edgeLabel(attackEdge)}</small
-              >{/if}</button
+            class="change"
+            bind:this={editButton}
+            aria-label={t.attackEditLabel}
+            {disabled}
+            onclick={() => (editing = true)}>✎ {t.attackEdit}</button
           >
-        {:else if attack.toHit}
-          <!-- A saving throw DC ("DC 14"): no attack roll, so no advantage mark and no pop-up. -->
-          <span class="badge">{attack.toHit}</span>
         {/if}
-        {#if attack.damage}
-          {@const damage = damageOf(attack)}
-          {#if damage}
+        <a class="change" href={gearHref(characterId)}>{t.combatChangeWeapons}</a>
+      </span>
+    {/if}
+  </div>
+  {#if editing}
+    <AttacksEditor {attacks} {fields} {disabled} {change} {onmove} {onsetup} ondone={() => void stopEditing()} {t} />
+  {:else}
+    {#each attacks as attack (attack.row)}
+      <div class="attack">
+        <span class="title"
+          ><span class="name">{attack.name}</span>
+          <AttackSetup row={attack.row} name={attack.name} {fields} {disabled} onset={onsetup} {change} {t} /></span
+        >
+        <span class="hit">
+          {#if isAttackRoll(attack.toHit)}
             <button
               type="button"
-              class="badge damage"
-              aria-label={`${fill(t.diceDamageTitle, { name: attack.name })} ${attack.damage} ${attack.damageType}`}
-              onclick={(ev) => dice.damage(damage, { from: ev.currentTarget })}
-              >{attack.damage} <small>{attack.damageType}</small></button
+              class="badge"
+              aria-label={`${fill(t.attackRollsOf, { name: attack.name })} ${attack.toHit}${attackEdge ? `, ${edgeLabel(attackEdge)}` : ''}`}
+              onclick={(ev) => rollAttack(attack, ev.currentTarget)}
+              >{attack.toHit}
+              {#if attackEdge}<small class="edge {attackEdge}" aria-hidden="true"
+                  >{arrowOf(attackEdge, attackDouble)} {edgeLabel(attackEdge)}</small
+                >{/if}</button
             >
-          {:else}
-            <span class="badge damage">{attack.damage} <small>{attack.damageType}</small></span>
+          {:else if attack.toHit}
+            <!-- A saving throw DC ("DC 14"): no attack roll, so no advantage mark and no pop-up. -->
+            <span class="badge">{attack.toHit}</span>
           {/if}
-        {/if}
-      </span>
-      <span class="muted">{[attack.range, attack.description].filter(Boolean).join(', ')}</span>
-    </div>
-  {:else}
-    <p class="muted">{t.noAttacks}</p>
-  {/each}
+          {#if attack.damage}
+            {@const damage = damageOf(attack)}
+            {#if damage}
+              <button
+                type="button"
+                class="badge damage"
+                aria-label={`${fill(t.diceDamageTitle, { name: attack.name })} ${attack.damage} ${attack.damageType}`}
+                onclick={(ev) => dice.damage(damage, { from: ev.currentTarget })}
+                >{attack.damage} <small>{attack.damageType}</small></button
+              >
+            {:else}
+              <span class="badge damage">{attack.damage} <small>{attack.damageType}</small></span>
+            {/if}
+          {/if}
+        </span>
+        <span class="muted">{[attack.range, attack.description].filter(Boolean).join(', ')}</span>
+      </div>
+    {:else}
+      <p class="muted">{t.noAttacks}</p>
+    {/each}
+  {/if}
 </section>
 
 {#if marking}
@@ -446,6 +489,26 @@
 
   .change:hover {
     background: var(--accent-soft);
+  }
+
+  /* Edit and Change weapons, side by side at the head's end. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  button.change {
+    background: none;
+    font-weight: 600;
+  }
+
+  /* Where you are, not a button: plain ink. */
+  .editing {
+    margin-left: auto;
+    color: var(--ink-muted);
+    font-weight: 600;
   }
 
   h2 {

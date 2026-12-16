@@ -795,6 +795,7 @@
                 {change}
                 {ult}
                 onsetup={(row, set) => void session.setAttackSetup(row, set)}
+                onmove={(from, to) => session.moveAttack(from, to)}
                 {doubles}
                 {ondouble}
                 {t}
