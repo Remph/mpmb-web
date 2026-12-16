@@ -24,13 +24,14 @@ export interface HpChange {
 }
 
 /** What the hit point arithmetic needs; companions have no lowered maximum. */
-type HpNow = Pick<HitPoints, 'current' | 'max' | 'temp'> & { lowered?: number | null };
+type HpNow = Pick<HitPoints, 'current' | 'max' | 'temp'> & { lowered?: number | null; raised?: number | null };
 
 /** The most hit points the character can have right now: the lowered maximum while there is one. */
-export const maxNow = (hp: Pick<HpNow, 'max' | 'lowered'>): number | null => hp.lowered ?? hp.max;
+export const maxNow = (hp: Pick<HpNow, 'max' | 'lowered' | 'raised'>): number | null =>
+  hp.raised ?? hp.lowered ?? hp.max;
 
 /** Hit points now: an empty field means not hurt yet. */
-const currentOf = (hp: Pick<HpNow, 'current' | 'max' | 'lowered'>): number => hp.current ?? maxNow(hp) ?? 0;
+const currentOf = (hp: Pick<HpNow, 'current' | 'max' | 'lowered' | 'raised'>): number => hp.current ?? maxNow(hp) ?? 0;
 
 /**
  * Damage takes temporary hit points first, then hit points, down to 0 (SRD 5.2.1, Temporary Hit Points).
@@ -95,7 +96,7 @@ export function longRest(fields: FieldViews): RestEdits {
   const hp = readHitPoints(fields);
   // A lowered maximum lasts until a long rest (SRD 5.2.1, Wight's Life Drain); a box that only repeats
   // the maximum stays as the player typed it.
-  if (hp.lowered !== null) values['HP Max Current'] = '';
+  if (hp.lowered !== null || hp.raised !== null) values['HP Max Current'] = '';
   hp.hitDice.forEach((hd) => (values[`HD${hd.row} Used`] = ''));
   readLimitedFeatures(fields)
     // "Dawn", "7 days" and the like are not rests: a long rest leaves them to the player.

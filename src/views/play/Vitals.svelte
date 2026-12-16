@@ -123,9 +123,15 @@
   /** The bar shows hit points of the whole maximum; a lowered part is hatched at its end. */
   const percent = (n: number): string => `${hp.max ? Math.min(100, (n / hp.max) * 100) : 0}%`;
   const lost = $derived(hp.lowered !== null && hp.max !== null ? hp.max - hp.lowered : 0);
+  // MOCK (temporary max HP): which direction to show; localStorage mpmb-web.mock-maxhp = a | b | c.
+  const mock = (typeof localStorage !== 'undefined' && localStorage.getItem('mpmb-web.mock-maxhp')) || '';
+  const raisedBy = $derived(hp.raised !== null && hp.max !== null ? hp.raised - hp.max : 0);
+  let raisesMax = $state(false);
+  /** The bar while the max is raised: everything measured against the raised max. */
+  const ofTop = (n: number): string => `${top ? Math.min(100, Math.max(0, (n / top) * 100)) : 0}%`;
   const dying = $derived(current === 0 || hp.deathSaves.successes > 0 || hp.deathSaves.failures > 0);
 
-  let pad: 'damage' | 'heal' | 'temp' | null = $state(null);
+  let pad: 'damage' | 'heal' | 'temp' | 'raise' | null = $state(null);
   /** The damage window's switch: this hit lowers the maximum too (Life Drain). Off each time it opens. */
   let lowersMax = $state(false);
   let picking = $state(false);
@@ -138,6 +144,10 @@
     const kind = pad;
     pad = null;
     if (kind === 'temp') return change([{ edit: 'HP Temp', text: tempText(amount) }]);
+    if (kind === 'raise') return setRaise(amount);
+    const raising = raisesMax;
+    raisesMax = false;
+    if (kind === 'heal' && raising && hp.max !== null) return setRaise(raisedBy + amount);
     const next = kind === 'damage' ? applyDamage(hp, amount, lowersMax) : applyHealing(hp, amount);
     const steps: Step[] = [];
     // MPMB's "current maximum" box; the hit points get written as a number then, as empty means the full maximum.
@@ -148,6 +158,16 @@
     // Back above 0 hit points: the death saves start over.
     if (current === 0 && next.current > 0) steps.push(...tickedDeathSaves(fields).map((click) => ({ click })));
     change(steps);
+  }
+
+  /** MOCK: the max raised by `by` (0 ends it); hit points move with it, never above the new max. */
+  function setRaise(by: number) {
+    if (hp.max === null) return;
+    const next = Math.max(0, Math.min(hp.max + by, current + by - raisedBy));
+    change([
+      { edit: 'HP Max Current', text: by > 0 ? String(hp.max + by) : '' },
+      { edit: 'HP Current', text: String(by > 0 ? next : Math.min(current, hp.max)) },
+    ]);
   }
 
   /** Restore: the maximum is whole again; hit points stay where they are. */
@@ -344,6 +364,33 @@
   </div>
 {/snippet}
 
+{#snippet raised()}
+  <div class="lowered raised">
+    <span>{fill(t.hpMaxRaised, { count: raisedBy })} · <small>{fill(t.hpMaxNormal, { max: hp.max ?? 0 })}</small></span>
+    <button type="button" {disabled} aria-label={fill(t.hpMaxEndLabel, { max: hp.max ?? 0 })} onclick={() => setRaise(0)}
+      >{t.hpMaxEnd}</button
+    >
+  </div>
+{/snippet}
+
+{#snippet bar()}
+  <div class="bar" aria-hidden="true">
+    {#if raisedBy > 0 && mock}
+      <em style:left={ofTop(hp.max ?? 0)}></em>
+      <i style:width={ofTop(current)}></i>
+      {#if current > (hp.max ?? 0)}<u style:left={ofTop(hp.max ?? 0)} style:width={ofTop(current - (hp.max ?? 0))}></u>{/if}
+    {:else}
+      <i style:width={percent(current)}></i>
+      {#if lost > 0}<b style:width={percent(lost)}></b>{/if}
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet maxText()}
+  {#if top !== null}<span class="max" class:up={raisedBy > 0 && mock}>/ {top}</span>{/if}
+  {#if raisedBy > 0 && mock === 'b'}<span class="temp up-chip">{fill(t.raiseChip, { count: raisedBy })}</span>{/if}
+{/snippet}
+
 {#snippet lowered()}
   <div class="lowered">
     <span>{fill(t.hpMaxLowered, { count: lost })} <s>{hp.max}</s></span>
@@ -360,7 +407,7 @@
     <h2 id="hp-title" class="sr">{form ? t.formHpTitle : t.hpTitle}</h2>
     <p class="numbers">
       <span class="now">{hpOnScreen}</span>
-      {#if top !== null}<span class="max">/ {top}</span>{/if}
+      {@render maxText()}
       <!-- The number alone, in the temp colour: "+5 temporär" didn't fit beside the buttons. -->
       {#if temp > 0}<span class="temp"
           ><span aria-hidden="true">+{temp}</span><span class="sr">{fill(t.tempHp, { count: temp })}</span></span
@@ -398,10 +445,7 @@
         ><b aria-hidden="true">+</b><small>{t.heal}</small></button
       >
     </div>
-    <div class="bar" aria-hidden="true">
-      <i style:width={percent(current)}></i>
-      {#if lost > 0}<b style:width={percent(lost)}></b>{/if}
-    </div>
+    {@render bar()}
     {#if activeNow.length}
       <p class="active">
         <span class="sr">{t.rightNow}:</span>
@@ -409,6 +453,7 @@
       </p>
     {/if}
     {#if lost > 0}{@render lowered()}{/if}
+    {#if raisedBy > 0 && (mock === 'a' || mock === 'c')}{@render raised()}{/if}
     {#if dying}{@render deathSaves()}{/if}
   </section>
 {:else}
@@ -420,13 +465,11 @@
     </div>
     <p class="numbers">
       <span class="now">{hpOnScreen}</span>
-      {#if top !== null}<span class="max">/ {top}</span>{/if}
+      {@render maxText()}
     </p>
-    <div class="bar" aria-hidden="true">
-      <i style:width={percent(current)}></i>
-      {#if lost > 0}<b style:width={percent(lost)}></b>{/if}
-    </div>
+    {@render bar()}
     {#if lost > 0}{@render lowered()}{/if}
+    {#if raisedBy > 0 && (mock === 'a' || mock === 'c')}{@render raised()}{/if}
     <div class="buttons">
       <button
         type="button"
@@ -439,6 +482,7 @@
       >
       <button type="button" {disabled} onclick={() => (pad = 'heal')}>{t.heal}</button>
       <button type="button" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
+      {#if mock === 'b'}<button type="button" {disabled} onclick={() => (pad = 'raise')}>{t.maxHpButton}</button>{/if}
     </div>
     {#if hp.hitDice.length}{@render hitDice()}{/if}
     {#if dying}{@render deathSaves()}{/if}
@@ -703,17 +747,24 @@
       <span>{t.lowersMax}<small>{t.lowersMaxHint}</small></span>
     </label>
   </NumberPad>
-{:else if pad === 'heal' || pad === 'temp'}
+{:else if pad === 'heal' || pad === 'temp' || pad === 'raise'}
   <!-- One window for both, so the phone's Heal / Temp HP switch keeps the typed number and the focus. -->
   <NumberPad
-    title={pad === 'heal' ? t.healTitle : t.tempTitle}
-    hint={pad === 'heal' ? '' : t.tempHint}
+    title={pad === 'heal' ? t.healTitle : pad === 'temp' ? t.tempTitle : t.raiseTitle}
+    hint={pad === 'heal' ? '' : pad === 'temp' ? t.tempHint : t.raiseHint}
     applyLabel={pad === 'heal' ? t.heal : t.apply}
     onapply={applyPad}
     onclose={() => (pad = null)}
     top={phone ? healOrTemp : undefined}
     {t}
-  />
+  >
+    {#if pad === 'heal' && mock === 'a'}
+      <label class="lowers">
+        <input type="checkbox" bind:checked={raisesMax} />
+        <span>{t.raisesMax}<small>{t.raisesMaxHint}</small></span>
+      </label>
+    {/if}
+  </NumberPad>
 {/if}
 
 <!-- Phones have no Temp HP button in the strip: the Heal window switches between the two. -->
@@ -721,6 +772,9 @@
   <div class="switch-two" role="group" aria-label={t.healTitle}>
     <button type="button" aria-pressed={pad === 'heal'} onclick={() => (pad = 'heal')}>{t.heal}</button>
     <button type="button" aria-pressed={pad === 'temp'} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
+    {#if mock === 'b'}<button type="button" aria-pressed={pad === 'raise'} onclick={() => (pad = 'raise')}
+        >{t.maxHpButton}</button
+      >{/if}
   </div>
 {/snippet}
 
@@ -902,6 +956,37 @@
     font-weight: 700;
   }
 
+  /* MOCK: a raised max reads in the temp colour, the "extra for now" colour of Temp HP. */
+  .raised,
+  .max.up {
+    color: var(--temp);
+  }
+
+  .raised small {
+    color: var(--ink-muted);
+    font-size: inherit;
+    font-weight: 500;
+  }
+
+  .up-chip {
+    margin-left: 0.375rem;
+    vertical-align: 0.2em;
+  }
+
+  .bar em {
+    position: absolute;
+    inset: 0 0 0 auto;
+    border-left: 2px solid var(--surface);
+    background: color-mix(in srgb, var(--temp) 28%, transparent);
+  }
+
+  .bar u {
+    position: absolute;
+    inset: 0 auto 0 auto;
+    border-left: 2px solid var(--surface);
+    background: var(--temp);
+  }
+
   .lowered s {
     color: var(--ink-muted);
     font-weight: 500;
@@ -944,6 +1029,7 @@
   /* Each button as wide as its word plus padding, the rest shared out ("Temp HP" is the longest). */
   .buttons {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.375rem;
   }
 
@@ -1425,7 +1511,8 @@
   /* The Heal window's two kinds on a phone: a two-part switch above the number. */
   .switch-two {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     margin-bottom: 0.5rem;
     border: 1px solid var(--line);
     border-radius: 0.625rem;

@@ -40,6 +40,10 @@
   const abilityText = (a: '' | EffectAbility, none: string): string => (a ? t[`short${a}`] : none);
   const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 
+  // MOCK (temporary max HP, direction C): an effect can raise the max HP; shown only, not stored.
+  const mockC = typeof localStorage !== 'undefined' && localStorage.getItem('mpmb-web.mock-maxhp') === 'c';
+  const mockHp: Record<string, number> = $state({});
+
   function add() {
     list.push(newEffect(crypto.randomUUID(), ''));
   }
@@ -99,6 +103,23 @@
             />
           </div>
         </div>
+        {#if mockC}
+          <div class="part">
+            <span class="label">{t.effectMaxHp}</span>
+            <div class="row">
+              <Stepper
+                text={`+${mockHp[effect.id] ?? (i === 0 ? 5 : 0)}`}
+                name={t.effectMaxHp}
+                canLess={(mockHp[effect.id] ?? 5) > 0}
+                canMore={true}
+                disabled={on}
+                onless={() => (mockHp[effect.id] = (mockHp[effect.id] ?? (i === 0 ? 5 : 0)) - 1)}
+                onmore={() => (mockHp[effect.id] = (mockHp[effect.id] ?? (i === 0 ? 5 : 0)) + 1)}
+                {t}
+              />
+            </div>
+          </div>
+        {/if}
         <div class="part">
           <span class="label" id={`weapon-${effect.id}`}>{t.effectWeapon}</span>
           <div class="choices" role="group" aria-labelledby={`weapon-${effect.id}`}>

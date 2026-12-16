@@ -91,6 +91,8 @@ export interface HitPoints {
    * "current maximum" box next to the maximum. Null when it is empty or not below the maximum.
    */
   lowered: number | null;
+  /** MOCK: the maximum while a spell or feature raises it (Aid): a number above HP Max in the same box. */
+  raised: number | null;
   temp: number | null;
   hitDice: HitDice[];
   deathSaves: { successes: number; failures: number };
@@ -112,6 +114,7 @@ export function readHitPoints(fields: FieldViews): HitPoints {
     max,
     // Some players copy the maximum into the box in Acrobat: only a smaller number is a lowered maximum.
     lowered: max !== null && lowered !== null && lowered >= 0 && lowered < max ? lowered : null,
+    raised: max !== null && lowered !== null && lowered > max ? lowered : null,
     temp: numberOf(fields, 'HP Temp'),
     hitDice,
     deathSaves: { successes: ticked('Success'), failures: ticked('Fail') },
