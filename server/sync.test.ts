@@ -4,9 +4,9 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_OVERALL, MAX_FAILURES, WINDOW_MS } from './attempts.ts';
+import { ADMIN_OVERALL, LONGEST_WINDOW_MS, MAX_FAILURES, WINDOW_MS } from './attempts.ts';
 import { CODE_WORDS } from './codes.ts';
-import { service } from './app.ts';
+import { service, SWEEP_EVERY_MS } from './app.ts';
 import { connect, migrate, type Db } from './db.ts';
 import { CAPS, LEASE_MS, META_LIMIT } from './sync.ts';
 
@@ -221,6 +221,21 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     // Cut to the column's length: the key it was counted under.
     const rows = await db.rows<{ address: string }>('SELECT address FROM attempts');
     expect(rows.map((row) => row.address.length)).toEqual([80]);
+  });
+
+  it('forgets the address of a wrong code once its count can no longer matter', async () => {
+    await addPlayer('Aria');
+    expect(await loginFrom(WRONG, '203.0.113.20')).toBe(UNAUTHORIZED);
+    // Within the hour the count stays, so the lock-out still works.
+    now += WINDOW_MS;
+    expect(await loginFrom(WRONG, '203.0.113.21')).toBe(UNAUTHORIZED);
+    const kept = await db.rows<{ address: string }>('SELECT address FROM attempts ORDER BY address');
+    expect(kept.map((row) => row.address)).toEqual(['login:203.0.113.20', 'login:203.0.113.21']);
+    // Past the longest window and the next sweep, the next request deletes both old counts.
+    now += LONGEST_WINDOW_MS + SWEEP_EVERY_MS;
+    expect(await loginFrom(WRONG, '203.0.113.22')).toBe(UNAUTHORIZED);
+    const left = await db.rows<{ address: string }>('SELECT address FROM attempts');
+    expect(left.map((row) => row.address)).toEqual(['login:203.0.113.22']);
   });
 
   it('checks no more than the allowed codes from a burst sent at the same moment', async () => {

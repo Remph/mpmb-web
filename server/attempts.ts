@@ -34,6 +34,18 @@ export const PER_ADDRESS: Limit = { max: MAX_FAILURES, windowMs: WINDOW_MS };
  * someone who sends this many wrong passwords locks Nick out of /admin for up to an hour too.
  */
 export const ADMIN_OVERALL: Limit = { max: 20, windowMs: 60 * MS_PER_MINUTE };
+/** The longest any count still matters; an older one only keeps an IP address for nothing. */
+export const LONGEST_WINDOW_MS = Math.max(PER_ADDRESS.windowMs, ADMIN_OVERALL.windowMs);
+
+/**
+ * Deletes the counts that no longer count. A count was only replaced by the same address's next try or deleted by
+ * its right one, so the address of a single wrong code stayed in the table for good. The privacy policy on remph.de
+ * says it goes within about two hours: app.ts runs this at most once an hour, and it removes what is older than one.
+ */
+export async function forgetOldTries(db: Db, now: number): Promise<void> {
+  await db.change('DELETE FROM attempts WHERE since <= ?', [now - LONGEST_WINDOW_MS]);
+}
+
 /** The overall admin count's key: every per-address key has a "kind:" prefix, so this one can't clash with them. */
 export const ADMIN_ALL_KEY = 'admin-all';
 
