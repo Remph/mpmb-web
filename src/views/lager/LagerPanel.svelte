@@ -18,6 +18,7 @@
   import { tick } from 'svelte';
   import {
     countTo,
+    draftEnd,
     draftOps,
     draftTo,
     goldText,
@@ -298,8 +299,8 @@
             {#if open}
               <ul>
                 {#each items as item (item.id)}
-                  {@const by = draft[item.id] ?? 0}
-                  <li class="row" class:picked={several && by !== 0}>
+                  {@const end = draftEnd(item, draft)}
+                  <li class="row" class:picked={several && end !== item.count}>
                     <button type="button" class="name" onclick={() => (itemOpen = item.id)}
                       ><span>{item.name}</span>{#if item.note}<small>{noteLine(item, query)}</small>{/if}</button
                     >
@@ -314,10 +315,10 @@
                       >
                     {:else}
                       <Stepper
-                        text={by ? `${item.count} → ${Math.max(0, item.count + by)}` : String(item.count)}
+                        text={end !== item.count ? `${item.count} → ${end}` : String(item.count)}
                         name={item.name}
-                        canLess={item.count + by > 0}
-                        canMore={item.count + by < LAGER_LIMITS.count}
+                        canLess={end > 0}
+                        canMore={end < LAGER_LIMITS.count}
                         disabled={readonly}
                         onless={() =>
                           several ? (draft = stepDraft(draft, item, -1)) : send([{ op: 'count', id: item.id, by: -1 }])}
@@ -382,7 +383,11 @@
   {#snippet actions()}
     {#if several}
       <button type="button" onclick={() => void endSeveral(false)}>{t.cancel}</button>
-      <button type="button" class="primary" disabled={readonly || !draftCount} onclick={() => void endSeveral(true)}
+      <button
+        type="button"
+        class="primary apply"
+        disabled={readonly || !draftCount}
+        onclick={() => void endSeveral(true)}
         >{draftCount ? fill(t.lagerApplyChanges, { count: draftCount }) : t.apply}</button
       >
     {:else}
@@ -801,6 +806,14 @@
     margin: 0 0 0.5rem;
     color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  /*
+   * "Übernehmen (4)" stays on one line: phones share the button row equally, and at 320 px the count wrapped under
+   * the word. Kept whole, the button takes what it needs and Cancel the rest.
+   */
+  .apply {
+    white-space: nowrap;
   }
 
   /* A row with a change waiting for Apply. */

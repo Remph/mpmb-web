@@ -127,10 +127,16 @@ export function countTo(lager: Lager, id: string, to: number): Op | null {
  */
 export type CountDraft = Readonly<Record<string, number>>;
 
-/** The draft with `id` changed by `by`, never below 0 or above the limit for the count shown now. */
+/**
+ * Where the draft takes an item's count: never below 0 or above the limit. Someone else's change can lower the count
+ * under a draft ("7 → 0", then someone takes 3: the draft's −7 now ends at 0 from 4), so this is clamped every time.
+ */
+export const draftEnd = (item: LagerItem, draft: CountDraft): number =>
+  clamp(item.count + (draft[item.id] ?? 0), LAGER_LIMITS.count);
+
+/** The draft with `id` changed by `by`, counted from where the row shows it ends (draftEnd). */
 export function stepDraft(draft: CountDraft, item: LagerItem, by: number): CountDraft {
-  const next = clamp(item.count + (draft[item.id] ?? 0) + by, LAGER_LIMITS.count) - item.count;
-  return { ...draft, [item.id]: next };
+  return { ...draft, [item.id]: clamp(draftEnd(item, draft) + by, LAGER_LIMITS.count) - item.count };
 }
 
 /** The draft with `id` set to end at `to` (a number typed while "Change several" is on). */
@@ -141,7 +147,8 @@ export function draftTo(draft: CountDraft, item: LagerItem, to: number): CountDr
 /** The draft as one request: an op per item that still exists and changes. The service applies all or none. */
 export function draftOps(lager: Lager, draft: CountDraft): Op[] {
   return lager.items.flatMap((item): Op[] => {
-    const by = draft[item.id] ?? 0;
+    // Only what still changes the count shown now: a "−3" on a count someone else took to 0 is no change.
+    const by = draftEnd(item, draft) - item.count;
     return by ? [{ op: 'count', id: item.id, by }] : [];
   });
 }

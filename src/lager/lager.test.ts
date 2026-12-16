@@ -8,6 +8,7 @@ import { changedWhen } from '../views/lager/when.ts';
 import {
   applyOps,
   countTo,
+  draftEnd,
   draftOps,
   draftTo,
   EMPTY_LAGER,
@@ -181,6 +182,20 @@ describe('typed counts and several at once (session notes 2026-12-16)', () => {
     expect(draft).toEqual({ f: -3 });
     expect(stepDraft(draft, ore(lager), 1)).toEqual({ f: -2 });
     expect(draftTo(draft, ore(lager), 10)).toEqual({ f: 7 });
+  });
+
+  test('a draft under a count someone else lowered ends at 0, and + counts up from there', () => {
+    const lager = sample();
+    const draft = stepDraft({}, ore(lager), -3);
+    // Someone took 2 meanwhile: 3 became 1, the draft's −3 ends at 0, not below.
+    const later = applyOps(lager, [{ op: 'count', id: 'f', by: -2 }], 'Bram', NOW);
+    expect(draftEnd(ore(later), draft)).toBe(0);
+    // The first + shows 1 at once instead of disappearing into the −3.
+    expect(draftEnd(ore(later), stepDraft(draft, ore(later), 1))).toBe(1);
+    // Only what still changes goes: −1, and nothing once the count is already 0.
+    expect(draftOps(later, draft)).toEqual([{ op: 'count', id: 'f', by: -1 }]);
+    const empty = applyOps(later, [{ op: 'count', id: 'f', by: -1 }], 'Bram', NOW);
+    expect(draftOps(empty, draft)).toEqual([]);
   });
 
   test('the draft goes as one request, without items that are gone or unchanged', () => {
