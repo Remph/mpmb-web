@@ -1,6 +1,6 @@
 // Turns a filled MPMB sheet (Colorful A4) into character data: the differences from the blank sheet.
 // Usage: node tools/extract-character.ts <character.pdf> <out.json> [blank sheet data]
-// Used for the reference characters in test/characters/; the app imports PDFs the same way (M3).
+// Used for the reference characters in test/characters/; the app imports PDFs the same way.
 import fs from 'node:fs';
 import { diffCharacter, unpackSheet } from '../src/engine/sheet-data.ts';
 import { readSheetPdf } from '../src/pdf/read-sheet.ts';

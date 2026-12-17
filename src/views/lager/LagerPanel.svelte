@@ -108,7 +108,7 @@
 
   /**
    * "Add an item …" under a group, on Enter only: a tap elsewhere keeps the half-typed name in the box instead of
-   * adding it for everyone (review 01). A name already there counts up (materials) instead of a second row.
+   * adding it for everyone. A name already there counts up (materials) instead of a second row.
    */
   function quickAdd(input: HTMLInputElement, group: LagerGroup): void {
     const name = input.value.trim();
@@ -283,7 +283,7 @@
         {/if}
       {/each}
 
-      <!-- A copy of the whole list outside the service (review 08); not while a search or filter shows a part of it,
+      <!-- A copy of the whole list outside the service; not while a search or filter shows a part of it,
            which would read as if only that part were saved. -->
       {#if !query && filter === 'all'}
         <div class="copy">
@@ -490,7 +490,7 @@
     }
   }
 
-  /* The count on its own line under the word, on every width, so all four sit at the same height (review 05). */
+  /* The count on its own line under the word, on every width, so all four sit at the same height. */
   .filter .count {
     display: block;
   }

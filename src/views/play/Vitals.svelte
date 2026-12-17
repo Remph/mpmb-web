@@ -62,7 +62,7 @@
     /** A Wild Shape form shown in the companion's shape (formAsCompanion): its numbers replace the tiles. */
     form?: Companion | null;
     /**
-     * Phones (M13): the hit points become a strip that stays at the top of every tab (CharacterView makes the
+     * Phones: the hit points become a strip that stays at the top of every tab (CharacterView makes the
      * column `display: contents`, so the strip sticks to the whole page), AC moves into it and Temp HP into the Heal
      * window. `rest` is false on tabs other than Combat: then only the strip shows.
      */
@@ -97,7 +97,7 @@
   const current = $derived(hp.current ?? top ?? 0);
 
   /*
-   * M1 (motion, 2026-11-29): the big number counts to its new value and the card glows once, red for damage and green
+   * Motion: the big number counts to its new value and the card glows once, red for damage and green
    * for healing, so everyone at the table sees that the hit points changed and by how much. Only the number on
    * screen counts; every rule still reads `current`. The first value and a device set to reduce motion jump at once.
    */
@@ -131,7 +131,7 @@
   let pad: 'damage' | 'heal' | 'temp' | null = $state(null);
   /** The damage window's switch: this hit lowers the maximum too (Life Drain). Off each time it opens. */
   let lowersMax = $state(false);
-  /** The Heal window's switch: this raises the maximum too (Aid; Nick picked it, 2026-12-16). Off each time it opens. */
+  /** The Heal window's switch: this raises the maximum too (Aid). Off each time it opens. */
   let raisesMax = $state(false);
   function openHeal() {
     raisesMax = false;
@@ -200,7 +200,7 @@
     speedTile?.focus();
   }
   let initiativeTile: HTMLButtonElement | undefined = $state();
-  /** A tap rolls initiative with its mark (M14); a value that is no number opens the pop-up as before. */
+  /** A tap rolls initiative with its mark; a value that is no number opens the pop-up as before. */
   function rollInitiative(value: string) {
     const bonus = bonusOf(value);
     if (bonus === null) return (marking = true);
@@ -281,7 +281,7 @@
   const effectsOn = $derived(effects.filter(effectOn));
 
   // ---- Phones: the strip and the tiles under it ----
-  /** AC sits in the strip on a phone, so its tile makes way for the hit dice (mock-up pass 2). */
+  /** AC sits in the strip on a phone, so its tile makes way for the hit dice. */
   const acTile = $derived(tiles.find((tile) => tile.kind === 'ac'));
   const shownStatTiles = $derived(phone ? tiles.filter((tile) => tile.kind !== 'ac') : tiles);
   /** "8d10 · 2d8": what is left, in dice notation; with three classes or more only the count fits the tile. */
@@ -315,7 +315,7 @@
     (acTileButton ?? acButton)?.focus();
   }
   const edgeWord = (e: 'adv' | 'dis'): string => wordOf(t, e, acDouble);
-  /** What the effects that are on add to the AC (finding 05): a badge on the tile, named in its label and window. */
+  /** What the effects that are on add to the AC: a badge on the tile, named in its label and window. */
   const acEffects = $derived(acFromEffects(fields, effects));
   const acBadge = $derived(
     acEffects.bonus > 0 ? `+${acEffects.bonus}` : acEffects.bonus < 0 ? `−${-acEffects.bonus}` : '',
@@ -408,7 +408,7 @@
 {/snippet}
 
 {#if phone}
-  <!-- Phones: one band with what every turn needs, sticky over every tab (mock-up pass 2). -->
+  <!-- Phones: one band with what every turn needs, sticky over every tab. -->
   <section class="strip" aria-labelledby="hp-title">
     {#key flashKey}{#if flash}<span class="flash {flash}" aria-hidden="true"></span>{/if}{/key}
     <h2 id="hp-title" class="sr">{form ? t.formHpTitle : t.hpTitle}</h2>
@@ -518,7 +518,7 @@
     <div class="tiles">
       {#each shownStatTiles as tile, i (i)}
         {#if tile.initiative}
-          <!-- Tapping initiative rolls it with its mark, like a skill (M14); the card's Mark opens the pop-up. -->
+          <!-- Tapping initiative rolls it with its mark, like a skill; the card's Mark opens the pop-up. -->
           <button
             type="button"
             class="tile"
@@ -849,7 +849,7 @@
     font-size: 0.875rem;
   }
 
-  /* M1: the glow over the card after a change (the strip on a phone is sticky, so already placed). */
+  /* Motion: the glow over the card after a change (the strip on a phone is sticky, so already placed). */
   .hp {
     position: relative;
   }
@@ -1064,7 +1064,7 @@
   }
 
   /*
-   * Hit dice (UI review 4, finding 03): one die per row on a shared grid, so "d8" and "d10" take the same column
+   * Hit dice: one die per row on a shared grid, so "d8" and "d10" take the same column
    * and every row's − button, count and + button line up. The count already has a fixed width in the Stepper
    * (wide enough for "20/20"), so a shared die column is all the rows need.
    */
@@ -1119,7 +1119,7 @@
     background: var(--hp);
   }
 
-  /* Equal columns whatever the words (finding 04): 1fr alone let a long German label widen its column. */
+  /* Equal columns whatever the words: 1fr alone let a long German label widen its column. */
   .tiles {
     display: grid;
     grid-template-columns: repeat(var(--tile-columns, 3), minmax(0, 1fr));
@@ -1278,7 +1278,7 @@
   }
 
   /*
-   * A stat tile's name stays on one line, so the numbers in a row sit at one height (finding 04). The words are
+   * A stat tile's name stays on one line, so the numbers in a row sit at one height. The words are
    * short enough (i18n's tile* words); the ellipsis is only a safety net. A form's tiles are twice as wide and wrap.
    */
   .tiles:not(.form) .k {
@@ -1368,7 +1368,7 @@
     font-weight: 700;
   }
   /*
-   * Phones: the strip (mock-up pass 2). Sticky at the top of the page, full width (the play view's padding is
+   * Phones: the strip. Sticky at the top of the page, full width (the play view's padding is
    * cancelled with negative margins), the hit points on the left, AC, Damage and Heal on the right.
    */
   .strip {

@@ -17,7 +17,7 @@
     /** Show an empty line (or several) as a gap: for notes the player wrote. */
     gaps?: boolean;
     /** On paper: MPMB's usage note that points at the PDF's "Choose Feature" button means nothing there, so it
-     *  is left out (print review, finding 12). */
+     *  is left out. */
     paper?: boolean;
   }
 

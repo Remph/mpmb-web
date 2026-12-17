@@ -1,4 +1,4 @@
-// The sheet's extra notes pages (M6.5): MPMB's template "ASnotes", a page with a title and two columns,
+// The sheet's extra notes pages: MPMB's template "ASnotes", a page with a title and two columns,
 // which the player adds and removes with the page's menu button (MakeNotesMenu_NotesOptions). Each page's
 // fields carry a prefix ("P5.ASnotes."), and MPMB lists the prefixes in "Template.extras.ASnotes"
 // (",P5.ASnotes.", the first entry empty). MPMB itself writes some texts there too (a paladin's oath).

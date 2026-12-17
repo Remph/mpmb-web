@@ -1,4 +1,4 @@
-// The "Spells" Build step's own logic (M7): the player's picks per spell source while they aren't on the
+// The "Spells" Build step's own logic: the player's picks per spell source while they aren't on the
 // sheet yet, what changed, and which spells the add list shows. What MPMB offers comes from its own spell
 // dialogs (engine/spells.ts).
 import { OWN_PREFIX } from '../engine/spells.ts';

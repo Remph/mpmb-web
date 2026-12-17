@@ -27,8 +27,8 @@
 
   /** More names than this, and the reminder gives a count instead. */
   const MAX_NAMES = 3;
-  /** The characters with changes no backup holds yet (finding 1 of the tech review; Remph's pick A). */
-  // Synced characters are safe from a cleared browser, the reminder's reason (M15): only the others count.
+  /** The characters with changes no backup holds yet. */
+  // Synced characters are safe from a cleared browser, the reminder's reason: only the others count.
   const due = $derived(dueForBackup(session.characters.filter((c) => session.sync.mark(c) !== 'synced')));
   const dueText = $derived.by(() => {
     if (due.length > MAX_NAMES) return fill(t.backupDueCount, { count: due.length });
@@ -52,8 +52,8 @@
   let creating = $state(false);
 
   /**
-   * A blank character, straight onto its Build screen (M6). The first one on this device asks whether the player
-   * wants the guide for new players (Nick, 2026-12-08); the answer is kept, and later ones follow it. An import
+   * A blank character, straight onto its Build screen. The first one on this device asks whether the player
+   * wants the guide for new players; the answer is kept, and later ones follow it. An import
    * never asks.
    */
   async function newCharacter() {
@@ -130,8 +130,8 @@
 <Notes notes={session.notes} />
 
 {#if !session.client.answersPopUps}
-  <!-- Without the page's isolation headers MPMB's questions can't wait for an answer (tech review
-       finding 7): said here too, so a check on a new device (the iPad) sees it at once. -->
+  <!-- Without the page's isolation headers MPMB's questions can't wait for an answer:
+       said here too, so a check on a new device (the iPad) sees it at once. -->
   <p class="warning">{t.notIsolated}</p>
 {/if}
 
@@ -191,7 +191,7 @@
   <p class="empty"><b>{t.noCharacters}</b>{t.noCharactersHow}</p>
 {/if}
 
-<!-- The game master's area (M19): one line, for whoever leads the game. -->
+<!-- The game master's area: one line, for whoever leads the game. -->
 <a class="dm-line" href="#/dm">
   <span><b>{t.dmLineTitle}</b><small>{t.dmLineText}</small></span>
   <span class="go">{t.dmLineOpen} ›</span>
@@ -376,7 +376,7 @@
     flex: 1;
   }
 
-  /* With a portrait: the small picture on the left, the three lines beside it (M8). */
+  /* With a portrait: the small picture on the left, the three lines beside it. */
   .card.pictured {
     display: grid;
     grid-template-columns: 4.5rem minmax(0, 1fr);

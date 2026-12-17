@@ -46,7 +46,7 @@ const FONT_FILE = /\.woff2?$/;
 /**
  * When the build warns that a script is big, in kB. The app's own script is about 612 kB (191 kB gzip,
  * 2026-11-21), above Vite's default of 500; the Build screen comes as a script of its own since then
- * (App.svelte, tech review 3), after organic growth took the main one to 732 kB. 700 still warns when something
+ * (App.svelte), after organic growth took the main one to 732 kB. 700 still warns when something
  * big slips in by mistake, such as the PDF library, which belongs in the engine worker. Don't raise it to
  * silence the warning: find what grew (a build with source maps) and load what play doesn't need on demand.
  */
@@ -57,7 +57,7 @@ export default defineConfig({
     __MPMB_WEB_COMMIT__: JSON.stringify(git('rev-parse', 'HEAD')),
     __MPMB_WEB_COMMIT_DATE__: JSON.stringify(git('show', '-s', '--format=%cs', 'HEAD')),
   },
-  // Relative asset paths: the app is served from a subfolder of the owner's website,
+  // Relative asset paths: the app is served from a subfolder of a website,
   // and the exact folder name shouldn't be baked into the build.
   base: './',
   // offline(): the service worker that keeps the built app usable without network (src/offline/sw.ts).

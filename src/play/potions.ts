@@ -1,4 +1,4 @@
-// Healing potions from the inventory (M17, playtest 3 note 7, Nick 2026-11-14). The group's house rule: drinking as
+// Healing potions from the inventory. A house rule: drinking as
 // an Action heals the potion's full value without a roll; as a Bonus Action the dice are rolled. (The 2024 rules and
 // MPMB's item text make drinking a Bonus Action with a roll, so the bonus action is the rules' way and the action
 // the table's addition.)

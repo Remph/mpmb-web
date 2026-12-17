@@ -12,15 +12,15 @@
     back: { href: string; label: string };
     t: Texts;
     children: Snippet;
-    /** When given, a last button folds the bar away (the play view; session feedback, 2026-11-04). */
+    /** When given, a last button folds the bar away (the play view). */
     onfold?: () => void;
-    /** Phones (M13): one row, the way back as an arrow, the name cut short rather than wrapped. */
+    /** Phones: one row, the way back as an arrow, the name cut short rather than wrapped. */
     compact?: boolean;
     /** Right after the name (phones: the companions' "+1 ▾" switcher). */
     afterName?: Snippet;
-    /** With sync on (M15): whether the last change reached the service; "Synced" instead of "Saved" then. */
+    /** With sync on: whether the last change reached the service; "Synced" instead of "Saved" then. */
     sync?: 'synced' | 'waiting' | 'offline' | null;
-    /** One of MPMB's windows waits for the player's answer: the work can't go on before it (finding 08). */
+    /** One of MPMB's windows waits for the player's answer: the work can't go on before it. */
     asking?: boolean;
   }
 
@@ -201,7 +201,7 @@
     stroke-linejoin: round;
   }
 
-  /* Phones (M13): one row of 56 px; the name and the classes cut short with an ellipsis instead of wrapping. */
+  /* Phones: one row of 56 px; the name and the classes cut short with an ellipsis instead of wrapping. */
   .compact {
     flex-wrap: nowrap;
     gap: 0.25rem;

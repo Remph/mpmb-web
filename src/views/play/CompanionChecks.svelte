@@ -180,7 +180,7 @@
     font-weight: 800;
   }
 
-  /* The numbers roll (M17): plain text to look at, a 44 px target to tap, like the character's saves and skills. */
+  /* The numbers roll: plain text to look at, a 44 px target to tap, like the character's saves and skills. */
   .roll {
     min-height: 44px;
     padding: 0 0.375rem;

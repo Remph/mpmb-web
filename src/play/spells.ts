@@ -1,4 +1,4 @@
-// The spells MPMB puts on its spell sheet pages, for the play view's Spells tab (M4.6). MPMB spawns the
+// The spells MPMB puts on its spell sheet pages, for the play view's Spells tab. MPMB spawns the
 // pages from two templates ("P6.SSfront.", "P7.SSmore.") and writes each row's kind into a hidden
 // "remember" field: a class header, a level divider, a column caption, an empty line or a spell. The play
 // view reads those rows in the sheet's order and leaves choosing spells to MPMB's own Spells menu.

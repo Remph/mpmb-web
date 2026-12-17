@@ -1,5 +1,5 @@
-// A stat block pasted or typed as text, read into a monster (M19, the first way to add one, as the group's game master
-// asked: a template whose headings sort the lines into boxes by themselves). And the way back, a monster as that text,
+// A stat block pasted or typed as text, read into a monster (the first way to add one: a template whose headings sort
+// the lines into boxes by themselves). And the way back, a monster as that text,
 // so the form and the text show the same monster and an SRD monster can be copied and changed.
 //
 // What it reads, in English or German, in any order before the first heading:

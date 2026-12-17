@@ -1,4 +1,4 @@
-// The Build screen's Modifiers step (M6): MPMB's "blue fields", where the player adds to what MPMB works
+// The Build screen's Modifiers step: MPMB's "blue fields", where the player adds to what MPMB works
 // out (a Ring of Protection to the armor class, Aura of Protection to all saves). The PDF hides them until
 // the player shows them; the app writes them as if typed, and MPMB adds them up as usual.
 import { FF } from '../engine/types.ts';

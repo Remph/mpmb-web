@@ -1,6 +1,7 @@
 {
-  // The sync service (M15). Type checks only (`pnpm check`), tests included (not in tsconfig.test.json): esbuild bundles it for the webspace
-  // (`pnpm build:server`, server/README.md). Erasable syntax only, so esbuild's plain type stripping is all it needs.
+  // The sync service. Type checks only (`pnpm check`), tests included (not in tsconfig.test.json): esbuild bundles it
+  // for the webspace (`pnpm build:server`, server/README.md). Erasable syntax only, so esbuild's plain type stripping
+  // is all it needs.
   "compilerOptions": {
     "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.server.tsbuildinfo",
     "target": "es2022",

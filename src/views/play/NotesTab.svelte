@@ -43,7 +43,7 @@
   let editing = $state(false);
   /**
    * The main notes field read as MPMB's sheet shows it, like the notes pages: MPMB writes features there too (weapon
-   * masteries, with its #bold# marks), which a text box showed raw (UI review 5, 05). Edit gives the text box with
+   * masteries, with its #bold# marks), which a text box showed raw. Edit gives the text box with
    * the marks. An empty field opens as the text box; focusing it keeps it open, so the first words typed don't
    * turn it into the read view when it loses focus.
    */

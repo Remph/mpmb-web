@@ -1,5 +1,5 @@
-// MPMB's closing "Things to consider about the import" text (FunctionsImport.js), split for the update window
-// (M11). MPMB writes it for Acrobat's alert: headings in mathematical bold italic letters (its toUni), points
+// MPMB's closing "Things to consider about the import" text (FunctionsImport.js), split for the update window.
+// MPMB writes it for Acrobat's alert: headings in mathematical bold italic letters (its toUni), points
 // starting with "  • ", and a first line about Acrobat's OK button that the app's own window doesn't need.
 
 export interface NoteLine {

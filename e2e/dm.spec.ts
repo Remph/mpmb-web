@@ -1,4 +1,4 @@
-// The game master's area (M19, PR 1.1a): the start page's line, the monster list from MPMB's SRD creatures, the
+// The game master's area: the start page's line, the monster list from MPMB's SRD creatures, the
 // condensed stat block with its marks, the dice switch, feet or metres, and the address that keeps the monster.
 import { expect, test } from '@playwright/test';
 

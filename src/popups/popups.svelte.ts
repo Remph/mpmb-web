@@ -61,8 +61,8 @@ export class PopUpStack implements PopUps {
 
   /**
    * The title for MPMB's menus while the page's action runs. MPMB's pop-up menus have no title of their own,
-   * and a plain "Choose" over "Delete all the Spell Sheet(s)" didn't say what it was about (UI review 2,
-   * finding 08). The page's actions on a sheet run one after another, so one title at a time is enough.
+   * and a plain "Choose" over "Delete all the Spell Sheet(s)" didn't say what it was about. The page's actions on a
+   * sheet run one after another, so one title at a time is enough.
    */
   private menuTitle: string | null = null;
 

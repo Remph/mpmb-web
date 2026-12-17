@@ -89,7 +89,7 @@ export interface CharacterData {
    * there is none); removed fields as `null`.
    */
   fields: Record<string, FieldPatch | null>;
-  /** The portrait and organisation symbol, when the player has them (M8). */
+  /** The portrait and organisation symbol, when the player has them. */
   images?: SheetImages;
 }
 

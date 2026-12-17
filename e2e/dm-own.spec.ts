@@ -1,4 +1,4 @@
-// The game master's own monsters (M19, PR 1.1b): one pasted as a stat block, changed in the form, kept over a reload,
+// The game master's own monsters: one pasted as a stat block, changed in the form, kept over a reload,
 // saved to a file, deleted and loaded back; and an SRD monster copied to change it. Mother Grist is invented.
 /* eslint-disable ts-patterns/no-magic-numbers -- counts of rows and entries the test expects */
 import fs from 'node:fs';
@@ -200,7 +200,7 @@ test('a monster comes in from a Foundry export, with its numbers worked out', as
   };
   await page.goto('./#/dm');
   // Until the app has opened its storage the start page shows, and its PDF import is a file input that takes several
-  // files too: on a slow runner the file went there and the monster never came in (deploy of #144, 2026-12-15).
+  // files too: on a slow runner the file went there and the monster never came in.
   // So wait for the monster list's own button, and pick the input inside the list.
   await expect(page.getByRole('button', { name: 'From Foundry' })).toBeVisible();
   await page.locator('.library input[type=file][multiple]').setInputFiles({

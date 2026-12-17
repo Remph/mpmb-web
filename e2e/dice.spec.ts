@@ -1,4 +1,4 @@
-// M14 dice rolls (mock B, Nick 2026-11-15): a tap on a to-hit, a skill or initiative rolls at once with the mark on
+// Dice rolls: a tap on a to-hit, a skill or initiative rolls at once with the mark on
 // the sheet, and the roll card at the bottom shows the dice; damage and the advantage window come from the card.
 // The SRD reference paladin: +2 Halberd +8 / 1d10+4, Stealth marked with disadvantage (heavy armour).
 import { expect, test } from '@playwright/test';
@@ -87,7 +87,7 @@ const CARD_PROBLEMS = `(() => [...document.querySelectorAll('section.card button
 
 /**
  * Px of the page that stay behind the card when scrolled to the end; 0 or less is fine. The page's room under its
- * last rows follows the card's height (review of #114: the slot level row made it taller than the fixed room).
+ * last rows follows the card's height (the slot level row once made it taller than a fixed room).
  */
 const UNDER_CARD = `(() => {
   window.scrollTo(0, document.documentElement.scrollHeight);
@@ -103,7 +103,7 @@ test('a tap on the to-hit rolls it, the card rolls the damage, a marked skill ro
 
   await page.getByRole('button', { name: '+2 Halberd attack roll +8', exact: true }).click();
   await expect(card.getByRole('heading', { name: '+2 Halberd attack roll' })).toBeVisible();
-  // The number the roll came from is ringed while the card shows it (mock B).
+  // The number the roll came from is ringed while the card shows it.
   const hit = page.getByRole('button', { name: '+2 Halberd attack roll +8', exact: true });
   await expect(hit).toHaveAttribute('data-rolled');
   const attack = await readCard(page);
@@ -156,8 +156,8 @@ test('a tap on the to-hit rolls it, the card rolls the damage, a marked skill ro
 
   await expect(stealth).not.toHaveAttribute('data-rolled');
 
-  // Initiative rolls from its tile. Closing the card from its own buttons hands the focus back to the tile (review
-  // of #100: it fell to the top of the page), with Escape after "Again" and with ✕.
+  // Initiative rolls from its tile. Closing the card from its own buttons hands the focus back to the tile (it
+  // used to fall to the top of the page), with Escape after "Again" and with ✕.
   const initiative = page.getByRole('button', { name: 'Initiative 0', exact: true });
   await initiative.click();
   await expect(card.getByRole('heading', { name: 'Initiative' })).toBeVisible();
@@ -203,7 +203,7 @@ test('on a phone the card sits on the tab bar and fits in German', async ({ page
   expect(await page.evaluate('document.documentElement.scrollWidth - innerWidth')).toBe(0);
 });
 
-// M17: spells roll too. Guiding Bolt (Magic Initiate) on the reference paladin: "Spell attack for 4d6+1d6/SL
+// Spells roll too. Guiding Bolt (Magic Initiate) on the reference paladin: "Spell attack for 4d6+1d6/SL
 // Radiant dmg", spell attack +8. The card steps the slot level for the damage.
 test('a spell attack rolls, and its damage grows with the slot level on the card', async ({ page }) => {
   await page.setViewportSize(LAPTOP);

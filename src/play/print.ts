@@ -1,4 +1,4 @@
-// The print layout's choices (M10): which parts a character has something to print for, and how the
+// The print layout's choices: which parts a character has something to print for, and how the
 // pencil marks are drawn. Kept out of the components so they can be tested on the reference characters.
 import { readNotesPages } from './notes.ts';
 import { readSpells } from './spells.ts';

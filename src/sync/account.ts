@@ -4,7 +4,7 @@
 
 export interface Account {
   token: string;
-  /** The player's name as Remph typed it on the admin page. */
+  /** The player's name as the admin typed it on the admin page. */
   player: string;
   /** This device's number at the service (its "Forget" in the devices list). */
   device: number;
@@ -12,7 +12,7 @@ export interface Account {
   name: string;
   /**
    * Whether this device syncs by itself (the usual case). Off, it syncs only when the player taps "Sync now": for
-   * trying things out on one device without the saves reaching the others (Nick, 2026-11-15).
+   * trying things out on one device without the saves reaching the others.
    */
   auto: boolean;
   /** When this device last finished a sync round (ms since 1970): the start page says so while auto sync is off. */

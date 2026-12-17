@@ -1,8 +1,8 @@
-// Encounters and the fight (M19 PR 1.3): plain data and the rules that move a fight on. No screen code here, so every
+// Encounters and the fight: plain data and the rules that move a fight on. No screen code here, so every
 // rule has a test (encounter.test.ts).
 //
 // The game master prepares an encounter (which monsters, how many), types the players' initiative in when the fight
-// starts (nothing comes from the players' sheets: Nick, 2026-11-29), and runs it: rounds, turns, hit points and
+// starts (nothing comes from the players' sheets), and runs it: rounds, turns, hit points and
 // conditions with timers. Monsters of one kind share one initiative roll unless the game master asks for one each,
 // and they take their turns one after another (DM view plan, "Claude's calls").
 import { initiativeOf, type Monster } from './monster.ts';
@@ -12,7 +12,7 @@ export interface EncounterMonster {
   count: number;
 }
 
-/** Someone the party brings along (PR 1.4): a monster's stat block under a name of its own. */
+/** Someone the party brings along: a monster's stat block under a name of its own. */
 export interface Npc {
   id: string;
   monsterId: string;

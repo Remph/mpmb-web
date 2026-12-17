@@ -13,7 +13,7 @@
 
   interface Props {
     title: string;
-    /** A small line over the title: whose window it is ("MPMB asks", finding 08). Part of the window's name. */
+    /** A small line over the title: whose window it is ("MPMB asks"). Part of the window's name. */
     eyebrow?: string;
     /** A line under the title, at the top of the body. */
     sub?: string;
@@ -27,7 +27,7 @@
     widest?: boolean;
     /** Phones: sits on top of the play view's tab bar instead of covering it (the More sheet). */
     aboveTabBar?: boolean;
-    /** From 700 px: a panel down the right edge, full height (the Lager, M16); a bottom sheet on phones. */
+    /** From 700 px: a panel down the right edge, full height (the Lager); a bottom sheet on phones. */
     side?: boolean;
     children: Snippet;
     actions?: Snippet;
@@ -55,7 +55,7 @@
 
   /**
    * Back to where the player was: the button that opened the window gets the focus again when it closes, also after
-   * Escape (review of #92). A caller that moves the focus itself (the stat tiles do, after a tick) still wins: this
+   * Escape. A caller that moves the focus itself (the stat tiles do, after a tick) still wins: this
    * only acts when the focus fell to the page.
    *
    * A window opened from inside another one that then steps aside (the Sheet menu's Look, Rollback or Print) would
@@ -166,7 +166,7 @@
   }
 
   /*
-   * The Lager's panel (mock-up round 2, Nick's pick): down the right edge over the right column, so the hit points
+   * The Lager's panel: down the right edge over the right column, so the hit points
    * and the tabs on the left stay in view. Phones keep the bottom sheet below.
    */
   @media (min-width: 700px) {
@@ -248,7 +248,7 @@
   }
 
   /*
-   * Phones (M13 step 2, mock-up pass 2): every window comes up from the bottom edge, full width, where the thumb
+   * Phones: every window comes up from the bottom edge, full width, where the thumb
    * is, and the buttons share the bottom row. No drag handle: it would promise a swipe that isn't there.
    */
   @media (max-width: 699px) {
@@ -298,7 +298,7 @@
     }
 
     /*
-     * The More sheet sits on the tab bar (mock-up pass 2), so the bar and its lit More stay in view under the
+     * The More sheet sits on the tab bar, so the bar and its lit More stay in view under the
      * dimmed backdrop. The bar's height: CharacterView's .tabbar (its places plus the border and the home bar).
      */
     dialog.above-bar {
@@ -313,7 +313,7 @@
   }
 
   /*
-   * M5 (motion, 2026-11-29): a window rises and settles while the page behind dims in, so the eye sees where it came
+   * Motion: a window rises and settles while the page behind dims in, so the eye sees where it came
    * from. The Lager's panel comes in from the right edge it sits on, a phone's sheet from the bottom. Only opening
    * moves: a window leaves the page at once when it closes. `translate` and `scale`, not `transform`, so nothing a
    * window sets itself gets replaced while it moves.

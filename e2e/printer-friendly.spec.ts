@@ -99,7 +99,7 @@ test('a character kept on an older sheet fills a blank Printer Friendly PDF from
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // The SRD paladin on the kept v24.2.0, its update undone: saved as changes to v24.2.0's blank, so the worker
-  // that hands it to MPMB's import opens it on v24.2.0 too (review of #139).
+  // that hands it to MPMB's import opens it on v24.2.0 too.
   const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
     info: Record<string, string>;
   };

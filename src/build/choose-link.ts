@@ -17,7 +17,7 @@ const CHOOSE_BUTTON = /(?:the )?"Choose Feature" button(?: above)?/gi;
 
 /**
  * A text split at MPMB's mentions of the PDF's button, which the app doesn't have: the odd parts are the
- * mentions, which the play view shows as the link to the Build screen instead (UI review 2, finding 07).
+ * mentions, which the play view shows as the link to the Build screen instead.
  */
 export const splitAtChooseButton = (text: string): string[] => text.split(new RegExp(`(${CHOOSE_BUTTON.source})`, 'i'));
 

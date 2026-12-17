@@ -50,7 +50,7 @@ describe(`the kept sheet v${KEPT}`, () => {
   });
 
   test('is kept byte for byte as written, not reformatted', () => {
-    // Prettier once reformatted the kept copy (#135 review): .prettierignore must cover vendor/versions/*/.
+    // Prettier once reformatted the kept copy: .prettierignore must cover vendor/versions/*/.
     // tools/extract-sheet.ts writes the sheet data on one line, and MPMB indents its scripts with tabs.
     const text = fs.readFileSync(new URL('colorful-a4.json', folder), 'utf8');
     expect(text).toBe(`${JSON.stringify(JSON.parse(text))}\n`);

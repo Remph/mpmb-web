@@ -80,7 +80,7 @@ export interface Note {
   /** `info`: something to know that isn't a failure (the character is open in another tab). */
   kind: 'busy' | 'ok' | 'error' | 'info';
   text: string;
-  /** A button at the end of the line: the way out of what it says (Remph's pick, 2026-11-04). */
+  /** A button at the end of the line: the way out of what it says. */
   action?: { label: string; run: () => void };
   /** Stays when other notes are cleared, until the page reloads (the database went to a newer tab). */
   keep?: boolean;
@@ -100,7 +100,7 @@ export interface OpenCharacter {
   fields: FieldViews;
   menu: MenuNode[];
   status: 'opening' | 'working' | 'saving' | 'saved' | 'error' | 'elsewhere' | 'readonly';
-  /** The portrait and organisation symbol (M8). */
+  /** The portrait and organisation symbol. */
   images: SheetImages;
 }
 
@@ -199,21 +199,20 @@ export class Session {
   private askedToKeep = false;
   /**
    * Changes and Build steps waiting in line, the one running included. The last one saves for all of them:
-   * a save writes the whole character (about 600 KB), and five quick taps saved five times (tech review
-   * 2026-11-04, finding 4a).
+   * a save writes the whole character (about 600 KB), and five quick taps would save five times.
    */
   private queued = 0;
   /**
    * Whether a tap that opens one of MPMB's menus waits in line or has its menu open. A second such tap then
-   * does nothing (playtest 2026-11-14): on the slower iPad a player tapped ··· again before the menu showed,
-   * the second menu opened right after the first was answered, and "Delete line" took the next item too.
+   * does nothing: on a slower iPad a player can tap ··· again before the menu shows,
+   * the second menu then opened right after the first was answered, and "Delete line" took the next item too.
    */
   private menuInLine = false;
-  /** This tab's hold on the open character, so another tab can't overwrite it (finding 2). */
+  /** This tab's hold on the open character, so another tab can't overwrite it. */
   private readonly tabLock: TabLock;
-  /** The sync with the player's other devices (M15); off until the player types their code. */
+  /** The sync with the player's other devices; off until the player types their code. */
   readonly sync: Sync;
-  /** The group's Lager (M16): needs the sync code, read and changed at the same service. */
+  /** The group's Lager: needs the sync code, read and changed at the same service. */
   readonly lager: LagerStore;
   /** The device that has the open character open, while this one only shows it (`readonly`). */
   private watching: Lease | null = null;
@@ -278,7 +277,7 @@ export class Session {
   /**
    * Opens the storage and lists the characters. The list and its buttons show at once, so a restore, an
    * import or a new character can come before the storage is open: they wait for `started` (a restore
-   * right after the page opened found no storage and saved nothing; the flaky deploy test, 2026-11-07).
+   * right after the page opened found no storage and saved nothing).
    */
   start(): Promise<void> {
     this.started = this.openStore();
@@ -342,7 +341,7 @@ export class Session {
 
   /**
    * An error nothing else caught (a crash in a part of the page outside the session): shown as a note,
-   * so it isn't lost in the browser's console (tech review 2026-11-04, finding 6).
+   * so it isn't lost in the browser's console.
    */
   reportError(err: unknown): void {
     this.note('error', fill(this.t.unexpectedError, { reason: errorText(err) }));
@@ -444,7 +443,7 @@ export class Session {
 
   /**
    * Moves a character from an older version of the sheet onto the current one, with MPMB's own "Import
-   * from another sheet" (M11): `openOld` opens it on its version in a second worker, which then answers
+   * from another sheet": `openOld` opens it on its version in a second worker, which then answers
    * the client's worker as the old document (see the workers' `serve` and `migrate`). The updated
    * character stays open in the client's worker. Needs shared memory (the client answers pop-ups).
    */
@@ -473,7 +472,7 @@ export class Session {
       await source.serve(port1, link.buffer);
       // Leaving a character closes only the client's worker, not this one: if the player left while the
       // old sheet opened here, the client's worker may hold another character by now and must not be
-      // restarted for this update (review of #39).
+      // restarted for this update.
       if (!wanted()) throw new UpdateLeft();
       const migrated = await target.migrate(port2, link.buffer, images, other && { ...other, prepared });
       if (migrated.result.summary === null) throw new UpdateStopped(this.t.sheetUpdateStopped);
@@ -835,7 +834,7 @@ export class Session {
 
   /**
    * After a failed action the character takes no changes (the engine's state is unsure): opening it again
-   * loads what was saved last, without the way back through the list (finding 6).
+   * loads what was saved last, without the way back through the list.
    */
   async reopen(): Promise<void> {
     const id = this.current?.meta.id;
@@ -857,7 +856,7 @@ export class Session {
   }
 
   /**
-   * A failed action's note, with the button that opens the character again (Remph's pick A, 2026-11-04).
+   * A failed action's note, with the button that opens the character again.
    * Nothing to say when another tab took the character over meanwhile: that has its own line.
    */
   private failed(err: unknown): void {
@@ -877,8 +876,8 @@ export class Session {
 
   /**
    * Opens a character saved on an older sheet version that the app keeps: updated onto the current sheet
-   * and saved, with the copy from before kept (Remph, 2026-11-04). When the new sheet has the same form, the
-   * character's entries move over as they are (carry-over.ts, Remph 2026-12-13); otherwise MPMB's import
+   * and saved, with the copy from before kept. When the new sheet has the same form, the
+   * character's entries move over as they are (carry-over.ts); otherwise MPMB's import
    * moves it, which needs shared memory. Without it, or when the update fails, it opens on its own version
    * and stays there until the next try.
    */
@@ -1025,8 +1024,7 @@ export class Session {
   private async setHomebrew(values: CharacterHomebrew): Promise<void> {
     const open = this.current;
     if (!open || !this.store || !this.tabLock.holds(open.meta.id)) return;
-    // A change like any other: the list moves it up, and a backup restore's "older than here" sees it
-    // (tech review 2026-11-04, finding 13).
+    // A change like any other: the list moves it up, and a backup restore's "older than here" sees it.
     const updated = new Date().toISOString();
     const homebrew = copyHomebrew({ ...open.meta.homebrew, ...values });
     open.meta = { ...open.meta, updated, homebrew };
@@ -1035,7 +1033,7 @@ export class Session {
     await this.refresh();
   }
 
-  // ---- After a sheet update (M11) ----
+  // ---- After a sheet update ----
 
   /** The open character's last update: what changed, MPMB's notes and the copy from before. */
   async updateDetails(): Promise<PreviousVersion | null> {
@@ -1143,7 +1141,7 @@ export class Session {
     const run = (): Promise<unknown> => this.popUps.titled(menuTitle, () => this.client.bookmark(path));
     // MPMB's "Reset" empties the whole sheet ("Start over" in the Sheet menu, or from MPMB's full menu). The
     // sheet as saved before it becomes a restore point, but only once the player said Yes to MPMB's question:
-    // a "No" mustn't push out the oldest of the three points (UI review 3, finding 03). The answer itself
+    // a "No" mustn't push out the oldest of the three points. The answer itself
     // stays inside the scripts, so "Yes" is told by the sheet having changed.
     if (!path.some((name) => name.trim() === RESET)) return this.work(run);
     await settled(this.running);
@@ -1201,7 +1199,7 @@ export class Session {
 
   /**
    * Puts work on the open sheet in line after the work before it; the fields then show what it changed.
-   * Only the last piece of work in line saves, for all of them (finding 4a). `onFail` tidies up after
+   * Only the last piece of work in line saves, for all of them. `onFail` tidies up after
    * a failure, before the error note.
    */
   private queue(
@@ -1492,7 +1490,7 @@ export class Session {
     await this.refresh();
   }
 
-  // ---- Sync with the player's other devices (M15) ----
+  // ---- Sync with the player's other devices ----
 
   /** Signs this device in with the player's code; on success a line says so and the first round runs. */
   async connectSync(code: string, name: string): Promise<SyncConnect> {
@@ -1597,7 +1595,7 @@ export class Session {
   }
 
   /**
-   * Notes the backup in each character's list entry, for the start page's reminder (finding 1). Not a
+   * Notes the backup in each character's list entry, for the start page's reminder. Not a
    * change: `updated` stays, and so does the list's order.
    */
   private async markBackedUp(characters: StoredCharacter[], date: string): Promise<void> {
@@ -1610,7 +1608,7 @@ export class Session {
   }
 
   /**
-   * The open character written into the player's own copy of MPMB's sheet (M10), after the work before
+   * The open character written into the player's own copy of MPMB's sheet, after the work before
    * it; returns the filled PDF and its file name, or throws an Error whose message the window shows.
    */
   async fillPdf(file: File): Promise<{ pdf: Blob; name: string; converted: boolean }> {
@@ -1672,7 +1670,7 @@ export class Session {
     try {
       const backup = readBackup(await file.text(), SHEET_ID, keptVersions());
       const plan = planRestore(backup, this.characters);
-      // Date and time to the minute: the seconds made it read like a log (UI review 2, finding 10).
+      // Date and time to the minute: the seconds made it read like a log.
       const date = new Date(backup.created).toLocaleString(this.t.locale, {
         dateStyle: 'medium',
         timeStyle: 'short',

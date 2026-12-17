@@ -1,4 +1,4 @@
-// Writes a character into an MPMB sheet PDF the player brings (M10): the reverse of read-sheet.ts. The
+// Writes a character into an MPMB sheet PDF the player brings: the reverse of read-sheet.ts. The
 // app never ships MPMB's PDF; the player picks their own copy of the same sheet (Colorful A4 v24.2.1,
 // blank is best), and this writes the open character into it so that it opens in Acrobat as if it had
 // been filled there.
@@ -821,8 +821,8 @@ class SheetWriter {
   // Each field shows a drawing of its value (its appearance, /AP), which the program that sets the value
   // makes. Acrobat makes it with the field's Format script (MPMB's "+2", "64,000"). This writer can't run
   // those, and /NeedAppearances, which asks the viewer to draw every field when the PDF opens, breaks MPMB in
-  // Acrobat: its scripts then can't find the fields on hidden template pages ("SaveIMG.Patreon", checked by
-  // Remph in Acrobat on 2026-11-09). So a script that runs when the PDF opens sets each filled text field to
+  // Acrobat: its scripts then can't find the fields on hidden template pages ("SaveIMG.Patreon", checked in
+  // Acrobat on 2026-11-09). So a script that runs when the PDF opens sets each filled text field to
   // its own value, and Acrobat draws it as if typed in. It runs once: the stamp it leaves in the document
   // info stops it the next time, also after Acrobat saved the PDF.
 

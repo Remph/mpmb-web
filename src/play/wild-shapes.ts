@@ -159,7 +159,7 @@ export function readWildShapeRules(fields: FieldViews): WildShapeRules | null {
 /** A form's key in the app: its page and place, stable while the form stays where it is. */
 export const formKey = (form: Pick<WildShapeForm, 'prefix' | 'slot'>): string => `${form.prefix}${form.slot}`;
 
-// ---- The play view's side: forms in the companion bar (Remph picked A, 2026-11-08) ----
+// ---- The play view's side: forms in the companion bar ----
 
 /**
  * MPMB's menu on the page's button: "add#<name>#<key>" adds a beast to the first free place (and a new page

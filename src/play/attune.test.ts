@@ -1,4 +1,4 @@
-// Switching a magic item's attunement in the play view clicks MPMB's own box (playtest 2026-11-07): MPMB then
+// Switching a magic item's attunement in the play view clicks MPMB's own box: MPMB then
 // applies or removes what the item gives, here the Stone of Good Luck's +1 to ability checks and saves.
 import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
@@ -21,7 +21,7 @@ describe('attuning a magic item', () => {
     expect(stone()).toEqual({ attuned: true, skills: '1' });
   });
 
-  // Playtest 2026-11-14: from the 7th item on (MPMB's overflow rows) the app showed "Attuned" for items that need
+  // From the 7th item on (MPMB's overflow rows) the app once showed "Attuned" for items that need
   // no attunement. MPMB hides the box there only while the overflow page is shown; until then the box keeps its
   // old display, but the field's submitName says "hide" either way, and that survives a save.
   it('knows which items need attunement in the overflow rows too, also after a save', () => {
@@ -58,7 +58,7 @@ describe('attuning a magic item', () => {
 
     engine = openSheet(engine.snapshot());
     expect(attunable()).toEqual(expected);
-    // The rarity (note 6) comes from MPMB's tooltip, which a save keeps too.
+    // The rarity comes from MPMB's tooltip, which a save keeps too.
     const bag = readInventory(viewsOf(engine.doc)).magicItems.find((item) => item.row === 7);
     expect(bag?.rarity).toBe('uncommon');
   });

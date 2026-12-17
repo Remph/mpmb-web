@@ -1,4 +1,4 @@
-// Monsters from Foundry VTT's "Export Data" file (M19 PR 1.6): numbers worked out as the dnd5e system does, and the
+// Monsters from Foundry VTT's "Export Data" file: numbers worked out as the dnd5e system does, and the
 // text's enrichers written out. Every creature here is invented (Mother Grist and her mill), in the shape of a
 // dnd5e 6 actor.
 /* eslint-disable ts-patterns/no-magic-numbers -- the invented creature's numbers */

@@ -22,7 +22,7 @@
     >{:else if segment.kind === 'strong'}<strong>{segment.text}</strong>{:else}{segment.text}{/if}{/each}
 
 <style>
-  /* Three marks, one look each (mock round 2): nothing else in a text is coloured. */
+  /* Three marks, one look each: nothing else in a text is coloured. */
   .hit {
     padding: 0 0.3125rem;
     border-radius: 0.25rem;

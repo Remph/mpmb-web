@@ -1,6 +1,6 @@
 // Turns the SRD 5.2 creatures as the Open5e project keeps them (open5e-api, data/v2/wizards-of-the-coast/srd-2024/)
 // into the game master's area's own monster data (src/dm/monster.ts): all 331 monsters and animals of the SRD, where
-// MPMB's creature list has only the 121 its companion pages need (M19 plan, PR 1.2).
+// MPMB's creature list has only the 121 its companion pages need.
 //
 // Only the SRD's own content is taken (CC-BY-4.0, by Wizards of the Coast; Open5e's licence leaves it under the SRD's
 // licence): names, numbers and the stat block texts. tools/make-srd-monsters.ts downloads the three files from a pinned

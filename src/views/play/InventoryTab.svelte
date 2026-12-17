@@ -27,9 +27,9 @@
     fields: FieldViews;
     disabled: boolean;
     change: (steps: Step[]) => void;
-    /** MPMB's lists, for "Change magic items" (session feedback, 2026-11-04). */
+    /** MPMB's lists, for "Change magic items". */
     load: () => Promise<BuilderInfo | null>;
-    /** The group's Lager (M16): its line ends the tab. */
+    /** The group's Lager: its line ends the tab. */
     lager?: LagerStore;
     t: Texts;
   }
@@ -85,7 +85,7 @@
     artifact: 'rarityArtifact',
   };
 
-  /** "Uncommon · needs attunement" under a tapped item's name (playtest 2026-11-14, note 6). */
+  /** "Uncommon · needs attunement" under a tapped item's name. */
   function kindOf(item: MagicItem): string {
     const line = [item.rarity ? t[RARITY_WORD[item.rarity]] : '', item.attunable ? t.needsAttunement : '']
       .filter(Boolean)
@@ -93,7 +93,7 @@
     return line.charAt(0).toUpperCase() + line.slice(1);
   }
 
-  // Healing potions (M17, Nick picked mock A on 2026-11-16): a Drink button on the potion's row opens a small window
+  // Healing potions: a Drink button on the potion's row opens a small window
   // with the two ways to drink it. The window is the confirmation, so a stray tap never drinks.
   interface Drinking {
     name: string;
@@ -181,7 +181,7 @@
   }
 
   /**
-   * Long names wrap onto more lines instead of being cut off (the owner asked, 2026-10-31), so the
+   * Long names wrap onto more lines instead of being cut off, so the
    * name is a text area as tall as its text. CSS `field-sizing: content` would do this, but Firefox,
    * the group's browser, doesn't have it yet. Runs again when the name or the column's width changes.
    */
@@ -260,7 +260,7 @@
         >{t.magicItemsChange}</button
       >
     </div>
-    <!-- Tiles like the Actions card (Remph, 2026-11-04), in one quiet tint: the kind colours mean actions there. -->
+    <!-- Tiles like the Actions card, in one quiet tint: the kind colours mean actions there. -->
     {#if inventory.magicItems.length}
       <div class="items">
         {#each inventory.magicItems as item (item.row)}
@@ -820,7 +820,7 @@
   }
 
   /*
-   * Phones (M13): the two gear lists share the width, each name on its line and the count under it, rather than
+   * Phones: the two gear lists share the width, each name on its line and the count under it, rather than
    * "Adventuring gear 3" breaking wherever it runs out of room.
    */
   @media (max-width: 699px) {
@@ -953,7 +953,7 @@
     font-size: 0.875rem;
   }
 
-  /* A healing potion's Drink button (M17): outlined in the accent, the row's one action besides counting. */
+  /* A healing potion's Drink button: outlined in the accent, the row's one action besides counting. */
   .drink {
     display: inline-flex;
     flex: none;
@@ -1117,7 +1117,7 @@
   }
 
   /*
-   * Phones (M13): five coins in 312 px leave 56 px each, too narrow for "Platinum" or "Elektrum" (they broke
+   * Phones: five coins in 312 px leave 56 px each, too narrow for "Platinum" or "Elektrum" (they broke
    * mid-word). The short name stays in sight; the long one stays in the field's label for screen readers.
    */
   @media (max-width: 699px) {

@@ -49,7 +49,7 @@
 
   let { fields, characterId, disabled, change, doubles = {}, t }: Props = $props();
 
-  // Spell attacks and damage roll on the dice card (M17, M14's follow-up 2). A spell attack is an attack roll, so
+  // Spell attacks and damage roll on the dice card. A spell attack is an attack roll, so
   // the sheet's mark for attack rolls counts, as on the Combat tab.
   const attackEdge = $derived(edgeOf(readRollMarks(fields).attacks));
   const attackMode = $derived(modeOf(attackEdge, homebrew.switches.doubleEdge && isDouble(doubles, 'Att', attackEdge)));
@@ -156,7 +156,7 @@
   const tap = (spell: Spell): void => change([{ click: checkboxField(spell) }]);
 
   /**
-   * MPMB's row menu (M7): Shift and a click on a row's first column, as in Acrobat. On a spell's row it
+   * MPMB's row menu: Shift and a click on a row's first column, as in Acrobat. On a spell's row it
    * moves, clears or inserts rows; on the first free row it adds a spell, an empty line or a header.
    */
   const rowMenu = (box: string, menuTitle: string): void => change([{ click: box, shift: true, menuTitle }]);

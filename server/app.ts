@@ -1,4 +1,4 @@
-// MPMB Web's sync service (M15). Plain node:http, no framework; esbuild bundles it with its two libraries
+// MPMB Web's sync service. Plain node:http, no framework; esbuild bundles it with its two libraries
 // (mysql2, the code word list) into one file, so the webspace needs no npm install (server/README.md).
 //
 // The routes, all JSON except the admin page:
@@ -12,7 +12,7 @@
 //   DELETE /characters/:id            {version} -> {version, updated}
 //   POST   /characters/:id/lease      {takeOver?} -> {since, until}; 423 when another device holds it
 //   DELETE /characters/:id/lease      let go
-//   GET    /lager?since=n             the group's Lager (M16); only {version} when it is still at n
+//   GET    /lager?since=n             the group's Lager; only {version} when it is still at n
 //   POST   /lager                     {ops: [...], request?} -> the Lager after them (a request id counts once)
 //   GET    /admin, POST /admin        the admin page (players and their codes)
 // Everything but /health, /login and /admin needs "Authorization: Bearer <token>".
@@ -211,7 +211,7 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
       const context: Context = { db: db as Db, now: clock() };
       await maybeForget(context.db, context.now);
       if (parts[0] === 'login' && parts.length === 1 && req.method === 'POST') {
-        // Anyone may call /login, so it reads no more than a sign-in needs (security audit 2026-11-20, finding 04).
+        // Anyone may call /login, so it reads no more than a sign-in needs.
         const body = await readJson(req, FORM_LIMIT);
         return sendJson(res, OK, await login(context, body, addressOf(req)), cors);
       }

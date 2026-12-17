@@ -1,4 +1,4 @@
-// The Spells step's picks that aren't on the spell sheet yet, per character (M7 review): they survive
+// The Spells step's picks that aren't on the spell sheet yet, per character: they survive
 // leaving the step for another one or for the play view, and the step's rail entry counts them. They
 // count only while the sheet is unchanged since (`updated`): after any other save, MPMB may offer
 // different spells, so the step starts again from what MPMB has.

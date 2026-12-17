@@ -1,7 +1,7 @@
 // MPMB's Format scripts write the sheet's unit and decimal separator into many fields' text ("0 kg").
 // A field's Format runs when its value changes, so after a units or decimal switch the fields whose
 // value stayed the same (an empty weight) would keep the old unit. Acrobat redraws every field then;
-// the app runs every Format script again (M6.5 fix round).
+// the app runs every Format script again.
 import type { Engine } from './engine.ts';
 
 /** The fields that hold the sheet's display settings, which MPMB's units dialog sets. */

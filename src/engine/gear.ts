@@ -1,4 +1,4 @@
-// The "Armour & weapons" Build step's lists (M6.5): what MPMB offers in the page-1 armour drop-down
+// The "Armour & weapons" Build step's lists: what MPMB offers in the page-1 armour drop-down
 // ("AC Armor Description") and the attack drop-downs ("Attack.N.Weapon Selection"), with the numbers from
 // its ArmourList and WeaponsList. MPMB fills both drop-downs with what the chosen sources and add-on
 // scripts allow (SetArmordropdown, SetWeaponsdropdown), so the step reads the drop-downs' own entries and
@@ -53,7 +53,7 @@ export interface WeaponEntry {
   weight: number | null;
 }
 
-/** A magic item from MPMB's magic item drop-down ("Extra.Magic Item N"), session feedback 2026-11-04. */
+/** A magic item from MPMB's magic item drop-down ("Extra.Magic Item N"). */
 export interface MagicItemEntry {
   name: string;
   /** MPMB's type, as it writes it: "Wondrous Item", "Weapon (any sword)", "Ring" … (empty when unknown). */

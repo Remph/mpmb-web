@@ -1,4 +1,4 @@
-// The Build screen's ability scores (M6): the ways of making the base scores (the 2024 rules' standard
+// The Build screen's ability scores: the ways of making the base scores (the 2024 rules' standard
 // array and point buy, or typed in), the background's +2/+1, the feats & level-ups column, and the
 // totals as MPMB adds them up. Pure, so the page can show a change at once; MPMB gets the columns
 // through its own Ability Scores dialog (src/engine/scores.ts) and works the real totals out itself.

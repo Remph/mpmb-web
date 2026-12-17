@@ -264,10 +264,10 @@ export function switchOff(fields: FieldViews, effect: Effect, others: readonly E
         if (rest !== null) [value, note] = [rest, withoutName(note, effect.name) ?? note];
       }
     }
-    // Repair for sheets from before #72 (2026-11-08), where quick taps added the bonus twice: take out every
+    // Repair for sheets from older versions of the app, where quick taps added the bonus twice: take out every
     // copy under this effect's name. Another effect that is on, with the same name, may hold the rest of this
     // field, so then nothing more goes. It can go once no saved character can hold such copies any more:
-    // after M15's sync has a copy of every character, open each once and drop it (tech debt review 2, N7).
+    // once the sync has a copy of every character, open each once and drop it.
     const claimed = claimedByOther(effect, others, n);
     for (let i = 0; !claimed && i < MAX_EFFECTS; i++) {
       const rest = withoutTerm(value, bonus);
@@ -309,9 +309,9 @@ export function toggle(
 }
 
 /**
- * What the effects that are on add to the AC right now, and their names, for the AC tile (UI review 3,
- * finding 05): their numbers plus the abilities' modifiers as the sheet shows them now, which is what MPMB
- * adds. An effect without an AC part (weapon attacks only) adds nothing and isn't named.
+ * What the effects that are on add to the AC right now, and their names, for the AC tile: their numbers plus the
+ * abilities' modifiers as the sheet shows them now, which is what MPMB adds. An effect without an AC part (weapon
+ * attacks only) adds nothing and isn't named.
  */
 export function acFromEffects(fields: FieldViews, effects: readonly Effect[]): { bonus: number; names: string[] } {
   const adding = effects.filter((e) => e.applied?.ac);

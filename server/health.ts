@@ -1,5 +1,5 @@
 // What GET /health reports: how the webspace runs the service, and whether it reaches its database. The Node
-// version, which the hosting spike (#101) needed, is left out now that the hosting is settled: no need to tell it.
+// version is left out: the hosting is settled, so there is no need to tell it.
 // Pure, so a test can call it with a made-up environment.
 import { BUILD, type BuildInfo } from './build-info.ts';
 
@@ -46,7 +46,7 @@ export interface DatabaseDebug {
 /**
  * What /health adds with DB_DEBUG=1 while the database is connected: the user and the address the database sees the
  * service come from (MySQL's USER(), "k123456_mpmb@203.0.113.7"). That address is the one to allow in Plesk instead
- * of "any host" (security audit 2026-11-20, finding 03; server/README.md, "Allow only the service's address").
+ * of "any host" (server/README.md, "Allow only the service's address").
  */
 export interface ConnectedDebug {
   connectedAs: string;

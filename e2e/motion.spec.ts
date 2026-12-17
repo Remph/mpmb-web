@@ -1,4 +1,4 @@
-// Motion (Nick picked all eight mock-ups, 2026-11-29). The other specs run with reduced motion (playwright.config.ts);
+// Motion. The other specs run with reduced motion (playwright.config.ts);
 // these switch it back on and check that each movement ends where the app without motion would be, and that a device
 // set to reduce motion gets none of it. The SRD reference paladin, 92 hit points, +2 Halberd +8 / 1d10+4.
 import { expect, test } from '@playwright/test';
@@ -102,8 +102,8 @@ test.describe('with motion', () => {
       expect(await page.evaluate(INK_OFF)).toBeLessThan(1);
     }
 
-    // M8's press shrinks the button: a press held 1.5 px inside its edge ends outside it, and the click went to the
-    // card around it (review of #120). src/press.ts hands it back to the button.
+    // The press animation shrinks the button: a press held 1.5 px inside its edge ends outside it, and the click
+    // went to the card around it. src/press.ts hands it back to the button.
     const heal = await page.getByRole('button', { name: 'Heal', exact: true }).boundingBox();
     if (!heal) throw new Error('no Heal button');
     const middleY = heal.y + heal.height * HALF;

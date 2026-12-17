@@ -53,7 +53,7 @@ describe('species, backgrounds and feats from MPMB', () => {
     expect(origins.feats.filter((f) => f.key === 'boon of fate')[0]?.meets).toBe(false);
     const grappler = origins.feats.filter((f) => f.key === 'grappler')[0];
     expect(grappler?.meets).toBe(true);
-    // The picker's text (parked item 18): MPMB's full rule text with its bold names, not the short sheet line.
+    // The picker's text: MPMB's full rule text with its bold names, not the short sheet line.
     expect(grappler?.full).toContain('**Punch and Grab**');
     expect(grappler?.full).not.toBe(grappler?.description);
     expect(origins.featLines[0]).toEqual({ key: 'magic initiate', choice: 'cleric' });

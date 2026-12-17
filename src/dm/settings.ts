@@ -10,13 +10,13 @@ export interface DmSettings {
   dice: boolean;
   /** The players' names, typed in by the game master (nothing comes from their sheets). */
   party: string[];
-  /** In a fight: one stat block with a tap to look at another, or all side by side (Nick, 2026-12-09). */
+  /** In a fight: one stat block with a tap to look at another, or all side by side. */
   blocks: 'one' | 'all';
   /** Initiative: one roll for each monster instead of one per kind. */
   rollEach: boolean;
 }
 
-/** Metres first: the group writes its stat blocks in metres (the group's game master, 2026-12-09). Dice off, as planned. */
+/** Metres first: German groups write their stat blocks in metres. Dice off. */
 export const DEFAULT_SETTINGS: DmSettings = { units: 'm', dice: false, party: [], blocks: 'one', rollEach: false };
 
 const names = (value: unknown): string[] =>

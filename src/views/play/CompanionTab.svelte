@@ -30,7 +30,7 @@
   }
 
   /**
-   * A tap on the to-hit rolls it (M17, like the character's attacks since M14). A companion page has no advantage
+   * A tap on the to-hit rolls it, like the character's attacks. A companion page has no advantage
    * marks, so it rolls straight; the card's "again with advantage" is there when the table says so.
    */
   const rollAttack = (attack: CompanionAttack, bonus: number, from: HTMLButtonElement): void =>

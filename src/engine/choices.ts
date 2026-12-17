@@ -1,4 +1,4 @@
-// What the Build screen's Choices step (M6) needs: the choices the class features, the species and the
+// What the Build screen's Choices step needs: the choices the class features, the species and the
 // feats offer, as MPMB offers them in its own menus ("Class Features Menu", "Race Features Menu" and each
 // feat line's button). The sheet builds those menus (MakeClassMenu, MakeRaceMenu, MakeFeatMenu_FeatOptions);
 // this reads them, and a pick presses the same button with the menu answered in the player's place, so

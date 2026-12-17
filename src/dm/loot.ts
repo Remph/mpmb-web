@@ -1,6 +1,7 @@
-// The fight's loot pile to the group's Lager (M19 PR 1.4), with the Lager's own ops, so the sync service needs no
-// change (DM view plan, 2026-11-29). Magic items go to the first group that keeps a place per item, materials to the
-// first group with counts (counting up a row of the same name), coins to the gold. Handing out to one player is M20.
+// The fight's loot pile to the group's Lager, with the Lager's own ops, so the sync service needs no
+// change. Magic items go to the first group that keeps a place per item, materials to the
+// first group with counts (counting up a row of the same name), coins to the gold. Handing out to one player isn't
+// built yet.
 import { COPPER_PER_GOLD, IN_LAGER, sameItem, type Lager, type Op } from '../lager/lager.ts';
 import type { Loot } from './encounter.ts';
 

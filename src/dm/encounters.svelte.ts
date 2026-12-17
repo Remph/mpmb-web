@@ -52,7 +52,7 @@ class EncountersState {
    * Reads the encounters and the fight; called each time the area opens. A change made meanwhile (a quick "+ New"
    * while the database still opens) must not be undone by it: the read starts only after the writes of the changes so
    * far, and runs again when another change comes during it. Without that the read put back the list from before the
-   * new encounter, whose page then said "not found" (the deploy of #133 failed on it, 2026-12-11).
+   * new encounter, whose page then said "not found".
    */
   async load(): Promise<void> {
     await this.run(async (store) => {

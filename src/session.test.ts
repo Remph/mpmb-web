@@ -181,7 +181,7 @@ afterEach(() => {
 
 /**
  * Runs `run` while the browser storage opens only when `run` calls `openStorage`, as on a busy first visit
- * (the flaky deploy test, 2026-11-07).
+ * (a restore right after the page opened used to save nothing).
  */
 async function withLateStorage(run: (openStorage: () => void) => Promise<void>): Promise<void> {
   let openStorage = (): void => undefined;

@@ -1,5 +1,5 @@
 // The encounters' state against a stand-in IndexedDB: the first read when the area opens must not undo a change made
-// while it runs (the deploy of #133 failed on it: "+ New" tapped while the database was still opening, the read then
+// while it runs ("+ New" tapped while the database was still opening once failed: the read then
 // put back the empty list, and the new encounter's page showed "not found").
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

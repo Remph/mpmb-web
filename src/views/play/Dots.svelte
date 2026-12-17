@@ -67,7 +67,7 @@
   }
 
   /*
-   * M3 (motion, 2026-11-29): using one shrinks it to a ring, giving one back pops it full with a small overshoot, so a
+   * Motion: using one shrinks it to a ring, giving one back pops it full with a small overshoot, so a
    * tap on a touch screen shows that it landed. Transitions, so nothing moves when the page first draws the dots.
    */
   @media (prefers-reduced-motion: no-preference) {
@@ -82,12 +82,12 @@
       transform: scale(0.8);
     }
 
-    /* M4: after a rest (CharacterView sets data-resting for a moment) the dots fill one after another from the left. */
+    /* After a rest (CharacterView sets data-resting for a moment) the dots fill one after another from the left. */
     :global(:root[data-resting]) .dot::before {
       transition-delay: calc(var(--i) * 80ms);
     }
 
-    /* The press of M8 (app.css) would shrink the whole 44 px target; the dot's own pop says enough. */
+    /* The press animation (app.css) would shrink the whole 44 px target; the dot's own pop says enough. */
     .dot:active {
       transform: none;
     }

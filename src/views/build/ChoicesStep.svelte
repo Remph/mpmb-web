@@ -165,7 +165,7 @@
             ? fill(t.buildChosenList, { count: statusOf(selected), names: selected.chosen.join(', ') })
             : statusOf(selected)}
         </p>
-        <!-- One rule for picking (finding 11, Nick 2026-12-11): ticks change the sheet at once, and say so. -->
+        <!-- One rule for picking: ticks change the sheet at once, and say so. -->
         <p class="note">{t.buildTicksAtOnce}</p>
       {/if}
       {#if optionCount >= SEARCH_FROM}

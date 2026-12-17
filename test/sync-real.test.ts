@@ -3,7 +3,7 @@
 // service can't drift apart while each passes its own tests against a stand-in. Runs, like server/sync.test.ts,
 // only when TEST_DB_HOST, TEST_DB_USER and TEST_DB_PASSWORD reach a database server, with its own empty database
 // in TEST_APP_DB_NAME (not server/sync.test.ts's: test files run side by side and wipe their tables). The Lager
-// (M16) too: what the app shows at once (applyOps) must be what the service then answers.
+// too: what the app shows at once (applyOps) must be what the service then answers.
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { IDBFactory } from 'fake-indexeddb';

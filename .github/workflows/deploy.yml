@@ -24,8 +24,7 @@ concurrency:
 
 jobs:
   # Everything that runs the dependencies' code (install, tests, browser tests, build) runs here, without the FTP
-  # login: this job has no environment and so no secrets. It hands on only the built dist/ (security audit
-  # 2026-11-20, finding 09).
+  # login: this job has no environment and so no secrets. It hands on only the built dist/.
   build:
     runs-on: ubuntu-24.04
     # An empty MariaDB next to the job for the database tests (pnpm test:db), gone when the job ends. Pinned by

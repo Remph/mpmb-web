@@ -1,4 +1,4 @@
-// The Build screen's "Skills & languages" step and the play view's proficiencies (M6.5), read from MPMB's
+// The Build screen's "Skills & languages" step and the play view's proficiencies, read from MPMB's
 // own fields. MPMB says in a tooltip what each class, species or background gives ("Paladin: Choose 2:
 // Athletics, Insight, …"), keeps languages and tools in eight rows each with the source in their tooltip,
 // and the armour and weapon training in check boxes. The player's changes go into the same fields.
@@ -136,7 +136,7 @@ const FILLER = /\bchoose\b|\bany\b|\bskills?\b|\bfrom\b|\band\b|\bor\b|\b(\d+|on
 
 /**
  * A source's skill text in the player's language, built from the app's own skill names, so a German player
- * finds "Motiv erkennen" among the buttons below instead of MPMB's "Insight" (UI review 2, finding 05).
+ * finds "Motiv erkennen" among the buttons below instead of MPMB's "Insight".
  * English keeps MPMB's text. `rest` is MPMB's text when it says more than which skills (a condition, say),
  * to show after the line; a text without skills (expertise) stays MPMB's.
  */
@@ -219,7 +219,7 @@ export interface LangTool {
   /**
    * A choice still holding MPMB's stand-in name ("from Rogue", "from Halfling (1/2)", "A Gaming Set"): the
    * player answered MPMB's question with OK, which keeps the name it suggested as a reminder, in Acrobat too
-   * (AskUserOptions' commit). Not a language, so the step counts it as still open (UI review 5, 03).
+   * (AskUserOptions' commit). Not a language, so the step counts it as still open.
    */
   open: boolean;
 }

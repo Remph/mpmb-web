@@ -1,4 +1,4 @@
-// Puts the portrait and symbol back on the sheet's picture buttons (M10): the reverse of iconImage in
+// Puts the portrait and symbol back on the sheet's picture buttons: the reverse of iconImage in
 // icons.ts. Acrobat shows a button's picture from the widget's icon (/MK /I, a form that draws the image)
 // and draws the button from its appearance (/AP /N). Both are written: the icon so that MPMB's own
 // "change the picture" and Acrobat's layout work on it, the appearance so that every viewer shows it

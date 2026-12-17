@@ -21,8 +21,8 @@ const IRREVERSIBLE = /(can't|cannot|can not) be undone|permanently (lost|delete)
 
 /**
  * The buttons for an alert. A yes/no question whose message says Yes can't be undone ("Start over", "Delete
- * all the Spell Sheet(s)") makes No the main button and draws Yes in red: the safe answer is the easy one
- * (UI review 2, finding 02). The order stays the same everywhere, so a player's hand learns one place.
+ * all the Spell Sheet(s)") makes No the main button and draws Yes in red: the safe answer is the easy one.
+ * The order stays the same everywhere, so a player's hand learns one place.
  */
 export function alertButtons(buttons: number, message: string, t: Texts): AlertButton[] {
   const ok = { answer: ALERT_ANSWER.ok, label: t.ok };

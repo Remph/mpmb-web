@@ -156,7 +156,7 @@
 
   /*
    * Side by side while both words fit; under a narrow portrait (a phone's Profile tab) "Remove" / German "Entfernen"
-   * takes a row of its own instead of being cut (found in the #94 review).
+   * takes a row of its own instead of being cut.
    */
   .acts {
     display: flex;

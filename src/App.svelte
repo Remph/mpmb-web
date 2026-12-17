@@ -85,7 +85,7 @@
   /** The Settings button's gear (Feather's "settings" icon, MIT licence), drawn as a line like the tab bar's icons. */
   const GEAR =
     'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z';
-  /** The About window: thanks, credits and the source (playtest 2026-11-14, note 4). */
+  /** The About window: thanks, credits and the source. */
   let about = $state(false);
   let missing = $state(false);
   let building = $state(false);
@@ -94,7 +94,7 @@
   /** A Build step the address names other than Choices ("gear", "spells"), or null. */
   let stepOf = $state<'gear' | 'spells' | null>(null);
 
-  /** The game master's area (M19, "#/dm…"), or null: a place of its own, beside the characters. */
+  /** The game master's area ("#/dm…"), or null: a place of its own, beside the characters. */
   let dmAt = $state<DmPlace | null>(null);
 
   async function route() {
@@ -124,9 +124,9 @@
   void session.start().then(route);
 
   /**
-   * The Build screen comes as a script of its own, loaded the first time it opens (tech review 3, finding 11): it
+   * The Build screen comes as a script of its own, loaded the first time it opens: it
    * isn't needed to play, and it kept the app's main script over the build's size warning. The service worker
-   * stores that file with the rest, so it opens offline too, and a deploy keeps the previous build's files (#108),
+   * stores that file with the rest, so it opens offline too, and a deploy keeps the previous build's files,
    * so a tab from before a deploy still finds it. A failed load is forgotten, so the next try loads again.
    */
   let buildView: ReturnType<typeof loadBuildView> | null = null;
@@ -151,7 +151,7 @@
   const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
   /**
-   * An error nothing else caught, shown as a note instead of only in the console (tech review finding 6).
+   * An error nothing else caught, shown as a note instead of only in the console.
    * Chrome reports a ResizeObserver that needed a second pass as an error; it is harmless, so it is left out.
    */
   function uncaught(err: unknown) {
@@ -200,7 +200,7 @@
 {:else}
   <header>
     <a class="brand" href="#/">{t.title}</a>
-    <!-- Phones (below 700 px): one Settings button; the three below need two rows at 360 px (review 3, finding 08). -->
+    <!-- Phones (below 700 px): one Settings button; the three below need two rows at 360 px. -->
     <button type="button" class="settings" aria-haspopup="dialog" onclick={() => (settings = true)}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d={GEAR} /></svg>
       {t.settingsTitle}
@@ -338,7 +338,7 @@
     padding: clamp(1.25rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem) 3rem;
   }
 
-  /* A plain box all round (Nick, 2026-11-14: no coloured stripe down one side). */
+  /* A plain box all round, no coloured stripe down one side. */
   .notice {
     margin: 0 0 1.5rem;
     padding: 0.625rem 0.875rem;

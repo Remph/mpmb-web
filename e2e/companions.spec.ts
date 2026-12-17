@@ -1,4 +1,4 @@
-// Find Steed in a real browser (Remph picked "the page stays", 2026-11-07): "+ Companion" opens the window that
+// Find Steed in a real browser (the companion page stays after the spell ends): "+ Companion" opens the window that
 // lists what the sheet's lists offer, the app's SRD Otherworldly Steed fills a companion page through MPMB's own
 // menu, at 0 HP it is gone, and casting the spell again brings it back at full hit points with its name.
 import { expect, test } from '@playwright/test';
@@ -44,7 +44,7 @@ test('a steed is summoned, disappears at 0 HP and comes back when cast again', a
   await expect(bar).toContainText('Otherworldly Steed 25/25 HP', { timeout: STARTUP });
   await expect(page.getByRole('heading', { name: 'Otherworldly Steed' })).toBeVisible();
   await expect(page.getByText('Steed · Large Fey')).toBeVisible();
-  // Its attack rolls on the dice card (M17), like the character's own.
+  // Its attack rolls on the dice card, like the character's own.
   await page.getByRole('button', { name: /^Roll Otherworldly Slam damage 1d8\+2/ }).click();
   await expect(
     page.getByRole('region', { name: 'Dice roll' }).getByRole('heading', { name: 'Otherworldly Slam damage' }),

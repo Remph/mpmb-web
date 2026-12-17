@@ -1,6 +1,6 @@
 // A saved character moves to a newer sheet of the same form as it is (src/engine/carry-over.ts), not through
-// MPMB's import, which builds it again and loses what the player changed by hand (a group character,
-// 2026-12-13: its background's feat came back and moved every feat down a row).
+// MPMB's import, which builds it again and loses what the player changed by hand (a background's feat came
+// back and moved every feat down a row).
 import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { carryOver, sameForm } from '../src/engine/carry-over.ts';

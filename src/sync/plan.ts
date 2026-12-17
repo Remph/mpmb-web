@@ -2,7 +2,7 @@
 // knew of the service (its sync records) and the service's list, and decides per character. Pure, so every case
 // has a test (plan.test.ts); sync.svelte.ts carries the steps out.
 //
-// The rules (decisions.md 2026-11-08 and 2026-11-15): nothing is overwritten without a trace. Two copies that went
+// The rules: nothing is overwritten without a trace. Two copies that went
 // apart (changed here and elsewhere since the last sync, or one a device had before its first sync, from a backup
 // say) are a clash: the player picks which copy every device uses, and the other is kept as a restore point here.
 // Newer isn't always right (a copy played on at the table vs. one changed to try something out), so it asks.

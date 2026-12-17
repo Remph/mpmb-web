@@ -1,4 +1,4 @@
-// Encounters and the fight (M19, PR 1.3): an encounter prepared, initiative typed in with Enter going round the table,
+// Encounters and the fight: an encounter prepared, initiative typed in with Enter going round the table,
 // turns and rounds, a goblin slain and skipped, "Back", a condition with a timer on a player, a reload in the middle,
 // "All", and the end of the fight. The players' names are invented.
 /* eslint-disable ts-patterns/no-magic-numbers -- initiative and hit points the test types in */
@@ -111,7 +111,7 @@ test('the game master prepares an encounter and runs the fight', async ({ page }
   await expect(page.locator('.empty')).toContainText('No fight is running.');
 });
 
-// Review of PR 1.3: a field left open stays with its own creature, and a typed note survives a quick tap on "+".
+// A field left open stays with its own creature, and a typed note survives a quick tap on "+".
 test('a typed name or note survives a tap on +, and an open damage field closes when another creature shows', async ({
   page,
 }) => {

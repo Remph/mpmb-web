@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Upload the built app (dist/) into its folder on the owner's web space, over FTP with TLS (lftp).
+# Upload the built app (dist/) into its folder on the web space, over FTP with TLS (lftp).
 # Run by .github/workflows/deploy.yml; by hand it works the same:
 #   DEPLOY_HOST=... DEPLOY_USER=... DEPLOY_PASSWORD=... DEPLOY_DIR=/ DRY_RUN=1 scripts/deploy.sh dist
 #

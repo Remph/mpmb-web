@@ -132,7 +132,7 @@
     const index = picking.index;
     const taken = rows.filter((_, i) => i !== index).map((r) => r.key);
     // The needs are the multiclass entry rules: on the only class they read as "a Barbarian needs Strength 13"
-    // (UI review 5, 04), so they show only when another class stays beside the one picked.
+    // so they show only when another class stays beside the one picked.
     const multiclass = taken.length > 0;
     return info.classes
       .filter((c) => !taken.includes(c.key))
@@ -517,7 +517,7 @@
   }
 
   /*
-   * A narrow card (phones, UI review 2, finding 12, and 700-760 px beside the steps): class and subclass each get a
+   * A narrow card (phones, and 700-760 px beside the steps): class and subclass each get a
    * row of their own, so the class's name and the subclass's ("Oath of Devotion") show whole instead of
    * "SRD'24 53 ▾" and "Oath o…". ✕ stays beside the class. 32 rem: two columns hold "Paladin SRD'24 53 ▾" from there.
    */

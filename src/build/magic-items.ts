@@ -1,5 +1,5 @@
-// Adding, swapping and removing magic items (session feedback, 2026-11-04: "a quick change button like
-// Change weapons, but for magic items"). The app writes the item's name into MPMB's magic item field, as
+// Adding, swapping and removing magic items (a quick change button like Change weapons, but for magic
+// items). The app writes the item's name into MPMB's magic item field, as
 // typing it in Acrobat does; MPMB then fills in the description, attunement, limited features, attacks and
 // the rest, and asks which version when an item has several.
 import type { MagicItemEntry } from '../engine/gear.ts';

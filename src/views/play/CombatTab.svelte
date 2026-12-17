@@ -129,7 +129,7 @@
     markFrom = null;
   }
 
-  // A tap on a limited feature's name opens its text under the row (session feedback, 2026-11-07); the rows
+  // A tap on a limited feature's name opens its text under the row; the rows
   // stay rows with their dots, not tiles. One open at a time.
   const featureRules = $derived(new Map(features.map((f) => [f.row, featureRule(rules, f)])));
   const anyFeatureRule = $derived([...featureRules.values()].some(Boolean));
@@ -153,7 +153,7 @@
     change(slotClicks(fields, boxes, used).map((click) => ({ click })));
   }
 
-  // The Actions card (session feedback, 2026-11-04): chips by kind, the basic actions folded away, and a tap
+  // The Actions card: chips by kind, the basic actions folded away, and a tap
   // on an action opens its rule text under its row. One rule open at a time.
   interface ActionGroup {
     kind: 'action' | 'bonus' | 'reaction';
@@ -576,7 +576,7 @@
     text-align: center;
   }
 
-  /* The to-hit number and the damage are buttons (they roll, M14) that keep the badge's look. */
+  /* The to-hit number and the damage are buttons (they roll) that keep the badge's look. */
   button.badge {
     border: 0;
     font: inherit;
@@ -645,7 +645,7 @@
   }
 
   /*
-   * Phones (M13, UI review 2 finding 14): the dots never squeeze. The name keeps at least 8 rem beside them; when
+   * Phones: the dots never squeeze. The name keeps at least 8 rem beside them; when
    * that doesn't fit (six slot dots on a 360 px phone), the dots take the next line, right-aligned, in one row. The
    * same for a pool's stepper (Lay on Hands): every row has one control after its name, and it always sits right.
    */
@@ -666,7 +666,7 @@
     }
   }
 
-  /* A name that opens its text: still a plain row, only a ▸ says it opens (no tile, Remph 2026-11-07). */
+  /* A name that opens its text: still a plain row, only a ▸ says it opens (no tile). */
   button.name.read {
     min-height: 44px;
     padding: 0.25rem 0;
@@ -688,7 +688,7 @@
   }
 
   /*
-   * M7 (motion, 2026-11-29): one arrow that turns down as the text opens, instead of two characters swapped, and the
+   * Motion: one arrow that turns down as the text opens, instead of two characters swapped, and the
    * text slides down from its name (.rule below).
    */
   @media (prefers-reduced-motion: no-preference) {
@@ -734,8 +734,8 @@
   }
 
   /*
-   * Actions: one row per kind, the kind's name above, its actions as even tiles tinted in the kind's colour
-   * (Remph picked the tiles, 2026-11-04). Action purple, bonus action amber, reaction teal: the stat cards'
+   * Actions: one row per kind, the kind's name above, its actions as even tiles tinted in the kind's colour.
+   * Action purple, bonus action amber, reaction teal: the stat cards'
    * own colours (app.css), so every theme has them and every name and note keeps 4.5:1 on its tint.
    */
   .group {
@@ -780,7 +780,7 @@
     gap: 0.25rem;
   }
 
-  /* Compact (Remph, 2026-11-04): one 44 px line, the note right after the name, wrapping only when long. */
+  /* Compact: one 44 px line, the note right after the name, wrapping only when long. */
   .chip {
     display: flex;
     flex-wrap: wrap;

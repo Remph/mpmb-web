@@ -1,5 +1,5 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- picture sizes are the test data */
-// M8: the portrait and symbol travel with the character: through the engine (a save keeps them), the
+// The portrait and symbol travel with the character: through the engine (a save keeps them), the
 // stored character and its list entry, and a backup.
 import { describe, expect, it } from 'vitest';
 import { applyCharacter, diffCharacter } from '../src/engine/sheet-data.ts';

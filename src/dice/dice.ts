@@ -1,5 +1,5 @@
-// Dice for M14 (tap a number to roll it). Pure functions, no DOM. The fair die and the d20 modes come from the
-// hub's dice roller (Remph's own code, remphs-playground site/src/lib/dice.ts), so a roll here follows the same
+// Dice (tap a number to roll it). Pure functions, no DOM. The fair die and the d20 modes come from the
+// hub's dice roller (remphs-playground site/src/lib/dice.ts), so a roll here follows the same
 // rules as one on remph.de: crypto random numbers, no modulo bias, the group's double advantage house rule.
 //
 // The random source is a parameter, so tests hand in known numbers.

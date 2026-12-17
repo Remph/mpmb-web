@@ -1,5 +1,5 @@
-// The Attacks card's Edit mode (session notes 2026-12-16, notes 3 and 4; Remph picked "B: an Edit button on the
-// Attacks card"): change the order of the attack rows, and type a row's name, to hit and damage by hand.
+// The Attacks card's Edit mode (an Edit button on the Attacks card): change the order of the attack rows, and type a
+// row's name, to hit and damage by hand.
 //
 // MPMB keeps working the rows out. A typed to hit or damage is not written over MPMB's number (its next
 // recalculation would undo that): the app works out how far the typed number is from MPMB's and puts the

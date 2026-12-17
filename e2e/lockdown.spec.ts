@@ -1,4 +1,4 @@
-// The security boundary for add-on scripts, checked in a real browser (tech review 2026-11-04, finding 5).
+// The security boundary for add-on scripts, checked in a real browser.
 // An add-on script runs in the engine worker with MPMB's own scripts. Two layers keep it from reading the
 // saved characters and sending them anywhere: the worker removes the browser's network and storage before
 // any sheet script runs (src/worker/lockdown.ts), and the Content Security Policy (public/.htaccess, which

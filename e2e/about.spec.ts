@@ -1,4 +1,4 @@
-// The About window (playtest 2026-11-14, note 4): opened from the start page and from the play view's sheet
+// The About window: opened from the start page and from the play view's sheet
 // menu, it thanks the first players and carries the credits the app must show (MPMB, SRD, GPL source).
 import { expect, test } from '@playwright/test';
 
@@ -8,7 +8,7 @@ test('the About window opens from the start page and the sheet menu', async ({ p
   await opener.click();
   const about = page.getByRole('dialog', { name: 'About MPMB Web' });
   await expect(about.getByRole('heading', { name: 'Thank you' })).toBeVisible();
-  // Nick's spelling (accent included) and order (players alphabetically, then the DM).
+  // The names' spelling (accent included) and order (players alphabetically, then the DM).
   await expect(about.getByText(/To André, Cedric and Oliver,/)).toBeVisible();
   await expect(about.getByText('Not made or endorsed by MPMB')).toBeVisible();
   await expect(about.getByText('CC‑BY‑4.0')).toBeVisible();
@@ -20,7 +20,7 @@ test('the About window opens from the start page and the sheet menu', async ({ p
     'href',
     /github\.com\/Remph\/mpmb-web/,
   );
-  // Escape closes it and gives the focus back to the link that opened it (shared Modal, #94).
+  // Escape closes it and gives the focus back to the link that opened it (the shared Modal does that).
   await page.keyboard.press('Escape');
   await expect(about).toBeHidden();
   await expect(opener).toBeFocused();

@@ -1,4 +1,4 @@
-// The sync itself (M15 PR 2): a device signs in with its player's code, then saves and loads that player's
+// The sync itself: a device signs in with its player's code, then saves and loads that player's
 // characters. Every save names the version it started from, so a save made from an old copy is refused instead of
 // overwriting a newer one; the app keeps the losing copy as a restore point. A device that has a character open
 // holds it with a lease it renews; another device then sees "open on <device>" and can read or take over.
@@ -21,7 +21,7 @@ const ID_MAX = 64;
 
 /**
  * What one player may keep at the service, so a code that got out (or a bug in the app) can't fill the database's
- * quota and stop sync and the Lager for everyone (security audit 2026-11-20, finding 10). Far above what the group
+ * quota and stop sync and the Lager for everyone. Far above what a group
  * uses (a handful of characters and devices each, 2026-11-21). `characters`: ones not deleted; `rows`: with the
  * marks deleted ones leave (each keeps its list entry), so deleting and adding again can't grow without end.
  * Over a cap the service answers 403 with `max`, and the app says so (src/sync/sync.svelte.ts).

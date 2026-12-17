@@ -1,4 +1,4 @@
-// M9's done check: add-on scripts added through the "Add-on scripts" window's path (MPMB's files dialog,
+// Add-on scripts added through the "Add-on scripts" window's path (MPMB's files dialog,
 // answered as the worker does) show in the Build screen's lists: a class with its subclass in the Class
 // step, a species in the Species step, a cantrip in the Spells step, and their source in the line under
 // the lists. The scripts are made up for the test (no game content), in MPMB's add-on syntax, like a

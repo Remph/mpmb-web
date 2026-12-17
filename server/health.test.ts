@@ -108,7 +108,7 @@ describe('requests', () => {
   });
 
   it('sends its own HTTPS-only header on every answer, errors too', async () => {
-    // remph.de's Strict-Transport-Security leaves out its subdomains (security audit 2026-11-20, finding 11).
+    // remph.de's Strict-Transport-Security leaves out its subdomains.
     const { handle } = service({}, null);
     const server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));

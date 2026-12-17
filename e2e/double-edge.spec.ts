@@ -1,4 +1,4 @@
-// The house rule "double advantage and disadvantage" in a real browser (playtest 2026-11-14, note 8): with
+// The house rule "double advantage and disadvantage" in a real browser: with
 // its homebrew switch on, the advantage window offers three d20 too, the roll shows two arrows, and the mark
 // stays after a reload. The PDF's own boxes show plain advantage.
 import { expect, test } from '@playwright/test';
@@ -27,7 +27,7 @@ test('a skill marked with double advantage shows two arrows, also after a reload
   await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
 
   const stealth = page.locator('button.skill', { hasText: 'Stealth' });
-  // A skill with a number rolls (M14, e2e/dice.spec.ts); this character has no class yet, so its skills show no
+  // A skill with a number rolls (e2e/dice.spec.ts); this character has no class yet, so its skills show no
   // number and a tap opens the advantage window at once, as before.
   await stealth.click();
   const window = page.getByRole('dialog', { name: 'Stealth' });

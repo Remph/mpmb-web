@@ -68,7 +68,7 @@
   const crit = $derived(isCritical(shown));
   const damage = $derived(shown.kind === 'd20' ? shown.ask.damage : undefined);
   /**
-   * A spell whose damage grows with the slot (M17): the card steps the slot level, from the spell's own up to 9.
+   * A spell whose damage grows with the slot: the card steps the slot level, from the spell's own up to 9.
    * The next damage roll uses it; a roll already on the card stays as it was rolled.
    */
   const upcast = $derived.by(() => {
@@ -108,7 +108,7 @@
     if (event.key === 'Escape' && !document.querySelector('dialog[open]')) close();
   }
 
-  // Mock B outlines the number the card's roll came from (app.css `[data-rolled]`), so the eye finds it again.
+  // The card outlines the number its roll came from (app.css `[data-rolled]`), so the eye finds it again.
   // An attribute on another component's element: that component doesn't own it, so this one puts it back.
   $effect(() => {
     const from = dice.from;
@@ -312,7 +312,7 @@
   }
 
   /*
-   * M2 (motion, 2026-11-29): the card rises from the bottom edge, the total tumbles (Tumble.svelte), and the dice and
+   * Motion: the card rises from the bottom edge, the total tumbles (Tumble.svelte), and the dice and
    * the line come in as it lands. `translate`, not `transform`: the card is centred with a transform of its own.
    */
   @media (prefers-reduced-motion: no-preference) {

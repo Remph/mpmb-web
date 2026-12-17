@@ -1,9 +1,8 @@
 // One tab at a time per character. Every save writes the whole character, so with the same character
-// open in two tabs (or windows) each tab overwrote the other's changes without a word (tech review
-// 2026-11-04, finding 2). The browser's Web Locks API holds a lock per character across all tabs of the
-// site: the tab that opens a character first holds it, a second tab sees "open in another tab" and may take
-// it over, and the first tab then stops saving. Firefox, Chrome and Safari 15.4+ have the API; without
-// it (older Safari) every tab works as before.
+// open in two tabs (or windows) each tab overwrote the other's changes without a word. The browser's Web Locks API
+// holds a lock per character across all tabs of the site: the tab that opens a character first holds it, a second tab
+// sees "open in another tab" and may take it over, and the first tab then stops saving. Firefox, Chrome and Safari
+// 15.4+ have the API; without it (older Safari) every tab works as before.
 
 /** The lock's name for a character (one name space for the whole site). */
 export const lockName = (id: string): string => `mpmb-web:character:${id}`;

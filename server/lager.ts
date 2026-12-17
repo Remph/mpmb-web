@@ -1,4 +1,4 @@
-// The group's storage, the "Lager" (M16, decisions.md 2026-11-15): one shared list for everyone with a sync code.
+// The group's storage, the "Lager": one shared list for everyone with a sync code.
 // Groups of items ("magic items", "materials", …), each either with a place per item (in the Lager, with a
 // character, gone) or with counts; and the group's gold.
 //
@@ -240,7 +240,7 @@ const APPLY: { [K in Op['op']]: Apply<K> } = {
     await db.change('DELETE FROM lager_groups WHERE id = ?', [op.id]);
   },
   /**
-   * The groups in this order (Nick, 2026-11-16: the group's own order, the same for everyone). A group the request
+   * The groups in this order (the group's own order, the same for everyone). A group the request
    * doesn't name (one added meanwhile) keeps its place relative to the others, after the named ones.
    */
   orderGroups: async (db, op) => {

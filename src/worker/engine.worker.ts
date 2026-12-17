@@ -279,7 +279,7 @@ async function readPdf(bytes: ArrayBuffer): Promise<SheetSnapshot> {
 /**
  * Runs a command that may run MPMB's scripts. When they make new spell sheet pages on the way (MPMB's
  * Changes window after a level-up, its Spells menu), the spells the page showed as prepared get their tick
- * back, as on the Build screen (playtest 2026-11-14, note 2). `shown` is still the sheet before the command.
+ * back, as on the Build screen. `shown` is still the sheet before the command.
  */
 const keeping = <T>(job: (sheet: Engine) => T): T => {
   const sheet = opened();

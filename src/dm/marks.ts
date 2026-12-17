@@ -1,7 +1,7 @@
-// The key words of a stat block's text, marked so the eye finds them (the group's game master, 2026-12-09:
-// "highlight key words (conditions, saves, damage values etc.) so that they are immediately visible"). Three marks, one look each (mock
-// round 2): to hit and save DC, damage, conditions. Damage always shows its average; the dice come along for the
-// "Damage dice" switch. Works on any text, so a pasted monster gets the same marks as one that came with the app.
+// The key words of a stat block's text (conditions, saves, damage values), marked so the eye finds them at once.
+// Three marks, one look each: to hit and save DC, damage, conditions. Damage always shows its average; the dice come
+// along for the "Damage dice" switch. Works on any text, so a pasted monster gets the same marks as one that came with
+// the app.
 import { averageOf } from './monster.ts';
 
 export type Segment =

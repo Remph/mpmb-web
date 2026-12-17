@@ -1,4 +1,4 @@
-// Players' codes and devices' tokens (M15, design A: one code per player, decisions.md 2026-11-15).
+// Players' codes and devices' tokens: one code per player, one token per device.
 //
 // A code is four words from the BIP39 English list ("orbit-hazard-melt-ripple"): 2048^4, about 44 bits, which is
 // plenty against guessing online (the service locks an address out after a few wrong tries) and easy to type on a
