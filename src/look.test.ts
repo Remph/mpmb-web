@@ -165,6 +165,9 @@ describe('theme colours in app.css', () => {
       expect(contrast(c('hp'), c('hp-soft'))).toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('on-hp'), c('hp'))).toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('temp'), c('temp-soft'))).toBeGreaterThanOrEqual(READABLE);
+      // A raised maximum on the hit point card: "/ 97" and "Max raised by 5" in --temp, "· normally 92" muted.
+      expect(contrast(c('temp'), c('hp-soft')), '--temp on --hp-soft').toBeGreaterThanOrEqual(READABLE);
+      expect(contrast(c('ink-muted'), c('hp-soft')), '--ink-muted on --hp-soft').toBeGreaterThanOrEqual(READABLE);
       ['pp', 'gp', 'ep', 'sp', 'cp'].forEach((coin) =>
         expect(contrast(c(coin), c(`${coin}-soft`))).toBeGreaterThanOrEqual(READABLE),
       );

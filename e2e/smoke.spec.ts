@@ -458,6 +458,28 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   await expect(page.getByText('Max lowered by 3')).toBeVisible();
   await page.getByRole('button', { name: /^Restore max HP to/ }).click();
   await expect(page.getByText(/^Max lowered by/)).toHaveCount(0);
+  // Aid raises the maximum and the hit points together (session 2026-12-16, note 5); End takes it off again.
+  // Healed to full first (an empty field), so the hit below lands exactly on the normal maximum.
+  await page.getByRole('button', { name: 'Heal', exact: true }).click();
+  const healPad = page.getByRole('dialog', { name: 'Heal' });
+  await healPad.getByRole('button', { name: '9', exact: true }).click();
+  await healPad.getByRole('button', { name: 'Heal', exact: true }).click();
+  const hpCard = page.locator('section', { has: page.locator('#hp-title') });
+  await expect(hpCard.locator('.numbers .max')).toHaveText('/ 68');
+  await page.getByRole('button', { name: 'Heal', exact: true }).click();
+  await healPad.getByRole('button', { name: '5', exact: true }).click();
+  await healPad.getByRole('checkbox', { name: /^Raises max HP too/ }).check();
+  await healPad.getByRole('button', { name: 'Heal', exact: true }).click();
+  await expect(page.getByText('Max raised by 5')).toBeVisible();
+  await expect(hpCard.locator('.numbers .max')).toHaveText('/ 73');
+  // Hit back down to the normal maximum: the field must hold "68", as empty would mean full at 73.
+  await page.getByRole('button', { name: 'Damage', exact: true }).click();
+  await damagePad.getByRole('button', { name: '5', exact: true }).click();
+  await damagePad.getByRole('button', { name: 'Take damage' }).click();
+  await expect(hpCard.locator('.numbers .now')).toHaveText('68');
+  await expect(hpCard.locator('.numbers .max')).toHaveText('/ 73');
+  await page.getByRole('button', { name: /^End the raise, max HP back to/ }).click();
+  await expect(page.getByText(/^Max raised by/)).toHaveCount(0);
   // The next opening of the paladin tries again.
   await page.getByRole('link', { name: /Characters/ }).click();
   await page.getByRole('link', { name: /Test Paladin/ }).click();
