@@ -18,7 +18,7 @@ if (!target) throw new Error('#app is missing in index.html');
 registerOffline();
 // public/look.js showed the look already; this also covers a page where that script didn't run.
 look.show();
-// M8's press shrink can push a press near a button's edge off it: hand that click back to the button.
+// The press animation's shrink can push a press near a button's edge off it: hand that click back to the button.
 keepEdgePresses();
 
 export default mount(App, { target });

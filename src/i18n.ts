@@ -49,7 +49,7 @@ export const ui = {
     getPdfLabel: 'PDF holen: den Bogen bei MPMB (öffnet MPMBs Website in einem neuen Tab)',
     getPdfFrom: '„PDF holen“ öffnet MPMBs Website. Die Bögen gibt es auch auf',
     mpmbPatreon: 'MPMBs Patreon',
-    // The About window (playtest 2026-11-14, note 4). The players' first names live only here (Remph's exception).
+    // The About window. The players' first names live only here.
     aboutTitle: 'Über MPMB Web',
     aboutMenuLine: 'Dank, Herkunft und Quellcode',
     aboutThanksTitle: 'Danke',
@@ -65,7 +65,7 @@ export const ui = {
       'Importiere einen ausgefüllten Bogen von MPMB als PDF: Colorful (A4 oder Letter) oder Printer Friendly, Version {version}. Zusatzskripte darin kommen mit.',
     storedHere:
       'Charaktere bleiben in diesem Browser auf diesem Gerät. Mit einer Sicherung nimmst du sie auf ein anderes Gerät mit.',
-    // M15 sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
+    // Sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
     storedSynced:
       'Deine Charaktere liegen in diesem Browser und beim Abgleich. Eine Sicherung ist eine Kopie für dich.',
     syncOffTitle: 'Zwischen deinen Geräten abgleichen',
@@ -267,7 +267,7 @@ export const ui = {
       'Diese Sicherung kommt aus einer neueren Version von MPMB Web. Lade die Seite neu und versuche es noch einmal.',
     wrongSheetBackup: 'Diese Sicherung gehört zu einem anderen Bogen ({what}); hier geht {version}.',
     storageFailed: 'Speichern im Browser hat nicht geklappt: {reason}',
-    // Tech review 2026-11-04: backups, tabs, errors.
+    // Backups, tabs, errors.
     backupDueNamesOne: '{names} hat sich seit der letzten Sicherung geändert.',
     backupDueNames: '{names} haben sich seit der letzten Sicherung geändert.',
     backupDueCount: '{count} Charaktere haben sich seit der letzten Sicherung geändert.',
@@ -368,7 +368,7 @@ export const ui = {
       'Dieser Browser lässt die Seite nicht auf Antworten warten: Fragen von MPMBs Skripten werden nur angezeigt und mit „Abbrechen“ beantwortet.',
     notFound: 'Diesen Charakter gibt es in diesem Browser nicht (mehr).',
 
-    // Play view (M4)
+    // Play view
     hpTitle: 'Trefferpunkte',
     hpMaxLowered: 'Maximum um {count} gesenkt',
     hpMaxRestore: 'Zurücksetzen',
@@ -401,9 +401,9 @@ export const ui = {
     initiative: 'Initiative',
     spellSaveDc: 'Zauber-SG',
     passivePerception: 'Passive Wahrnehmung',
-    // The stat tiles' words (UI review 4, finding 04): one line in a tile about 75 px wide on a laptop. The full
+    // The stat tiles' words: one line in a tile about 75 px wide on a laptop. The full
     // names above stay for screen readers and as the tooltip (named tile*: spellSaveDcShort is the spells tab's).
-    // RK is the German rulebooks' own short form for Rüstungsklasse (Nick, 2026-11-14).
+    // RK is the German rulebooks' own short form for Rüstungsklasse.
     tileAc: 'RK',
     tileProficiency: 'Übung',
     tileSpellDc: 'Zauber-SG',
@@ -645,7 +645,7 @@ export const ui = {
     rollLowestOfThree: 'drei W20, der niedrigste zählt',
     saveTitle: 'Rettungswurf auf {ability}',
     edgeHint: 'Die Markierung bleibt, bis du sie änderst, wie die Kästchen im PDF.',
-    // M14 dice rolls: the card at the bottom of the play view.
+    // Dice rolls: the card at the bottom of the play view.
     diceCard: 'Würfelwurf',
     diceMark: 'Markieren',
     diceMarkLabel: 'Vorteil oder Nachteil für {title} markieren',
@@ -855,11 +855,11 @@ export const ui = {
     lifestyleCost: 'Lebensstil: {name} ({cost} pro Tag)',
     goldTotal: 'Zusammen ≈ {total} GM',
     otherHoldings: 'Weiterer Besitz',
-    // The way into the game master's area (M19), on the start page.
+    // The way into the game master's area, on the start page.
     dmLineTitle: 'Spielleitung',
     dmLineText: 'Die Monster des SRD und deine eigenen, für alle, die das Spiel leiten. Bleibt auf diesem Gerät.',
     dmLineOpen: 'Öffnen',
-    // The group's Lager (M16): a line at the end of the Inventory tab and its side panel.
+    // The group's Lager: a line at the end of the Inventory tab and its side panel.
     lagerTitle: 'Lager',
     lagerLine: 'Das Lager der Gruppe: {items} im Lager, {gold} Gold.',
     lagerLineEmpty: 'Das Lager der Gruppe, für alle mit einem Sync-Code.',
@@ -1008,12 +1008,12 @@ export const ui = {
     conditionSurprised: 'Überrascht',
     conditionUnconscious: 'Bewusstlos',
 
-    // Build screen and sheet menu (M6)
+    // Build screen and sheet menu
     newCharacter: 'Neuer Charakter',
     buildBackToPlay: 'Spielansicht',
     buildSteps: 'Schritte',
     buildDone: 'Fertig: zur Spielansicht',
-    // Phones (M13): the step picker above the step and the way on below it.
+    // Phones: the step picker above the step and the way on below it.
     buildStepOf: '{n} von {total}',
     buildStepPrev: 'Vorheriger Schritt: {step}',
     buildStepNext: 'Nächster Schritt: {step}',
@@ -1586,7 +1586,7 @@ export const ui = {
       'Jeder Charakter in seiner Bogenfarbe. Die stellt „Set Color Theme“ in MPMBs ganzem Menü ein (im Bogenmenü). Lila, MPMBs Standard, behält die Farbe des Farbschemas.',
     lookSheetNow: 'Dieser Charakter: {color}',
     lookMenuLine: '{theme}, {mode}',
-    // Phones (M13): the start page's one button for house rules, look and language.
+    // Phones: the start page's one button for house rules, look and language.
     settingsTitle: 'Einstellungen',
     sheetColorAqua: 'Aquablau',
     sheetColorBlue: 'Blau',
@@ -1672,7 +1672,7 @@ export const ui = {
     dlgNext: 'Weiter zum nächsten Dialog',
     dlgDone: 'Fertig',
     dlgSelect: 'Auswählen',
-    // The guide's starting equipment (finding 10, Nick 2026-12-11; views/build/guide/StartingKit.svelte).
+    // The guide's starting equipment (views/build/guide/StartingKit.svelte).
     kitsTitle: 'Startausrüstung',
     kitsLine:
       'Klasse und Hintergrund geben dir je eine Ausrüstung oder Gold. Eine Ausrüstung trägt auch Rüstung und Waffen unten ein.',
@@ -1682,7 +1682,7 @@ export const ui = {
     kitsGP: 'GM',
     kitsFoot:
       'MPMBs eigene Ausrüstungen, dieselben wie unter Inventar › „Paket oder Startausrüstung“. Aus Versehen genommen? Gegenstände lassen sich im Inventar-Tab entfernen.',
-    // MPMB's windows in the app's frame (finding 08, Nick 2026-12-11; src/popups/frame.ts).
+    // MPMB's windows in the app's frame (src/popups/frame.ts).
     mpmbAsks: 'MPMB fragt',
     mpmbSays: 'MPMB sagt',
     waitingAnswer: 'Wartet auf deine Antwort',
@@ -1713,7 +1713,7 @@ export const ui = {
     back: 'Zurück',
     menuTitle: 'Auswahl',
     dontShowAgain: 'Nicht mehr anzeigen',
-    // Die Anleitung für neue Spieler (Entwurf A, Nick 2026-12-08). MPMBs Regelnamen bleiben englisch.
+    // Die Anleitung für neue Spieler. MPMBs Regelnamen bleiben englisch.
     guideAskTitle: 'Möchtest du eine Anleitung?',
     guideAskBody:
       'Die Anleitung führt dich Schritt für Schritt durch deinen ersten Charakter und sagt, was jede Wahl bedeutet. Das dauert etwa 15 Minuten.',
@@ -1874,7 +1874,7 @@ export const ui = {
     importHint:
       'Import a filled MPMB sheet as a PDF: Colorful (A4 or Letter) or Printer Friendly, version {version}. Add-on scripts in it come along.',
     storedHere: 'Characters stay in this browser on this device. A backup takes them to another device.',
-    // M15 sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
+    // Sync (src/sync/): one code per player, the start page's sync line, its windows, the top bar.
     storedSynced: 'Your characters are kept in this browser and at the sync. A backup is a copy of your own.',
     syncOffTitle: 'Sync between your devices',
     syncOffLine: 'With your four-word code, your characters follow you to every device.',
@@ -2067,7 +2067,7 @@ export const ui = {
     newerBackup: 'This backup comes from a newer version of MPMB Web. Reload the page and try again.',
     wrongSheetBackup: 'This backup belongs to another sheet ({what}); this app reads {version}.',
     storageFailed: 'Saving in the browser failed: {reason}',
-    // Tech review 2026-11-04: backups, tabs, errors.
+    // Backups, tabs, errors.
     backupDueNamesOne: '{names} changed since the last backup.',
     backupDueNames: '{names} changed since the last backup.',
     backupDueCount: '{count} characters changed since the last backup.',
@@ -2165,7 +2165,7 @@ export const ui = {
       'This browser doesn’t let the page wait for answers: questions from MPMB’s scripts are only shown and answered with “Cancel”.',
     notFound: 'This character is not (or no longer) in this browser.',
 
-    // Play view (M4)
+    // Play view
     hpTitle: 'Hit points',
     hpMaxLowered: 'Max lowered by {count}',
     hpMaxRestore: 'Restore',
@@ -2435,7 +2435,7 @@ export const ui = {
     rollLowestOfThree: 'three d20, keep the lowest',
     saveTitle: '{ability} saving throw',
     edgeHint: 'The mark stays until you change it, like the PDF’s check boxes.',
-    // M14 dice rolls: the card at the bottom of the play view.
+    // Dice rolls: the card at the bottom of the play view.
     diceCard: 'Dice roll',
     diceMark: 'Mark',
     diceMarkLabel: 'Mark {title} with advantage or disadvantage',
@@ -2645,11 +2645,11 @@ export const ui = {
     lifestyleCost: 'Lifestyle: {name} ({cost} a day)',
     goldTotal: 'Total ≈ {total} gp',
     otherHoldings: 'Other holdings',
-    // The way into the game master's area (M19), on the start page.
+    // The way into the game master's area, on the start page.
     dmLineTitle: 'Game master',
     dmLineText: "The SRD's monsters and your own, for whoever leads the game. Stays on this device.",
     dmLineOpen: 'Open',
-    // The group's Lager (M16): a line at the end of the Inventory tab and its side panel.
+    // The group's Lager: a line at the end of the Inventory tab and its side panel.
     lagerTitle: 'Lager',
     lagerLine: 'The group’s storage: {items} in the Lager, {gold} gold.',
     lagerLineEmpty: 'The group’s storage, shared by everyone with a sync code.',
@@ -2795,12 +2795,12 @@ export const ui = {
     conditionSurprised: 'Surprised',
     conditionUnconscious: 'Unconscious',
 
-    // Build screen and sheet menu (M6)
+    // Build screen and sheet menu
     newCharacter: 'New character',
     buildBackToPlay: 'Play view',
     buildSteps: 'Steps',
     buildDone: 'Done: to the play view',
-    // Phones (M13): the step picker above the step and the way on below it.
+    // Phones: the step picker above the step and the way on below it.
     buildStepOf: '{n} of {total}',
     buildStepPrev: 'Previous step: {step}',
     buildStepNext: 'Next step: {step}',
@@ -3368,7 +3368,7 @@ export const ui = {
       'Each character in its sheet colour, which “Set Color Theme” in MPMB’s full menu sets (in the Sheet menu). Purple, MPMB’s default, keeps the theme’s colour.',
     lookSheetNow: 'This character: {color}',
     lookMenuLine: '{theme}, {mode}',
-    // Phones (M13): the start page's one button for house rules, look and language.
+    // Phones: the start page's one button for house rules, look and language.
     settingsTitle: 'Settings',
     sheetColorAqua: 'Aqua',
     sheetColorBlue: 'Blue',
@@ -3453,7 +3453,7 @@ export const ui = {
     dlgNext: 'Continue to next dialog',
     dlgDone: 'Done',
     dlgSelect: 'Select',
-    // The guide's starting equipment (finding 10, Nick 2026-12-11; views/build/guide/StartingKit.svelte).
+    // The guide's starting equipment (views/build/guide/StartingKit.svelte).
     kitsTitle: 'Starting equipment',
     kitsLine:
       'Your class and your background each give a kit or gold. A kit also fills in the armour and weapons below.',
@@ -3463,7 +3463,7 @@ export const ui = {
     kitsGP: 'GP',
     kitsFoot:
       'MPMB’s own kits, the same as Inventory › “Pack or starting equipment”. Taken by mistake? Remove items on the Inventory tab.',
-    // MPMB's windows in the app's frame (finding 08, Nick 2026-12-11; src/popups/frame.ts).
+    // MPMB's windows in the app's frame (src/popups/frame.ts).
     mpmbAsks: 'MPMB asks',
     mpmbSays: 'MPMB says',
     waitingAnswer: 'Waiting for your answer',
@@ -3494,7 +3494,7 @@ export const ui = {
     back: 'Back',
     menuTitle: 'Choose',
     dontShowAgain: 'Don’t show again',
-    // The guide for new players (design A, Nick 2026-12-08). MPMB's rules names stay English in both languages.
+    // The guide for new players. MPMB's rules names stay English in both languages.
     guideAskTitle: 'Want a guide?',
     guideAskBody:
       'The guide takes you through your first character one step at a time and says what each choice means. It takes about 15 minutes.',

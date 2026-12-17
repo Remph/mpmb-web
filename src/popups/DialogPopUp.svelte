@@ -77,7 +77,7 @@
     if (action) send(action);
   });
 
-  /** MPMB's window in the app's frame, with the app's own words for the windows it knows (finding 08). */
+  /** MPMB's window in the app's frame, with the app's own words for the windows it knows. */
   const framed = $derived(frameDialog(view.description, input, reminders, t));
   const closer = $derived(findCloser(framed.elements));
 

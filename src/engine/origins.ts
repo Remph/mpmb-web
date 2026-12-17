@@ -1,4 +1,4 @@
-// What the Build screen's species, background and feats steps (M6) need from MPMB's own lists: what it
+// What the Build screen's species, background and feats steps need from MPMB's own lists: what it
 // offers from the sources the player chose (and their add-on scripts), and what the character has. Read
 // inside the sheet, where MPMB keeps it (RaceList, RaceSubList, BackgroundList, FeatsList and the
 // Current* globals), and handed out as JSON. The page writes the choice into MPMB's own fields ("Race",

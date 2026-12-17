@@ -128,7 +128,7 @@
     gap: 0.5rem;
   }
 
-  /* A tap takes it (the rule for picking, finding 11): no second button to confirm. */
+  /* A tap takes it (the rule for picking): no second button to confirm. */
   .option {
     display: grid;
     align-content: start;

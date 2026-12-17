@@ -1,5 +1,5 @@
 # Goes red once a week while MPMB's repository has commits newer than the one the app ships (the commit in
-# vendor/README.md), so an upstream fix doesn't wait until someone happens to look (tech review 3, finding 05).
+# vendor/README.md), so an upstream fix doesn't wait until someone happens to look.
 # A red run makes GitHub mail the repository's owner; the run's summary lists the new commits. What to do then:
 # "Updating" in vendor/README.md. It reads public repositories only: no secrets, read-only token.
 # GitHub pauses scheduled workflows in a public repository after 60 days without a commit; a push wakes it again.

@@ -1,4 +1,4 @@
-// The guide for new players (design A, Nick picked it 2026-12-08) keeps two of MPMB's pop-ups away from a
+// The guide for new players keeps two of MPMB's pop-ups away from a
 // beginner: the Source Selection on a new sheet (the guide's first step asks about books and add-on scripts
 // in plain words instead), and the "Changes Requiring Your Attention" reminder after a class, a level or new
 // scores (the Build screen says in one line what MPMB filled in). MPMB's real questions ("Ask user": which

@@ -149,7 +149,7 @@
   }
 
   /**
-   * One rule for picking (finding 11, Nick 2026-12-11): numbers change the sheet as you tap, so there is no "Put them
+   * One rule for picking: numbers change the sheet as you tap, so there is no "Put them
    * on the sheet" to press. When the sheet's totals lag behind the columns (a new background resets its column and
    * MPMB waits for its dialog), the step runs MPMB's dialog itself, once for each reading: should the totals still
    * lag after that (a sheet MPMB won't total), the old bar comes back with its button instead of a loop.

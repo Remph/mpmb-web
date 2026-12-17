@@ -4,7 +4,7 @@
 //   "#/dm/new"                   a new monster of the game master's own
 //   "#/dm/new/<id>"              a new one, starting as a copy of a monster (an SRD one, to change it)
 //   "#/dm/monsters/<id>/edit"    an own monster, changed
-//   "#/dm/encounters"            the encounters (M19 PR 1.3)
+//   "#/dm/encounters"            the encounters
 //   "#/dm/encounters/<id>"       one encounter open
 //   "#/dm/fight"                 the running fight
 

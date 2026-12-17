@@ -1,4 +1,4 @@
-// The Build screen's "Spells" step (M7, Remph picked a Build step, 2026-11-03): what MPMB's own spell dialogs
+// The Build screen's "Spells" step: what MPMB's own spell dialogs
 // offer, read without showing them, and the player's picks handed to those same dialogs.
 //
 // In Acrobat, "(Re)generate a Spell Sheet" walks through one SPELL SELECTION DIALOG per spell source
@@ -417,7 +417,7 @@ function tickAgain(engine: Engine, before: FieldViews): void {
 /**
  * Counts MPMB's spell sheet generations in the sheet's realm (AppSpellSheetsMade). MPMB makes new pages
  * not only from the Build screen: its Changes window after a level-up offers it, so do its Spells menu and a
- * new spellcasting ability (playtest 2026-11-14, note 2). Wrapping the global catches them all: MPMB's
+ * new spellcasting ability. Wrapping the global catches them all: MPMB's
  * scripts and its timers look the function up by name each time. Run once per opened sheet.
  */
 export const COUNT_SPELL_SHEETS_SCRIPT = `(function () {
@@ -487,7 +487,7 @@ export interface RowMenus {
 }
 
 /**
- * A level's "+ Row" (M7): MPMB's row menu on a new row at `box`, the check box of the row under the
+ * A level's "+ Row": MPMB's row menu on a new row at `box`, the check box of the row under the
  * level's last spell. When that row is in use (`used`: the next level's divider), the new row needs MPMB's
  * own "Insert empty rows" first, and that can't be undone cleanly: MPMB's "Delete row" renumbers the
  * dividers and leaves one that was pushed over a page break on the old page. So the player picks first,

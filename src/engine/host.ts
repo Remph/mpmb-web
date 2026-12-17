@@ -87,7 +87,7 @@ export function menuItems(raw: unknown): MenuItem[] {
 /**
  * Entries that only arrange the printed sheet. "Move to left/right column" in a gear row's menu moves
  * the item to the PDF table's other column; the app shows one list, where it would only make the item
- * jump far down or up (the owner asked, 2026-10-31).
+ * jump far down or up.
  */
 function pdfLayoutOnly(item: MenuItem): boolean {
   return item.cReturn?.includes('#movecol#') ?? false;

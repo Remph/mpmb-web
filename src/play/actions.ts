@@ -1,4 +1,4 @@
-// The Actions card (session feedback, 2026-11-04: "one long line"). MPMB fills Action, Bonus Action and
+// The Actions card (MPMB's actions read as one long line otherwise). MPMB fills Action, Bonus Action and
 // Reaction rows; the first rows always hold the basic actions every creature has ("Attack / Magic /
 // Utilize", "Opportunity Attack"), and features sometimes land twice ("Rallying Cry" and "Rallying Cry
 // (Rallying Cry)"). The card shows the character's own actions as chips and folds the basic ones away.
@@ -112,7 +112,7 @@ export interface ActionRule {
   source: string;
   /**
    * The lines with MPMB's bold and italic marks kept (a bold "8" in "4, 8 or 12"): the view draws them with `textRuns`,
-   * as the Features tab does (playtest 2026-11-07: the bold level was lost).
+   * as the Features tab does (otherwise the bold level is lost).
    */
   lines: string[];
 }
@@ -231,7 +231,7 @@ export function ruleIndex(fields: FieldViews): Map<string, ActionRule> {
     // An item that comes in forms without names of their own is named after the picked one: "Ring (Blue)". What
     // MPMB adds for it keeps the item's own name, though: the item's limited feature says it came from "Ring",
     // an action the form brings from "Ring [Blue] (magic item)". Both find the item's text, which is the picked
-    // form's (playtest 2026-11-08: an add-on item's tile had no text).
+    // form's (an add-on item's tile once had no text).
     const form = actionItem(item.name);
     if (form.note) {
       add(rule, form.name);

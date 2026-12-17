@@ -36,7 +36,7 @@ const EXPECTED: Record<string, string> = {
 
 /**
  * Differences not yet explained: kept as they are until Acrobat's own import of the same PDF shows
- * whether Acrobat does the same (requested 2026-11-04).
+ * whether Acrobat does the same.
  */
 const TO_CHECK: Record<ReferenceCharacter, RegExp> = {
   // Limited features and bonus actions in another order; spell sheet prepared marks.

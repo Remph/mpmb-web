@@ -1,4 +1,4 @@
-// A speed typed in the Speed window (mpmb-web#60) is written to MPMB's Speed fields as text, as in the
+// A speed typed in the Speed window is written to MPMB's Speed fields as text, as in the
 // PDF. MPMB's SetProf("speed") reads whatever differs from its own total as typed in and keeps that
 // difference when species, class or feats change later. These tests pin down what that means for the
 // player: a typed extra survives a species change, the doubled speed of an old sheet is fixed by typing

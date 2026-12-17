@@ -101,7 +101,7 @@ const NOTES_FIELD = 'Extra.Notes';
  * lines the new one doesn't have. MPMB's import empties these notes on purpose ("The 'Notes' section on the
  * 3rd page is now solely what the automation added"), so the automation can write its newer text there. But
  * the field is also where players keep their own notes, and nothing tells them to copy those across: a
- * player who keeps the update would lose them (UI review 2, finding 01). Lines the automation wrote on both
+ * player who keeps the update would lose them. Lines the automation wrote on both
  * sheets are left out, so they don't appear twice; text the automation changed between versions does, once
  * in each wording, which is safer than losing a line the player wrote.
  */

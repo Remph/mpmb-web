@@ -1,4 +1,4 @@
-// Names for the entries a sheet update changed (M11), in the player's language. MPMB's field names are
+// Names for the entries a sheet update changed, in the player's language. MPMB's field names are
 // English and technical; the entries that an import changes most often get a name here, the rest keep
 // MPMB's field name.
 import type { Texts } from '../../i18n.ts';

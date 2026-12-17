@@ -1,8 +1,8 @@
-// The app's own Print, polish round (print review findings 07-12, 2026-12-14) on the SRD reference wizard: the
+// The app's own Print on the SRD reference wizard: the
 // rest of a spell list names its list, the Spells may follow the Features on the same sheet with their title kept
 // on the first list, the Scholar's pointer to the PDF's "Choose Feature" button stays off paper, the top row's
 // values line up, and the page size is left to the print dialog. Where the pages break is checked by printing
-// (the PR's prints); this checks the sheet the browser is handed.
+// (on paper); this checks the sheet the browser is handed.
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';

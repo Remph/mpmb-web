@@ -87,6 +87,11 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
   ask for `prefers-color-scheme`. `test/theme-guard.test.ts` fails otherwise.
 - Every visible text in German and English (`src/i18n.ts`; a missing key is a type error).
 - Comment non-obvious code; explain the "why", not the "what".
+- Comments say why the code is as it is, for any reader of this public repo. No project history in them: no
+  dates of decisions, no names (who picked or asked), no "mock A", milestone (M14), PR, review, finding, playtest
+  or session references. That history lives in commits, PRs and `mpmb-web-dev`. A bug a line guards against is
+  told as the bug itself ("a tap here once opened the menu twice"), not as where it was found. Dates that belong
+  to the code stay: a pinned version's date, when a value was last checked, example file names.
 - The owner builds on Windows: never add two files whose names differ only in case.
 
 ## Licence, content and public identity

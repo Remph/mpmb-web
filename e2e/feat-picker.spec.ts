@@ -1,4 +1,4 @@
-// The feats step's "Add a feat" window (parked item 18): a tap shows what a feat does and adds nothing; "Take …"
+// The feats step's "Add a feat" window: a tap shows what a feat does and adds nothing; "Take …"
 // adds it. On a phone the text takes the list's place and "All feats" leads back to the same row.
 import { expect, test } from '@playwright/test';
 

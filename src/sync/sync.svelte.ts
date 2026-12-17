@@ -1,4 +1,4 @@
-// Sync between a player's devices (M15, design A: one code per player, decisions.md 2026-11-15). The characters
+// Sync between a player's devices (one code per player). The characters
 // stay in this browser as before (IndexedDB, works offline); the sync sends each change to the service on
 // sync.remph.de and brings the changes made on the player's other devices. plan.ts decides what a round does.
 //
@@ -8,8 +8,8 @@
 //   the page comes back into view or the network comes back, and before a character opens;
 // - while a character is open for changes, its lease every LEASE_RENEW_MS, so another device sees "open on …".
 //
-// With auto sync off (the player's switch, per device; Nick 2026-11-15: trying things out on the PC without the saves
-// reaching the Surface), none of that: the device saves as before and talks to the service only when the player taps
+// With auto sync off (the player's switch, per device: trying things out on one device without the saves
+// reaching the others), none of that: the device saves as before and talks to the service only when the player taps
 // "Sync now". It holds no leases either, since it sends nothing by itself; copies that went apart meanwhile are a
 // clash at the next "Sync now", answered by the player as ever.
 import type { Texts } from '../i18n.ts';

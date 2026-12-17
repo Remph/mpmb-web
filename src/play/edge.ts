@@ -33,7 +33,7 @@ export const isAttackRoll = (toHit: string): boolean => toHit !== '' && !/^DC\b/
 export const ARROW = { adv: '▲', dis: '▼' } as const;
 
 /**
- * The group's house rule (playtest 2026-11-14, note 8): "double" advantage or disadvantage, three d20 and
+ * A house rule: "double" advantage or disadvantage, three d20 and
  * the highest or lowest counts. The PDF has only the plain pair of boxes, so the app keeps which pairs are
  * doubled, and of which kind, with the character: { "Ste": "adv" }. A double mark counts only while the
  * PDF's boxes still show that kind, so a mark changed elsewhere (in Acrobat) never shows doubled by mistake.

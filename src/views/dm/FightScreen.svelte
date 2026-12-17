@@ -314,7 +314,7 @@
     gap: 0.625rem;
   }
 
-  /* Upright iPads: two columns, the party and the loot under the order (mock round 1). */
+  /* Upright iPads: two columns, the party and the loot under the order. */
   @media (width < 1000px) {
     .fight {
       grid-template-columns: minmax(15rem, 17rem) minmax(0, 1fr);

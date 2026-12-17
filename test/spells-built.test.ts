@@ -1,4 +1,4 @@
-// M7's done check: each reference character built in the app from a blank sheet, the way the Build
+// Each reference character built in the app from a blank sheet, the way the Build
 // screen's steps write MPMB's fields, then its spells chosen on the Spells step and its prepared spells
 // ticked in the Spells tab. Its spell sheet pages must then hold what Acrobat saved, field by field.
 import { describe, expect, test } from 'vitest';

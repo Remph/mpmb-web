@@ -1,4 +1,4 @@
-// What the Build screen (M6) needs to know from MPMB's own data: the classes it offers (from the sources
+// What the Build screen needs to know from MPMB's own data: the classes it offers (from the sources
 // the player chose) with their subclasses, the classes the character has, and what each next level brings.
 // Read inside the sheet, where MPMB keeps it in globals (ClassList, ClassSubList, classes.known), and
 // handed out as JSON, since objects of the script realm can't leave it as they are.

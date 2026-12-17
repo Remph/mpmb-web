@@ -556,7 +556,7 @@ export function readInventory(fields: FieldViews): Inventory {
         // MPMB marks an item that needs no attunement with "hide" in the box's submitName and hides the box
         // to match. The mark, not the display, is what counts: in the overflow rows (7th item on) MPMB leaves
         // the display alone while the overflow page isn't shown (setMIattunedVisibility), so the box can stay
-        // visible for an item that needs none, or hidden for one that does (playtest 2026-11-14).
+        // visible for an item that needs none, or hidden for one that does.
         attunable: attunable(fields, row),
         rarity: rarityOf(fields[`Extra.Magic Item Description ${row}`]?.userName),
         description: valueOf(fields, `Extra.Magic Item Description ${row}`),

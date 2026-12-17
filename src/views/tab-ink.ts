@@ -1,5 +1,5 @@
 /**
- * M6 (motion, 2026-11-29): the lit tab's underline slides from the old tab to the new one, so the eye follows which way
+ * Motion: the lit tab's underline slides from the old tab to the new one, so the eye follows which way
  * the player moved. A Svelte action on a tab row (`role="tablist"`): it adds one line under the row's lit tab
  * (aria-selected) and moves it when another tab lights up or the row changes size. The tabs' own underline
  * (`::after`) stays for a device set to reduce motion, which gets no line from here; the row's `inked` class hides it

@@ -1,8 +1,8 @@
 // Nothing may be wider than a phone. One box that sticks out past the right edge makes the page scroll
 // sideways, and Chrome on Android then zooms the whole page out to fit it and keeps that zoom after the
-// box is gone: the top bar ends short of the right edge and its top is cut off until a reload (Remph's
-// report, 2026-11-04). Nor may a text box have text under 16 px (see SMALL_FIELDS). The check walks a new
-// character's Build steps, play tabs and a few windows at 360 px.
+// box is gone: the top bar ends short of the right edge and its top is cut off until a reload. Nor may a text box have
+// text under 16 px (see SMALL_FIELDS). The check walks a new character's Build steps, play tabs and a few windows at
+// 360 px.
 import { expect, test, type Page } from '@playwright/test';
 
 const STARTUP = 120_000;
@@ -36,7 +36,7 @@ const STICKING_OUT = `(() => {
 /**
  * Text boxes and selects whose text is under 16 px. Firefox on Android (and Safari) zooms the page into such a
  * box when it gets the focus and stays zoomed after: a window opened from there had its top and left edge off
- * the screen (Remph's report, 2026-11-08). Tick boxes, radio buttons and file pickers don't zoom.
+ * the screen. Tick boxes, radio buttons and file pickers don't zoom.
  */
 const SMALL_FIELDS = `[...document.querySelectorAll('input, textarea, select')]
   .filter((field) => !field.matches('[type=checkbox], [type=radio], [type=file], [type=hidden], [type=range], [type=color]'))
@@ -46,7 +46,7 @@ const SMALL_FIELDS = `[...document.querySelectorAll('input, textarea, select')]
 
 /**
  * Buttons in an open window whose label runs past their edge. On a phone up to three buttons share a window's
- * bottom row; a long German word ("herunterladen") once ran out of its third of 360 px (review of #92).
+ * bottom row; a long German word ("herunterladen") once ran out of its third of 360 px.
  */
 const SPILLING_BUTTONS = `[...document.querySelectorAll('dialog[open] button')]
   .filter((button) => button.getClientRects().length > 0 && button.innerText.trim())
@@ -81,7 +81,7 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
   await page.goto('./');
   await checkPhoneView(page, 'start page');
   await page.getByRole('button', { name: 'New character' }).click();
-  // MPMB's own closing buttons share the bottom row on a phone, like the app's (M13 step 2): a first-run Source
+  // MPMB's own closing buttons share the bottom row on a phone, like the app's: a first-run Source
   // selection has Apply alone, so it takes the whole row.
   const sources = page.getByRole('dialog', { name: 'Source selection' });
   const apply = sources.getByRole('button', { name: 'Apply' });
@@ -89,7 +89,7 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
   expect((await apply.boundingBox())?.width ?? 0).toBeGreaterThan(PHONE.width - 48);
   await checkPhoneView(page, 'Source selection');
   await apply.click();
-  // On a phone the ten steps fold into one picker above the step (M13 step 4); its middle opens them as a sheet.
+  // On a phone the ten steps fold into one picker above the step; its middle opens them as a sheet.
   const picker = page.getByRole('navigation', { name: 'Steps' });
   await expect(picker).toBeVisible({ timeout: STARTUP });
   const goTo = async (name: RegExp) => {
@@ -162,7 +162,7 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
   await expect(page.locator('li.weapon').filter({ hasText: 'Dagger' }).locator('.hit')).toHaveText(/^[+-]\d+$/);
 
   await page.getByRole('link', { name: 'To the play view' }).click();
-  // The phone layout (M13): the places sit in a bar at the bottom; More opens the rarer ones and the rests.
+  // The phone layout: the places sit in a bar at the bottom; More opens the rarer ones and the rests.
   const places = page.getByRole('navigation', { name: 'Parts of the sheet' });
   const more = places.getByRole('button', { name: 'More' });
   await oneByOne(await places.getByRole('button').all(), async (place) => {
@@ -181,7 +181,7 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
     await more.click();
     const window = page.getByRole('dialog', { name: 'More' });
     await checkPhoneView(page, 'More window');
-    // Windows come up from the bottom on a phone, full width (M13 step 2); More sits on the tab bar, lit.
+    // Windows come up from the bottom on a phone, full width; More sits on the tab bar, lit.
     const box = await window.boundingBox();
     const barTop = (await places.boundingBox())?.y ?? 0;
     expect(box && [Math.round(box.x), Math.round(box.width), Math.round(box.y + box.height)]).toEqual([
@@ -196,14 +196,14 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
     await checkPhoneView(page, `play tab ${name}`);
   });
 
-  // Any window closed with Escape gives the focus back to the button that opened it (Modal does it, review of #92).
+  // Any window closed with Escape gives the focus back to the button that opened it (Modal does it).
   const damage = page.locator('.strip').getByRole('button', { name: 'Damage' });
   await damage.click();
   await expect(page.getByRole('dialog', { name: 'Take damage' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Take damage' })).toHaveCount(0);
   await expect(damage).toBeFocused();
-  // A window that replaces the Sheet menu (Look) goes back to the menu's own button (review of #94).
+  // A window that replaces the Sheet menu (Look) goes back to the menu's own button.
   const menuButton = page.getByRole('button', { name: 'Sheet menu', exact: true });
   await menuButton.click();
   await page.getByRole('dialog', { name: 'Sheet menu' }).getByRole('button', { name: /^Look/ }).click();

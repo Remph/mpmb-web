@@ -1,4 +1,4 @@
-// Which of the Lager's groups this device shows folded (Nick, 2026-11-16): one player's tidy view, so it stays in
+// Which of the Lager's groups this device shows folded: one player's tidy view, so it stays in
 // this browser's localStorage and never goes to the service or the other players.
 
 /** Where the folded groups' ids are kept. */

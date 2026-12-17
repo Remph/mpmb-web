@@ -2,14 +2,14 @@
 // changes go onto the new blank sheet as they are, without MPMB's "Import from another sheet".
 //
 // Why: MPMB's import builds the character again from its race, background, classes and feats, so whatever
-// the player changed by hand after the automation is lost or moved. A group character (2026-12-13) had
+// the player changed by hand after the automation is lost or moved. A character that had
 // swapped its background's Alert feat for Lucky: the import added Alert back, which moved every feat down a
 // row and raised initiative; it also set the background's lifestyle again and read a species attack before
 // the species was known, so the attack lost its DC and range. Even an update onto the same version did all
 // that. When a release keeps every field (v24.2.0 to v24.2.1 changed only version texts), nothing needs the
 // import: the character's changes against its old blank sheet apply to the new blank sheet just the same.
 // Releases that change the form still go through the import (import-sheet.ts), which knows MPMB's renamed
-// fields (decision 2026-11-04; carry-over picked by Remph, 2026-12-13).
+// fields.
 import type { CharacterData } from './sheet-data.ts';
 import type { Bookmark, FieldDef, SheetSnapshot } from './types.ts';
 

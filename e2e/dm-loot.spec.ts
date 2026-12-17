@@ -1,4 +1,4 @@
-// NPCs and the loot pile (M19, PR 1.4), on the stand-in sync service: an NPC who fights (in the order) and one who
+// NPCs and the loot pile, on the stand-in sync service: an NPC who fights (in the order) and one who
 // is escorted (beside it), treasure found afterwards in the pile from the start, a drop when its monster falls, and
 // "All to the Lager" landing in the group's Lager. Made-up names and items only.
 /* eslint-disable ts-patterns/no-magic-numbers -- initiative, hit points and gold the test types in */

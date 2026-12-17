@@ -1,4 +1,4 @@
-// Monsters from Foundry VTT (M19 PR 1.6): a game master's own monster, made in Foundry's D&D 5e system (dnd5e 4 and
+// Monsters from Foundry VTT: a game master's own monster, made in Foundry's D&D 5e system (dnd5e 4 and
 // later; checked against 6.1.2), brought in from the file Foundry writes for an actor ("Export Data"). That file
 // holds what was typed in, not what Foundry shows: to hit, save DCs, damage averages and armour class are worked
 // out here as the system does (an ability modifier plus the proficiency bonus of the challenge rating), and the

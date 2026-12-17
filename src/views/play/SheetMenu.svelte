@@ -31,7 +31,7 @@
     toggleLanguage: () => void;
     /** Opens the print window (the play view only; the Build screen has nothing to print from). */
     onprint?: () => void;
-    /** Opens "Fill MPMB PDF" (M10); left out where the menu doesn't offer it. */
+    /** Opens "Fill MPMB PDF"; left out where the menu doesn't offer it. */
     onfillpdf?: () => void;
     /** Shows a companion page to fill in, or adds one (the play view only). */
     oncompanion?: () => void;
@@ -45,8 +45,8 @@
   /**
    * Entries that only change the PDF itself (pages, colours, fonts, printing, flattening), duplicate
    * what the app does its own way (importing), or belong to pages the app doesn't show yet (the
-   * Adventurers League logsheet, M8). "Modifiers" shows or hides the PDF's blue modifier fields, which
-   * the play view doesn't show (yet), so it seemed to do nothing (the owner asked, 2026-10-31).
+   * Adventurers League logsheet). "Modifiers" shows or hides the PDF's blue modifier fields, which
+   * the play view doesn't show (yet), so it seemed to do nothing.
    * Hidden here; MPMB's scripts keep them.
    */
   const PDF_ONLY = [
@@ -184,7 +184,7 @@
         </button>
       {/if}
       {#if open.meta.sheetUpdate?.undone}
-        <!-- After an undo the update waits here too; the line under the top bar can be closed (Remph's pick B). -->
+        <!-- After an undo the update waits here too; the line under the top bar can be closed. -->
         {@const update = open.meta.sheetUpdate}
         <button type="button" class="tile" disabled={busy} onclick={updateSheet}>
           <b>{fill(t.menuUpdateSheet, { to: update.to })}</b><small
@@ -361,7 +361,7 @@
   }
 
   /*
-   * Narrow windows (UI review 3, finding 09): the Units switch goes under its name, the two parts sharing the
+   * Narrow windows: the Units switch goes under its name, the two parts sharing the
    * width, instead of squeezing "Lengths and weights" onto three lines.
    */
   @media (max-width: 499px) {

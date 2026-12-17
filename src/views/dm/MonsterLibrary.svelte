@@ -408,7 +408,7 @@
   /*
    * Phones: the list, then the block. The panel grows with the page; only the list itself keeps a height of its
    * own. Capping the whole panel left the list what the search, filters and "+ New monster" didn't take: one row
-   * at 390x844, none at 320x640 (UI review 5, 01). The list keeps an inner scroll so the search and the stat block
+   * at 390x844, none at 320x640. The list keeps an inner scroll so the search and the stat block
    * stay one short swipe apart instead of 300 rows apart; a short filtered list shrinks to its rows.
    */
   @media (max-width: 699px) {

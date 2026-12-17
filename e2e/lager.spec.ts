@@ -1,5 +1,5 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- counts, gold and sizes are the test data */
-// The group's Lager (M16) in a real browser, on the stand-in sync service (test/fake-sync.ts): the line at the end
+// The group's Lager in a real browser, on the stand-in sync service (test/fake-sync.ts): the line at the end
 // of the Inventory tab, the side panel, adding (a new group, a second of the same material), moving an item, the
 // gold, a change from another device showing within a poll, read only without a connection, folding, the filter,
 // and a saved copy. Made-up items only.

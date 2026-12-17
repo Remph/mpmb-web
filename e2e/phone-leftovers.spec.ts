@@ -1,4 +1,4 @@
-// The last of the phone layout (M13 step 5) at 360 px: the start page's one Settings button, the weapon rows in
+// Phone layout details at 360 px: the start page's one Settings button, the weapon rows in
 // Build -> Armour & weapons, and the companions' "+1 ▾" switcher in the top bar.
 // Names are matched as parts of the accessible name (Playwright's default without `exact`), so no patterns needed.
 import { expect, test, type Page } from '@playwright/test';
@@ -38,7 +38,7 @@ const TO_GEAR = "location.hash = location.hash.split('/build')[0] + '/build/gear
 /**
  * Waits for MPMB's to hit in the weapon's row. The list closes and the row shows the weapon at once, but its to
  * hit and damage come when the engine answers, and they make the row about 45 px taller: a tap aimed before
- * that lands where the next button was, opening nothing (the deploy of #100 waited 3 minutes for a list that
+ * that lands where the next button was, opening nothing (a slow runner once waited 3 minutes for a list that
  * never opened). The row's "Change <weapon>" button shows before the engine answers, so it is no sign.
  */
 async function engineAnswered(page: Page, weapon: string): Promise<void> {
@@ -58,7 +58,7 @@ test('on a phone, the start page has one Settings button for house rules, look a
   await page.goto('./');
   const header = page.getByRole('banner');
   const settings = header.getByRole('button', { name: 'Settings' });
-  // One row: the three buttons needed two at 360 px (UI review 3, finding 08); on a phone they are out of the way.
+  // One row: the three buttons needed two at 360 px; on a phone they are out of the way.
   expect((await header.boundingBox())?.height ?? 0).toBeLessThan(ONE_ROW);
   await expect(header.getByRole('button', { name: 'Look', exact: true })).toBeHidden();
   const box = await settings.boundingBox();
@@ -108,7 +108,7 @@ test('on a phone, weapon rows keep their buttons clear and the companions switch
   });
   const rows = page.locator('li.weapon:not(.empty)');
   await expect(rows).toHaveCount(WEAPONS.length);
-  // Below 500 px Change and ✕ sit under the weapon (UI review 2, finding 15): nothing lies over them.
+  // Below 500 px Change and ✕ sit under the weapon: nothing lies over them.
   await oneByOne(await rows.all(), async (row) => {
     const boxes = (await Promise.all((await row.getByRole('button').all()).map((b) => b.boundingBox()))).filter(
       (b): b is Box => b !== null,
@@ -148,7 +148,7 @@ test('on a phone, weapon rows keep their buttons clear and the companions switch
   await page.keyboard.press('Escape');
   await expect(switcher).toBeFocused();
 
-  // + Companion from the sheet: its window hands the focus back to "+1 ▾", not to the page (review of #99).
+  // + Companion from the sheet: its window hands the focus back to "+1 ▾", not to the page.
   await switcher.click();
   await sheet.getByRole('button', { name: '+ Companion' }).click();
   await expect(page.getByRole('dialog', { name: 'Add a companion' })).toBeVisible();

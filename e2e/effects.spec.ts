@@ -61,7 +61,7 @@ test('quick taps on an effect switch add its AC bonus once', async ({ page }) =>
   await taps(ODD);
   await expect(stance).toHaveAttribute('aria-pressed', 'true');
   await expect(armorClass).toContainText('18');
-  // The tile says the effect adds to it (UI review 3, finding 05).
+  // The tile says the effect adds to it.
   await expect(page.getByRole('button', { name: /^Armour class 18 \(\+2 from Made-up Stance\)/ })).toBeVisible();
   await expect(page.locator('.top .status:not(.busy)')).toBeVisible();
   await expect(armorClass).toContainText('18');

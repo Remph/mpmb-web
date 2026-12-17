@@ -1,5 +1,5 @@
-// Feet or metres. The monsters that come with the app are in feet (the SRD 5.2.1); the group writes metres
-// (the group's game master's stat blocks, 2026-12-09). The game master picks once for the whole area; metres turn
+// Feet or metres. The monsters that come with the app are in feet (the SRD 5.2.1); German groups write metres.
+// The game master picks once for the whole area; metres turn
 // 5 ft into 1.5 m, as the German rules do. A monster of the game master's own pasted in feet is shown the same way;
 // metres typed stay metres.
 

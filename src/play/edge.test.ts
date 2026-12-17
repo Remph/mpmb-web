@@ -1,4 +1,4 @@
-// The house rule's double marks (playtest 2026-11-14, note 8) on top of the PDF's plain boxes.
+// The house rule's double marks on top of the PDF's plain boxes.
 import { describe, expect, it } from 'vitest';
 import { ui } from '../i18n.ts';
 import { arrowOf, edgeWord, isDouble, withDouble } from './edge.ts';

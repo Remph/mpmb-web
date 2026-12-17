@@ -1,4 +1,4 @@
-// M17 potions (Nick picked mock A, 2026-11-16): a Drink button on a healing potion's gear row opens a window; an
+// Healing potions: a Drink button on a healing potion's gear row opens a window; an
 // action heals the full value, a bonus action rolls the dice. The healing and one potion fewer reach the sheet at
 // once, and the dice card offers Undo. The SRD reference paladin carries 5 Potion of Healing (2d4+2).
 import { expect, test } from '@playwright/test';

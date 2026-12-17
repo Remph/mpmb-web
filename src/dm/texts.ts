@@ -1,9 +1,9 @@
-// Every visible text of the game master's area (M19), in both languages. Kept apart from src/i18n.ts because the
+// Every visible text of the game master's area, in both languages. Kept apart from src/i18n.ts because the
 // area is a script of its own, loaded only when it opens; the start page's line into it stays in src/i18n.ts. The
 // `satisfies` check makes a missing translation a type error, as there.
 //
-// "Game master" and "Spielleitung", not "Dungeon Master": that is Wizards' term (DM view plan, 2026-11-29). German
-// rules words follow the German 2024 rules where the group uses them (Rettungswurf, Trefferpunkte, RK).
+// "Game master" and "Spielleitung", not "Dungeon Master": that is Wizards' term. German
+// rules words follow the German 2024 rules (Rettungswurf, Trefferpunkte, RK).
 import type { Lang } from '../i18n.ts';
 
 export const dmTexts = {

@@ -1,4 +1,4 @@
-// The Lager's protocol (M16): what the service (server/lager.ts) and the app (src/lager/lager.ts) send each other,
+// The Lager's protocol: what the service (server/lager.ts) and the app (src/lager/lager.ts) send each other,
 // and the limits the service enforces. Both import this one file, so a change on one side that the other doesn't
 // follow is a type error, not a refusal at the table. No imports and nothing but types and constants: esbuild
 // bundles it into the service as it is, and the service's type check (server/tsconfig.json) reads it too.

@@ -1,4 +1,4 @@
-// The form for a monster of the game master's own (the second way to add one, after pasting; DM view mock round 1).
+// The form for a monster of the game master's own (the second way to add one, after pasting).
 // The form lists a monster's lines one under the other, each with the box it goes in, instead of box by box: adding a
 // line is one button, and moving one to another box is one choice. These helpers turn the boxes into lines and back.
 import { DEFENCES, GROUP_KINDS, averageOf, plainDice } from './monster.ts';

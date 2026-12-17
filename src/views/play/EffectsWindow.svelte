@@ -119,7 +119,7 @@
             </p>
           {/if}
         </div>
-        <!-- Last, after what it removes: on a phone a new effect's first button was Remove (UI review 3, 07). -->
+        <!-- Last, after what it removes: on a phone a new effect's first button was Remove. -->
         <button
           type="button"
           class="remove"

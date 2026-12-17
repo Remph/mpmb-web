@@ -1,4 +1,4 @@
-// The guide for new players (design A, Nick 2026-12-08) in a real browser: the question on the first New character,
+// The guide for new players in a real browser: the question on the first New character,
 // asked once per browser; and a guided Fighter from the books step to Ready, with MPMB's Source Selection and Changes
 // reminders kept away (MPMB's real questions, "Ask user", still come up), the guide's ability score suggestion, and
 // "Start playing". These tests start from an empty browser, unlike the others (e2e/no-guide.ts).
@@ -31,7 +31,7 @@ const guideTitle = (page: Page, name: string) => page.locator('#guide-card-title
 
 /**
  * MPMB's questions the guide leaves to the player (a size, a language, a gaming set): its defaults are fine here. In
- * the app's frame (finding 08) they are "MPMB asks …"; a language question's button says "Pick later" while empty.
+ * the app's frame they are "MPMB asks …"; a language question's button says "Pick later" while empty.
  */
 async function answerAskUser(page: Page): Promise<void> {
   // Only a question the engine waits on: after the OK the window stays (busy) until the engine says it closed, and a
@@ -49,7 +49,7 @@ test('the first New character asks once; "No, I know my way" is remembered and t
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./');
-  // No character yet: making one is the page's main action, and the empty list says how to start (finding 09).
+  // No character yet: making one is the page's main action, and the empty list says how to start.
   await expect(page.getByRole('button', { name: 'New character' })).toHaveClass(has('primary'));
   await expect(page.getByRole('button', { name: 'Import PDF' })).not.toHaveClass(has('primary'));
   await expect(page.getByText('Start with New character')).toBeVisible();
@@ -142,7 +142,7 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   await expect(rail.getByRole('button', { name: has('Books & add-on scripts') })).toContainText('Only the free rules');
 
   // The play view's way in (the Combat tab's "Change weapons" opens …/build/gear) moves the guide there, and the
-  // guide's own steps still move on from it (review of #122: the page froze, the guide snapped back to that step).
+  // guide's own steps still move on from it (the page once froze, the guide snapping back to that step).
   const buildUrl = page.url();
   await page.goto(`${buildUrl}/gear`);
   await expect(page.getByRole('heading', { name: 'Armour & weapons' }).first()).toBeVisible();
@@ -192,7 +192,7 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .first()
     .click();
   // The Soldier's gaming set and the Human's two languages: OK on MPMB's questions kept their stand-in names
-  // ("A Gaming Set", "from Human (1/2)"), so they are still picks (UI review 5, 03).
+  // ("A Gaming Set", "from Human (1/2)"), so they are still picks.
   await expect(rail.getByRole('button', { name: has('Skills & languages') })).toContainText('3 picks still open');
   for (const language of ['Elvish', 'Dwarvish']) {
     await page.getByRole('button', { name: 'Pick a language from Human' }).first().click();
@@ -202,7 +202,7 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   await page.getByRole('dialog', { name: 'Add tool' }).getByRole('button', { name: /^Dice/ }).first().click();
   await expect(page.getByText('✓ Nothing left to pick')).toBeVisible();
 
-  // Armour & weapons before Choices (one order with the Build screen, Nick 2026-12-11).
+  // Armour & weapons before Choices (the same order as the Build screen).
   await next('Armour & weapons').click();
   await page.getByRole('button', { name: has('No armour') }).click();
   await page
@@ -219,7 +219,7 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .click();
   await expect(page.locator('.weapon').filter({ hasText: 'Longsword' }).locator('.hit')).toHaveText(signedNumber);
 
-  // Starting equipment (finding 10): the Soldier's kit through MPMB's own menu item; it brings the background's
+  // Starting equipment: the Soldier's kit through MPMB's own menu item; it brings the background's
   // weapons too. One pick per group: the gold waits, greyed.
   const kits = page.getByRole('region', { name: 'Starting equipment' });
   const soldier = kits.getByRole('group', { name: 'Soldier' });

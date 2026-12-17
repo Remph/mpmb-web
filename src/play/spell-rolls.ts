@@ -1,4 +1,4 @@
-// What a spell on the Spells tab can roll (M17, M14's follow-up 2): its spell attack and its damage, read from
+// What a spell on the Spells tab can roll: its spell attack and its damage, read from
 // MPMB's one-line summary on the spell sheet. MPMB writes those lines for a person, not a program, but it uses
 // the same words throughout ListsSpells.js: "Rngd spell atk for 2d8+3 Cold dmg", "Spell attack for 4d6+1d6/SL
 // Radiant dmg", "6-m rad all crea 8d6+3+1d6/SL Fire dmg,; save half". The sheet's line already has what the

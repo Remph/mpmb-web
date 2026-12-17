@@ -155,7 +155,7 @@ export class SyncApi {
     return this.call('DELETE', `/characters/${encodeURIComponent(id)}/lease`);
   }
 
-  /** The group's Lager (M16); only `{version}` when it is still at `since`. */
+  /** The group's Lager; only `{version}` when it is still at `since`. */
   lager(since: number | null): Promise<unknown> {
     return this.call('GET', since === null ? '/lager' : `/lager?since=${since}`);
   }

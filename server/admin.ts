@@ -1,4 +1,4 @@
-// The admin page at /admin (Nick's pick, decisions.md 2026-11-15): Nick adds a player and gets their code, gives a
+// The admin page at /admin: the admin adds a player and gets their code, gives a
 // player a new code, or removes a player (after a second press: no scripts, so no confirm() either). Behind ADMIN_PASSWORD, which lives in Plesk's Secrets. A plain form without
 // scripts: every button posts the form, and the answer is the page again.
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -168,7 +168,7 @@ const SHORT_HASH = 7;
 const SOURCE = 'https://github.com/Remph/mpmb-web/tree/';
 
 /**
- * Which build runs (finding 09): the short commit, linked to its source unless the bundle was built from changed
+ * Which build runs: the short commit, linked to its source unless the bundle was built from changed
  * files, and when it was built. /health has the same in full.
  */
 function buildLine(build: BuildInfo, lang: Lang, t: Texts): string {
@@ -254,7 +254,7 @@ export async function adminPost(
   }
   const password = form.get('password') ?? '';
   if (!samePassword(password, adminPassword)) return { message: t.wrong };
-  // Only Nick knows the password, so a right one may forget the overall count as well (his own typos).
+  // Only the admin knows the password, so a right one may forget the overall count as well (their own typos).
   await clearTries(context.db, key);
   await clearTries(context.db, ADMIN_ALL_KEY);
   const view: AdminView = { password };

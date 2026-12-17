@@ -1,5 +1,5 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- ammunition counts and experience points are the test data */
-// The parity leftovers (2026-11-04): ammunition, experience points and the advantage marks on
+// Ammunition, experience points and the advantage marks on
 // initiative and attacks, each run through MPMB's own scripts on the reference paladin.
 import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';

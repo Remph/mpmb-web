@@ -83,7 +83,7 @@
     ending = false;
     await encounters.endFight();
   }
-  /** The same words and order as a character's Sheet menu (UI review 5, 06 c); metres stay the default here. */
+  /** The same words and order as a character's Sheet menu; metres stay the default here. */
   const unitChoices: { value: Units; label: 'imperial' | 'metric' }[] = [
     { value: 'ft', label: 'imperial' },
     { value: 'm', label: 'metric' },
@@ -310,7 +310,7 @@
     padding: 0.625rem 1rem 2rem;
   }
 
-  /* The fight uses a second screen's whole width (the group's game master, 2026-12-09): "All" puts blocks side by side. */
+  /* The fight uses a second screen's whole width: "All" puts blocks side by side. */
   .page.wide {
     max-width: none;
   }

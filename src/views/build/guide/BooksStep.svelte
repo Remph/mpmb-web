@@ -127,7 +127,7 @@
     {#if unreadable.length}<p class="note error">
         {unreadable.map((name) => fill(t.addOnsUnreadable, { name })).join(' ')}
       </p>{/if}
-    <!-- What a script can do, said where scripts come in (security audit 2026-11-20, finding 08). -->
+    <!-- What a script can do, said where scripts come in. -->
     <p class="note">{t.addOnsTrust}</p>
   {/if}
   <p class="note">{t.guideBooksAsk}</p>

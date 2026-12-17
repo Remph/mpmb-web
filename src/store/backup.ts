@@ -1,8 +1,8 @@
 // Backup files: characters as JSON, to keep them safe and to move them to another device. A character
 // is stored as its differences from exactly the blank sheet it was saved with, so a backup names the
 // sheet (type and version) of the app that made it, and each character's own document info names its
-// version: one that has not been opened since the app moved to a new release is still on the older one
-// (M11), which the app keeps and updates on opening.
+// version: one that has not been opened since the app moved to a new release is still on the older one,
+// which the app keeps and updates on opening.
 import { CHARACTER_FORMAT, FORMAT_VERSION } from '../engine/sheet-data.ts';
 import type { SheetId } from '../engine/sheet-id.ts';
 import type { StoredCharacter } from './characters.ts';
@@ -70,7 +70,7 @@ const NAME_LENGTH = 40;
 /** "2026-10-29" from an ISO date. */
 const DAY_LENGTH = 10;
 
-/** "anna-mpmb-2026-11-03.pdf": a character filled into the player's MPMB sheet (M10). */
+/** "anna-mpmb-2026-11-03.pdf": a character filled into the player's MPMB sheet. */
 export function filledPdfName(name: string, now = new Date()): string {
   const day = now.toISOString().slice(0, DAY_LENGTH);
   return `${fileSafe(name).slice(0, NAME_LENGTH) || 'character'}-mpmb-${day}.pdf`;

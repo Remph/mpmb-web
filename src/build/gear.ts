@@ -1,4 +1,4 @@
-// The "Armour & weapons" Build step (M6.5): what the page-1 armour, shield and attack fields hold, and
+// The "Armour & weapons" Build step: what the page-1 armour, shield and attack fields hold, and
 // how the step's lists describe MPMB's armour and weapons. Every change goes into MPMB's own fields
 // ("AC Armor Description", "AC Shield Bonus Description", "Attack.N.Weapon Selection"); MPMB's scripts
 // (ApplyArmor, ApplyShield, ApplyWeapon) then work out AC, to hit and damage as in Acrobat.

@@ -1,4 +1,4 @@
-// The left column's layout (UI review 4, findings 03 and 04), measured in the browser because only real text
+// The left column's layout, measured in the browser because only real text
 // widths show it: the hit dice rows share their columns, and the stat tiles are equal with one-line labels, in
 // German too (its long words once widened a column and wrapped "Passive Wahrnehmung").
 import { expect, test } from '@playwright/test';
@@ -44,7 +44,7 @@ const LAYOUT = `(() => {
 
 /**
  * The AC tile's note on how foes roll ("Foes: disadvantage") sits inside the tile's one-line label; it must wrap
- * onto lines of its own instead of being cut off at the tile's edge (the review of this fix found it cut).
+ * onto lines of its own instead of being cut off at the tile's edge.
  */
 const MARK = `(() => {
   const mark = document.querySelector('.tiles button.tile .k small.against');

@@ -1,5 +1,5 @@
 // The time "Last changed …, just now" is measured against. Date.now() isn't reactive, so without a clock the line
-// would say "just now" for as long as the window stays open (review 03).
+// would say "just now" for as long as the window stays open.
 
 /** How often the clock moves: "just now" lasts a minute, so it turns into a time within half a minute after. */
 const TICK_MS = 30_000;

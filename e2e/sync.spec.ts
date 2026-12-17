@@ -1,4 +1,4 @@
-// Sync between two devices in a real browser (M15, mock A): two browser contexts, each with its own storage, as
+// Sync between two devices in a real browser: two browser contexts, each with its own storage, as
 // a laptop and an iPad of the same player, on a stand-in for the sync service (test/fake-sync.ts) that Playwright
 // answers in place of https://sync.remph.de. The real service's own tests are in server/sync.test.ts, the app
 // against it in test/sync-real.test.ts.
@@ -66,7 +66,7 @@ test('a character made on the laptop shows on the iPad, read only while open the
   await expect(ipad.getByText(readOnlyLine)).toBeVisible({ timeout: STARTUP });
   await expect(ipad.getByText('Read only', { exact: true })).toBeVisible();
   await ipad.getByRole('tab', { name: 'Notes' }).click();
-  // Notes with text show as read text (UI review 5, 05); read only, Edit stays off.
+  // Notes with text show as read text; read only, Edit stays off.
   const ipadEdit = ipad.getByRole('button', { name: 'Edit', exact: true });
   await expect(ipad.getByRole('tabpanel').getByText('From the laptop')).toBeVisible();
   await expect(ipadEdit).toBeDisabled();

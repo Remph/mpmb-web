@@ -1,4 +1,4 @@
-// The campaign file (M19, PR 1.5): an encounter with an NPC and treasure, and the party, saved on one device and
+// The campaign file: an encounter with an NPC and treasure, and the party, saved on one device and
 // loaded on another (a fresh browser context: no data of the app there). Made-up names only.
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';

@@ -1,5 +1,5 @@
-// The guide for new players (design A, Nick picked it 2026-12-08): the Build screen's steps in the Build screen's
-// order (one order for both, Nick 2026-12-11: Armour & weapons before Choices, so weapon masteries are chosen with
+// The guide for new players: the Build screen's steps in the Build screen's
+// order (one order for both: Armour & weapons before Choices, so weapon masteries are chosen with
 // the weapons already on the sheet), each with a card that says what it is and one tip, and Back / Next at its end.
 // This file is the pure part: which steps a character gets, when a step counts as done, the ability score
 // suggestion, and what the browser keeps (asked once per device, like the look; not synced).
@@ -82,7 +82,7 @@ const [STR, DEX, CON, INT, WIS, CHA] = ABILITY_NAMES.map((_, i) => i) as [
 ];
 /**
  * After the class's own abilities and Constitution: Dexterity (armour class, initiative), Wisdom (Perception,
- * the most common saves), Strength, Charisma, Intelligence. A Fighter gets 15 13 14 8 12 10, as in the mock.
+ * the most common saves), Strength, Charisma, Intelligence. A Fighter gets 15 13 14 8 12 10.
  */
 const FALLBACK_ORDER = [DEX, WIS, STR, CHA, INT];
 const PLUS_TWO = 2;
@@ -117,7 +117,7 @@ export interface ScoreSuggestion {
 }
 
 /**
- * The guide's suggestion (Nick's call in the mock, 2026-12-08): the standard array, highest in the class's main
+ * The guide's suggestion: the standard array, highest in the class's main
  * ability, then Constitution; the background's +2 and +1 on the same two, as far as the background names them
  * (`allowed`: its abilities, or all six with the house rule "background boosts anywhere").
  */

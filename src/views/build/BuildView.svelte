@@ -72,7 +72,7 @@
 
   let { session, open, choice, at, toggleLanguage, t }: Props = $props();
 
-  // A restore point before the Build screen changes anything (Remph's pick, 2026-11-08); none when nothing
+  // A restore point before the Build screen changes anything; none when nothing
   // changed since the last one.
   onMount(() => {
     void session.takePoint('build');
@@ -94,7 +94,7 @@
   });
   let menuOpen = $state(false);
   /**
-   * Phones (M13, mock-up pass 1 and 2, Nick approved): below this width the ten steps fold into one picker
+   * Phones: below this width the ten steps fold into one picker
    * above the step, with the way on under the step. Matches the CSS's 699 px and the play view's PHONE_BELOW.
    * 0 before the first measurement: the laptop layout, as before.
    */
@@ -157,7 +157,7 @@
 
   const openChoices = $derived(info?.choices.filter((c) => c.open).length ?? 0);
   const modifiersSet = $derived(setCount(fields));
-  // Skills to tick, and languages or tools still under MPMB's stand-in name ("from Rogue", UI review 5, 03).
+  // Skills to tick, and languages or tools still under MPMB's stand-in name ("from Rogue").
   const skillsOpen = $derived(
     openSkillPicks(skillChoices(fields, readSkillSources(fields))) + openLangToolPicks(fields),
   );
@@ -193,7 +193,7 @@
         .join(' · ') || t.buildNone,
     modifiers: modifiersSet ? fill(t.buildModSetCount, { n: String(modifiersSet) }) : t.buildNone,
   });
-  /** Shown as a badge on the step, like the mock-up: what still waits for the player. */
+  /** Shown as a badge on the step: what still waits for the player. */
   /** Spells step picks not on the spell sheet yet: the player left the step before "Update spell sheet". */
   const unsent = $derived(unsentFor(open.meta.id, open.meta.updated)?.changes ?? 0);
   const badges = $derived<Partial<Record<BuildStep, number>>>({
@@ -214,7 +214,7 @@
     modifiers: t.buildModifiers,
   });
 
-  // ---- The guide for new players (design A, Nick 2026-12-08) ----
+  // ---- The guide for new players ----
 
   /** The guide for this character (its step, the first step's answer), or null while it is off. */
   const guided = $derived(guide.of(open.meta.id));
@@ -411,7 +411,7 @@
   }
 
   /**
-   * The guide's starting equipment (finding 10): a kit through MPMB's own item of the Inventory tab's equipment menu
+   * The guide's starting equipment: a kit through MPMB's own item of the Inventory tab's equipment menu
    * (`answer`), or the background's 50 GP, which MPMB has no item for, straight into the gold. Kept in the guide, so
    * the card shows the pick and doesn't take it twice.
    */
@@ -931,7 +931,7 @@
     }
   }
 
-  /* Phones (M13): one column; the steps live in the picker above and its sheet. */
+  /* Phones: one column; the steps live in the picker above and its sheet. */
   .build.phone {
     grid-template-columns: minmax(0, 1fr);
     padding: 0.75rem 0.75rem 2rem;
@@ -948,7 +948,7 @@
   }
 
   /*
-   * The step picker (mock-up pass 1, Build): it floats over the step while it scrolls by, so it gets its own
+   * The step picker: it floats over the step while it scrolls by, so it gets its own
    * surface. The top bar above it scrolls away, as in the play view.
    */
   .picker {

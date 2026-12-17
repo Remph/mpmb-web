@@ -86,7 +86,7 @@
   /** Wide enough for the add list next to the chosen spells (the laptops, the iPad across). */
   const wide = new MediaQuery('min-width: 1100px');
   /**
-   * Phones (UI review 2, finding 17): the line that says whether the sheet is up to date sits above the sources, so
+   * Phones: the line that says whether the sheet is up to date sits above the sources, so
    * the sticky bar keeps only its two buttons, side by side, instead of a fifth of the screen.
    */
   const phone = new MediaQuery('max-width: 699px');
@@ -622,7 +622,7 @@
             {#if state === 'over'}<p class="muted">{t.spellsOver}</p>{/if}
           {/if}
 
-          <!-- Own spells right after the cantrips (Remph's pick A, 2026-11-08): most are cantrip-like gifts. -->
+          <!-- Own spells right after the cantrips: most are cantrip-like gifts. -->
           {@render ownPart(source, draft)}
 
           {#if source.type === 'list'}
@@ -1183,7 +1183,7 @@
     font-size: 0.875rem;
   }
 
-  /* One column no wider than the card: a long German option (UI review 4, finding 06) cuts its text, not the page. */
+  /* One column no wider than the card: a long German option cuts its text, not the page. */
   .show {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1330,7 +1330,7 @@
   }
 
   /*
-   * Phones (UI review 2, finding 17): Save DC and Attack go under the intro instead of squeezing it, the status line
+   * Phones: Save DC and Attack go under the intro instead of squeezing it, the status line
    * sits above the sources (see `phone`), and the bar is one row of two buttons.
    */
   @media (max-width: 699px) {
@@ -1356,7 +1356,7 @@
       margin-left: 0;
     }
 
-    /* Both share the row; a long German word stays whole (window gotchas, #92 review). */
+    /* Both share the row; a long German word stays whole. */
     .acts button {
       flex: 1 1 0;
       min-width: auto;

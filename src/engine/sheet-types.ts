@@ -1,5 +1,5 @@
 // MPMB's other sheet types for the 2024 rules, which the app reads and fills besides the Colorful A4 sheet
-// it runs on (Nick, 2026-12-14: the two Printer Friendly sheets, then Colorful Letter). All of them run the
+// it runs on: the two Printer Friendly sheets and Colorful Letter. All of them run the
 // same scripts and share most field names, but each has its own layout, so a character moves between them
 // with MPMB's own "Import from another sheet", as a player does in Acrobat (import-sheet.ts). The app ships
 // no data of these sheets: a filled PDF brings its own form, and so does the blank one a player fills.

@@ -1,4 +1,4 @@
-// The roll the card shows (M14, Nick picked mock B on 2026-11-15): a tap on a to-hit, a save, a skill or
+// The roll the card shows: a tap on a to-hit, a save, a skill or
 // initiative rolls at once with the mark on the sheet, and the card at the bottom of the play view shows it.
 // One roll at a time: the next tap replaces it. The rolls never leave this browser (sharing waits for sync).
 import { critical, formulaText, natural, plus, rollD20, rollFormula } from '../dice/dice.ts';
@@ -15,7 +15,7 @@ export interface DamageAsk {
   type: string;
   /**
    * A spell that deals more with a higher slot (MPMB's "8d6+3+1d6/SL"): its own level and what each level above
-   * adds. The card then has a slot level to step up (M17).
+   * adds. The card then has a slot level to step up.
    */
   upcast?: { level: number; per: Formula };
 }
@@ -35,7 +35,7 @@ export interface D20Ask {
   damage?: DamageAsk;
 }
 
-/** A healing potion drunk from the inventory (M17): already applied to the hit points when the card shows it. */
+/** A healing potion drunk from the inventory: already applied to the hit points when the card shows it. */
 export interface HealShown {
   kind: 'heal';
   /** "Potion of Healing". */
@@ -68,7 +68,7 @@ class Dice {
   /** Counts the rolls, so the card can tell a new roll from the same one (and announce it again). */
   count = $state(0);
   /**
-   * The number on the sheet the roll came from: the card outlines it (mock B) and hands the focus back to it when
+   * The number on the sheet the roll came from: the card outlines it and hands the focus back to it when
    * it closes. A roll from the card's own buttons (damage, again) keeps it. Raw: a DOM element, never a proxy.
    */
   from: HTMLElement | null = $state.raw(null);

@@ -1,4 +1,4 @@
-// The group's Lager as the open page keeps it (M16): read from the sync service, asked again every few seconds
+// The group's Lager as the open page keeps it: read from the sync service, asked again every few seconds
 // while someone looks at it, and changed by small ops. A change shows at once (applyOps) and is replaced by the
 // service's answer; one that doesn't get through is dropped again at the next read, and the panel says so.
 //

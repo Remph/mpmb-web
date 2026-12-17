@@ -1,4 +1,4 @@
-// The campaign file (M19 PR 1.5): the game master's own monsters, encounters (with their NPCs and treasure) and the
+// The campaign file: the game master's own monsters, encounters (with their NPCs and treasure) and the
 // party's names in one file. A copy to keep (the browser's storage can be cleared) and the way to bring a campaign
 // to another device. JSON with a name and a version: version 1 held the own monsters only and still loads. A loaded
 // file is read field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is

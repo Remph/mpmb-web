@@ -57,7 +57,7 @@ export interface CharacterHomebrew {
   doubleEdges?: DoubleMarks;
 }
 
-/** A character moved to a new release of MPMB's sheet with MPMB's own import (M11). */
+/** A character moved to a new release of MPMB's sheet with MPMB's own import. */
 export interface SheetUpdate {
   /** MPMB's version numbers, as the sheets' document info has them ("24.2.0"). */
   from: string;
@@ -77,7 +77,7 @@ export interface SheetUpdate {
   carried?: boolean;
   /**
    * After an undo, the player closed the line that offers the update again ("Not now"): the Sheet menu keeps
-   * the offer as a tile instead (Remph's pick B, 2026-12-13).
+   * the offer as a tile instead.
    */
   parked?: boolean;
 }
@@ -96,7 +96,7 @@ export interface PreviousVersion extends StoredCharacter {
 }
 
 const DB_NAME = 'mpmb-web';
-/** 2: the `previous` store (M11). 3: the `points` store (restore points). 4: the `sync` store (M15). */
+/** 2: the `previous` store (sheet updates). 3: the `points` store (restore points). 4: the `sync` store. */
 const DB_VERSION = 4;
 const META = 'meta';
 const DATA = 'data';
@@ -129,7 +129,7 @@ const committed = (tx: IDBTransaction): Promise<void> =>
 /**
  * Another tab and this one disagree on the database's version (a deploy came between them). Without
  * these, the newer tab's opening waited without end while the older tab kept the database open, and the
- * start page stayed empty without a word (tech review 2026-11-04, finding 3).
+ * start page stayed empty without a word.
  */
 export interface VersionEvents {
   /** This tab wants a newer version, and an older tab still has the database open. */
@@ -319,7 +319,7 @@ export class CharacterStore {
 
   /**
    * A character from the sync service, all or none: the copy and its record together. `point`: this browser's
-   * copy first becomes a restore point (it lost a clash; decisions.md 2026-11-08), even when its `updated` matches
+   * copy first becomes a restore point (it lost a clash), even when its `updated` matches
    * the newest point's, since what it lost against is newer.
    */
   async putSynced(

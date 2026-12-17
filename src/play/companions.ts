@@ -203,7 +203,7 @@ export const addedPage = (before: string[], after: string[]): string | null =>
 
 /**
  * A companion from a spell (Find Familiar, Find Steed) disappears at 0 hit points and comes back when the spell
- * is cast again (Remph picked "the page stays", 2026-11-07). The page keeps it all, so 0 HP is the mark:
+ * is cast again (the page stays). The page keeps it all, so 0 HP is the mark:
  * nothing else is stored, and the PDF carries it too. `spells` maps templates to their spell (see
  * CompanionTemplate.spell); a template without one, or a page typed in by hand, is never gone.
  */

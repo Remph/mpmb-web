@@ -1,4 +1,4 @@
-// MPMB's own windows in the app's frame (finding 08 of UI review 5, Nick picked B on 2026-12-11). Every MPMB dialog
+// MPMB's own windows in the app's frame. Every MPMB dialog
 // gets an eyebrow ("MPMB asks"), MPMB's first bold line as its title, plain digits for MPMB's maths digits, and no
 // "[ESC] key" advice. The two windows a newcomer meets first, the language question and the Changes alert at a level
 // up, get the app's own words on top. Only the drawing changes: MPMB's scripts stay as they are, every element keeps

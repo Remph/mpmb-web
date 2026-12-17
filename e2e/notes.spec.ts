@@ -1,5 +1,5 @@
 // Notes pages in a real browser: an empty line the player leaves between two blocks shows as a gap when the
-// page is read (Remph's pick "in notes only", 2026-11-07), and it stays in the sheet's field.
+// page is read (in notes only), and it stays in the sheet's field.
 import { expect, test } from '@playwright/test';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
@@ -45,7 +45,7 @@ test('an empty line on a notes page shows as a gap', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Left column')).toHaveValue('Camp\nWatch order\n\n\nNext session');
 
-  // The printed notes page keeps the gap too: the print sheet's own margins must not swallow it (review of #69).
+  // The printed notes page keeps the gap too: the print sheet's own margins must not swallow it.
   // A string, not a function: this file is type-checked with Node's types, which have no `window`.
   await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
   const printed = page.locator('.print-sheet .flow p');
@@ -73,7 +73,7 @@ test('the notes field shows the marks MPMB writes there as the sheet does', asyn
     .click({ timeout: STARTUP });
   await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
 
-  // An empty field is a text box at once. The line has MPMB's weapon-mastery shape (UI review 5, 05).
+  // An empty field is a text box at once. The line has MPMB's weapon-mastery shape.
   await page.getByRole('tab', { name: 'Notes' }).click();
   const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
   await notes.fill(

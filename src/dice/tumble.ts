@@ -1,5 +1,5 @@
 /**
- * The numbers the dice card's total shows while it tumbles (M2, motion), before it lands on the real total: a few
+ * The numbers the dice card's total shows while it tumbles, before it lands on the real total: a few
  * plausible values around it, never the same twice in a row and never the total itself, so the landing is the first
  * time the real number shows. Pure, with the randomness passed in, so the tests can pin it.
  */

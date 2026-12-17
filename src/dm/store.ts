@@ -1,6 +1,6 @@
 // The game master's data in the browser's IndexedDB: a database of its own ("mpmb-web-dm"), apart from the
-// characters, so the area never touches a player's sheet (DM view plan, 2026-11-29). Version 1 held the own
-// monsters; version 2 (M19 PR 1.3) adds the encounters and the running fight, each a store of its own.
+// characters, so the area never touches a player's sheet. Version 1 held the own
+// monsters; version 2 adds the encounters and the running fight, each a store of its own.
 import type { Encounter, Fight } from './encounter.ts';
 import type { Monster } from './monster.ts';
 

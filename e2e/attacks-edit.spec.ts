@@ -1,4 +1,4 @@
-// The Attacks card's Edit mode (session notes 2026-12-16): order, names, to hit and damage by hand on the SRD
+// The Attacks card's Edit mode: order, names, to hit and damage by hand on the SRD
 // reference paladin (+2 Halberd +8 / 1d10+4, Breath Weapon). Typed numbers go into MPMB's blue boxes, so MPMB still
 // works the rows out; the order is MPMB's own Move up/down. All of it stays after a reload.
 import { expect, test } from '@playwright/test';

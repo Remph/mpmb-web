@@ -1,4 +1,4 @@
-// A monster as the game master's area keeps it (M19): the app's own plain data, never one of MPMB's scripts. The
+// A monster as the game master's area keeps it: the app's own plain data, never one of MPMB's scripts. The
 // SRD monsters that come with the app are made once from the SRD's stat blocks, by tools/make-srd-monsters.ts; the
 // game master's own monsters are typed or pasted in. Everything a stat block shows is here as text, so a
 // pasted monster and a bundled one are drawn by the same code (StatBlock.svelte, marks.ts).
@@ -8,8 +8,8 @@ export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 export type Ability = (typeof ABILITIES)[number];
 
 /**
- * The boxes of a condensed stat block (the group's game master, 2026-12-09: one box per kind of action, like a cheat
- * sheet), in the order they are drawn. `other` is a heading of the monster's own ("Mill Sprites"); its title is kept as typed.
+ * The boxes of a condensed stat block (one box per kind of action, like a cheat sheet), in the order they are drawn.
+ * `other` is a heading of the monster's own ("Mill Sprites"); its title is kept as typed.
  */
 export const GROUP_KINDS = ['traits', 'actions', 'bonus', 'reactions', 'legendary', 'lair', 'other'] as const;
 export type GroupKind = (typeof GROUP_KINDS)[number];

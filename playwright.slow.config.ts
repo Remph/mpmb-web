@@ -1,5 +1,5 @@
 // Slow mode (`pnpm e2e:slow`): the whole browser test suite on a build that answers late, each test several times.
-// Flaky tests showed up only on the deploy's slow runner, after local runs passed (the deploys of #100, #133, #144): a tap
+// Flaky tests showed up only on the deploy's slow runner, after local runs passed: a tap
 // right after a pick, a load that overwrote a change, a file sent to the start page. Slow mode makes storage and
 // engine answers late on purpose (e2e/slow-mode/browser.ts), so such races show up here without spending GitHub
 // Actions minutes. It runs periodically and after a failed deploy workflow, not for every pull request (CLAUDE.md).

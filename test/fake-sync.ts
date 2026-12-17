@@ -1,7 +1,7 @@
 // A stand-in for the sync service (server/sync.ts) in memory, for the app's tests: the same routes, answers and
 // refusals (401, 404, 409, 423, 429), without MySQL. The unit tests call it through `fetcher`, the browser tests
 // (e2e/sync.spec.ts) through Playwright's request routing. server/sync.test.ts tests the real service; when the two
-// disagree, the real one is right and this one gets fixed. The Lager (M16) changes by the app's own applyOps, which
+// disagree, the real one is right and this one gets fixed. The Lager changes by the app's own applyOps, which
 // test/sync-real.test.ts checks against the real service.
 import { applyOps, EMPTY_LAGER, type Lager, type Op } from '../src/lager/lager.ts';
 

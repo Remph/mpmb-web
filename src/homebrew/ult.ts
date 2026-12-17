@@ -1,6 +1,6 @@
-// Ultimate ability charges: a house rule of the owner's group, not part of MPMB's sheet. They live only in
+// Ultimate ability charges: a house rule, not part of MPMB's sheet. They live only in
 // the app (in the character's list entry, so backups carry them) and never go into MPMB's PDF; the app's own
-// print shows them (Nick, 2026-12-14).
+// print shows them.
 
 /** Where the ult shows in the Combat tab's Actions card, if anywhere. */
 export type UltKind = 'none' | 'action' | 'bonus' | 'reaction';
@@ -19,8 +19,8 @@ export interface UltCharges {
 }
 
 /**
- * A start until the player sets their own. The group's meters fill over a fight: one charge for each turn
- * and each attack, up to 25 or 30 (Remph, 2026-11-04).
+ * A start until the player sets their own. The meters fill over a fight: one charge for each turn
+ * and each attack, up to 25 or 30.
  */
 export const DEFAULT_ULT: UltCharges = { name: '', max: 30, charges: 0, kind: 'none', text: '' };
 /** Two digits: the number stays one line in the left column. */

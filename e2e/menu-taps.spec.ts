@@ -1,4 +1,4 @@
-// A second tap on an item's ··· before its menu shows (playtest 2026-11-14, on the slower iPad): the menu
+// A second tap on an item's ··· before its menu shows (easy on a slower iPad): the menu
 // opens once, and "Delete line" removes that one item. Before the fix the second tap opened the menu again
 // right after the first was answered, and the second "Delete line" took the next item too.
 import { expect, test } from '@playwright/test';

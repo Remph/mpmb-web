@@ -1,4 +1,4 @@
-// The ability scores as MPMB keeps them (M6 Build screen): columns of numbers per ability (base, background,
+// The ability scores as MPMB keeps them: columns of numbers per ability (base, background,
 // feats, class levels, magic items, overrides, maximums) in its global CurrentStats, which its Ability
 // Scores dialog edits and adds up into the "Str" … "Cha" fields. The page reads the columns here and
 // writes them through that same dialog, answered by the app in the player's place (answerScores), so

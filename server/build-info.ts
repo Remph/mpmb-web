@@ -1,4 +1,4 @@
-// Which build of the service is running (tech review 3, finding 09): `pnpm build:server` (server/build.ts) writes
+// Which build of the service is running: `pnpm build:server` (server/build.ts) writes
 // the commit and the build time into the bundle, and /health and /admin show them, so "is the new zip live?" is
 // one look instead of a note about who uploaded what when. Outside the bundle (the tests, `node server/main.ts`)
 // nothing is written in, and both stay empty.

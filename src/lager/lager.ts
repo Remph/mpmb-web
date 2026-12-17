@@ -1,4 +1,4 @@
-// The group's storage, the "Lager" (M16, decisions.md 2026-11-15), as the app sees it: the service's answer, the
+// The group's storage, the "Lager", as the app sees it: the service's answer, the
 // small changes ("ops") the app sends, and what the panel shows (search, the place filter, suggestions). Pure, so
 // it runs in the tests as it runs in the panel. The service's side is server/lager.ts; the two must agree on the
 // ops, which test/sync-real.test.ts checks against the real service. Types and limits come from protocol.ts,
@@ -40,8 +40,8 @@ function searchWords(query: string): string[] {
 
 /**
  * The groups with their items in the Lager's order, after a search and the place filter. The search looks in the
- * name, the place and the note (review 07: the materials' texts say what they're for). The filter is about where
- * things are: materials have no place, so their groups show nothing while it's on (Nick's pick, review 06 A).
+ * name, the place and the note (the materials' texts say what they're for). The filter is about where
+ * things are: materials have no place, so their groups show nothing while it's on.
  */
 export function shownGroups(
   lager: Lager,
@@ -68,7 +68,7 @@ const HIT_BEFORE = 12;
 
 /**
  * The note's line under an item's name: its first line, or, when a search found the item only through its note,
- * the line with the hit, cut in front so the hit shows in the row (review 07).
+ * the line with the hit, cut in front so the hit shows in the row.
  */
 export function noteLine(item: LagerItem, query: string): string {
   const lines = item.note.split('\n');
@@ -269,7 +269,7 @@ export type GoldEntry = { to: number } | { by: number };
 
 /**
  * What was typed into the gold box, or null. A plain amount is the new total; a leading + or − changes the gold by
- * that amount ("+50" after loot, "-20" after a purchase: review 02). Accepts "1234.5", "1234,5" (German) and
+ * that amount ("+50" after loot, "-20" after a purchase). Accepts "1234.5", "1234,5" (German) and
  * thousands marks the other way round ("1.234,5", "1,234.5"): the last dot or comma with one or two digits after it
  * is the decimal one.
  */
@@ -331,7 +331,7 @@ export function importOps(value: unknown, newId: () => string): Op[] | null {
 }
 
 /**
- * The whole Lager as a list file, the same kind "Import a list" reads (review 08): a copy outside the service, so
+ * The whole Lager as a list file, the same kind "Import a list" reads: a copy outside the service, so
  * a group removed by mistake can be imported again into an empty Lager. Who changed what and when stays behind.
  */
 export function lagerFile(lager: Lager): LagerFile {

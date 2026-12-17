@@ -1,8 +1,8 @@
 // After a deploy: does remph.de really send the headers public/.htaccess sets? The Content Security Policy is what
 // stops an add-on script from loading code from elsewhere, and the isolation headers (COOP, COEP) are what let the
 // engine wait for a pop-up's answer. Both come only from that file on netcup's Apache, so a hosting change that
-// skips it (Plesk's "serve static files directly by nginx", say) would drop them without anything failing
-// (security audit 2026-11-20, finding 06). The deploy's last step runs this; by hand:
+// skips it (Plesk's "serve static files directly by nginx", say) would drop them without anything failing.
+// The deploy's last step runs this; by hand:
 //   node tools/live-headers.ts [https://remph.de/mpmb/] [dist]
 // It fails when the page lacks a header or sends one that differs from the file, or when one of the build's scripts
 // isn't there.

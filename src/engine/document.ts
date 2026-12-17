@@ -114,7 +114,7 @@ export class SheetDocument implements FieldOwner {
   appCalculate = true;
   delay = false;
   dirty = false;
-  /** Called whenever a field changes, for the UI (M4). */
+  /** Called whenever a field changes, for the UI. */
   onChange: ((state: FieldState) => void) | null = null;
 
   constructor({ sheet, tools }: DocumentOptions) {

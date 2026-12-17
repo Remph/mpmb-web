@@ -506,7 +506,7 @@
   }
 
   /*
-   * Phones (UI review 2, finding 16): MPMB's columns of groups (Source Selection's three) wrap under each other
+   * Phones: MPMB's columns of groups (Source Selection's three) wrap under each other
    * instead of running past the right edge, where nothing could reach them. Columns that still fit side by side at
    * 14 rem stay together. Tables keep their columns: their cells must line up (they scroll instead, see above).
    */

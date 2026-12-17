@@ -1,4 +1,4 @@
-// The group's Lager (M16). The checks of what a request may say run everywhere; the Lager itself runs against a
+// The group's Lager. The checks of what a request may say run everywhere; the Lager itself runs against a
 // real MySQL or MariaDB when TEST_DB_HOST, TEST_DB_USER and TEST_DB_PASSWORD reach a server and TEST_LAGER_DB_NAME
 // names an empty database it may wipe (server/README.md, "Tests"), and is skipped otherwise. Its own database,
 // because test files run side by side and sync.test.ts wipes the same tables.
@@ -430,7 +430,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
 
   it('adds the Lager to a database the live service made before it, and keeps its players', async () => {
     const token = await player('Aria');
-    // The live database as M15 left it: schema version 1, no Lager tables.
+    // A live database from before the Lager: schema version 1, no Lager tables.
     await db.change('DROP TABLE lager_requests, lager_items, lager_groups, lager');
     await db.change('UPDATE schema_version SET version = 1');
     expect(await migrate(db)).toBe(2);

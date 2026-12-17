@@ -101,7 +101,7 @@
   const THREE_COLUMNS = 1100;
   const wide = $derived(width >= THREE_COLUMNS);
   /**
-   * Below this width the phone layout (M13, mock-up pass 2, Nick picked the bottom tab bar): a one-row top bar,
+   * Below this width the phone layout: a one-row top bar,
    * the hit points as a strip that stays on every tab, the tabs at the bottom, the rarer places under "More".
    * Matches the CSS's 699 px. 0 before the first measurement: the laptop layout, as before.
    */
@@ -110,7 +110,7 @@
   /** The bottom bar's places; Features, Profile and Notes sit behind More. */
   const MORE_TABS: readonly Tab[] = ['features', 'profile', 'notes'];
   let moreOpen = $state(false);
-  /** Phones: the companions' switcher sheet, opened from the "+1 ▾" after the name (mock-up pass 2). */
+  /** Phones: the companions' switcher sheet, opened from the "+1 ▾" after the name. */
   let switcherOpen = $state(false);
   // Turned to a laptop width with the sheet open: the sheet isn't drawn there, so it closes rather than coming back.
   $effect(() => {
@@ -148,7 +148,7 @@
 
   const phoneTabs = $derived(tabs.filter(([key]) => !MORE_TABS.includes(key)));
 
-  // Companion pages (Remph picked B, 2026-11-04): the bar under the top bar switches all three columns to a
+  // Companion pages: the bar under the top bar switches all three columns to a
   // companion. Which one is shown belongs to this view and this character; it isn't saved.
   const companions = $derived(readCompanions(open.fields));
   let showing = $state<{ id: string; prefix: string } | null>(null);
@@ -183,7 +183,7 @@
     window.scrollTo({ top: 0 });
   }
 
-  // Wild Shape forms (Remph picked A, 2026-11-08): MPMB's Wild Shape pages, in the same bar; a form's page shows
+  // Wild Shape forms: MPMB's Wild Shape pages, in the same bar; a form's page shows
   // the beast with the character's own hit points. The form the character is in is kept next to the character
   // (the sheet has no box for it); which page is shown belongs to this view, like a companion's.
   const forms = $derived(readWildShapes(open.fields));
@@ -201,10 +201,10 @@
     return key && forms.some((f) => formKey(f) === key) ? key : null;
   });
   const shownForm = $derived(forms.find((f) => formKey(f) === shownFormKey) ?? null);
-  // The roll card (M14) belongs to the place it was rolled from: another tab, page or character closes it, so its
+  // The roll card belongs to the place it was rolled from: another tab, page or character closes it, so its
   // Mark never reaches a pop-up that is no longer there.
   // A string, so a save that hands in a new `open` object (same character) doesn't count as a new place.
-  // A companion's or form's own tabs count too (M17): their saves and skills roll from the Checks tab.
+  // A companion's or form's own tabs count too: their saves and skills roll from the Checks tab.
   const rollPlace = $derived(`${open.meta.id}|${shownTab}|${shownPrefix}|${shownFormKey}|${companionTab}`);
   $effect(() => {
     void rollPlace;
@@ -299,7 +299,7 @@
     );
   }
 
-  // "+ Companion" and "Cast … again" open one window (Remph, 2026-11-07). What it offers comes from the sheet's
+  // "+ Companion" and "Cast … again" open one window. What it offers comes from the sheet's
   // lists, so it is read again each time it opens: an add-on script added since may bring new creatures. The
   // templates also tell which companions come from a spell, and so are gone at 0 HP.
   let companionOptions = $state<{ id: string; templates: CompanionTemplate[] } | null>(null);
@@ -371,7 +371,7 @@
   /**
    * A new character before its class is chosen: MPMB's sheet has 0 hit points, death saves and empty scores,
    * which looked like a dying character. A card that leads to the Build screen takes the hit point box's
-   * place, and the rests go, until a class is chosen (UI review 2, finding 06).
+   * place, and the rests go, until a class is chosen.
    */
   const noClass = $derived(open.status !== 'opening' && valueOf(fields, 'Class and Levels').trim() === '');
   const buildHref = $derived(`#/character/${encodeURIComponent(open.meta.id)}/build`);
@@ -391,7 +391,7 @@
       .filter(Boolean)
       .join(' ');
 
-  // After a sheet update (M11): the line until the player keeps or undoes it; after an undo, the line that
+  // After a sheet update: the line until the player keeps or undoes it; after an undo, the line that
   // offers the update again.
   const sheetUpdate = $derived(open.meta.sheetUpdate);
   const updateLine = $derived(
@@ -433,8 +433,8 @@
     flushSync(() => (printing = true));
   }
 
-  // The top bar folds away for more room on a 13-inch laptop in a browser window (session feedback,
-  // 2026-11-04). Kept per browser, like the language. Only where the tab row is there to bring it back.
+  // The top bar folds away for more room on a 13-inch laptop in a browser window. Kept per browser, like the language.
+  // Only where the tab row is there to bring it back.
   const FOLD_KEY = 'mpmb-web.topBar';
   let folded = $state(readFolded());
   function readFolded(): boolean {
@@ -457,8 +457,8 @@
   const shownFormTab = $derived(shownCompanionTab === 'notes' ? 'combat' : shownCompanionTab);
 
   /*
-   * M6: a tab's page fades in only once the player has switched tabs; opening the character doesn't animate. Any tab
-   * row counts (the character's, a companion's, a form's).
+   * Motion: a tab's page fades in only once the player has switched tabs; opening the character doesn't animate. Any
+   * tab row counts (the character's, a companion's, a form's).
    */
   let tabMoved = $state(false);
   let firstTabs: string | null = null;
@@ -473,7 +473,7 @@
   const barFolded = $derived(folded && canFold && !phone);
 
   // Magic items that come back at dawn get their own button: dawn and a long rest often fall together,
-  // but not always, so the player says when (session feedback, 2026-11-04).
+  // but not always, so the player says when.
   const dawnList = $derived(open.status === 'opening' ? [] : dawnFeatures(fields));
   let dawnOpen = $state(false);
   function applyDawn(regained: Record<number, number>) {
@@ -481,7 +481,7 @@
     change(restSteps(dawn(fields, regained)));
   }
 
-  /** How long the dots of a rest fill one after another (M4): the longest row's delays plus its pop. */
+  /** How long the dots of a rest fill one after another: the longest row's delays plus its pop. */
   const RESTING_MS = 1500;
   let restingTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -497,7 +497,7 @@
       cancel: 'cancel',
     });
     if (answer === 'rest') {
-      // M4 (motion, 2026-11-29): for a moment after the rest, the dots that come back fill one after another (Dots).
+      // Motion: for a moment after the rest, the dots that come back fill one after another (Dots).
       // The rest writes each field on its own, so the dots can't tell a rest from single taps without this.
       if (motionOn()) {
         document.documentElement.setAttribute('data-resting', '');
@@ -673,7 +673,7 @@
             onoptions={() => shownForm && change([{ click: formMenu(shownForm.prefix), menuTitle: t.formOptions }])}
             {t}
           />
-          <!-- Anew for each form, so stepping to another form's page doesn't count and glow as damage (M1). -->
+          <!-- Anew for each form, so stepping to another form's page doesn't count and glow as damage. -->
           {#key formKey(shownForm)}
             <Vitals
               {fields}
@@ -853,7 +853,7 @@
         </nav>
       {/if}
     {/if}
-    <!-- The roll card serves the character, a companion and a Wild Shape form alike (M17). -->
+    <!-- The roll card serves the character, a companion and a Wild Shape form alike. -->
     <p class="sr" aria-live="polite">
       {#key dice.count}{spokenOf(dice.shown, t)}{/key}
     </p>
@@ -1102,8 +1102,8 @@
     }
   }
 
-  /* With the folded bar's pill at the row's end, the tabs go compact a little earlier (review of #56: at
-   * 1280 px the pill pushed "Notes" out of sight). */
+  /* With the folded bar's pill at the row's end, the tabs go compact a little earlier (at 1280 px the pill
+   * pushed "Notes" out of sight). */
   @container (max-width: 720px) {
     .tabrow:has(:global(.unfold)) .tabs {
       gap: 0;
@@ -1115,7 +1115,7 @@
     }
   }
 
-  /* M6 (motion): tab-ink.ts slides its own line under the lit tab; this one stays for reduced motion. */
+  /* Motion: tab-ink.ts slides its own line under the lit tab; this one stays for reduced motion. */
   .tabs {
     position: relative;
   }
@@ -1125,7 +1125,7 @@
   }
 
   /*
-   * M6: a tab's page fades up as it comes in, and on phones the bar over the lit place grows from its middle. Only
+   * Motion: a tab's page fades up as it comes in, and on phones the bar over the lit place grows from its middle. Only
    * while it moves does the page carry a `translate` (a fixed element inside would follow it for those 180 ms).
    */
   @media (prefers-reduced-motion: no-preference) {
@@ -1180,7 +1180,7 @@
   }
 
   /*
-   * Phones (M13, mock-up pass 2). A block, not a grid, and the left column "display: contents": a sticky element
+   * Phones. A block, not a grid, and the left column "display: contents": a sticky element
    * sticks only inside its parent, and a grid cell is just as tall as the strip, so Vitals' strip must sit straight
    * in the tall play box to stay at the top while every tab scrolls. Room at the bottom for the tab bar.
    */
@@ -1286,8 +1286,8 @@
   /* More: the rests side by side, then the three places as rows. */
   /*
    * Side by side while they fit; German "Morgengrauen" needs about 7.5 rem, so below that the third button takes a
-   * row of its own at full width (review of #92). `max-content` keeps the longest word whole: with a basis alone,
-   * three buttons still shared a row at 408-420 px (Android's 412) and clipped "Morgengrauen" (review of #94).
+   * row of its own at full width. `max-content` keeps the longest word whole: with a basis alone,
+   * three buttons still shared a row at 408-420 px (Android's 412) and clipped "Morgengrauen".
    */
   .rests {
     display: flex;
@@ -1345,7 +1345,7 @@
     padding-bottom: calc(var(--tab-bar-height) + var(--card-room, 16rem) + 1.5rem + env(safe-area-inset-bottom));
   }
 
-  /* The roll card's spoken result (M14): read out, not shown. */
+  /* The roll card's spoken result: read out, not shown. */
   .sr {
     position: absolute;
     width: 1px;

@@ -528,7 +528,7 @@
   }
 
   /*
-   * Phones (UI review 2, finding 15): the weapon's name and line get the row's whole width instead of one word per
+   * Phones: the weapon's name and line get the row's whole width instead of one word per
    * line beside Change and ✕, which go under the numbers; the attack setup chip no longer lies over Change. The
    * armour's ✕ stays beside the armour instead of on a line of its own.
    */

@@ -1,4 +1,4 @@
-// What a sheet update changed (M11): the values the player sees, before MPMB's import moved the character to
+// What a sheet update changed: the values the player sees, before MPMB's import moved the character to
 // the new sheet and after. MPMB's import applies the old sheet's choices again, so text changed by hand can
 // come out differently; the update note lists these entries so the player can check them, or undo.
 //
@@ -84,7 +84,7 @@ export function fieldValues(sheet: SheetSnapshot): FieldValues {
 /**
  * The sheet's lists whose rows MPMB's import may fill in another order: the limited features (name, uses,
  * recovery, used) and the three action lists. Each list is compared by its rows, not field by field: a
- * feature that moved from row 1 to row 3 is the same feature (UI review 2, finding 03).
+ * feature that moved from row 1 to row 3 is the same feature.
  */
 interface RowList {
   /** Matches the row's first column and captures its number. */

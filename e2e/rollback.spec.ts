@@ -1,4 +1,4 @@
-// Rolling back to a restore point in a real browser (Remph's pick, 2026-11-08): opening a character keeps it
+// Rolling back to a restore point in a real browser: opening a character keeps it
 // as it was, and the Sheet menu's "Roll back to an earlier save" brings that sheet back after a change.
 import { expect, test } from '@playwright/test';
 
@@ -35,7 +35,7 @@ test('a change made after opening is rolled back from the Sheet menu', async ({ 
   await page.getByRole('link', { name: /Characters/ }).click();
   await page.locator('.characters a.card').first().click();
   await page.getByRole('tab', { name: 'Notes' }).click({ timeout: STARTUP });
-  // Notes with text open as the sheet shows them (UI review 5, 05): Edit gives the text box.
+  // Notes with text open as the sheet shows them: Edit gives the text box.
   await expect(page.getByRole('tabpanel').getByText('Before the session')).toBeVisible({ timeout: STARTUP });
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(notes).toHaveValue('Before the session');

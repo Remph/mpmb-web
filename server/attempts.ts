@@ -3,7 +3,7 @@
 //
 // A try is counted before the code is checked, and the count forgotten again when it was right. Counting only
 // after a wrong code let a burst through: tries sent at the same moment all passed the check before the first one
-// was counted (security audit 2026-11-20, finding 04: 100 at once got 109 checked instead of 10). Now each request
+// was counted (100 at once got 109 checked instead of 10). Now each request
 // adds its own try first, so at most `max` of them in a window get as far as the check.
 import type { Db } from './db.ts';
 import { Refusal, TOO_MANY } from './http.ts';
@@ -31,7 +31,7 @@ export const PER_ADDRESS: Limit = { max: MAX_FAILURES, windowMs: WINDOW_MS };
  * One count for the admin page from everyone together, on top of each address's own. The per-address limit rests on
  * the address the webspace's web server reports (http.ts addressOf); if a hosting change ever let callers choose
  * it, each made-up address would get fresh tries at the admin password. This ceiling still holds then. The cost:
- * someone who sends this many wrong passwords locks Nick out of /admin for up to an hour too.
+ * someone who sends this many wrong passwords locks the admin out of /admin for up to an hour too.
  */
 export const ADMIN_OVERALL: Limit = { max: 20, windowMs: 60 * MS_PER_MINUTE };
 /** The longest any count still matters; an older one only keeps an IP address for nothing. */

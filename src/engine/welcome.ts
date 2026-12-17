@@ -1,6 +1,6 @@
 // MPMB's welcome pop-up on a new sheet ("Before you get started with MPMB's Character Record Sheet")
 // points to the PDF's bookmarks and its "JavaScript Window" toolbar, which the app doesn't have; what it
-// says about SRD-only content and the 2024 rules is on the start page. So (UI review, 2026-10-31) the
+// says about SRD-only content and the 2024 rules is on the start page. So the
 // app answers it in the player's place, with "don't show again" ticked, as a player would.
 import { ALERT_ANSWER } from './host.ts';
 import type { AlertReply, AlertRequest } from './host.ts';

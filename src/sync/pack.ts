@@ -1,4 +1,4 @@
-// How a character travels to the sync service (M15). The service never reads `data` (the sheet, half a megabyte
+// How a character travels to the sync service. The service never reads `data` (the sheet, half a megabyte
 // or more as JSON), so the app sends it gzipped: about a tenth of the size, which matters on a phone's data plan
 // and keeps far below the service's 12 MB limit. Text, because the service stores and returns a string: "gz:"
 // and the bytes in base64. A copy without the prefix is plain JSON (a browser without CompressionStream).

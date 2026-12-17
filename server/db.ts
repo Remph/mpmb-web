@@ -1,4 +1,4 @@
-// The sync service's MySQL database (the webspace offers only MySQL, decisions.md 2026-11-15). Plesk hands the
+// The sync service's MySQL database (the webspace offers only MySQL). Plesk hands the
 // login in as DB_HOST, DB_NAME, DB_USER and DB_PASSWORD (the password under Secrets).
 //
 // Times are kept as milliseconds since 1970 (BIGINT), not DATETIME: the service, the database and the players'
@@ -147,7 +147,7 @@ const STEPS: readonly (readonly string[])[] = [
       since BIGINT NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   ],
-  // M16: the group's Lager (lager.ts). One row in `lager` (id 1) for the gold and the version every change moves
+  // Version 2: the group's Lager (lager.ts). One row in `lager` (id 1) for the gold and the version every change moves
   // on; groups and items by the ids the app makes. `updated_by` names the player; it stays when they are removed
   // (SET NULL), so the Lager never loses items with a player.
   [

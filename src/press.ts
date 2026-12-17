@@ -1,7 +1,7 @@
 /**
- * M8 (motion) shrinks a pressed button to 96 % (app.css). A press that starts close to the button's edge can then end
- * just outside it: the browser sends the click to whatever holds the button, and the tap does nothing (the review of
- * #120 measured up to 5 px on each side of a 240 px button; on a phone's full-width button it is more). This hands such
+ * The press animation shrinks a pressed button to 96 % (app.css). A press that starts close to the button's edge can
+ * then end just outside it: the browser sends the click to whatever holds the button, and the tap does nothing (up to
+ * 5 px on each side of a 240 px button; on a phone's full-width button it is more). This hands such
  * a click to the button the press began on, when it ended inside the button's size before the shrink. A press dragged
  * further off still cancels, as browsers do. Without the shrink the case never comes up, so it needs no motion check.
  */

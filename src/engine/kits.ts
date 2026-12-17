@@ -1,8 +1,8 @@
-// Starting equipment for the guide's "Armour & weapons" step (finding 10 of UI review 5, Nick picked B on
-// 2026-12-11): the kits MPMB knows for the character's first class (`startingEquipment`, options A, B …) and its
-// background (one kit; the 2024 rules' other choice, 50 GP, has no item in MPMB's menu, so the app adds that gold
-// itself). Taking one runs MPMB's own item of the Inventory tab's "+ Pack or starting equipment" menu
-// (MakeInventoryMenu, InventoryOptions in Functions1.js), so MPMB fills in the gear and the page-1 armour and weapons.
+// Starting equipment for the guide's "Armour & weapons" step: the kits MPMB knows for the character's first class
+// (`startingEquipment`, options A, B …) and its background (one kit; the 2024 rules' other choice, 50 GP, has no item
+// in MPMB's menu, so the app adds that gold itself). Taking one runs MPMB's own item of the Inventory tab's "+ Pack or
+// starting equipment" menu (MakeInventoryMenu, InventoryOptions in Functions1.js), so MPMB fills in the gear and the
+// page-1 armour and weapons.
 
 export interface KitItem {
   name: string;

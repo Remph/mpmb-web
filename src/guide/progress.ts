@@ -1,5 +1,5 @@
 // When a guide step counts as done: the rail ticks it, and its Next button is filled (the one main action) instead
-// of outlined while the step's own button still waits (Nick's call in the mock, 2026-12-08).
+// of outlined while the step's own button still waits.
 import { backgroundBonusOf, backgroundDone, freeDone, totalsOf } from '../build/abilities.ts';
 import type { BuilderInfo } from '../engine/builder.ts';
 import type { Books, GuideStep } from './guide.ts';

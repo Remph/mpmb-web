@@ -1,5 +1,5 @@
 /**
- * The phone's bottom bar icons (M13): line drawings on a 24 px grid, drawn with the text colour (stroke in the
+ * The phone's bottom bar icons: line drawings on a 24 px grid, drawn with the text colour (stroke in the
  * bar's CSS). Our own shapes, so no icon library for five paths. Static strings, never data from a sheet.
  */
 export const TAB_ICONS = {

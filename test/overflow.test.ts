@@ -1,5 +1,5 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- row counts and row numbers are the test data */
-// M8: MPMB's overflow page. When the first pages' rows are full, MPMB adds the "Overflow sheet" (template
+// MPMB's overflow page. When the first pages' rows are full, MPMB adds the "Overflow sheet" (template
 // ASoverflow) and writes the extra feats, magic items, limited features, actions and languages there. The
 // play view reads every row the sheet has, so what lands on the overflow page shows in the same tabs.
 // Names are made up (no game content); MPMB's own functions add them, as its scripts do for a character.

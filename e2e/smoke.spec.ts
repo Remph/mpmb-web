@@ -47,7 +47,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
     .first()
     .click();
   await page.getByRole('button', { name: 'Take Dwarf' }).click();
-  // MPMB asks for the dwarf's two languages (in the app's words, finding 08); its defaults are fine here.
+  // MPMB asks for the dwarf's two languages (in the app's words); its defaults are fine here.
   const languages = page.getByRole('dialog', { name: 'MPMB asks Pick 2 more languages' });
   await expect(languages.getByRole('textbox', { name: 'Language 1' })).toHaveAttribute('placeholder', /^from Dwarf/);
   await languages.getByRole('button', { name: 'Pick later' }).click();
@@ -78,7 +78,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   // The AC tile, by its spoken name (the tile itself shows the short "AC").
   await expect(page.getByRole('button', { name: /^Armour class \d/ })).toContainText('16');
 
-  // Speed (2026-11-07): the tile opens a window with MPMB's sources; a typed speed goes onto the sheet as in the
+  // Speed: the tile opens a window with MPMB's sources; a typed speed goes onto the sheet as in the
   // PDF, and MPMB keeps it.
   await page.getByRole('button', { name: /^Speed 30 ft, change$/ }).click();
   const speedWindow = page.getByRole('dialog', { name: 'Speed' });
@@ -112,7 +112,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await page.getByRole('dialog').getByRole('button', { name: 'Half: 1' }).click();
   await expect(arrows).toContainText('19');
   await expect(page.getByText('2 used')).toHaveCount(0);
-  // A tap on the to-hit rolls it (M14); the roll card offers the damage and the advantage window.
+  // A tap on the to-hit rolls it; the roll card offers the damage and the advantage window.
   await page.getByRole('button', { name: /^Longsword attack roll/ }).click();
   const roll = page.getByRole('region', { name: 'Dice roll' });
   await expect(roll.getByRole('heading', { name: 'Longsword attack roll' })).toBeVisible();
@@ -131,7 +131,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await xpPad.getByRole('button', { name: '0', exact: true }).click();
   await xpPad.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('100 XP', { exact: true })).toBeVisible();
-  // Magic items in place (session fixes, 2026-11-04): added from MPMB's list on the Inventory tab, then removed.
+  // Magic items in place: added from MPMB's list on the Inventory tab, then removed.
   await page.getByRole('tab', { name: 'Inventory' }).click();
   await page.getByRole('button', { name: 'Change magic items' }).click();
   const magicWindow = page.getByRole('dialog', { name: 'Magic items' });
@@ -150,7 +150,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await page.getByRole('button', { name: 'Change magic items' }).click();
   await magicWindow.getByRole('button', { name: 'Remove Bag of Holding' }).click();
   await expect(magicWindow.getByText('Bag of Holding')).toHaveCount(0);
-  // An item in several forms: closing MPMB's "which armor?" pop-up cancels the whole add (fix, 2026-11-04).
+  // An item in several forms: closing MPMB's "which armor?" pop-up cancels the whole add.
   await magicWindow.getByRole('button', { name: '+ Add a magic item' }).click();
   await magicPick.getByRole('searchbox').fill('Adamantine Armor');
   await magicPick.getByRole('button', { name: /^Adamantine Armor/ }).click();
@@ -162,7 +162,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await magicWindow.getByRole('button', { name: 'Close', exact: true }).last().click();
   await page.getByRole('tab', { name: 'Combat' }).click();
 
-  // Session fixes (2026-11-04): the Actions card folds MPMB's basic actions away and opens a feature's rule
+  // The Actions card folds MPMB's basic actions away and opens a feature's rule
   // on a tap; the top bar folds away and the name pill in the tab row brings it back.
   const actionsCard = page.locator('section[aria-labelledby=actions-title]');
   await expect(actionsCard.getByRole('button', { name: '+ 13 basic actions' })).toBeVisible();
@@ -171,7 +171,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await expect(actionsCard.locator('.rule')).toContainText('Second Wind');
   await actionsCard.getByRole('button', { name: 'Second Wind: show the rule' }).click();
   await expect(actionsCard.locator('.rule')).toHaveCount(0);
-  // Playtest (2026-11-07): a limited feature's name opens its rule under the row, which keeps its dots.
+  // A limited feature's name opens its rule under the row, which keeps its dots.
   const featuresCard = page.locator('section[aria-labelledby=features-title]');
   // MPMB names the row after the feature, with its note: "Second Wind (1d10+1, regain 1/SR)".
   const secondWind = featuresCard.getByRole('button', { name: 'Second Wind (1d10+1, regain 1/SR): show the rule' });
@@ -209,7 +209,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await expect(ult.getByText('Ready')).toBeVisible();
   await ult.getByRole('button', { name: 'Use ult' }).dblclick();
   await expect(ult.getByRole('button', { name: 'Ult charges: 0 of 30' })).toBeVisible();
-  // The ult as a tile among the actions (2026-11-07): off the card until the player picks a row; a tap on the
+  // The ult as a tile among the actions: off the card until the player picks a row; a tap on the
   // tile shows the description they typed.
   await expect(actionsCard.locator('.chip.ult')).toHaveCount(0);
   await ult.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -226,14 +226,14 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await ultTile.click();
   await expect(actionsCard.locator('.rule p')).toHaveText(['You roar.', 'Each enemy within 9 m is Frightened.']);
   // Taking the tile off the card while its rule is open closes the rule, rather than opening the rule of the
-  // tile that moves into its place (Second Wind; review of #61).
+  // tile that moves into its place (Second Wind).
   await ult.getByRole('button', { name: 'Edit', exact: true }).click();
   await ultWindow.getByRole('button', { name: 'Don’t show', exact: true }).click();
   await ultWindow.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(actionsCard.locator('.chip.ult')).toHaveCount(0);
   await expect(actionsCard.locator('.rule')).toHaveCount(0);
 
-  // Print (M10): the print window offers the parts this fighter has (no spells, no notes), and the print
+  // Print: the print window offers the parts this fighter has (no spells, no notes), and the print
   // sheet appears for the browser's print with the attack on it. window.print() itself would wait for a
   // dialog the test can't answer, so the test fires the browser's "beforeprint" the way printing does.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
@@ -246,7 +246,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
   const sheet = page.locator('.print-sheet');
   await expect(sheet.locator('.attacks')).toContainText('Longsword');
-  // The ult prints at the top of Limited features (Nick, 2026-12-14): its name and a count box, empty for
+  // The ult prints at the top of Limited features: its name and a count box, empty for
   // a pencil (the print's default).
   const printedUlt = sheet.locator('.limited li').first();
   await expect(printedUlt).toContainText('Battle Roar');
@@ -255,7 +255,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await page.evaluate("window.dispatchEvent(new Event('afterprint'))");
   await expect(sheet).toHaveCount(0);
 
-  // Fill MPMB PDF (M10): a file that isn't a PDF gets a plain answer. With MPMB_BLANK_PDF (a blank
+  // Fill MPMB PDF: a file that isn't a PDF gets a plain answer. With MPMB_BLANK_PDF (a blank
   // Colorful A4 v24.2.1; the repo doesn't hold MPMB's PDF) the fighter goes into it and downloads.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
   await page.getByRole('button', { name: /^Fill MPMB PDF/ }).click();
@@ -415,8 +415,8 @@ test('a character saved on an older sheet is updated when it opens, and the vers
     .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
   await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
   // Leaving while the update runs stops it, and another character opened meanwhile stays itself: the
-  // update must not take over its sheet once the old one has opened (review of #39: the wizard's screen
-  // showed the paladin, and the next tap saved the paladin over the wizard).
+  // update must not take over its sheet once the old one has opened (the wizard's screen once showed the
+  // paladin, and the next tap saved the paladin over the wizard).
   await page.getByRole('link', { name: /Test Paladin/ }).click();
   await expect(page.getByText(`Moving Test Paladin / Warlock to sheet v${NOW}`).first()).toBeVisible({
     timeout: STARTUP,
@@ -438,7 +438,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
     };
   })`);
   expect(wizardName).toBe('Test Wizard');
-  // A hit that lowers the maximum too (Life Drain, session fixes 2026-11-04): the card says so, and Restore
+  // A hit that lowers the maximum too (Life Drain): the card says so, and Restore
   // makes it whole again.
   await page.getByRole('button', { name: 'Damage', exact: true }).click();
   const damagePad = page.getByRole('dialog', { name: 'Take damage' });
@@ -446,8 +446,8 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   await damagePad.getByRole('checkbox', { name: /^Lowers max HP too/ }).check();
   await damagePad.getByRole('button', { name: 'Take damage' }).click();
   await expect(page.getByText('Max lowered by 3')).toBeVisible();
-  // A level up raises the maximum; the hit points the hit took stay lost, no more (hotfix 2026-11-07: the
-  // box kept its old number, and the new level's hit points showed as lowered too).
+  // A level up raises the maximum; the hit points the hit took stay lost, no more (the box once kept its old
+  // number, and the new level's hit points showed as lowered too).
   await page.getByRole('button', { name: 'Sheet menu' }).click();
   await page.getByRole('button', { name: /^Level up/ }).click();
   await page.getByRole('dialog', { name: 'Level up to 11' }).getByRole('button', { name: 'Level up' }).click();
@@ -458,7 +458,7 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   await expect(page.getByText('Max lowered by 3')).toBeVisible();
   await page.getByRole('button', { name: /^Restore max HP to/ }).click();
   await expect(page.getByText(/^Max lowered by/)).toHaveCount(0);
-  // Aid raises the maximum and the hit points together (session 2026-12-16, note 5); End takes it off again.
+  // Aid raises the maximum and the hit points together; End takes it off again.
   // Healed to full first (an empty field), so the hit below lands exactly on the normal maximum.
   await page.getByRole('button', { name: 'Heal', exact: true }).click();
   const healPad = page.getByRole('dialog', { name: 'Heal' });
@@ -485,11 +485,11 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   await page.getByRole('link', { name: /Test Paladin/ }).click();
 
   // Two engines start (the old sheet and the new one) and MPMB's import runs between them. The line under the
-  // top bar says so (M11, the owner's pick A).
+  // top bar says so.
   const line = page.getByRole('status').filter({ hasText: `Updated to MPMB's sheet v${NOW}.` });
   await expect(line).toBeVisible({ timeout: STARTUP });
   // MPMB's import only moves the paladin's limited features and bonus actions to other rows, which the app
-  // doesn't count, and empties its main Notes, which the app brings back (UI review 2, findings 01 and 03).
+  // doesn't count, and empties its main Notes, which the app brings back.
   await expect(line).toContainText('Everything you see is as before.');
   await expect(page.getByText('Test Paladin / Warlock').first()).toBeVisible();
   // Saved on the current sheet, and the version before is kept.
@@ -535,7 +535,7 @@ test("a character saved on an older sheet of the same form moves over as it is, 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // The SRD paladin as Acrobat saved it, on the kept v24.2.0, whose fields are the current sheet's
-  // (carry-over.ts). A group character lost its hand-made changes through MPMB's import (2026-12-13).
+  // (carry-over.ts). Through MPMB's import, a character would lose its hand-made changes.
   const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
     info: Record<string, string>;
   };
@@ -595,7 +595,7 @@ test('after an undo, the line offering the update again closes, and the Sheet me
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  // The SRD paladin on the kept v24.2.0 whose update was undone (Remph's pick B, 2026-12-13).
+  // The SRD paladin on the kept v24.2.0 whose update was undone.
   const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
     info: Record<string, string>;
   };
