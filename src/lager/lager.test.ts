@@ -7,6 +7,10 @@ import { SyncApi } from '../sync/api.ts';
 import { changedWhen } from '../views/lager/when.ts';
 import {
   applyOps,
+  countTo,
+  draftEnd,
+  draftOps,
+  draftTo,
   EMPTY_LAGER,
   goldText,
   importOps,
@@ -21,6 +25,7 @@ import {
   placesUsed,
   sameItem,
   shownGroups,
+  stepDraft,
   type Lager,
   type LagerItem,
   type Op,
@@ -151,6 +156,62 @@ describe('changes shown at once', () => {
     expect(lager.groups.map((group) => group.id)).toEqual(['g1']);
     expect(lager.items.some((item) => item.group === 'g2')).toBe(false);
     expect(lager).toMatchObject({ copper: 700, goldNote: 'for the ship' });
+  });
+});
+
+describe('typed counts and several at once (session notes 2026-12-16)', () => {
+  const ore = (lager: Lager) => lager.items.find((item) => item.id === 'f') as LagerItem;
+
+  test('a typed count goes as the difference to the count shown now', () => {
+    const lager = sample();
+    expect(countTo(lager, 'f', 48)).toEqual({ op: 'count', id: 'f', by: 45 });
+    expect(countTo(lager, 'f', 0)).toEqual({ op: 'count', id: 'f', by: -3 });
+    expect(countTo(lager, 'f', 3)).toBeNull();
+    expect(countTo(lager, 'gone-id', 5)).toBeNull();
+    // Someone else's +2 arrived first: typing 48 still ends at 48.
+    const later = applyOps(lager, [{ op: 'count', id: 'f', by: 2 }], 'Bram', NOW);
+    expect(countTo(later, 'f', 48)).toEqual({ op: 'count', id: 'f', by: 43 });
+    expect(countTo(lager, 'f', 5_000_000)).toEqual({ op: 'count', id: 'f', by: 999_997 });
+  });
+
+  test('the draft never takes a count below 0', () => {
+    const lager = sample();
+    let draft = stepDraft({}, ore(lager), -2);
+    expect(draft).toEqual({ f: -2 });
+    draft = stepDraft(draft, ore(lager), -5);
+    expect(draft).toEqual({ f: -3 });
+    expect(stepDraft(draft, ore(lager), 1)).toEqual({ f: -2 });
+    expect(draftTo(draft, ore(lager), 10)).toEqual({ f: 7 });
+  });
+
+  test('a draft under a count someone else lowered ends at 0, and + counts up from there', () => {
+    const lager = sample();
+    const draft = stepDraft({}, ore(lager), -3);
+    // Someone took 2 meanwhile: 3 became 1, the draft's −3 ends at 0, not below.
+    const later = applyOps(lager, [{ op: 'count', id: 'f', by: -2 }], 'Bram', NOW);
+    expect(draftEnd(ore(later), draft)).toBe(0);
+    // The first + shows 1 at once instead of disappearing into the −3.
+    expect(draftEnd(ore(later), stepDraft(draft, ore(later), 1))).toBe(1);
+    // Only what still changes goes: −1, and nothing once the count is already 0.
+    expect(draftOps(later, draft)).toEqual([{ op: 'count', id: 'f', by: -1 }]);
+    const empty = applyOps(later, [{ op: 'count', id: 'f', by: -1 }], 'Bram', NOW);
+    expect(draftOps(empty, draft)).toEqual([]);
+  });
+
+  test('the draft goes as one request, without items that are gone or unchanged', () => {
+    const lager = applyOps(
+      sample(),
+      [{ op: 'add', id: 'g', group: 'g2', name: 'Silver Ore', count: 1, place: '', note: '' }],
+      'Aria',
+      NOW,
+    );
+    const ops = draftOps(lager, { f: -2, g: 4, a: 0, removed: 3 });
+    expect(ops).toEqual([
+      { op: 'count', id: 'f', by: -2 },
+      { op: 'count', id: 'g', by: 4 },
+    ]);
+    const after = applyOps(lager, ops, 'Aria', NOW);
+    expect(after.items.filter((item) => item.group === 'g2').map((item) => item.count)).toEqual([1, 5]);
   });
 });
 

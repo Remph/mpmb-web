@@ -3,6 +3,8 @@
   the Inventory tab. The gold, a search, the place filter, and the groups: magic items with a place each (tap the
   chip to move one), materials with a count each (− and +). A tap on an item's name opens its text and the rest of
   its fields. "+ Add" is the panel's one main action; each group also takes a quick "Add an item …" line.
+  A tap on a count types a new one; "Change several" collects − and + on many materials and sends them with one
+  Apply (session notes 2026-12-16, Nick picked pad + Apply).
   Everyone with a sync code sees and changes the same Lager; it asks for changes every 5 seconds while open.
 -->
 <script lang="ts">
@@ -10,12 +12,19 @@
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import Stepper from '../play/Stepper.svelte';
+  import NumberPad from '../play/NumberPad.svelte';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import { download } from '../../download.ts';
+  import { tick } from 'svelte';
   import {
+    countTo,
+    draftEnd,
+    draftOps,
+    draftTo,
     goldText,
     importOps,
     IN_LAGER,
+    LAGER_LIMITS,
     lagerFile,
     lagerFileName,
     noteLine,
@@ -24,6 +33,8 @@
     placeKind,
     sameItem,
     shownGroups,
+    stepDraft,
+    type CountDraft,
     type LagerGroup,
     type LagerItem,
     type Op,
@@ -84,6 +95,52 @@
 
   const byId = (id: string | null): LagerItem | null => lager?.items.find((item) => item.id === id) ?? null;
   const groupById = (id: string | null): LagerGroup | null => lager?.groups.find((group) => group.id === id) ?? null;
+
+  /** The item whose count is being typed in the number pad. */
+  let typing = $state<string | null>(null);
+  /**
+   * "Change several" is on: − and + (and a typed count) only collect changes, shown in the rows, until Apply sends
+   * them as one request. The magic items and the place filter step aside meanwhile; only materials have counts.
+   */
+  let several = $state(false);
+  let draft = $state<CountDraft>({});
+  let severalButton: HTMLButtonElement | undefined = $state();
+  let severalHint: HTMLElement | undefined = $state();
+  const draftCount = $derived(lager ? draftOps(lager, draft).length : 0);
+  const hasCounts = $derived(Boolean(lager?.groups.some((group) => group.kind === 'count')));
+
+  /** The pad's number: at once, or into the draft while "Change several" is on. */
+  function typed(id: string, to: number): void {
+    const item = byId(id);
+    if (!lager || !item) return;
+    if (several) draft = draftTo(draft, item, to);
+    else {
+      const op = countTo(lager, id, to);
+      if (op) send([op]);
+    }
+  }
+
+  /**
+   * In and out of "Change several". The button that was tapped goes away, so the focus goes to the hint on the way
+   * in and back to the button on the way out (it would fall to the page otherwise).
+   */
+  async function startSeveral(): Promise<void> {
+    filter = 'all';
+    several = true;
+    await tick();
+    severalHint?.focus();
+  }
+
+  async function endSeveral(apply: boolean): Promise<void> {
+    if (apply && lager) {
+      const ops = draftOps(lager, draft);
+      if (ops.length) send(ops);
+    }
+    draft = {};
+    several = false;
+    await tick();
+    severalButton?.focus();
+  }
 
   function send(ops: Op[]): void {
     void store.change(ops);
@@ -188,8 +245,20 @@
     </div>
 
     {#if lager.groups.length}
-      <input class="search" type="search" placeholder={t.lagerSearch} aria-label={t.lagerSearch} bind:value={query} />
-      {#if hasPlaces && counts}
+      <div class="find">
+        <input class="search" type="search" placeholder={t.lagerSearch} aria-label={t.lagerSearch} bind:value={query} />
+        {#if hasCounts && !several}
+          <button
+            bind:this={severalButton}
+            type="button"
+            class="several"
+            disabled={readonly}
+            onclick={() => void startSeveral()}>{t.lagerSeveral}</button
+          >
+        {/if}
+      </div>
+      {#if several}<p class="several-hint" tabindex="-1" bind:this={severalHint}>{t.lagerSeveralHint}</p>{/if}
+      {#if hasPlaces && counts && !several}
         <div class="filter" role="group" aria-label={t.lagerShow}>
           {#each FILTERS as [key, label] (key)}
             <button type="button" aria-pressed={filter === key} onclick={() => (filter = key)}
@@ -201,7 +270,7 @@
       {#if (query || filter !== 'all') && !found}<p class="muted">{t.lagerNothing}</p>{/if}
 
       {#each groups as { group, items, total } (group.id)}
-        {#if items.length || (!query && filter === 'all')}
+        {#if (items.length || (!query && filter === 'all')) && !(several && group.kind === 'place')}
           <!-- A search or a place filter opens folded groups: what it found must show. The filter hides the materials
                (shownGroups), and their folding stays as it was for when it's off. -->
           {@const finding = Boolean(query) || filter !== 'all'}
@@ -230,7 +299,8 @@
             {#if open}
               <ul>
                 {#each items as item (item.id)}
-                  <li class="row">
+                  {@const end = draftEnd(item, draft)}
+                  <li class="row" class:picked={several && end !== item.count}>
                     <button type="button" class="name" onclick={() => (itemOpen = item.id)}
                       ><span>{item.name}</span>{#if item.note}<small>{noteLine(item, query)}</small>{/if}</button
                     >
@@ -245,20 +315,25 @@
                       >
                     {:else}
                       <Stepper
-                        text={String(item.count)}
+                        text={end !== item.count ? `${item.count} → ${end}` : String(item.count)}
                         name={item.name}
-                        canLess={item.count > 0}
-                        canMore={true}
+                        canLess={end > 0}
+                        canMore={end < LAGER_LIMITS.count}
                         disabled={readonly}
-                        onless={() => send([{ op: 'count', id: item.id, by: -1 }])}
-                        onmore={() => send([{ op: 'count', id: item.id, by: 1 }])}
+                        onless={() =>
+                          several ? (draft = stepDraft(draft, item, -1)) : send([{ op: 'count', id: item.id, by: -1 }])}
+                        onmore={() =>
+                          several ? (draft = stepDraft(draft, item, 1)) : send([{ op: 'count', id: item.id, by: 1 }])}
+                        onpick={() => (typing = item.id)}
+                        pickLabel={fill(t.lagerCountTitle, { name: item.name })}
+                        pickAlways
                         {t}
                       />
                     {/if}
                   </li>
                 {/each}
               </ul>
-              {#if !query}
+              {#if !query && !several}
                 <form
                   onsubmit={(event) => {
                     event.preventDefault();
@@ -306,12 +381,38 @@
   {/if}
 
   {#snippet actions()}
-    <button type="button" class="primary" disabled={readonly || !lager} onclick={() => (adding = { group: null })}
-      >{t.lagerAdd}</button
-    >
+    {#if several}
+      <button type="button" onclick={() => void endSeveral(false)}>{t.cancel}</button>
+      <button
+        type="button"
+        class="primary apply"
+        disabled={readonly || !draftCount}
+        onclick={() => void endSeveral(true)}
+        >{draftCount ? fill(t.lagerApplyChanges, { count: draftCount }) : t.apply}</button
+      >
+    {:else}
+      <button type="button" class="primary" disabled={readonly || !lager} onclick={() => (adding = { group: null })}
+        >{t.lagerAdd}</button
+      >
+    {/if}
   {/snippet}
 </Modal>
 
+{#if byId(typing)}
+  {@const item = byId(typing) as LagerItem}
+  <NumberPad
+    title={fill(t.lagerCountTitle, { name: item.name })}
+    hint={fill(several ? t.lagerCountHintSeveral : t.lagerCountHint, { count: item.count })}
+    applyLabel={t.apply}
+    maxDigits={7}
+    onapply={(to) => {
+      typed(item.id, to);
+      typing = null;
+    }}
+    onclose={() => (typing = null)}
+    {t}
+  />
+{/if}
 {#if adding && lager}
   <LagerAddWindow
     {lager}
@@ -679,6 +780,45 @@
     margin: 0.375rem 0 0;
     color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  /* The search with "Change several" beside it; the button drops under it when the panel is narrow. */
+  .find {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .find .search {
+    flex: 1 1 12rem;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  .several {
+    flex: none;
+    padding: 0 0.875rem;
+    font-weight: 600;
+  }
+
+  .several-hint {
+    margin: 0 0 0.5rem;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  /*
+   * "Übernehmen (4)" stays on one line: phones share the button row equally, and at 320 px the count wrapped under
+   * the word. Kept whole, the button takes what it needs and Cancel the rest.
+   */
+  .apply {
+    white-space: nowrap;
+  }
+
+  /* A row with a change waiting for Apply. */
+  .row.picked {
+    background: var(--hover);
   }
 
   .sr-only {

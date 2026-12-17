@@ -84,6 +84,34 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await expect(materials.getByRole('listitem')).toHaveCount(1);
   await expect(materials.getByRole('listitem')).toContainText('5');
 
+  // A tap on the count types a new one (session notes 2026-12-16, note 1).
+  await materials.getByRole('button', { name: 'How many Iron Ore?' }).click();
+  const pad = page.getByRole('dialog', { name: 'How many Iron Ore?' });
+  await expect(pad.getByText('Now 5.')).toBeVisible();
+  await page.keyboard.type('12');
+  await pad.getByRole('button', { name: 'Apply' }).click();
+  await expect.poll(() => service.lager.items.find((item) => item.name === 'Iron Ore')?.count).toBe(12);
+
+  // "Change several" (note 2): − and + only collect changes until Apply sends them together.
+  const several = panel.getByRole('button', { name: 'Change several' });
+  await several.click();
+  await expect(panel.getByText('The Lager changes only when you apply.')).toBeFocused();
+  await expect(panel.getByRole('region', { name: 'Magic items' })).toBeHidden();
+  await materials.getByRole('button', { name: 'Iron Ore: More' }).click();
+  await materials.getByRole('button', { name: 'Iron Ore: More' }).click();
+  await expect(materials.getByRole('listitem')).toContainText('12 → 14');
+  await page.waitForTimeout(500);
+  expect(service.lager.items.find((item) => item.name === 'Iron Ore')?.count).toBe(12);
+  await panel.getByRole('button', { name: 'Apply (1)' }).click();
+  await expect.poll(() => service.lager.items.find((item) => item.name === 'Iron Ore')?.count).toBe(14);
+  await expect(several).toBeFocused();
+  await expect(panel.getByRole('region', { name: 'Magic items' })).toBeVisible();
+  // A typed count can go down too: back to 5 for the checks further on.
+  await materials.getByRole('button', { name: 'How many Iron Ore?' }).click();
+  await page.keyboard.type('5');
+  await pad.getByRole('button', { name: 'Apply' }).click();
+  await expect.poll(() => service.lager.items.find((item) => item.name === 'Iron Ore')?.count).toBe(5);
+
   // Moving the ring to a character, and the gold.
   await panel.getByRole('button', { name: 'Where is Goggles of Night?' }).click();
   const where = page.getByRole('dialog', { name: 'Where is Goggles of Night?' });
