@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Snippet } from 'svelte';
 
   interface Props {
@@ -77,19 +78,38 @@
     });
   });
 
-  function cancel(event: Event) {
-    event.preventDefault();
+  /** Whether this window already passed a cancel on to `onescape` (Escape or the X). */
+  let escaped = false;
+  /** Shown again after the browser closed it: no second rise, which looked like the window jumping. */
+  let again = $state(false);
+
+  function escape() {
+    escaped = true;
     onescape();
   }
 
+  function cancel(event: Event) {
+    event.preventDefault();
+    escape();
+  }
+
   /**
-   * A second Escape without a click in between closes a modal <dialog> anyway (Firefox and Chromium
-   * don't let a page hold it open). The pop-up stays until its script has an answer, so it opens
-   * again; otherwise it would be gone while the script still waits for it. The cancel event before
-   * this one already passed the Escape on to `onescape`.
+   * The browser can close a modal <dialog> without asking first (no cancel event): a second Escape without a click in
+   * between does in Firefox and Chromium. On an iPad, a tap on the X or outside the window only made it jump, and it
+   * took several taps to close: Safari closing it that way fits, since the window opened again at once and the X's
+   * click got lost with it. A close nobody asked for counts as Escape now, the window's cancel answer, which closes it.
+   * Only a window that already had its cancel answer, or that stays after it (a pop-up whose script is still busy),
+   * opens again, because the script waiting for it still needs an answer.
    */
-  function closed() {
-    if (dialog?.isConnected && !dialog.open) dialog.showModal();
+  async function closed() {
+    if (!dialog?.isConnected || dialog.open) return;
+    if (!escaped) escape();
+    // The answer takes the window off the page in the next update; wait for it before showing it again.
+    await tick();
+    if (dialog?.isConnected && !dialog.open) {
+      again = true;
+      dialog.showModal();
+    }
   }
 </script>
 
@@ -99,6 +119,7 @@
   class:widest
   class:above-bar={aboveTabBar}
   class:side
+  class:again
   aria-labelledby={titleId}
   oncancel={cancel}
   onclose={closed}
@@ -119,7 +140,7 @@
     Last in the document so that opening the dialog still focuses the first field or menu entry, not
     the X; the grid puts it in the top-right corner, where people look for it.
   -->
-  <button type="button" class="close" aria-label={closeLabel} title={closeLabel} onclick={onescape}>
+  <button type="button" class="close" aria-label={closeLabel} title={closeLabel} onclick={escape}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
   </button>
 </dialog>
@@ -343,6 +364,11 @@
         animation: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
     }
+  }
+
+  dialog.again[open],
+  dialog.again[open]::backdrop {
+    animation: none;
   }
 
   @keyframes rise {
