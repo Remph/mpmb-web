@@ -89,9 +89,19 @@ jobs:
       - name: Browser tests
         run: pnpm e2e
 
-      # The build names its commit on the start page and links to that source (src/version.ts).
+      # The build names its commit on the start page and links to that source (src/version.ts). The code has no
+      # built-in service or policy: this copy's come from here (docs/self-hosting.md).
       - name: Build
-        run: pnpm build
+        env:
+          VITE_SYNC_URL: https://sync.remph.de
+          VITE_PRIVACY_URL: https://remph.de/privacy
+          VITE_PRIVACY_URL_DE: https://remph.de/de/privacy
+        # A build that lost one of them would quietly go live without sync or without its privacy link.
+        run: |
+          pnpm build
+          for url in "$VITE_SYNC_URL" "$VITE_PRIVACY_URL" "$VITE_PRIVACY_URL_DE"; do
+            grep -rqF "$url" dist/assets || { echo "The build doesn't name $url"; exit 1; }
+          done
 
       # include-hidden-files: dist/.htaccess (the headers) starts with a dot, which the action leaves out otherwise.
       - name: Hand the build to the upload

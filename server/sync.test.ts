@@ -18,6 +18,8 @@ const settings = {
   DB_PASSWORD: env.TEST_DB_PASSWORD,
 };
 const ADMIN = 'admin secret';
+/** The app's origin, as ALLOWED_ORIGINS names it. */
+const APP_ORIGIN = 'https://app.example.org';
 const START = Date.parse('2026-11-15T12:00:00Z');
 const ONE_MS = 1;
 const FIRST = 1;
@@ -143,7 +145,7 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     // A clean database each time, and a new service whose migration builds the tables again on its first request.
     // One statement, children before the tables they point to (the pool's connections don't share settings).
     await db.change(`DROP TABLE IF EXISTS ${TABLES.join(', ')}`);
-    const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN }, db, () => now);
+    const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN, ALLOWED_ORIGINS: APP_ORIGIN }, db, () => now);
     server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));
     base = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -438,8 +440,8 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
   });
 
   it('answers the app’s origin with CORS headers, and no other', async () => {
-    const app = await call('GET', '/health', undefined, undefined, 'https://remph.de');
-    expect(app.headers.get('access-control-allow-origin')).toBe('https://remph.de');
+    const app = await call('GET', '/health', undefined, undefined, APP_ORIGIN);
+    expect(app.headers.get('access-control-allow-origin')).toBe(APP_ORIGIN);
     expect(app.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
     const other = await call('GET', '/health', undefined, undefined, 'https://example.com');
     expect(other.headers.get('access-control-allow-origin')).toBeNull();

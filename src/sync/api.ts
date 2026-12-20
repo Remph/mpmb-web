@@ -3,10 +3,11 @@
 // too slow) as SyncOffline, so the app can tell "try again later" from "the service said no".
 
 /**
- * Where the service runs: its own subdomain, since Plesk runs Node per (sub)domain. Its origin is in the CSP's
- * connect-src (public/.htaccess). A test build may point elsewhere (VITE_SYNC_URL).
+ * Where the service runs, named when the app is built (VITE_SYNC_URL), usually its own subdomain, since many hosts
+ * run Node per (sub)domain; its origin must also be in the CSP's connect-src (public/.htaccess). Nothing is built in,
+ * so a copy hosted elsewhere never sends its players' codes to someone else's service. '' = no sync for this copy.
  */
-export const SYNC_URL: string = (import.meta.env.VITE_SYNC_URL as string | undefined) || 'https://sync.remph.de';
+export const SYNC_URL: string = (import.meta.env.VITE_SYNC_URL as string | undefined) ?? '';
 
 /** Long enough for a slow phone line with a big save, short enough that "offline" doesn't keep the player waiting. */
 const TIMEOUT_MS = 20_000;
@@ -83,6 +84,11 @@ export class SyncApi {
     private readonly base: string = SYNC_URL,
     private readonly fetcher: Fetch = (url, init) => fetch(url, init),
   ) {}
+
+  /** Whether this copy of the app has a service to call at all (SYNC_URL). */
+  get available(): boolean {
+    return this.base !== '';
+  }
 
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const token = this.token();

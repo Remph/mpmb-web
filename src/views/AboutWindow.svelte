@@ -49,7 +49,7 @@
     <li><a href={MPMB_DOWNLOAD} target="_blank" rel="noopener">{t.aboutGetPdf}</a></li>
     <li><a href={MPMB_PATREON} target="_blank" rel="noopener">{t.supportMpmb}</a></li>
     <li><a href={SOURCE_URL} target="_blank" rel="noopener">{t.source}</a></li>
-    <li><a href={privacy} target="_blank" rel="noopener">{t.privacy}</a></li>
+    {#if privacy}<li><a href={privacy} target="_blank" rel="noopener">{t.privacy}</a></li>{/if}
     {#if BUILD.commit}
       <!-- Which version is online, linked to its exact source (GPL); also handy in bug reports. -->
       <li>

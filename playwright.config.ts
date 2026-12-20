@@ -33,7 +33,9 @@ export default defineConfig({
     reuseExistingServer: false,
     // The test build also offers the current sheet as this older version (src/sheet-versions.ts), so the
     // update of a character saved on an older sheet can be tested before MPMB releases a new one.
-    env: { VITE_TEST_OLD_VERSION: '24.1.0' },
+    // The sync and Lager tests answer in place of a service at this address (e2e/fake-service.ts); it is the one the
+    // Content-Security-Policy that preview sends (public/.htaccess) lets the page call.
+    env: { VITE_TEST_OLD_VERSION: '24.1.0', VITE_SYNC_URL: 'https://sync.remph.de' },
     timeout: 180_000,
   },
 });

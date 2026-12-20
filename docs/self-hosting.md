@@ -17,8 +17,9 @@ pnpm build          # the app, in dist/
 
 `pnpm preview` serves `dist/` on localhost with the right headers, for a first look.
 
-The start page and the About window link to a privacy policy, by default remph.de's (which covers only the copy at
-remph.de/mpmb/). Point it at your own when you build: `VITE_PRIVACY_URL=https://example.org/privacy pnpm build`.
+The start page and the About window link to your privacy policy if you name it when you build:
+`VITE_PRIVACY_URL=https://example.org/privacy pnpm build`, plus `VITE_PRIVACY_URL_DE=…` if you have a German version
+(German pages then link to that one). Without `VITE_PRIVACY_URL` there is no privacy link.
 
 ## 2. Upload
 
@@ -76,8 +77,8 @@ service worker keeps for offline use) needs the headers; the build's `.js` and `
 ## 4. Sync service (optional)
 
 Without it, everything works on one device per browser; players move characters with backup files. With it, the
-players' characters follow them to every device and the group shares a Lager. The start page offers sync either way;
-without a service it just can't connect.
+players' characters follow them to every device and the group shares a Lager. A build without `VITE_SYNC_URL`
+(step 1 below) has no sync: the start page says sync isn't set up, and the Lager stays closed.
 
 It needs Node 22 and MySQL or MariaDB, on its own (sub)domain with HTTPS:
 
@@ -89,8 +90,8 @@ It needs Node 22 and MySQL or MariaDB, on its own (sub)domain with HTTPS:
    - `DB_HOST`, `DB_PORT` (default 3306), `DB_NAME`, `DB_USER`, `DB_PASSWORD`: an empty database; the service builds
      its tables itself.
    - `ADMIN_PASSWORD`: a long password for `/admin`, where you add players and get their codes.
-   - `ALLOWED_ORIGINS`: your app's origin, such as `https://example.org` (comma-separated for several). Without it,
-     only `https://remph.de` (this repository's own copy) may call the service.
+   - `ALLOWED_ORIGINS`: your app's origin, such as `https://example.org` (comma-separated for several). No origin
+     is built in: without it, browsers can't read any of the service's answers, so the app can't sync.
    - `PORT`: default 3000.
 4. Put it behind a reverse proxy with HTTPS that adds the caller's real address as the last entry of
    `X-Forwarded-For` (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). The limit on wrong

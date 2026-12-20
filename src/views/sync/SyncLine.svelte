@@ -97,10 +97,12 @@
     <h2 id="sync-title">
       {#if sync.on}<span class="dot" aria-hidden="true"></span>{/if}{title}
     </h2>
-    <p aria-live="polite">{sync.on ? line : t.syncOffLine}</p>
+    <p aria-live="polite">{sync.on ? line : sync.available ? t.syncOffLine : t.syncNoService}</p>
   </div>
   <div class="row">
-    {#if sync.on}
+    {#if !sync.available}
+      <!-- A build without a sync service: nothing to connect to, so no code to type. -->
+    {:else if sync.on}
       {#if !sync.auto}
         <button type="button" disabled={sync.state === 'syncing'} onclick={syncNow}>{t.syncNow}</button>
       {/if}
