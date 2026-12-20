@@ -22,8 +22,8 @@ const START = Date.parse('2026-11-15T12:00:00Z');
 const ONE_MS = 1;
 const FIRST = 1;
 const SECOND = 2;
-/** The schema's newest version (db.ts STEPS): the sync tables, then the Lager. */
-const LATEST = 2;
+/** The schema's newest version (db.ts STEPS): the sync tables, the Lager, then its items' rarity. */
+const LATEST = 3;
 const ID = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
 const TABLES = [
   'lager_requests',

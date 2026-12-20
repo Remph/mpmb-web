@@ -10,6 +10,7 @@
   import Modal from '../../popups/Modal.svelte';
   import { IN_LAGER, LAGER_LIMITS, type Lager, type LagerItem, type Op } from '../../lager/lager.ts';
   import PlaceChips from './PlaceChips.svelte';
+  import RaritySelect from './RaritySelect.svelte';
   import { changedWhen } from './when.ts';
   import { ticking } from './now.svelte.ts';
 
@@ -31,6 +32,7 @@
   let place = $state(start.place || IN_LAGER);
   let count = $state(start.count);
   let note = $state(start.note);
+  let rarity = $state(start.rarity);
   let sure = $state(false);
   const clock = ticking();
 
@@ -51,6 +53,7 @@
     if (groupId !== start.group) set.group = groupId;
     if (kind === 'place' && place.trim() !== (start.place || IN_LAGER)) set.place = place.trim() || IN_LAGER;
     if (note.trim() !== start.note.trim()) set.note = note.trim();
+    if (kind === 'place' && rarity !== start.rarity) set.rarity = rarity;
     const ops: Op[] = Object.keys(set).length > 2 ? [set] : [];
     const by = Number.isSafeInteger(count) ? Math.max(0, Math.min(count, LAGER_LIMITS.count)) - start.count : 0;
     if (kind === 'count' && by) ops.push({ op: 'count', id: start.id, by });
@@ -78,6 +81,7 @@
     </label>
 
     {#if kind === 'place'}
+      <RaritySelect bind:value={rarity} disabled={readonly} {t} />
       <fieldset>
         <legend>{t.lagerPlace}</legend>
         <PlaceChips bind:value={place} {lager} disabled={readonly} {t} />

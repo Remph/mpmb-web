@@ -10,7 +10,7 @@ import type { Param, Queries } from './db.ts';
 import { BAD_REQUEST, isRecord, Refusal } from './http.ts';
 import type { Context, Device } from './sync.ts';
 // The ops, the Lager's shape and the limits are shared with the app (src/lager/protocol.ts), so they can't drift.
-import { LAGER_LIMITS, type GroupKind, type Lager, type Op } from '../src/lager/protocol.ts';
+import { LAGER_LIMITS, RARITIES, type GroupKind, type Lager, type Op, type Rarity } from '../src/lager/protocol.ts';
 
 /**
  * How long the service remembers a request's id, so the same request sent again changes nothing. A retry comes
@@ -46,6 +46,16 @@ function textOf(value: unknown, max: number, index: number, what: string, requir
 
 const optional = (body: Record<string, unknown>, key: string, max: number, index: number, required = false) =>
   body[key] === undefined ? undefined : textOf(body[key], max, index, key, required);
+
+const isRarity = (value: unknown): value is Rarity | '' =>
+  value === '' || (RARITIES as readonly unknown[]).includes(value);
+
+/** A rarity in the rules' words ("very rare"), or '' for none; undefined when the op leaves it out. */
+function rarityOf(value: unknown, index: number): Rarity | '' | undefined {
+  if (value === undefined) return undefined;
+  if (!isRarity(value)) throw bad(index, 'rarity');
+  return value;
+}
 
 function wholeOf(value: unknown, min: number, max: number, index: number, what: string): number {
   if (!Number.isSafeInteger(value) || (value as number) < min || (value as number) > max) throw bad(index, what);
@@ -86,6 +96,7 @@ const PARSERS: Record<Op['op'], (value: Body, index: number, id: () => string) =
     count: value.count === undefined ? 1 : wholeOf(value.count, 0, LIMITS.count, index, 'count'),
     place: textOf(value.place, LIMITS.place, index, 'place'),
     note: textOf(value.note, LIMITS.note, index, 'note'),
+    rarity: rarityOf(value.rarity, index) ?? '',
   }),
   count: (value, index, id) => ({
     op: 'count',
@@ -97,6 +108,7 @@ const PARSERS: Record<Op['op'], (value: Body, index: number, id: () => string) =
     const place = optional(value, 'place', LIMITS.place, index);
     const note = optional(value, 'note', LIMITS.note, index);
     const group = value.group === undefined ? undefined : idOf(value.group, index);
+    const rarity = rarityOf(value.rarity, index);
     // Only the fields the op names: a missing one stays as it is.
     return {
       op: 'set',
@@ -105,6 +117,7 @@ const PARSERS: Record<Op['op'], (value: Body, index: number, id: () => string) =
       ...(place === undefined ? {} : { place }),
       ...(note === undefined ? {} : { note }),
       ...(group === undefined ? {} : { group }),
+      ...(rarity === undefined ? {} : { rarity }),
     };
   },
   remove: (_value, _index, id) => ({ op: 'remove', id: id() }),
@@ -153,6 +166,7 @@ interface ItemRow {
   count: number;
   place: string;
   note: string;
+  rarity: string;
   updated: number;
   by_name: string | null;
 }
@@ -175,7 +189,7 @@ export async function readLager({ db }: Context, since: number | null): Promise<
   if (since !== null && since === head.version) return { version: head.version };
   const groups = await db.rows<GroupRow>('SELECT id, name, kind FROM lager_groups ORDER BY position, id');
   const items = await db.rows<ItemRow>(
-    `SELECT i.id, i.group_id, i.name, i.count, i.place, i.note, i.updated, p.name AS by_name
+    `SELECT i.id, i.group_id, i.name, i.count, i.place, i.note, i.rarity, i.updated, p.name AS by_name
      FROM lager_items i LEFT JOIN players p ON p.id = i.updated_by ORDER BY i.position, i.id`,
   );
   return {
@@ -192,6 +206,8 @@ export async function readLager({ db }: Context, since: number | null): Promise<
       count: row.count,
       place: row.place,
       note: row.note,
+      // Only the rules' words get in (parseOp), but a row changed by hand shouldn't reach the app as something else.
+      rarity: isRarity(row.rarity) ? row.rarity : '',
       updated: Number(row.updated),
       by: row.by_name ?? '',
     })),
@@ -212,7 +228,7 @@ async function nextPosition(db: Queries, table: 'lager_groups' | 'lager_items'):
 type Apply<K extends Op['op']> = (db: Queries, op: Extract<Op, { op: K }>, stamp: Param[]) => Promise<void>;
 
 /** The columns a "set" op may change, in the order they are written. */
-const SET_COLUMNS = ['name', 'place', 'note'] as const;
+const SET_COLUMNS = ['name', 'place', 'note', 'rarity'] as const;
 
 /**
  * What each op does. Ops on an item or group that someone else removed meanwhile do nothing (the app learns at its
@@ -258,9 +274,19 @@ const APPLY: { [K in Op['op']]: Apply<K> } = {
     if ((await countOf(db, 'lager_items')) >= LIMITS.items) throw new Refusal(BAD_REQUEST, 'too many items');
     // Only into a group that is still there: INSERT … SELECT finds no row when it was removed meanwhile.
     await db.change(
-      `INSERT IGNORE INTO lager_items (id, group_id, name, count, place, note, position, updated, updated_by)
-       SELECT ?, id, ?, ?, ?, ?, ?, ?, ? FROM lager_groups WHERE id = ?`,
-      [op.id, op.name, op.count, op.place, op.note, await nextPosition(db, 'lager_items'), ...stamp, op.group],
+      `INSERT IGNORE INTO lager_items (id, group_id, name, count, place, note, rarity, position, updated, updated_by)
+       SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ? FROM lager_groups WHERE id = ?`,
+      [
+        op.id,
+        op.name,
+        op.count,
+        op.place,
+        op.note,
+        op.rarity ?? '',
+        await nextPosition(db, 'lager_items'),
+        ...stamp,
+        op.group,
+      ],
     );
   },
   count: async (db, op, stamp) => {

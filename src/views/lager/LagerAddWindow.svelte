@@ -8,8 +8,17 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
-  import { IN_LAGER, LAGER_LIMITS, sameItem, type GroupKind, type Lager, type Op } from '../../lager/lager.ts';
+  import {
+    IN_LAGER,
+    LAGER_LIMITS,
+    sameItem,
+    type GroupKind,
+    type Lager,
+    type Op,
+    type Rarity,
+  } from '../../lager/lager.ts';
   import PlaceChips from './PlaceChips.svelte';
+  import RaritySelect from './RaritySelect.svelte';
 
   interface Props {
     lager: Lager;
@@ -32,6 +41,7 @@
   let place = $state(IN_LAGER);
   let count = $state(1);
   let note = $state('');
+  let rarity = $state<Rarity | ''>('');
 
   const chosen = $derived(lager.groups.find((entry) => entry.id === groupId) ?? null);
   const kindNow = $derived(chosen?.kind ?? kind);
@@ -57,6 +67,7 @@
       count: howMany,
       place: kindNow === 'place' ? place.trim() || IN_LAGER : '',
       note: note.trim(),
+      ...(kindNow === 'place' && rarity ? { rarity } : {}),
     });
     onadd(ops);
   }
@@ -99,6 +110,7 @@
     {/if}
 
     {#if kindNow === 'place'}
+      <RaritySelect bind:value={rarity} {t} />
       <fieldset>
         <legend>{t.lagerPlace}</legend>
         <PlaceChips bind:value={place} {lager} {t} />

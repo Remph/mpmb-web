@@ -187,6 +187,12 @@ describe('theme colours in app.css', () => {
         });
       });
     }
+    // A magic item's rarity tag in the Lager: its word on its own ground.
+    it(`keeps the rarity tags readable (${theme}, ${mode})`, () => {
+      ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact'].forEach((rarity) =>
+        expect(contrast(c(`rarity-${rarity}`), c(`rarity-${rarity}-soft`)), rarity).toBeGreaterThanOrEqual(READABLE),
+      );
+    });
     // A sheet colour takes the accent's place: as text on the cards and its wash, and under the button text.
     SHEET_COLORS.forEach((sheet) =>
       it(`keeps ${sheet} readable as the accent (${theme}, ${mode})`, () => {

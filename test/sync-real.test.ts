@@ -203,7 +203,16 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
       [
         { op: 'addGroup', id: 'g1', name: 'Magic items', kind: 'place' },
         { op: 'addGroup', id: 'g2', name: 'Materials', kind: 'count' },
-        { op: 'add', id: 'a', group: 'g1', name: 'Goggles of Night', count: 1, place: 'Lager', note: 'Darkvision.' },
+        {
+          op: 'add',
+          id: 'a',
+          group: 'g1',
+          name: 'Goggles of Night',
+          count: 1,
+          place: 'Lager',
+          note: 'Darkvision.',
+          rarity: 'uncommon',
+        },
         { op: 'add', id: 'b', group: 'g2', name: 'Iron Ore', count: 2, place: '', note: '' },
         { op: 'add', id: 'x', group: 'nowhere', name: 'Lost', count: 1, place: '', note: '' },
         { op: 'gold', to: 123_450 },
@@ -212,6 +221,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
       [
         { op: 'count', id: 'b', by: -5 },
         { op: 'set', id: 'a', place: 'Aria', note: 'Darkvision, 60 feet.' },
+        { op: 'set', id: 'b', rarity: 'rare' },
         { op: 'set', id: 'a', group: 'g2' },
         { op: 'set', id: 'a', group: 'nowhere', name: 'Goggles' },
         { op: 'renameGroup', id: 'g2', name: 'Stuff' },

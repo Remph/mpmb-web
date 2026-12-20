@@ -12,12 +12,15 @@ import {
   draftOps,
   draftTo,
   EMPTY_LAGER,
+  filterCounts,
+  filterSize,
   goldText,
   importOps,
   isLager,
   lagerFile,
   lagerFileName,
   movedGroup,
+  NO_FILTER,
   noteLine,
   parseGold,
   placeCounts,
@@ -26,7 +29,10 @@ import {
   sameItem,
   shownGroups,
   stepDraft,
+  toggled,
+  withRarities,
   type Lager,
+  type LagerFilter,
   type LagerItem,
   type Op,
 } from './lager.ts';
@@ -48,9 +54,19 @@ function sample(): Lager {
       count: 1,
       place: 'Lager',
       note: 'Darkvision.\n60 feet.',
+      rarity: 'uncommon',
     },
-    { op: 'add', id: 'b', group: 'g1', name: 'Rope of Climbing', count: 1, place: 'Aria', note: '' },
-    { op: 'add', id: 'c', group: 'g1', name: 'Bag of Holding', count: 1, place: 'Aria', note: '' },
+    {
+      op: 'add',
+      id: 'b',
+      group: 'g1',
+      name: 'Rope of Climbing',
+      count: 1,
+      place: 'Aria',
+      note: '',
+      rarity: 'uncommon',
+    },
+    { op: 'add', id: 'c', group: 'g1', name: 'Bag of Holding', count: 1, place: 'Aria', note: '', rarity: 'rare' },
     { op: 'add', id: 'd', group: 'g1', name: 'Potion of Healing', count: 2, place: 'm.i.a', note: '' },
     { op: 'add', id: 'e', group: 'g1', name: 'Wand of Light', count: 1, place: 'Bram', note: '' },
     { op: 'add', id: 'f', group: 'g2', name: 'Iron Ore', count: 3, place: '', note: '' },
@@ -73,18 +89,57 @@ describe('places', () => {
 });
 
 describe('the list', () => {
-  test('search finds every word in the name, place or note; a place filter hides the materials', () => {
+  test('search finds every word in the name, place or note; a filter hides the materials', () => {
     const lager = sample();
-    const names = (query: string, filter: Parameters<typeof shownGroups>[2]) =>
+    const only = (places: LagerFilter['places']): LagerFilter => ({ ...NO_FILTER, places });
+    const names = (query: string, filter: LagerFilter = NO_FILTER) =>
       shownGroups(lager, query, filter).map(({ items }) => items.map((item) => item.name));
-    expect(names('of aria', 'all')).toEqual([['Rope of Climbing', 'Bag of Holding'], []]);
-    expect(names('', 'gone')).toEqual([['Potion of Healing'], []]);
-    expect(names('', 'all')[1]).toEqual(['Iron Ore']);
+    expect(names('of aria')).toEqual([['Rope of Climbing', 'Bag of Holding'], []]);
+    expect(names('', only(['gone']))).toEqual([['Potion of Healing'], []]);
+    expect(names('')[1]).toEqual(['Iron Ore']);
     // "60 feet" is only in the goggles' note; "goggles feet" mixes the name and the note.
-    expect(names('60 FEET', 'all')).toEqual([['Goggles of Night'], []]);
-    expect(names('goggles feet', 'lager')).toEqual([['Goggles of Night'], []]);
-    expect(names('feet', 'character')).toEqual([[], []]);
-    expect(shownGroups(lager, 'goggles', 'all')[0]?.total).toBe(5);
+    expect(names('60 FEET')).toEqual([['Goggles of Night'], []]);
+    expect(names('goggles feet', only(['lager']))).toEqual([['Goggles of Night'], []]);
+    expect(names('feet', only(['character']))).toEqual([[], []]);
+    expect(shownGroups(lager, 'goggles')[0]?.total).toBe(5);
+  });
+
+  test('the filter adds up inside a section and narrows across them', () => {
+    const lager = sample();
+    const names = (filter: LagerFilter) => shownGroups(lager, '', filter)[0]?.items.map((item) => item.name);
+    // In the Lager or with Bram.
+    expect(names({ ...NO_FILTER, places: ['lager'], who: ['Bram'] })).toEqual(['Goggles of Night', 'Wand of Light']);
+    // Uncommon or rare, and with Aria.
+    expect(names({ places: [], who: ['Aria'], rarities: ['uncommon', 'rare'] })).toEqual([
+      'Rope of Climbing',
+      'Bag of Holding',
+    ]);
+    // '' is "no rarity set".
+    expect(names({ ...NO_FILTER, rarities: [''] })).toEqual(['Potion of Healing', 'Wand of Light']);
+    expect(names({ ...NO_FILTER, who: ['Cora'] })).toEqual([]);
+  });
+
+  test('the filter is switched choice by choice, and its numbers count each choice alone', () => {
+    let filter = toggled(NO_FILTER, 'rarities', 'rare');
+    filter = toggled(filter, 'who', 'Aria');
+    expect(filter).toEqual({ places: [], who: ['Aria'], rarities: ['rare'] });
+    expect(filterSize(filter)).toBe(2);
+    expect(toggled(filter, 'rarities', 'rare').rarities).toEqual([]);
+    const counts = filterCounts(sample());
+    expect(counts.places).toEqual({ lager: 1, character: 3, gone: 1 });
+    expect([...counts.who]).toEqual([
+      ['Aria', 2],
+      ['Bram', 1],
+    ]);
+    expect(counts.rarities).toEqual({
+      '': 2,
+      common: 0,
+      uncommon: 2,
+      rare: 1,
+      'very rare': 0,
+      legendary: 0,
+      artifact: 0,
+    });
   });
 
   test("under the name: the note's first line, or the line a search found the item by", () => {
@@ -518,5 +573,50 @@ describe('the store', () => {
     expect(await laptop.change([{ op: 'gold', to: 700 }])).toBe(true);
     expect(laptop.failed).toBe(false);
     expect(laptop.lager?.copper).toBe(700);
+  });
+});
+
+describe('rarity', () => {
+  test('an add gives a rarity or none; a set changes it only when it names one', () => {
+    const lager = applyOps(
+      sample(),
+      [
+        { op: 'set', id: 'a', rarity: 'legendary' },
+        { op: 'set', id: 'b', note: 'knotted' },
+        { op: 'set', id: 'c', rarity: '' },
+      ],
+      'Bram',
+      NOW,
+    );
+    const rarity = (id: string) => lager.items.find((item) => item.id === id)?.rarity;
+    expect([rarity('a'), rarity('b'), rarity('c'), rarity('d'), rarity('f')]).toEqual([
+      'legendary',
+      'uncommon',
+      '',
+      '',
+      '',
+    ]);
+  });
+
+  test('an answer from a service before rarities reads as no rarity on every item', () => {
+    const lager = sample();
+    const old = { ...lager, items: lager.items.map(({ rarity: _rarity, ...item }) => item) } as unknown as Lager;
+    expect(withRarities(old).items.map((item) => item.rarity)).toEqual(['', '', '', '', '', '']);
+    const odd = { ...lager, items: [{ ...lager.items[0], rarity: 'mythic' }] } as unknown as Lager;
+    expect(withRarities(odd).items[0]?.rarity).toBe('');
+    // Nothing to mend: the same object, so the panel doesn't draw again for nothing.
+    expect(withRarities(lager)).toBe(lager);
+  });
+
+  test("the copy keeps the rarity, and an import reads it back (and skips a word it doesn't know)", () => {
+    const file = lagerFile(sample());
+    expect(file.groups[0]?.items[0]).toMatchObject({ name: 'Goggles of Night', rarity: 'uncommon' });
+    expect(file.groups[0]?.items[3]).not.toHaveProperty('rarity');
+    let n = 0;
+    const ops = importOps(file, () => `id-${n++}`) ?? [];
+    const again = applyOps(EMPTY_LAGER, ops, 'Aria', NOW);
+    expect(again.items.map((item) => item.rarity)).toEqual(sample().items.map((item) => item.rarity));
+    const odd = { groups: [{ name: 'Magic', kind: 'place', items: [{ name: 'Orb', rarity: 'Mythic' }] }] };
+    expect(importOps(odd, () => `id-${n++}`)?.[1]).not.toHaveProperty('rarity');
   });
 });

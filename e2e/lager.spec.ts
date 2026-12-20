@@ -207,16 +207,42 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await expect(search).toBeFocused();
   await expect(panel.getByRole('button', { name: 'Clear the search' })).toBeHidden();
   await expect(materials.getByRole('listitem')).toHaveCount(0);
-  // The place filter picks among the magic items only: it opens their folded group and hides the materials, whose
-  // folding is back as it was once the filter is off.
+  // A rarity, set in the item window, shows as a tag after the name.
   const magic = panel.getByRole('region', { name: 'Magic items' });
+  await magic.getByRole('button', { name: /^Goggles of Night/ }).click();
+  const itemWindow = page.getByRole('dialog', { name: 'Goggles of Night' });
+  await itemWindow.getByRole('combobox', { name: 'Rarity' }).selectOption({ label: 'Rare' });
+  await itemWindow.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => service.lager.items.find((item) => item.name === 'Goggles of Night')?.rarity).toBe('rare');
+  await expect(magic.locator('em.rarity')).toHaveText('Rare');
+  // The Filter picks among the magic items only: it opens their folded group and hides the materials, whose
+  // folding is back as it was once the filter is off. Choices add up inside a section and narrow across them.
   await magic.locator('button.fold').click();
   await expect(magic.getByRole('listitem')).toHaveCount(0);
-  const show = panel.getByRole('group', { name: 'Show items' });
-  await show.getByRole('button').filter({ hasText: 'Carried' }).click();
+  const filterButton = panel.getByRole('button', { name: /^Filter/ });
+  await filterButton.click();
+  await expect(filterButton).toHaveAttribute('aria-expanded', 'true');
+  const choices = panel.locator('#lager-filter');
+  const choice = (name: string | RegExp) => choices.getByRole('button').filter({ hasText: name });
+  await choice('Carried').click();
   await expect(magic.getByRole('listitem')).toHaveCount(1);
   await expect(materials).toBeHidden();
-  await show.getByRole('button').filter({ hasText: 'All' }).click();
+  await choice('Uncommon').click();
+  await expect(magic.getByRole('listitem')).toHaveCount(0);
+  await expect(choices.getByRole('status')).toHaveText('Items shown: 0');
+  // "Rare", not "Very rare".
+  await choice(/^Rare/).click();
+  await expect(magic.getByRole('listitem')).toHaveCount(1);
+  // Folded away, the choices that are on stay as chips, each one a way out.
+  await choices.getByRole('button', { name: 'Done' }).click();
+  await expect(choices).toBeHidden();
+  await expect(filterButton).toBeFocused();
+  await expect(filterButton).toHaveAccessibleName('Filter 3 on');
+  await panel.getByRole('button', { name: 'Take Carried out of the filter' }).click();
+  await expect(filterButton).toHaveAccessibleName('Filter 2 on');
+  await expect(filterButton).toBeFocused();
+  await panel.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(filterButton).toHaveAccessibleName('Filter');
   await expect(magic.getByRole('listitem')).toHaveCount(0);
   await expect(materials.locator('button.fold')).toHaveAttribute('aria-expanded', 'false');
   await magic.locator('button.fold').click();
@@ -233,6 +259,7 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
     ['Magic items', ['Goggles of Night']],
     ['Materials', ['Iron Ore', 'Silver Ore']],
   ]);
+  expect(saved.groups[0]?.items[0]?.rarity).toBe('rare');
 
   // Materials first, for everyone: the group's window moves it up the list (not without a connection).
   await panel.getByRole('button', { name: 'Change the group Materials' }).click();
@@ -257,7 +284,7 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await panel.getByRole('button', { name: '+ Add' }).click();
   expect(await page.evaluate(SMALL_FIELDS)).toEqual([]);
   await page.getByRole('dialog', { name: 'Add to the Lager' }).getByRole('button', { name: 'Cancel' }).click();
-  await panel.getByRole('button', { name: 'Goggles of Night', exact: true }).click();
+  await panel.getByRole('button', { name: /^Goggles of Night/ }).click();
   // Opened to read its text: Save has the focus, not the text box (no keyboard over the text on a tablet).
   await expect(
     page.getByRole('dialog', { name: 'Goggles of Night' }).getByRole('button', { name: 'Save' }),
