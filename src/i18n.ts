@@ -1588,8 +1588,12 @@ export const ui = {
     lookOneMode: 'OLED-Schwarz ist immer dunkel.',
     lookSheet: 'Bogenfarben',
     lookSheetLine:
-      'Jeder Charakter in seiner Bogenfarbe. Die stellt „Set Color Theme“ in MPMBs ganzem Menü ein (im Bogenmenü). Lila, MPMBs Standard, behält die Farbe des Farbschemas.',
+      'Jeder Charakter in seiner Bogenfarbe (im Bogenmenü unter „Bogenfarbe“). Lila, MPMBs Standard, behält die Farbe des Farbschemas.',
     lookSheetNow: 'Dieser Charakter: {color}',
+    sheetColorTitle: 'Bogenfarbe',
+    sheetColorLine: 'Gilt für diesen Charakter, auf jedem Gerät, auch im ausgefüllten PDF.',
+    sheetColorOff:
+      'Bogenfarben sind im Aussehen aus, die App bleibt in der Farbe ihres Farbschemas. Das PDF bekommt die Farbe trotzdem.',
     lookMenuLine: '{theme}, {mode}',
     // Phones: the start page's one button for house rules, look and language.
     settingsTitle: 'Einstellungen',
@@ -3375,8 +3379,11 @@ export const ui = {
     lookOneMode: 'OLED black is always dark.',
     lookSheet: 'Sheet colours',
     lookSheetLine:
-      'Each character in its sheet colour, which “Set Color Theme” in MPMB’s full menu sets (in the Sheet menu). Purple, MPMB’s default, keeps the theme’s colour.',
+      'Each character in its sheet colour (Sheet menu, “Sheet colour”). Purple, MPMB’s default, keeps the theme’s colour.',
     lookSheetNow: 'This character: {color}',
+    sheetColorTitle: 'Sheet colour',
+    sheetColorLine: 'Saved with this character, on every device, and in its filled PDF.',
+    sheetColorOff: 'Sheet colours are off in Look, so the app keeps its theme colour. The PDF still gets this colour.',
     lookMenuLine: '{theme}, {mode}',
     // Phones: the start page's one button for house rules, look and language.
     settingsTitle: 'Settings',
