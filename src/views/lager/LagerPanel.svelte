@@ -517,8 +517,10 @@
     margin-left: auto;
   }
 
+  /* Empty, it stays in place without room: a status line taken away with display: none leaves the accessibility tree,
+   * so the "Sending …" that fills it next would not be read out. */
   .sync:empty {
-    display: none;
+    margin: 0;
   }
 
   .sync svg {

@@ -309,8 +309,10 @@
   }
 
   /* The save opens the same pop-up as a skill: a 44 px button filling its cell. */
+  /* On a narrow phone the mark ("▼ Nachteil") goes under the number instead of pushing the table past the panel. */
   .save {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     width: calc(100% + 0.5rem);
@@ -323,6 +325,13 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
+  }
+
+  /* At the very narrowest, the word may also go under its arrows ("▼▼" over "Nachteil"). */
+  .save .edge {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .save:hover,
