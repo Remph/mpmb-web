@@ -83,7 +83,7 @@ players' characters follow them to every device and the group shares a Lager. A 
 It needs Node 22 and MySQL or MariaDB, on its own (sub)domain with HTTPS:
 
 1. Point the app at it when you build: `VITE_SYNC_URL=https://sync.example.org pnpm build`, and put that address
-   into the policy's `connect-src` (step 3).
+   into the policy's `connect-src` (section 3).
 2. Build the service: `pnpm build:server`. Upload `server/start.cjs`, `server/package.json` and
    `server/dist/app.cjs` (no `npm install` needed: the bundle holds its libraries).
 3. Set these environment variables and start `node start.cjs` (or let your host's Node.js manager start it):

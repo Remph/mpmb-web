@@ -86,7 +86,8 @@
     <p class="hint">{d.lootNone}</p>
   {/if}
   {#if lager && !lager.on}
-    <p class="hint">{d.lagerOff}</p>
+    <!-- A build without a sync service offers no code on the start page, so don't send the DM looking for one. -->
+    <p class="hint">{lager.available ? d.lagerOff : d.lagerNoService}</p>
   {/if}
   {#if problem}
     <p class="problem" role="alert">{problem}</p>
