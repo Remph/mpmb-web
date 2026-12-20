@@ -23,7 +23,8 @@ they follow you to every device.
 Also: print on A4 or fill a blank MPMB PDF, use it offline once opened, switch on house rules, and add your own MPMB
 add-on scripts. The full list is in [docs/features.md](docs/features.md).
 
-Still in development, built for one play group first.
+Still in development. It was built for one play group first, so it fits a group of a few players with laptops and
+tablets best.
 
 ## Develop
 

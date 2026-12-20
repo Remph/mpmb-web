@@ -22,7 +22,7 @@ The smoke test needs Firefox for Playwright once: `pnpm exec playwright install 
 
 ### Slow mode
 
-Flaky browser tests showed up only on the deploy's runner, which is slower than a laptop: a tap after a pick before
+Some flaky browser tests fail only on a slow machine, like the deploy's runner: a tap after a pick before
 the engine's numbers moved the row, a load that overwrote a change made while the database still opened, a file sent
 to the start page before the DM view showed. `pnpm e2e:slow` makes those races likely on any machine. It runs
 periodically and after any workflow fails after a deploy, not for every pull request (`CLAUDE.md`, "Checks"):
@@ -44,8 +44,8 @@ E2E_WORKERS=1 pnpm e2e:slow                # one browser at a time, like pnpm e2
 pnpm e2e:slow e2e/smoke.spec.ts -g "older sheet" --repeat-each 10   # one test, ten times
 ```
 
-A test that fails in only some runs is flaky. Before fixing it, find the race (a probe that holds the one answer it
-waits for, as in the reviews of #102, #133, #134 and #145), then fix the app or the test's wait: wait for something
+A test that fails in only some runs is flaky. Before fixing it, find the race (a probe that holds back the one answer
+the test waits for), then fix the app or the test's wait: wait for something
 only the engine's answer or the opened store shows, never for a fixed time.
 
 ## Where things are
@@ -75,8 +75,8 @@ only the engine's answer or the opened store shows, never for a fixed time.
   start page's line.
 - `src/lager/`: the group's Lager as the app sees it (search, places, the small changes it sends), its panel in
   `src/views/lager/`.
-- `server/`: the sync service behind both, on its own subdomain (Node and MySQL on the webspace, not
-  uploaded by the deploy). How it works, how to upload it and its tests: `server/README.md`.
+- `server/`: the sync service behind both, on its own subdomain (Node and MySQL or MariaDB; the app's
+  deploy doesn't upload it). How it works, how to upload it and its tests: `server/README.md`.
 - `src/popups/`: the page's side of MPMB's pop-ups (alerts, menus, dialogs) and the app's own questions.
 - `src/views/`, `src/App.svelte`, `src/session.svelte.ts`: the pages and what they do.
 - `src/look.ts`, `src/app.css`: the themes. Every colour is a token in `app.css`, set by `data-theme` and

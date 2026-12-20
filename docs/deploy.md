@@ -1,6 +1,10 @@
 # Deploy
 
-The live app is at <https://remph.de/mpmb/>. Every push to `main` (a merged pull request) runs
+How this repository's own copy goes live, at <https://remph.de/mpmb/>. To run a copy of your own, see
+[self-hosting.md](self-hosting.md); a fork can reuse the workflow below with its own environment and secrets, and its own address in
+the last step's `tools/live-headers.ts` call.
+
+Every push to `main` (a merged pull request) runs
 `.github/workflows/deploy.yml`: install, unit tests, database tests (a MariaDB container), type check, browser tests,
 build, then `scripts/deploy.sh` uploads `dist/` into that folder over FTP with TLS. The upload runs in a job of its
 own, the only one with the FTP login: it gets just the built `dist/` and runs no dependency code. The folder then
@@ -10,8 +14,8 @@ deploy never touches them.
 - Last, the deploy checks that the live page (as `/mpmb/` and as `index.html`, the copy the service worker keeps for
   offline use) arrives with the Content Security Policy and the isolation headers exactly as `public/.htaccess` sets
   them, and that one of the build's scripts is there (`tools/live-headers.ts`; by hand after `pnpm build`:
-  `node tools/live-headers.ts`). Red there means the upload went through but the server doesn't apply `.htaccess` to
-  the page as before: the app may be unprotected (no CSP) or broken (no isolation, no pop-ups). Look at Plesk's Apache
+  `node tools/live-headers.ts [https://example.org/mpmb/]`). Red there means the upload went through but the server doesn't apply `.htaccess` to
+  the page as before: the app may be unprotected (no CSP) or broken (no isolation, no pop-ups). Look at the host's Apache
   and nginx settings for the domain first. (The scripts and styles come from nginx without these headers, which is
   fine: only the page's count.)
 - The folder needs Apache with `mod_headers`: `public/.htaccess` sends the two cross-origin isolation
@@ -25,7 +29,7 @@ deploy never touches them.
   a folder that has subfolders the app doesn't make (a wrong `DEPLOY_DIR` pointing at the site's root).
   The new build files go up before `index.html`, and the old ones are removed last, so the app keeps
   working during an upload.
-- A tab left open from before keeps working too, also during a session: the previous build's files stay for one
+- A tab left open from before keeps working too, also while it is in use: the previous build's files stay for one
   more deploy (`deploy-files.txt` on the server lists the build that is up; each deploy spares those files and
   deletes older ones). Without that list (the first deploy after an upload by hand) a deploy deletes nothing.
   The tab gets the new version at its next reload.

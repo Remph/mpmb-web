@@ -89,15 +89,16 @@ It needs Node 22 and MySQL or MariaDB, on its own (sub)domain with HTTPS:
    - `DB_HOST`, `DB_PORT` (default 3306), `DB_NAME`, `DB_USER`, `DB_PASSWORD`: an empty database; the service builds
      its tables itself.
    - `ADMIN_PASSWORD`: a long password for `/admin`, where you add players and get their codes.
-   - `ALLOWED_ORIGINS`: your app's origin, such as `https://example.org` (comma-separated for several).
+   - `ALLOWED_ORIGINS`: your app's origin, such as `https://example.org` (comma-separated for several). Without it,
+     only `https://remph.de` (this repository's own copy) may call the service.
    - `PORT`: default 3000.
 4. Put it behind a reverse proxy with HTTPS that adds the caller's real address as the last entry of
    `X-Forwarded-For` (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). The limit on wrong
    codes counts per address.
 5. Open `https://sync.example.org/health`: `database` should say `connected`. Then `/admin`.
 
-More on the service (routes, backups, tests): [server/README.md](../server/README.md). It describes the original
-setup on Plesk; the steps above are the general version.
+More on the service (settings, routes, a database on another server, backups, tests):
+[server/README.md](../server/README.md).
 
 ## Updates
 
