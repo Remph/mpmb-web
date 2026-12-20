@@ -28,6 +28,7 @@ import type {
   ToWorker,
 } from './protocol.ts';
 import type { FieldViews } from './views.ts';
+import type { MagicItemDetail } from '../engine/magic-item-text.ts';
 
 /** How the UI shows Acrobat's pop-ups. Each resolves with the user's answer. */
 export interface PopUps {
@@ -219,6 +220,10 @@ export class EngineClient {
 
   async wildShapeOptions(): Promise<Beast[]> {
     return (await this.send({ type: 'wildShapeOptions' })).result as Beast[];
+  }
+
+  async magicItem(name: string): Promise<MagicItemDetail | null> {
+    return (await this.send({ type: 'magicItem', name })).result as MagicItemDetail | null;
   }
 
   async spells(): Promise<SpellsInfo> {

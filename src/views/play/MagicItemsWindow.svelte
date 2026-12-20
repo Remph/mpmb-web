@@ -5,11 +5,10 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { freeMagicRow, groupMagicItems, itemLine, magicItemField } from '../../build/magic-items.ts';
-  import type { GearOption } from '../../build/gear.ts';
+  import { freeMagicRow, magicItemField, pickerGroups } from '../../build/magic-items.ts';
   import type { BuilderInfo } from '../../engine/builder.ts';
   import { fill } from '../../i18n.ts';
-  import type { Texts, UiKey } from '../../i18n.ts';
+  import type { Texts } from '../../i18n.ts';
   import { readInventory } from '../../play/read.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { Step } from '../../session.svelte.ts';
@@ -37,32 +36,7 @@
     void load().then((loaded) => (info = loaded));
   });
 
-  const TYPE_TITLE: Record<string, UiKey> = {
-    armor: 'magicTypeArmor',
-    shield: 'magicTypeShield',
-    weapon: 'magicTypeWeapon',
-    potion: 'magicTypePotion',
-    ring: 'magicTypeRing',
-    rod: 'magicTypeRod',
-    scroll: 'magicTypeScroll',
-    staff: 'magicTypeStaff',
-    wand: 'magicTypeWand',
-    'wondrous item': 'magicTypeWondrous',
-    other: 'magicTypeOther',
-  };
-  const groups = $derived(
-    info
-      ? groupMagicItems((info as BuilderInfo).gear.magicItems).map((group) => ({
-          title: t[TYPE_TITLE[group.type] ?? 'magicTypeOther'],
-          options: group.items.map((item): GearOption => ({
-            name: item.name,
-            line: itemLine(item, { attunement: t.magicItemAttunement, versions: t.magicItemVersions }),
-            untrained: false,
-            magic: false,
-          })),
-        }))
-      : [],
-  );
+  const groups = $derived(info ? pickerGroups((info as BuilderInfo).gear.magicItems, t) : []);
 
   /** The row the picker fills: an item's own row to swap it, or null to add into the first free row. */
   let picking: { row: number | null; current: string } | null = $state(null);

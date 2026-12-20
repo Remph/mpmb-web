@@ -5,6 +5,8 @@
 import type { MagicItemEntry } from '../engine/gear.ts';
 import type { FieldViews } from '../worker/views.ts';
 import { rows, valueOf } from '../play/read.ts';
+import type { Texts, UiKey } from '../i18n.ts';
+import type { GearOption } from './gear.ts';
 
 export const magicItemField = (row: number): string => `Extra.Magic Item ${row}`;
 
@@ -45,3 +47,29 @@ export function itemLine(item: MagicItemEntry, words: { attunement: string; vers
     .filter(Boolean)
     .join(' · ');
 }
+
+const TYPE_TITLE: Record<string, UiKey> = {
+  armor: 'magicTypeArmor',
+  shield: 'magicTypeShield',
+  weapon: 'magicTypeWeapon',
+  potion: 'magicTypePotion',
+  ring: 'magicTypeRing',
+  rod: 'magicTypeRod',
+  scroll: 'magicTypeScroll',
+  staff: 'magicTypeStaff',
+  wand: 'magicTypeWand',
+  'wondrous item': 'magicTypeWondrous',
+  other: 'magicTypeOther',
+};
+
+/** MPMB's list as the item picker (GearPick) shows it: by type, each item with its line. */
+export const pickerGroups = (items: MagicItemEntry[], t: Texts): { title: string; options: GearOption[] }[] =>
+  groupMagicItems(items).map((group) => ({
+    title: t[TYPE_TITLE[group.type] ?? 'magicTypeOther'],
+    options: group.items.map((item): GearOption => ({
+      name: item.name,
+      line: itemLine(item, { attunement: t.magicItemAttunement, versions: t.magicItemVersions }),
+      untrained: false,
+      magic: false,
+    })),
+  }));

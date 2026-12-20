@@ -1,0 +1,133 @@
+/* eslint-disable ts-patterns/no-magic-numbers -- sizes are the test data */
+// Filling a Lager item from MPMB's magic item list, on the stand-in sync service (test/fake-sync.ts): choosing
+// one in the add window (name, rarity, text; a version), and "Fill in" in an item's own window. SRD items only.
+import { expect, test, type Page } from '@playwright/test';
+import { NO_GUIDE } from './no-guide.ts';
+import { applyOps } from '../src/lager/lager.ts';
+import { FakeSync } from '../test/fake-sync.ts';
+import { CODE, connect, routeSync } from './fake-service.ts';
+
+/** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
+const STARTUP = 120_000;
+/** Reading MPMB's list waits for the sheet's work before it. */
+const READ = 30_000;
+const GROUP = 'aaaaaaaa-0000-4000-8000-000000000001';
+const BAG = 'aaaaaaaa-0000-4000-8000-000000000002';
+
+/** A new character's Inventory tab, with the Lager open. */
+async function openLager(page: Page) {
+  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
+  await page.addLocatorHandler(changesAlert, async () => {
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
+  });
+  await connect(page, 'Laptop');
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page
+    .getByRole('dialog', { name: 'Source selection' })
+    .getByRole('button', { name: 'Apply' })
+    .click({ timeout: STARTUP });
+  await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
+  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await page.getByRole('region', { name: 'Lager' }).getByRole('button', { name: 'Open the Lager' }).click();
+  return page.getByRole('dialog', { name: 'Lager' });
+}
+
+test('choosing a magic item from MPMB’s list fills in the add window; an item fills in from its window', async ({
+  browser,
+}) => {
+  const service = new FakeSync();
+  service.addPlayer('Anna', CODE);
+  const context = await browser.newContext({ storageState: NO_GUIDE });
+  await routeSync(context, service);
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  service.lager = {
+    ...applyOps(
+      service.lager,
+      [
+        { op: 'addGroup', id: GROUP, name: 'Magic items', kind: 'place' },
+        { op: 'add', id: BAG, group: GROUP, name: 'Bag of Holding', count: 1, place: '', note: 'Found in a chest.' },
+      ],
+      'Bram',
+      service.now,
+    ),
+    version: 2,
+  };
+  const panel = await openLager(page);
+  const magic = panel.getByRole('region', { name: 'Magic items' });
+  await expect(magic.locator('button.name', { hasText: 'Bag of Holding' })).toBeVisible();
+
+  // Add: the picker, then name, rarity and MPMB's text filled in.
+  await panel.getByRole('button', { name: '+ Add' }).click();
+  const add = page.getByRole('dialog', { name: 'Add to the Lager' });
+  await add.getByRole('button', { name: 'Choose from MPMB’s list …' }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose a magic item' });
+  await picker.getByRole('searchbox').fill('cloak of prot', { timeout: READ });
+  await picker.getByRole('button', { name: 'Cloak of Protection' }).click();
+  await expect(picker).toBeHidden();
+  await expect(add.getByText('From MPMB’s list: Cloak of Protection.')).toBeVisible({ timeout: READ });
+  const another = add.getByRole('button', { name: 'Choose another' });
+  await expect(another).toBeFocused();
+  await expect(add.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Cloak of Protection');
+  await expect(add.getByRole('combobox', { name: 'Rarity' })).toHaveValue('uncommon');
+  const note = add.getByRole('textbox', { name: 'Note or item text' });
+  await expect
+    .poll(() => note.inputValue())
+    .toContain('Wondrous Item, uncommon (requires attunement)\n\nYou gain a +1 bonus');
+  await expect(add.getByRole('combobox', { name: 'Version' })).toBeHidden();
+
+  // An item with versions: the Version select sets name and rarity.
+  await another.click();
+  await picker.getByRole('searchbox').fill('armor, +1', { timeout: READ });
+  await picker.getByRole('button', { name: 'Armor, +1, +2, or +3' }).click();
+  const version = add.getByRole('combobox', { name: 'Version' });
+  await expect(version).toHaveValue('', { timeout: READ });
+  await version.selectOption({ label: '+2 Armor (Very Rare)' });
+  await expect(add.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Armor +2');
+  await expect(add.getByRole('combobox', { name: 'Rarity' })).toHaveValue('very rare');
+
+  // Escape in the picker closes only the picker.
+  await another.click();
+  await expect(picker.getByRole('searchbox')).toBeVisible({ timeout: READ });
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+  await expect(add).toBeVisible();
+
+  // Back to the cloak, and into the Lager with its tag.
+  await another.click();
+  await picker.getByRole('searchbox').fill('cloak of prot', { timeout: READ });
+  await picker.getByRole('button', { name: 'Cloak of Protection' }).click();
+  await expect(add.getByRole('combobox', { name: 'Rarity' })).toHaveValue('uncommon', { timeout: READ });
+  await add.getByRole('button', { name: 'Add to the Lager' }).click();
+  await expect(add).toBeHidden();
+  const cloak = magic.getByRole('listitem').filter({ hasText: 'Cloak of Protection' });
+  await expect(cloak.locator('em.rarity')).toHaveText('Uncommon');
+  await expect
+    .poll(() => service.lager.items.find((item) => item.name === 'Cloak of Protection')?.note)
+    .toContain('You gain a +1 bonus to Armor Class and saving throws');
+
+  // An item MPMB knows, without rarity or text: "Fill in" adds both, after the player's own note.
+  await magic.locator('button.name', { hasText: 'Bag of Holding' }).click();
+  const itemWindow = page.getByRole('dialog', { name: 'Bag of Holding' });
+  await expect(itemWindow.getByText('MPMB knows “Bag of Holding”: Uncommon, with its text.')).toBeVisible({
+    timeout: READ,
+  });
+  await itemWindow.getByRole('button', { name: 'Fill in from MPMB’s list' }).click();
+  const itemNote = itemWindow.getByRole('textbox', { name: 'Note or item text' });
+  await expect(itemNote).toBeFocused();
+  await expect
+    .poll(() => itemNote.inputValue())
+    .toContain('Found in a chest.\n\nWondrous Item, uncommon\n\nThis bag has an interior space');
+  await expect(itemWindow.getByRole('combobox', { name: 'Rarity' })).toHaveValue('uncommon');
+  await expect(itemWindow.getByRole('button', { name: 'Fill in from MPMB’s list' })).toBeHidden();
+  await itemWindow.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => service.lager.items.find((item) => item.id === BAG)?.rarity).toBe('uncommon');
+  expect(service.lager.items.find((item) => item.id === BAG)?.note).toContain('Placing a Bag of Holding inside');
+
+  // Filled in, the window offers nothing more.
+  await magic.locator('button.name', { hasText: 'Bag of Holding' }).click();
+  await expect(itemWindow.getByRole('button', { name: 'Save' })).toBeFocused();
+  await expect(itemWindow.getByRole('button', { name: 'Fill in from MPMB’s list' })).toBeHidden();
+  expect(errors).toEqual([]);
+});

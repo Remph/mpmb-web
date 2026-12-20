@@ -58,6 +58,7 @@ import type {
 import type { PointReason, RestorePoint } from './store/restore-points.ts';
 import type { Effect } from './play/effects.ts';
 import type { Beast, InForm } from './play/wild-shapes.ts';
+import type { MagicItemDetail } from './engine/magic-item-text.ts';
 import { EngineClient, EngineError } from './worker/client.ts';
 import type { Done, PopUps, WorkerLike } from './worker/client.ts';
 import { createLink } from './worker/link.ts';
@@ -1268,6 +1269,19 @@ export class Session {
     if (!open || this.current !== open || readOnly(open.status)) return null;
     try {
       return await this.client.wildShapeOptions();
+    } catch (err) {
+      this.note('error', this.explain(err));
+      return null;
+    }
+  }
+
+  /** One magic item of MPMB's list by its name, for the Lager (null when MPMB doesn't know it, or like builderInfo). */
+  async magicItem(name: string): Promise<MagicItemDetail | null> {
+    const open = this.current;
+    await this.running;
+    if (!open || this.current !== open || readOnly(open.status)) return null;
+    try {
+      return await this.client.magicItem(name);
     } catch (err) {
       this.note('error', this.explain(err));
       return null;

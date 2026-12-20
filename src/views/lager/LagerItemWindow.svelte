@@ -5,6 +5,9 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import type { MagicItemDetail } from '../../engine/magic-item-text.ts';
+  import { filledItem, noteHasText, noteWith, type MpmbMagicItems } from '../../lager/mpmb-item.ts';
+  import { rarityWord } from './rarity.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -18,12 +21,14 @@
     item: LagerItem;
     lager: Lager;
     readonly: boolean;
+    /** MPMB's magic items, to fill in the rarity and text from. */
+    mpmb: MpmbMagicItems;
     onsave: (ops: Op[]) => void;
     onclose: () => void;
     t: Texts;
   }
 
-  let { item, lager, readonly, onsave, onclose, t }: Props = $props();
+  let { item, lager, readonly, mpmb, onsave, onclose, t }: Props = $props();
 
   // What the window opened with; the fields keep what the player types even when another device changes the item.
   const start = untrack(() => ({ ...item }));
@@ -45,6 +50,38 @@
   });
 
   const kind = $derived(lager.groups.find((group) => group.id === groupId)?.kind ?? 'place');
+
+  // MPMB's entry for an item of a magic item group, read once when the window opens (or once the sheet has
+  // finished opening): it offers to fill in what the item lacks (its rarity, MPMB's text).
+  let known = $state<MagicItemDetail | null>(null);
+  let noteBox: HTMLTextAreaElement | undefined = $state();
+  let asked = false;
+  $effect(() => {
+    if (asked || readonly || !mpmb.available) return;
+    asked = true;
+    // Only the item's group at the start decides; untracked, so a change of group or name reads nothing more.
+    untrack(() => {
+      if (kind === 'place')
+        void mpmb
+          .item(start.name)
+          .then((found) => (known = found))
+          .catch(() => (known = null));
+    });
+  });
+  const filled = $derived(known ? filledItem(known, known.version) : null);
+  const offer = $derived(
+    Boolean(filled) &&
+      kind === 'place' &&
+      !readonly &&
+      ((!rarity && Boolean(filled?.rarity)) || !noteHasText(note, filled?.text ?? '')),
+  );
+
+  function fillIn(): void {
+    if (!filled) return;
+    if (!rarity) rarity = filled.rarity;
+    if (!noteHasText(note, filled.text)) note = noteWith(note, filled);
+    noteBox?.focus();
+  }
 
   function save(): void {
     if (readonly) return onclose();
@@ -75,9 +112,16 @@
         {fill(t.lagerChanged, { who: item.by || '?', when: changedWhen(item.updated, clock.now, t) })}
       </p>
     {/if}
+    {#if offer && filled}
+      <div class="mpmb">
+        <small>{fill(t.lagerMpmbKnows, { name: filled.name, rarity: rarityWord(filled.rarity, t) })}</small>
+        <button type="button" onclick={fillIn}>{t.lagerFillIn}</button>
+      </div>
+    {/if}
     <label class="field">
       <span>{t.lagerNote}</span>
-      <textarea rows="6" bind:value={note} maxlength={LAGER_LIMITS.note} disabled={readonly}></textarea>
+      <textarea rows="6" bind:this={noteBox} bind:value={note} maxlength={LAGER_LIMITS.note} disabled={readonly}
+      ></textarea>
     </label>
 
     {#if kind === 'place'}
@@ -183,6 +227,33 @@
   textarea {
     padding: 0.5rem 0.625rem;
     resize: vertical;
+  }
+
+  /* MPMB's offer to fill in: set apart from the item's own fields. */
+  .mpmb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px dashed var(--line);
+    border-radius: 0.625rem;
+  }
+
+  .mpmb small {
+    flex: 1 1 12rem;
+    min-width: 0;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mpmb button {
+    min-width: auto;
+    padding: 0 1rem;
+    color: var(--accent);
+    font-weight: 600;
   }
 
   /* Remove sits apart from Save, on the left. */
