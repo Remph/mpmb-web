@@ -80,7 +80,7 @@ Nick set up the subdomain, Node.js and the database for the hosting test (#101).
    keeps its own copies in its browser).
 
 **Later updates** (a new `dist/app.cjs` only): upload `dist/app.cjs` over the old one, then Restart App and check
-`/health`. The database tables stay as they are; new ones (the Lager's, M16) are added on the first request after the restart.
+`/health`. The database tables stay as they are; new tables and columns (the Lager's, its items' rarity) are added on the first request after the restart.
 Last, **check the commit on `/health`**: `commit` must be the one the zip was built from (the build prints it, and
 the zip's name or its thread says it), and `built` its build time. An old commit there means the old bundle still
 runs: Restart App again. The admin page names the same build at its foot. A commit ending in `-modified` was

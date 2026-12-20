@@ -1,7 +1,8 @@
 <!--
   The group's Lager (M16, Nick's picks 2026-11-15): a panel down the right edge, opened from the line at the end of
-  the Inventory tab. The gold, a search, the place filter, and the groups: magic items with a place each (tap the
-  chip to move one), materials with a count each (− and +). A tap on an item's name opens its text and the rest of
+  the Inventory tab. The gold, a search, the Filter, and the groups: magic items with a place and a rarity each (tap
+  the chip to move one), materials with a count each (− and +). The Filter folds its choices open under the search
+  (where an item is, who carries it, its rarity), so the list below changes with each tap. A tap on an item's name opens its text and the rest of
   its fields. "+ Add" is the panel's one main action; each group also takes a quick "Add an item …" line.
   A tap on a count types a new one; "Change several" collects − and + on many materials and sends them with one
   Apply (session notes 2026-12-16, Nick picked pad + Apply).
@@ -19,27 +20,33 @@
   import {
     countTo,
     draftEnd,
+    filterCounts,
+    filterSize,
     draftOps,
     draftTo,
     goldText,
     importOps,
     IN_LAGER,
     LAGER_LIMITS,
+    NO_FILTER,
+    RARITIES,
     lagerFile,
     lagerFileName,
     noteLine,
     parseGold,
-    placeCounts,
     placeKind,
     sameItem,
     shownGroups,
     stepDraft,
+    toggled,
     type CountDraft,
     type LagerGroup,
     type LagerItem,
+    type LagerFilter,
     type Op,
-    type PlaceFilter,
+    type PlaceKind,
   } from '../../lager/lager.ts';
+  import { rarityWord } from './rarity.ts';
   import { changedWhen } from './when.ts';
   import { ticking } from './now.svelte.ts';
   import { loadFolded, toggleFolded } from '../../lager/folded.ts';
@@ -65,7 +72,9 @@
   let folded = $state(loadFolded(storage));
   let query = $state('');
   let searchInput: HTMLInputElement | undefined = $state();
-  let filter = $state<PlaceFilter>('all');
+  let filter = $state<LagerFilter>(NO_FILTER);
+  /** The Filter's choices are folded open under the search. */
+  let filterOpen = $state(false);
   let adding = $state<{ group: string | null } | null>(null);
   /** Windows by id, so a change from another device shows in an open window too. */
   let itemOpen = $state<string | null>(null);
@@ -83,16 +92,48 @@
   /** Changes only with an answer from the service; offline the panel shows the last copy, read only. */
   const readonly = $derived(store.status !== 'ready');
   const groups = $derived(lager ? shownGroups(lager, query, filter) : []);
-  const counts = $derived(lager ? placeCounts(lager) : null);
+  const counts = $derived(lager ? filterCounts(lager, filter) : null);
+  const filtering = $derived(filterSize(filter) > 0);
+  /** What the filter and the search leave of the magic items: the line under the open Filter. */
+  const shownCount = $derived(
+    groups.filter(({ group }) => group.kind === 'place').reduce((sum, { items }) => sum + items.length, 0),
+  );
   const hasPlaces = $derived(Boolean(lager?.groups.some((group) => group.kind === 'place')));
   const found = $derived(groups.some((entry) => entry.items.length));
   const goldBad = $derived(goldBadAt !== null && goldBadAt === lager?.copper);
-  const FILTERS = [
-    ['all', 'lagerFilterAll'],
+  const PLACES: readonly [PlaceKind, 'lagerFilterLager' | 'lagerFilterCharacter' | 'lagerFilterGone'][] = [
     ['lager', 'lagerFilterLager'],
     ['character', 'lagerFilterCharacter'],
     ['gone', 'lagerFilterGone'],
-  ] as const;
+  ];
+  const placeWord = (kind: PlaceKind): string => t[PLACES.find(([each]) => each === kind)?.[1] ?? 'lagerFilterLager'];
+  /** The filter's choices that are on, as chips under the search, each with its own way off. */
+  const onChips = $derived([
+    ...filter.places.map((kind) => ({ key: `p-${kind}`, text: placeWord(kind), off: () => toggle('places', kind) })),
+    ...filter.who.map((name) => ({ key: `w-${name}`, text: name, off: () => toggle('who', name) })),
+    ...filter.rarities.map((rarity) => ({
+      key: `r-${rarity}`,
+      text: rarityWord(rarity, t),
+      off: () => toggle('rarities', rarity),
+    })),
+  ]);
+
+  function toggle<K extends keyof LagerFilter>(section: K, value: LagerFilter[K][number]): void {
+    filter = toggled(filter, section, value);
+  }
+
+  let filterButton: HTMLButtonElement | undefined = $state();
+  let doneButton: HTMLButtonElement | undefined = $state();
+
+  /**
+   * After a button that goes away with its own tap (Done, a chip's ×, "Clear filters"): the focus goes to the place
+   * that stays, here the Filter button or the open choices' Done, instead of falling to the page.
+   */
+  async function focusAfter(change: () => void, target: () => HTMLElement | undefined): Promise<void> {
+    change();
+    await tick();
+    target()?.focus();
+  }
 
   const byId = (id: string | null): LagerItem | null => lager?.items.find((item) => item.id === id) ?? null;
   const groupById = (id: string | null): LagerGroup | null => lager?.groups.find((group) => group.id === id) ?? null;
@@ -126,7 +167,8 @@
    * in and back to the button on the way out (it would fall to the page otherwise).
    */
   async function startSeveral(): Promise<void> {
-    filter = 'all';
+    filter = NO_FILTER;
+    filterOpen = false;
     several = true;
     await tick();
     severalHint?.focus();
@@ -276,33 +318,127 @@
             >
           {/if}
         </span>
-        {#if hasCounts && !several}
-          <button
-            bind:this={severalButton}
-            type="button"
-            class="several"
-            disabled={readonly}
-            onclick={() => void startSeveral()}>{t.lagerSeveral}</button
-          >
+        <!-- Filter and "Change several" stay together: on a phone they drop under the search as one row. -->
+        {#if (hasPlaces || hasCounts) && !several}
+          <span class="tools">
+            {#if hasPlaces}
+              <button
+                bind:this={filterButton}
+                type="button"
+                class="filter-button"
+                class:on={filtering}
+                aria-expanded={filterOpen}
+                aria-controls="lager-filter"
+                onclick={() => (filterOpen = !filterOpen)}
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>{t.lagerFilter}
+                {#if filtering}<span class="badge" aria-hidden="true">{filterSize(filter)}</span><span class="sr-only"
+                    >{fill(t.lagerFilterOn, { count: filterSize(filter) })}</span
+                  >{/if}</button
+              >
+            {/if}
+            {#if hasCounts}
+              <button
+                bind:this={severalButton}
+                type="button"
+                class="several"
+                disabled={readonly}
+                onclick={() => void startSeveral()}>{t.lagerSeveral}</button
+              >
+            {/if}
+          </span>
         {/if}
       </div>
       {#if several}<p class="several-hint" tabindex="-1" bind:this={severalHint}>{t.lagerSeveralHint}</p>{/if}
-      {#if hasPlaces && counts && !several}
-        <div class="filter" role="group" aria-label={t.lagerShow}>
-          {#each FILTERS as [key, label] (key)}
-            <button type="button" aria-pressed={filter === key} onclick={() => (filter = key)}
-              >{t[label]} <span class="count">{counts[key]}</span></button
+      {#if filterOpen && hasPlaces && counts && !several}
+        <div class="choices" id="lager-filter">
+          <fieldset>
+            <legend>{t.lagerPlace}</legend>
+            <div class="chips">
+              {#each PLACES as [kind, word] (kind)}
+                <button type="button" aria-pressed={filter.places.includes(kind)} onclick={() => toggle('places', kind)}
+                  >{t[word]} <span class="count">{counts.places[kind]}</span></button
+                >
+              {/each}
+            </div>
+          </fieldset>
+          {#if counts.who.size}
+            <fieldset>
+              <legend>{t.lagerFilterWho}</legend>
+              <div class="chips">
+                {#each counts.who as [name, count] (name)}
+                  <button type="button" aria-pressed={filter.who.includes(name)} onclick={() => toggle('who', name)}
+                    >{name} <span class="count">{count}</span></button
+                  >
+                {/each}
+              </div>
+            </fieldset>
+          {/if}
+          <fieldset>
+            <legend>{t.lagerRarity}</legend>
+            <div class="chips">
+              {#each [...RARITIES, ''] as const as rarity (rarity)}
+                <button
+                  type="button"
+                  class="rarity {rarity ? rarity.replace(' ', '-') : 'none'}"
+                  aria-pressed={filter.rarities.includes(rarity)}
+                  onclick={() => toggle('rarities', rarity)}
+                  >{rarityWord(rarity, t)} <span class="count">{counts.rarities[rarity]}</span></button
+                >
+              {/each}
+            </div>
+          </fieldset>
+          <div class="choices-foot">
+            <p role="status">{fill(t.lagerFilterShown, { count: shownCount })}</p>
+            {#if filtering}
+              <button
+                type="button"
+                class="quiet"
+                onclick={() =>
+                  void focusAfter(
+                    () => (filter = NO_FILTER),
+                    () => doneButton,
+                  )}>{t.lagerFilterClear}</button
+              >
+            {/if}
+            <button
+              bind:this={doneButton}
+              type="button"
+              onclick={() =>
+                void focusAfter(
+                  () => (filterOpen = false),
+                  () => filterButton,
+                )}>{t.done}</button
+            >
+          </div>
+        </div>
+      {:else if filtering && !several}
+        <div class="on-chips">
+          {#each onChips as chip (chip.key)}
+            <button
+              type="button"
+              aria-label={fill(t.lagerFilterRemove, { name: chip.text })}
+              onclick={() => void focusAfter(chip.off, () => filterButton)}
+              >{chip.text}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button
             >
           {/each}
+          <button
+            type="button"
+            class="quiet"
+            onclick={() =>
+              void focusAfter(
+                () => (filter = NO_FILTER),
+                () => filterButton,
+              )}>{t.lagerFilterClear}</button
+          >
         </div>
       {/if}
-      {#if (query || filter !== 'all') && !found}<p class="muted">{t.lagerNothing}</p>{/if}
+      {#if (query || filtering) && !found}<p class="muted">{t.lagerNothing}</p>{/if}
 
       {#each groups as { group, items, total } (group.id)}
-        {#if (items.length || (!query && filter === 'all')) && !(several && group.kind === 'place')}
-          <!-- A search or a place filter opens folded groups: what it found must show. The filter hides the materials
+        {#if (items.length || (!query && !filtering)) && !(several && group.kind === 'place')}
+          <!-- A search or the filter opens folded groups: what it found must show. The filter hides the materials
                (shownGroups), and their folding stays as it was for when it's off. -->
-          {@const finding = Boolean(query) || filter !== 'all'}
+          {@const finding = Boolean(query) || filtering}
           {@const open = !folded.has(group.id) || finding}
           <section class="group" aria-label={group.name}>
             <div class="group-head">
@@ -331,7 +467,11 @@
                   {@const end = draftEnd(item, draft)}
                   <li class="row" class:picked={several && end !== item.count}>
                     <button type="button" class="name" onclick={() => (itemOpen = item.id)}
-                      ><span>{item.name}</span>{#if item.note}<small>{noteLine(item, query)}</small>{/if}</button
+                      ><span
+                        >{item.name}{#if item.rarity}
+                          <em class="rarity {item.rarity.replace(' ', '-')}">{rarityWord(item.rarity, t)}</em
+                          >{/if}</span
+                      >{#if item.note}<small>{noteLine(item, query)}</small>{/if}</button
                     >
                     {#if group.kind === 'place'}
                       {#if item.count !== 1}<span class="times">{item.count}×</span>{/if}
@@ -389,7 +529,7 @@
 
       <!-- A copy of the whole list outside the service; not while a search or filter shows a part of it,
            which would read as if only that part were saved. -->
-      {#if !query && filter === 'all'}
+      {#if !query && !filtering}
         <div class="copy">
           <button type="button" onclick={saveCopy}>{t.lagerSaveCopy}</button>
           <p>{t.lagerSaveCopyHint}</p>
@@ -658,47 +798,187 @@
     stroke-width: 2.25;
   }
 
-  /* Like the Gear panel's two lists: one row of choices, the chosen one lit. */
-  .filter {
-    display: flex;
-    margin-bottom: 0.5rem;
+  /* The Filter's choices, folded open under the search on a ground of their own: they float over the list's flow. */
+  .choices {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 0.75rem 0.5rem;
     border: 1px solid var(--line);
     border-radius: 0.625rem;
-    overflow: hidden;
+    background: var(--paper);
   }
 
-  .filter button {
-    flex: 1 1 0;
+  .choices fieldset {
     min-width: 0;
-    padding: 0.25rem 0.375rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
     border: 0;
-    border-radius: 0;
-    line-height: 1.2;
-    /* Our own short words: at a pinch "Im Lager" breaks at its space, never "La-ger". */
+  }
+
+  .choices legend {
+    margin-bottom: 0.375rem;
+    padding: 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .chips,
+  .on-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  /* A choice is a chip like the item window's places; the names are the players' own, so a long one wraps. */
+  .chips button {
+    max-width: 100%;
+    padding: 0 0.75rem;
+    border-radius: 999px;
     overflow-wrap: anywhere;
   }
 
-  /* The smallest phones: a little less room around the words, so "Getragen" and "Im Lager" stay on one line. */
-  @media (max-width: 359px) {
-    .filter button {
-      padding-inline: 0.125rem;
-      font-size: 0.875rem;
-    }
-  }
-
-  /* The count on its own line under the word, on every width, so all four sit at the same height. */
-  .filter .count {
-    display: block;
-  }
-
-  .filter button + button {
-    border-left: 1px solid var(--line);
-  }
-
-  .filter button[aria-pressed='true'] {
+  .chips button[aria-pressed='true'] {
+    border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 700;
+  }
+
+  /* A rarity's chip in its colour, so the list's tags and the choices match. */
+  .chips button.rarity:not(.none) {
+    border-color: var(--rarity-line);
+    color: var(--rarity);
+  }
+
+  .chips button.rarity:not(.none)[aria-pressed='true'] {
+    border-color: var(--rarity);
+    background: var(--rarity-soft);
+  }
+
+  .choices-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .choices-foot p {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  /* What the folded Filter has on: one chip per choice, a tap takes it out. */
+  .on-chips {
+    margin-bottom: 0.5rem;
+  }
+
+  .on-chips button:not(.quiet) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding: 0 0.5rem 0 0.75rem;
+    border-color: var(--accent);
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .on-chips svg,
+  .filter-button svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2.25;
+  }
+
+  .filter-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0 0.875rem;
+    font-weight: 600;
+  }
+
+  .filter-button.on {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * A magic item's rarity after its name: a small tag in the rarity's colour (app.css), on one line with itself
+   * ("Sehr selten" never splits), wrapping as a whole under a long name.
+   */
+  em.rarity {
+    display: inline-block;
+    margin-left: 0.375rem;
+    padding: 0 0.375rem;
+    border-radius: 0.3125rem;
+    background: var(--rarity-soft);
+    color: var(--rarity);
+    font-size: 0.75rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1.375rem;
+    vertical-align: 0.0625rem;
+    white-space: nowrap;
+  }
+
+  .rarity.common {
+    --rarity: var(--rarity-common);
+    --rarity-soft: var(--rarity-common-soft);
+  }
+
+  .rarity.uncommon {
+    --rarity: var(--rarity-uncommon);
+    --rarity-soft: var(--rarity-uncommon-soft);
+  }
+
+  .rarity.rare {
+    --rarity: var(--rarity-rare);
+    --rarity-soft: var(--rarity-rare-soft);
+  }
+
+  .rarity.very-rare {
+    --rarity: var(--rarity-very-rare);
+    --rarity-soft: var(--rarity-very-rare-soft);
+  }
+
+  .rarity.legendary {
+    --rarity: var(--rarity-legendary);
+    --rarity-soft: var(--rarity-legendary-soft);
+  }
+
+  .rarity.artifact {
+    --rarity: var(--rarity-artifact);
+    --rarity-soft: var(--rarity-artifact-soft);
+  }
+
+  /* An unchosen rarity chip's border: its colour, faint, so the row reads as the six colours without shouting. */
+  .rarity {
+    --rarity-line: color-mix(in srgb, var(--rarity) 45%, var(--line));
   }
 
   .count {
@@ -877,7 +1157,7 @@
     font-size: 0.875rem;
   }
 
-  /* The search with "Change several" beside it; the button drops under it when the panel is narrow. */
+  /* The search with Filter and "Change several" beside it; the two drop under it together when the panel is narrow. */
   .find {
     display: flex;
     flex-wrap: wrap;
@@ -889,6 +1169,12 @@
     flex: 1 1 12rem;
     min-width: 0;
     margin-bottom: 0;
+  }
+
+  .tools {
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
   }
 
   .several {

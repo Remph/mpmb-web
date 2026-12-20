@@ -72,6 +72,10 @@ const ER_LOCK_DEADLOCK = 1213;
 
 const isDeadlock = (error: unknown) => (error as { errno?: unknown } | null)?.errno === ER_LOCK_DEADLOCK;
 
+/** MySQL's and MariaDB's error for a column that is there already ("Duplicate column name"). */
+const ER_DUP_FIELDNAME = 1060;
+const isDuplicateColumn = (error: unknown) => (error as { errno?: unknown } | null)?.errno === ER_DUP_FIELDNAME;
+
 async function inTransaction<T>(pool: Pool, work: (db: Queries) => Promise<T>): Promise<T> {
   for (let tries = 1; ; tries++) {
     const connection = await pool.getConnection();
@@ -190,6 +194,8 @@ const STEPS: readonly (readonly string[])[] = [
       KEY (at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   ],
+  // Version 3: a magic item's rarity in the Lager ('' for none, and for every item that was there before).
+  ["ALTER TABLE lager_items ADD COLUMN rarity VARCHAR(16) NOT NULL DEFAULT '' AFTER note"],
 ];
 
 /** Brings the tables up to the newest schema; safe to run on every start. Returns the version it ended at. */
@@ -206,7 +212,14 @@ export async function migrate(db: Db): Promise<number> {
   const from = row?.version ?? 0;
   // One statement after the other: a step's tables refer to the ones before them.
   for (const [index, step] of STEPS.slice(from).entries()) {
-    for (const sql of step) await db.change(sql);
+    for (const sql of step) {
+      try {
+        await db.change(sql);
+      } catch (error) {
+        // MySQL has no ADD COLUMN IF NOT EXISTS: a column a second process added a moment ago is no failure.
+        if (!isDuplicateColumn(error)) throw error;
+      }
+    }
     await db.change('UPDATE schema_version SET version = ? WHERE id = 1', [from + index + 1]);
   }
   return STEPS.length;

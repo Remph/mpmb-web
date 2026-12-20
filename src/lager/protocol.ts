@@ -6,6 +6,10 @@
 /** How a group shows its items: a place per item (magic items: in the Lager, with a character, gone) or a count. */
 export type GroupKind = 'place' | 'count';
 
+/** A magic item's rarity in the rules' words, rarest last (MPMB's six). */
+export const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact'] as const;
+export type Rarity = (typeof RARITIES)[number];
+
 export interface LagerGroup {
   id: string;
   name: string;
@@ -21,6 +25,8 @@ export interface LagerItem {
   place: string;
   /** A note or the item's whole text. */
   note: string;
+  /** A magic item's rarity, or '' when nobody set one (materials, and everything added before rarities existed). */
+  rarity: Rarity | '';
   /** When it changed last (ms since 1970), and who changed it ('' when that player has been removed). */
   updated: number;
   by: string;
@@ -44,9 +50,18 @@ export type Op =
   | { op: 'renameGroup'; id: string; name: string }
   | { op: 'removeGroup'; id: string }
   | { op: 'orderGroups'; ids: string[] }
-  | { op: 'add'; id: string; group: string; name: string; count: number; place: string; note: string }
+  | {
+      op: 'add';
+      id: string;
+      group: string;
+      name: string;
+      count: number;
+      place: string;
+      note: string;
+      rarity?: Rarity | '';
+    }
   | { op: 'count'; id: string; by: number }
-  | { op: 'set'; id: string; name?: string; place?: string; note?: string; group?: string }
+  | { op: 'set'; id: string; name?: string; place?: string; note?: string; group?: string; rarity?: Rarity | '' }
   | { op: 'remove'; id: string }
   | { op: 'gold'; by?: number; to?: number }
   | { op: 'goldNote'; note: string };

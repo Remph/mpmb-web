@@ -3,10 +3,19 @@
 // it runs in the tests as it runs in the panel. The service's side is server/lager.ts; the two must agree on the
 // ops, which test/sync-real.test.ts checks against the real service. Types and limits come from protocol.ts,
 // which the service imports too.
-import { LAGER_LIMITS, type GroupKind, type Lager, type LagerGroup, type LagerItem, type Op } from './protocol.ts';
+import {
+  LAGER_LIMITS,
+  RARITIES,
+  type GroupKind,
+  type Lager,
+  type LagerGroup,
+  type LagerItem,
+  type Op,
+  type Rarity,
+} from './protocol.ts';
 
-export type { GroupKind, Lager, LagerGroup, LagerItem, Op };
-export { LAGER_LIMITS };
+export type { GroupKind, Lager, LagerGroup, LagerItem, Op, Rarity };
+export { LAGER_LIMITS, RARITIES };
 
 /** Gold has at most two decimals: copper is a hundredth of a gold piece. */
 const GOLD_DECIMALS = 2;
@@ -29,8 +38,42 @@ export function placeKind(place: string): PlaceKind {
   return GONE_WORDS.has(word) ? 'gone' : 'character';
 }
 
-/** The place filter over the items of place groups. */
-export type PlaceFilter = 'all' | PlaceKind;
+/**
+ * The Filter button's choices, for the items of place groups (the magic items). Inside a section the choices add up
+ * ("in the Lager" and "Aria": what's stored and what Aria carries); across sections they narrow ("… and rare").
+ * `places` and `who` are one section for that: both say where an item is. Empty lists filter nothing.
+ */
+export interface LagerFilter {
+  places: readonly PlaceKind[];
+  /** Characters by the name in the place, as placesUsed lists them. */
+  who: readonly string[];
+  /** '' is "no rarity set". */
+  rarities: readonly (Rarity | '')[];
+}
+
+export const NO_FILTER: LagerFilter = { places: [], who: [], rarities: [] };
+
+/** How many choices are on: the Filter button's badge. */
+export const filterSize = (filter: LagerFilter): number =>
+  filter.places.length + filter.who.length + filter.rarities.length;
+
+/** The filter with `value` on in its section, or off when it was on. */
+export function toggled<K extends keyof LagerFilter>(
+  filter: LagerFilter,
+  section: K,
+  value: LagerFilter[K][number],
+): LagerFilter {
+  const list = filter[section] as readonly LagerFilter[K][number][];
+  const next = list.includes(value) ? list.filter((each) => each !== value) : [...list, value];
+  return { ...filter, [section]: next };
+}
+
+/** Whether an item of a place group passes the filter. */
+export function passes(item: LagerItem, filter: LagerFilter): boolean {
+  const anyPlace = !filter.places.length && !filter.who.length;
+  const placed = anyPlace || filter.places.includes(placeKind(item.place)) || filter.who.includes(item.place.trim());
+  return placed && (!filter.rarities.length || filter.rarities.includes(item.rarity));
+}
 
 /** A search's words, lowercased: "Ring  of" is ["ring", "of"]. */
 function searchWords(query: string): string[] {
@@ -39,25 +82,25 @@ function searchWords(query: string): string[] {
 }
 
 /**
- * The groups with their items in the Lager's order, after a search and the place filter. The search looks in the
- * name, the place and the note (the materials' texts say what they're for). The filter is about where
- * things are: materials have no place, so their groups show nothing while it's on.
+ * The groups with their items in the Lager's order, after a search and the filter. The search looks in the
+ * name, the place and the note (the materials' texts say what they're for). The filter is about magic items (where
+ * they are, their rarity): materials have neither, so their groups show nothing while it's on.
  */
 export function shownGroups(
   lager: Lager,
   query: string,
-  filter: PlaceFilter,
+  filter: LagerFilter = NO_FILTER,
 ): { group: LagerGroup; items: LagerItem[]; total: number }[] {
   const words = searchWords(query);
   const matches = (item: LagerItem) => {
     const text = `${item.name} ${item.place} ${item.note}`.toLowerCase();
     return words.every((word) => text.includes(word));
   };
+  const on = filterSize(filter) > 0;
   return lager.groups.map((group) => {
     const all = lager.items.filter((item) => item.group === group.id);
-    const placed = (item: LagerItem) =>
-      filter === 'all' || (group.kind === 'place' && placeKind(item.place) === filter);
-    return { group, items: all.filter((item) => placed(item) && matches(item)), total: all.length };
+    const kept = (item: LagerItem) => !on || (group.kind === 'place' && passes(item, filter));
+    return { group, items: all.filter((item) => kept(item) && matches(item)), total: all.length };
   });
 }
 
@@ -85,12 +128,42 @@ export function noteLine(item: LagerItem, query: string): string {
   return `… ${line.slice(space < 0 ? at : space + 1)}`;
 }
 
-/** How many items of the place groups are in the Lager, with characters and gone (the filter's numbers). */
-export function placeCounts(lager: Lager): Record<PlaceFilter, number> {
+/** The items of the place groups: the ones the filter is about. */
+function placedItems(lager: Lager): LagerItem[] {
   const placed = new Set(lager.groups.filter((group) => group.kind === 'place').map((group) => group.id));
-  const items = lager.items.filter((item) => placed.has(item.group));
+  return lager.items.filter((item) => placed.has(item.group));
+}
+
+/** How many items of the place groups are in the Lager, with characters and gone. */
+export function placeCounts(lager: Lager): Record<'all' | PlaceKind, number> {
+  const items = placedItems(lager);
   const of = (kind: PlaceKind) => items.filter((item) => placeKind(item.place) === kind).length;
   return { all: items.length, lager: of('lager'), character: of('character'), gone: of('gone') };
+}
+
+/**
+ * The numbers beside the Filter's choices: how many magic items each one alone would show. A carrier still on in
+ * `filter` whose last item went elsewhere meanwhile (on another device) stays among the choices with 0, so the player
+ * sees it and can switch it off.
+ */
+export function filterCounts(
+  lager: Lager,
+  filter: LagerFilter = NO_FILTER,
+): {
+  places: Record<PlaceKind, number>;
+  who: Map<string, number>;
+  rarities: Record<Rarity | '', number>;
+} {
+  const items = placedItems(lager);
+  const { lager: stored, character, gone } = placeCounts(lager);
+  const who = new Map(
+    placesUsed(lager).map((name) => [name, items.filter((item) => item.place.trim() === name).length]),
+  );
+  for (const name of filter.who) if (!who.has(name)) who.set(name, 0);
+  const rarities = Object.fromEntries(
+    (['', ...RARITIES] as const).map((rarity) => [rarity, items.filter((item) => item.rarity === rarity).length]),
+  ) as Record<Rarity | '', number>;
+  return { places: { lager: stored, character, gone }, who, rarities };
 }
 
 /** The characters items are with, most used first: the place picker's suggestions. */
@@ -198,7 +271,8 @@ const STEPS: { [K in Op['op']]: Step<K> } = {
       return lager;
     }
     const { id, group, name, count, place, note } = op;
-    return { ...lager, items: [...lager.items, { id, group, name, count, place, note, ...stamp }] };
+    const item = { id, group, name, count, place, note, rarity: op.rarity ?? '', ...stamp };
+    return { ...lager, items: [...lager.items, item] };
   },
   count: (lager, op, stamp) =>
     changeItem(lager, op.id, (item) => ({ ...item, count: clamp(item.count + op.by, LAGER_LIMITS.count), ...stamp })),
@@ -208,6 +282,7 @@ const STEPS: { [K in Op['op']]: Step<K> } = {
       name: op.name ?? item.name,
       place: op.place ?? item.place,
       note: op.note ?? item.note,
+      rarity: op.rarity ?? item.rarity,
       group: op.group !== undefined && lager.groups.some((group) => group.id === op.group) ? op.group : item.group,
       ...stamp,
     })),
@@ -256,6 +331,17 @@ export function isLager(value: unknown): value is Lager {
   );
 }
 
+export const isRarity = (value: unknown): value is Rarity => (RARITIES as readonly unknown[]).includes(value);
+
+/**
+ * The service's answer with a rarity on every item: a service from before rarities sends none, and the panel and the
+ * filter read `item.rarity` as '' or a rarity, never undefined.
+ */
+export function withRarities(lager: Lager): Lager {
+  if (lager.items.every((item) => item.rarity === '' || isRarity(item.rarity))) return lager;
+  return { ...lager, items: lager.items.map((item) => (isRarity(item.rarity) ? item : { ...item, rarity: '' })) };
+}
+
 /** An empty Lager, before the first answer. */
 export const EMPTY_LAGER: Lager = { version: 0, copper: 0, goldNote: '', updated: 0, by: '', groups: [], items: [] };
 
@@ -294,7 +380,11 @@ export function parseGold(text: string): GoldEntry | null {
 export interface LagerFile {
   copper?: number;
   goldNote?: string;
-  groups: { name: string; kind: GroupKind; items: { name: string; count?: number; place?: string; note?: string }[] }[];
+  groups: {
+    name: string;
+    kind: GroupKind;
+    items: { name: string; count?: number; place?: string; note?: string; rarity?: string }[];
+  }[];
 }
 
 /**
@@ -319,6 +409,8 @@ export function importOps(value: unknown, newId: () => string): Op[] | null {
         count: Number.isSafeInteger(item.count) ? clamp(item.count as number, LAGER_LIMITS.count) : 1,
         place: group.kind === 'place' ? text(item.place, LAGER_LIMITS.place) || IN_LAGER : '',
         note: text(item.note, LAGER_LIMITS.note),
+        // Only a rarity the service takes; anything else in the file is left out rather than failing the import.
+        ...(isRarity(item.rarity) ? { rarity: item.rarity } : {}),
       }));
     return [{ op: 'addGroup', id, name, kind: group.kind }, ...items];
   });
@@ -343,8 +435,8 @@ export function lagerFile(lager: Lager): LagerFile {
       kind: group.kind,
       items: lager.items
         .filter((item) => item.group === group.id)
-        .map(({ name, count, place, note }) =>
-          group.kind === 'place' ? { name, count, place, note } : { name, count, note },
+        .map(({ name, count, place, note, rarity }) =>
+          group.kind === 'place' ? { name, count, place, note, ...(rarity ? { rarity } : {}) } : { name, count, note },
         ),
     })),
   };

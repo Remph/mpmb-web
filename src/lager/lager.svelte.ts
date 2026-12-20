@@ -5,7 +5,7 @@
 // The Lager needs the player's sync code (the token), but not auto sync: it is the group's, not a try-out on one
 // device, so it talks to the service even while this device's auto sync is off.
 import { SyncOffline, type SyncApi } from '../sync/api.ts';
-import { applyOps, isLager, type Lager, type Op } from './lager.ts';
+import { applyOps, isLager, withRarities, type Lager, type Op } from './lager.ts';
 
 /** How often an open Lager asks for changes: a change shows on the other devices within about this long. */
 export const LAGER_POLL_MS = 5_000;
@@ -64,8 +64,8 @@ export class LagerStore {
       // next one, and a player who sees their "+1" vanish taps it again. The next read brings the news anyway.
       if (this.sending || this.changes !== changes) return;
       if (isLager(answer)) {
-        this.confirmed = answer;
-        this.lager = answer;
+        this.confirmed = withRarities(answer);
+        this.lager = this.confirmed;
       }
       if (this.lager) this.status = 'ready';
     } catch (error) {
@@ -131,8 +131,8 @@ export class LagerStore {
     try {
       const answer = await this.post(ops);
       // Only the last change's answer: an earlier one would undo on screen what the player did since.
-      if (isLager(answer)) this.confirmed = answer;
-      if (isLager(answer) && this.sending === 1) this.lager = answer;
+      if (isLager(answer)) this.confirmed = withRarities(answer);
+      if (isLager(answer) && this.sending === 1) this.lager = this.confirmed;
       this.status = 'ready';
       this.failed = false;
       if (this.sending === 1) this.sentAt = this.clock();

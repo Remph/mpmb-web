@@ -37,7 +37,14 @@ describe('what a Lager request may say', () => {
       count: 1,
       place: '',
       note: '',
+      rarity: '',
     });
+    expect(parseOp({ op: 'add', id: I1, group: G1, name: 'Rope of Climbing', rarity: 'uncommon' }, 0)).toMatchObject({
+      rarity: 'uncommon',
+    });
+    expect(parseOp({ op: 'set', id: I1, rarity: 'very rare' }, 0)).toEqual({ op: 'set', id: I1, rarity: 'very rare' });
+    // '' takes a rarity away again.
+    expect(parseOp({ op: 'set', id: I1, rarity: '' }, 0)).toEqual({ op: 'set', id: I1, rarity: '' });
     expect(parseOp({ op: 'count', id: I2, by: -2 }, 0)).toEqual({ op: 'count', id: I2, by: -2 });
     expect(parseOp({ op: 'set', id: I1, place: 'Aria' }, 0)).toEqual({ op: 'set', id: I1, place: 'Aria' });
     expect(parseOp({ op: 'gold', to: GOLD }, 0)).toEqual({ op: 'gold', to: GOLD });
@@ -62,6 +69,11 @@ describe('what a Lager request may say', () => {
     expect(refused({ op: 'addGroup', id: G1, name: 'x', kind: 'list' })).toMatchObject({ details: { what: 'kind' } });
     expect(refused({ op: 'add', id: I1, group: G1, name: 'x', note: 'y'.repeat(LIMITS.note + 1) })).toMatchObject({
       details: { what: 'note' },
+    });
+    expect(refused({ op: 'set', id: I1, rarity: 'mythic' })).toMatchObject({ details: { what: 'rarity' } });
+    expect(refused({ op: 'set', id: I1, rarity: 'Rare' })).toMatchObject({ details: { what: 'rarity' } });
+    expect(refused({ op: 'add', id: I1, group: G1, name: 'x', rarity: 3 })).toMatchObject({
+      details: { what: 'rarity' },
     });
     expect(refused({ op: 'orderGroups', ids: [] })).toMatchObject({ details: { what: 'ids' } });
     expect(refused({ op: 'orderGroups', ids: [G1, G1] })).toMatchObject({ details: { what: 'ids' } });
@@ -151,6 +163,7 @@ interface Item {
   count: number;
   place: string;
   note: string;
+  rarity: string;
   by: string;
 }
 
@@ -433,7 +446,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     // A live database from before the Lager: schema version 1, no Lager tables.
     await db.change('DROP TABLE lager_requests, lager_items, lager_groups, lager');
     await db.change('UPDATE schema_version SET version = 1');
-    expect(await migrate(db)).toBe(2);
+    expect(await migrate(db)).toBe(3);
     expect(await db.rows('SELECT name FROM players')).toEqual([{ name: 'Aria' }]);
     expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ version: 0, copper: 0, items: [] });
     // Run again (a second process starting): nothing changes.
@@ -441,6 +454,38 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     await db.change('UPDATE schema_version SET version = 1');
     await migrate(db);
     expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ version: 1, copper: GOLD });
+  });
+
+  it('gives the items of a Lager from before rarities none, and keeps a rarity once set', async () => {
+    const token = await player('Aria');
+    await change(
+      token,
+      { op: 'addGroup', id: G1, name: 'Magic items', kind: 'place' },
+      { op: 'add', id: I1, group: G1, name: 'Rope of Climbing', place: 'Lager' },
+    );
+    // The live database before this step: schema version 2, no rarity column.
+    await db.change('ALTER TABLE lager_items DROP COLUMN rarity');
+    await db.change('UPDATE schema_version SET version = 2');
+    expect(await migrate(db)).toBe(3);
+    expect(item((await call('GET', '/lager', undefined, token)).body, I1)).toMatchObject({ rarity: '' });
+    now += STEP;
+    const { body } = await change(
+      token,
+      { op: 'set', id: I1, rarity: 'uncommon' },
+      { op: 'add', id: I2, group: G1, name: 'Wand of Web', place: 'Lager', rarity: 'rare' },
+    );
+    expect(items(body).map(({ id, rarity }) => [id, rarity])).toEqual([
+      [I1, 'uncommon'],
+      [I2, 'rare'],
+    ]);
+    // A set that doesn't name the rarity leaves it; '' takes it away.
+    const kept = await change(token, { op: 'set', id: I1, note: 'knotted' });
+    expect(item(kept.body, I1)).toMatchObject({ rarity: 'uncommon', note: 'knotted' });
+    const none = await change(token, { op: 'set', id: I1, rarity: '' });
+    expect(item(none.body, I1)).toMatchObject({ rarity: '' });
+    // Run the step again (a second process starting): the column is there, nothing fails.
+    await db.change('UPDATE schema_version SET version = 2');
+    expect(await migrate(db)).toBe(3);
   });
 
   it('refuses a request with one bad op without applying any of it', async () => {

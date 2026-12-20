@@ -339,6 +339,41 @@
 }
 
 /*
+ * A magic item's rarity in the Lager: the colours the game's books and tools use for it (grey common, green uncommon,
+ * blue rare, purple very rare, orange legendary, red artifact), as a small tag: its word in --rarity-x on
+ * --rarity-x-soft. The same in every theme, like the sheet colours: the tag brings its own ground.
+ */
+:root {
+  --rarity-common: #5c5d5e;
+  --rarity-common-soft: #eeeeee;
+  --rarity-uncommon: #1e6b34;
+  --rarity-uncommon-soft: #e3f5e8;
+  --rarity-rare: #1b65a3;
+  --rarity-rare-soft: #e3effa;
+  --rarity-very-rare: #7b2fa0;
+  --rarity-very-rare-soft: #f3e6fa;
+  --rarity-legendary: #a3420a;
+  --rarity-legendary-soft: #fbeadf;
+  --rarity-artifact: #b3261e;
+  --rarity-artifact-soft: #fae3e2;
+}
+
+:root[data-mode='dark'] {
+  --rarity-common: #c2c3c3;
+  --rarity-common-soft: #2e2e2e;
+  --rarity-uncommon: #7bd88f;
+  --rarity-uncommon-soft: #1c3a24;
+  --rarity-rare: #8cc0ec;
+  --rarity-rare-soft: #1c2f40;
+  --rarity-very-rare: #d9a8f5;
+  --rarity-very-rare-soft: #33204a;
+  --rarity-legendary: #f3a77a;
+  --rarity-legendary-soft: #40281c;
+  --rarity-artifact: #ff9a91;
+  --rarity-artifact-soft: #401c1e;
+}
+
+/*
  * On #app (the open character) or one card of the character list, below <html>: an accent set on an element
  * wins over the one it would inherit from any theme, whatever their selectors weigh. The top bar gets a stripe.
  */

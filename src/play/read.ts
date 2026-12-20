@@ -3,6 +3,7 @@
 // character still saves, backs up and opens like before. Field names are those of the Colorful A4 sheet.
 import { DISPLAY, displayFromFlags } from '../engine/types.ts';
 import { NO_ATTUNEMENT, type FieldViews } from '../worker/views.ts';
+import { RARITIES, type Rarity } from '../lager/protocol.ts';
 
 /** The text a field shows: its Format text ("+4", "d10") or its value. */
 export function shown(fields: FieldViews, name: string): string {
@@ -442,9 +443,8 @@ export interface MagicItem {
   description: string;
 }
 
-/** The rarities of the rules, rarest last. */
-export const RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact'] as const;
-export type Rarity = (typeof RARITIES)[number];
+/** The rarities of the rules, rarest last: one list for the sheet's magic items and the Lager's. */
+export { RARITIES, type Rarity };
 
 /**
  * An item's rarity from the tooltip MPMB gives its description field: the item's name on the first line,
