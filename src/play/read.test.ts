@@ -95,6 +95,14 @@ describe('play view values', () => {
     expect(readTool(paladin)).toEqual({ name: "Calligrapher's Supplies (DEX)", bonus: '+4' });
   });
 
+  it("shows no tool line for the field's default word or a tool without a bonus", () => {
+    const tool = (name: string, bonus: string) => readTool(withValues(paladin, { 'Too Text': name, Too: bonus }));
+    expect(tool('Tool', '')).toBeNull();
+    expect(tool('Tool', '+2')).toBeNull();
+    expect(tool("Thieves' Tools (DEX)", '')).toBeNull();
+    expect(tool("Thieves' Tools (DEX)", '+5')).toEqual({ name: "Thieves' Tools (DEX)", bonus: '+5' });
+  });
+
   it('reads the filled attack rows', () => {
     expect(readAttacks(paladin)).toEqual([
       {

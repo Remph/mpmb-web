@@ -64,6 +64,7 @@
   const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
   let folded = $state(loadFolded(storage));
   let query = $state('');
+  let searchInput: HTMLInputElement | undefined = $state();
   let filter = $state<PlaceFilter>('all');
   let adding = $state<{ group: string | null } | null>(null);
   /** Windows by id, so a change from another device shows in an open window too. */
@@ -200,11 +201,20 @@
 </script>
 
 <Modal title={t.lagerTitle} onescape={onclose} closeLabel={t.close} side>
-  {#if lager?.updated}
-    <p class="muted">
-      {fill(t.lagerChanged, { who: lager.by || '?', when: changedWhen(lager.updated, clock.now, t) })}
+  <div class="head-line">
+    {#if lager?.updated}
+      <p class="muted">
+        {fill(t.lagerChanged, { who: lager.by || '?', when: changedWhen(lager.updated, clock.now, t) })}
+      </p>
+    {/if}
+    <!-- Only after a change from this device: "Last changed" shows a change at once, before the service has it. -->
+    <p class="muted sync" role="status">
+      {#if store.sending}{t.lagerSaving}{:else if store.sentAt !== null && !store.failed}<svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+        >{fill(t.lagerSynced, { when: changedWhen(store.sentAt, clock.now, t) })}{/if}
     </p>
-  {/if}
+  </div>
   <div class="status" role="status">
     {#if store.status === 'loading' && !lager}<p>{t.lagerLoading}</p>{/if}
     {#if store.status === 'offline'}<p class="note">{t.lagerOffline}</p>{/if}
@@ -246,7 +256,26 @@
 
     {#if lager.groups.length}
       <div class="find">
-        <input class="search" type="search" placeholder={t.lagerSearch} aria-label={t.lagerSearch} bind:value={query} />
+        <span class="search">
+          <input
+            bind:this={searchInput}
+            type="search"
+            placeholder={t.lagerSearch}
+            aria-label={t.lagerSearch}
+            bind:value={query}
+          />
+          {#if query}
+            <button
+              type="button"
+              class="clear"
+              aria-label={t.lagerSearchClear}
+              onclick={() => {
+                query = '';
+                searchInput?.focus();
+              }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button
+            >
+          {/if}
+        </span>
         {#if hasCounts && !several}
           <button
             bind:this={severalButton}
@@ -473,6 +502,35 @@
     font-size: 0.875rem;
   }
 
+  /* Who changed the Lager last, and beside it whether this device's own change has reached the service. */
+  .head-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+  }
+
+  .sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+  }
+
+  .sync:empty {
+    display: none;
+  }
+
+  .sync svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: var(--ok);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.5;
+  }
+
   .status p {
     margin: 0 0 0.5rem;
   }
@@ -560,7 +618,42 @@
   }
 
   .search {
+    position: relative;
+    display: block;
     margin-bottom: 0.5rem;
+  }
+
+  /* Room for the clear button, which sits inside the box's right end. */
+  .search input {
+    padding-right: 2.75rem;
+  }
+
+  /* Our own clear button on every browser: Safari's built-in one is too small to hit on a tablet, Firefox has none. */
+  .search input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--ink-muted);
+  }
+
+  .clear svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2.25;
   }
 
   /* Like the Gear panel's two lists: one row of choices, the chosen one lit. */

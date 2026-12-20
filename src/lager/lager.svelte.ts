@@ -20,6 +20,11 @@ export class LagerStore {
   sending = $state(0);
   /** The last change didn't reach the service (it was dropped again): the panel says so until the next one does. */
   failed = $state(false);
+  /**
+   * When the service last confirmed this device's changes with none still on their way (ms since 1970), or null
+   * before the first one: the panel's "Synced" line, so a player can see their change arrived.
+   */
+  sentAt: number | null = $state(null);
   /** An import is reading the Lager before it sends: a second one waits for it (it would double the list). */
   importing = $state(false);
 
@@ -130,6 +135,7 @@ export class LagerStore {
       if (isLager(answer) && this.sending === 1) this.lager = answer;
       this.status = 'ready';
       this.failed = false;
+      if (this.sending === 1) this.sentAt = this.clock();
       return true;
     } catch (error) {
       this.status = error instanceof SyncOffline ? 'offline' : 'error';

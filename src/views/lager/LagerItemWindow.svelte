@@ -119,7 +119,7 @@
           >{t.lagerRemoveSure}</button
         >
       {:else}
-        <button type="button" class="quiet remove" onclick={() => (sure = true)}>{t.lagerRemove}</button>
+        <button type="button" class="quiet danger remove" onclick={() => (sure = true)}>{t.lagerRemove}</button>
         <button bind:this={saveButton} type="submit" form="lager-item" class="primary">{t.lagerSave}</button>
       {/if}
     {/if}

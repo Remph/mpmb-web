@@ -10,7 +10,7 @@ import { ui } from '../i18n.ts';
 import { CharacterStore, describeCharacter } from '../store/characters.ts';
 import type { StoredCharacter } from '../store/characters.ts';
 import type { Lease } from './api.ts';
-import { PUSH_PACE_MS, Sync } from './sync.svelte.ts';
+import { PUSH_LATEST_MS, PUSH_PACE_MS, PUSH_QUIET_MS, Sync } from './sync.svelte.ts';
 import type { Clash, SyncHost } from './sync.svelte.ts';
 
 const CODE = 'orbit-hazard-melt-ripple';
@@ -337,6 +337,45 @@ describe('two devices', () => {
     await vi.waitFor(() => expect(laptop.sync.state).toBe('synced'));
     expect(puts()).toHaveLength(1);
     expect(await service.characters.get(1)?.get('a')?.meta).toMatchObject({ updated: current.meta.updated });
+  });
+});
+
+describe('waiting for a quiet moment', () => {
+  /** A connected device whose pushes are only counted, by the fake clock's time in ms since the first change. */
+  async function counted(service: FakeSync) {
+    const laptop = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    // Well past the pace after connecting, so only the quiet wait counts.
+    await vi.advanceTimersByTimeAsync(PUSH_PACE_MS * 2);
+    const start = Date.now();
+    const pushes: number[] = [];
+    vi.spyOn(laptop.sync, 'round').mockImplementation(() => {
+      pushes.push(Date.now() - start);
+      return Promise.resolve();
+    });
+    return { sync: laptop.sync, pushes };
+  }
+
+  test('a change goes out once nothing changed for a moment, and each change starts that wait again', async () => {
+    const { sync, pushes } = await counted(service);
+    sync.changed();
+    await vi.advanceTimersByTimeAsync(PUSH_QUIET_MS - 500);
+    sync.changed();
+    await vi.advanceTimersByTimeAsync(PUSH_QUIET_MS - 500);
+    expect(pushes).toEqual([]);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(pushes).toEqual([2 * PUSH_QUIET_MS - 500]);
+  });
+
+  test('while someone keeps tapping, the changes still go out at the latest time', async () => {
+    const { sync, pushes } = await counted(service);
+    for (let at = 0; at < PUSH_LATEST_MS + 2_000; at += 1_000) {
+      sync.changed();
+      await vi.advanceTimersByTimeAsync(1_000);
+    }
+    expect(pushes[0]).toBe(PUSH_LATEST_MS);
   });
 });
 

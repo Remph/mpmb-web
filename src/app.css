@@ -471,6 +471,12 @@ button.quiet {
   color: var(--ink-muted);
 }
 
+/* A quiet button that removes something: the danger colour on its words only, so it reads as "careful" without
+ * looking like the place's main action. */
+button.quiet.danger {
+  color: var(--danger);
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: default;

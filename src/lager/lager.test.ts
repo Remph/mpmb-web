@@ -486,6 +486,19 @@ describe('the store', () => {
     expect(ipad.importing).toBe(false);
   });
 
+  test('"Synced" gets its time only once none of this device\'s changes is still on its way', async () => {
+    const service = serviceWithPlayer();
+    const laptop = await device(service, 'Laptop');
+    await laptop.refresh();
+    expect(laptop.sentAt).toBeNull();
+    const first = laptop.change([{ op: 'gold', to: 100 }]);
+    const second = laptop.change([{ op: 'gold', to: 200 }]);
+    expect(await first).toBe(true);
+    expect(laptop.sentAt).toBeNull();
+    expect(await second).toBe(true);
+    expect(laptop.sentAt).toBe(service.now);
+  });
+
   test('a change that does not get through is dropped again, and the store says so', async () => {
     const service = serviceWithPlayer();
     const laptop = await device(service, 'Laptop');
