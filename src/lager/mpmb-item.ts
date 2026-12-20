@@ -6,14 +6,17 @@ import { LAGER_LIMITS, RARITIES, type Rarity } from './protocol.ts';
 
 /**
  * MPMB's rarity as one of the Lager's words: the longest word it starts with ("Very Rare" is very rare, "Uncommon
- * (+1)" uncommon); anything else ("Varies", a range of rarities) has none.
+ * (+1)" uncommon); anything else ("Varies") has none. A range of rarities ("Uncommon (+1), Rare (+2) …", as an
+ * add-on script may write it for an item with versions) has none either: the first word is only the weakest version.
  */
 export function rarityOf(mpmb: string | undefined): Rarity | '' {
   const text = (mpmb ?? '').trim().toLowerCase();
-  return RARITIES.filter((word) => text.startsWith(word)).reduce<Rarity | ''>(
+  const first = RARITIES.filter((word) => text.startsWith(word)).reduce<Rarity | ''>(
     (best, word) => (word.length > best.length ? word : best),
     '',
   );
+  const rest = text.slice(first.length);
+  return first && RARITIES.some((word) => new RegExp(`\\b${word}\\b`).test(rest)) ? '' : first;
 }
 
 /** MPMB marks emphasis with * and ** in its texts; the note is plain text. */
