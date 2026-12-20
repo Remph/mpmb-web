@@ -63,6 +63,8 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await add.getByRole('button', { name: 'Add to the Lager' }).click();
   await expect(add).toBeHidden();
   await expect(panel.getByRole('button', { name: 'Where is Goggles of Night?' })).toHaveText('Lager');
+  // This device's change reached the service: the head says so.
+  await expect(panel.getByRole('status').filter({ hasText: 'Synced' })).toHaveText(/Synced just now/);
 
   // Materials: a group with counts; the same name again counts up instead of a second row.
   await panel.getByRole('button', { name: '+ Add' }).click();
@@ -199,7 +201,11 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   const search = panel.getByRole('searchbox', { name: 'Search the Lager …' });
   await search.fill('iron');
   await expect(materials.getByRole('listitem')).toHaveCount(1);
-  await search.fill('');
+  // The clear button empties the search and leaves the typing place in it.
+  await panel.getByRole('button', { name: 'Clear the search' }).click();
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(panel.getByRole('button', { name: 'Clear the search' })).toBeHidden();
   await expect(materials.getByRole('listitem')).toHaveCount(0);
   // The place filter picks among the magic items only: it opens their folded group and hides the materials, whose
   // folding is back as it was once the filter is off.

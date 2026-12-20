@@ -3,7 +3,8 @@
 // sync.remph.de and brings the changes made on the player's other devices. plan.ts decides what a round does.
 //
 // When it talks to the service:
-// - after a change, at most every PUSH_PACE_MS (a character is half a megabyte; every tap saves it);
+// - after a change, once nothing changed for PUSH_QUIET_MS, at the latest PUSH_LATEST_MS after the first change still
+//   waiting, and never more often than every PUSH_PACE_MS (a character is half a megabyte; every tap saves it);
 // - a full round (the service's list, then pushes and downloads) when the page opens, every FULL_ROUND_MS, when
 //   the page comes back into view or the network comes back, and before a character opens;
 // - while a character is open for changes, its lease every LEASE_RENEW_MS, so another device sees "open on …".
@@ -35,6 +36,13 @@ import type { SyncRecord, SyncStep } from './plan.ts';
 
 /** Changes go out at most this often (the service's README asks for "every few seconds at most"). */
 export const PUSH_PACE_MS = 5_000;
+/**
+ * A change waits until the sheet has been left alone this long: a fight's quick taps (hit points, a slot, a die)
+ * go out as one push instead of one every few seconds.
+ */
+export const PUSH_QUIET_MS = 3_000;
+/** While someone keeps tapping, the changes still go out this long after the first one that waits. */
+export const PUSH_LATEST_MS = 30_000;
 /** A full round this often while the page is open: the other devices' changes come in without a reload. */
 export const FULL_ROUND_MS = 60_000;
 /** The service lets a lease lapse 2 minutes after its last renewal (server/sync.ts LEASE_MS). */
@@ -130,6 +138,8 @@ export class Sync {
   private running: Promise<void> = Promise.resolve();
   private pushTimer: ReturnType<typeof setTimeout> | null = null;
   private lastPush = 0;
+  /** When the oldest change not pushed yet was made (ms since 1970), or null with nothing waiting. */
+  private waitingSince: number | null = null;
   /** Characters a 409 showed newer at the service: the next full round deals with them. */
   private fullSoon = false;
   /** The character this device holds a lease on, and the timer that renews it. */
@@ -217,6 +227,7 @@ export class Sync {
     this.roundTimer = null;
     if (this.pushTimer) clearTimeout(this.pushTimer);
     this.pushTimer = null;
+    this.waitingSince = null;
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.wake);
       document.removeEventListener('visibilitychange', this.wake);
@@ -227,14 +238,18 @@ export class Sync {
     if (document.visibilityState === 'visible') void this.round(true);
   };
 
-  /** A character changed in the store: send it in a moment (paced). */
+  /** A character changed in the store: send it once the sheet is quiet for a moment (see PUSH_QUIET_MS). */
   changed(): void {
     if (!this.account) return;
     void this.loadRecords();
     if (!this.auto) return;
     if (this.state === 'synced') this.state = 'waiting';
-    if (this.pushTimer) return;
-    const wait = Math.max(0, this.lastPush + PUSH_PACE_MS - Date.now());
+    const now = Date.now();
+    this.waitingSince ??= now;
+    // Each change starts the quiet wait again, but never past the latest time for the oldest change waiting.
+    const quiet = Math.min(PUSH_QUIET_MS, this.waitingSince + PUSH_LATEST_MS - now);
+    const wait = Math.max(0, quiet, this.lastPush + PUSH_PACE_MS - now);
+    if (this.pushTimer) clearTimeout(this.pushTimer);
     this.pushTimer = setTimeout(() => {
       this.pushTimer = null;
       void this.round(false);
@@ -285,6 +300,8 @@ export class Sync {
     if (!store) return;
     this.state = 'syncing';
     this.lastPush = Date.now();
+    // The round sends every change made so far; one made from now on waits afresh.
+    this.waitingSince = null;
     try {
       const server = full ? await this.api.characters() : null;
       if (server) {

@@ -251,196 +251,194 @@
   <MagicItemsWindow {fields} {disabled} {change} {load} onclose={() => (changingMagic = false)} {t} />
 {/if}
 
-<div class="columns">
-  <section class="panel" aria-labelledby="magic-title">
-    <div class="head">
-      <h2 id="magic-title">{t.magicItems}</h2>
-      {#if attuned}<span class="muted">{attuned} {t.attuned}</span>{/if}
-      <button type="button" class="change" aria-label={t.magicItemsChangeLabel} onclick={() => (changingMagic = true)}
-        >{t.magicItemsChange}</button
-      >
-    </div>
-    <!-- Tiles like the Actions card, in one quiet tint: the kind colours mean actions there. -->
-    {#if inventory.magicItems.length}
-      <div class="items">
-        {#each inventory.magicItems as item (item.row)}
-          {#if item.description || item.attunable || item.rarity}
+<section class="panel" aria-labelledby="magic-title">
+  <div class="head">
+    <h2 id="magic-title">{t.magicItems}</h2>
+    {#if attuned}<span class="muted">{attuned} {t.attuned}</span>{/if}
+    <button type="button" class="change" aria-label={t.magicItemsChangeLabel} onclick={() => (changingMagic = true)}
+      >{t.magicItemsChange}</button
+    >
+  </div>
+  <!-- Tiles like the Actions card, in one quiet tint: the kind colours mean actions there. -->
+  {#if inventory.magicItems.length}
+    <div class="items">
+      {#each inventory.magicItems as item (item.row)}
+        {#if item.description || item.attunable || item.rarity}
+          <button
+            type="button"
+            class="item"
+            aria-expanded={itemOpen === item.row}
+            aria-controls="magic-text"
+            onclick={() => (itemOpen = itemOpen === item.row ? null : item.row)}
+            >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</button
+          >
+        {:else}
+          <span class="item"
+            >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</span
+          >
+        {/if}
+      {/each}
+      {#if openItem}
+        {@const kind = kindOf(openItem)}
+        <div class="text" id="magic-text">
+          <b>{openItem.name}</b>
+          {#if kind}<p class="kind">{kind}</p>{/if}
+          {#if openItem.description}<p>{openItem.description}</p>{/if}
+          {#if openPotion}
+            {@const itemPotion = openPotion}
+            {@const name = openItem.name}
             <button
               type="button"
-              class="item"
-              aria-expanded={itemOpen === item.row}
-              aria-controls="magic-text"
-              onclick={() => (itemOpen = itemOpen === item.row ? null : item.row)}
-              >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</button
-            >
-          {:else}
-            <span class="item"
-              >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</span
+              class="drink"
+              aria-haspopup="dialog"
+              aria-label={fill(t.potionDrinkLabel, { name })}
+              {disabled}
+              onclick={(ev) => openDrink(name, itemPotion, ev.currentTarget)}
+              >{@render flask()}<span>{t.potionDrink}</span></button
             >
           {/if}
-        {/each}
-        {#if openItem}
-          {@const kind = kindOf(openItem)}
-          <div class="text" id="magic-text">
-            <b>{openItem.name}</b>
-            {#if kind}<p class="kind">{kind}</p>{/if}
-            {#if openItem.description}<p>{openItem.description}</p>{/if}
-            {#if openPotion}
-              {@const itemPotion = openPotion}
-              {@const name = openItem.name}
+          <!-- MPMB's own attunement box: ticking it applies the item's features, unticking removes them
+                 (playtest 2026-11-07). The rules allow three; MPMB doesn't stop a fourth, so neither do we. -->
+          {#if openItem.attunable}
+            <div class="attune">
+              <button
+                type="button"
+                class="chip switch"
+                class:on={openItem.attuned}
+                aria-pressed={openItem.attuned}
+                {disabled}
+                onclick={() => change([{ click: `Extra.Magic Item Attuned ${openItem.row}` }])}
+                ><span class="dot" aria-hidden="true"></span>{t.attuneSwitch}</button
+              >
+              {#if !openItem.attuned && attuned >= 3}<span class="muted"
+                  >{fill(t.attuneFull, { n: String(attuned) })}</span
+                >{/if}
+            </div>
+          {/if}
+        </div>
+      {/if}
+    </div>
+  {:else}
+    <p class="muted">{t.noItems}</p>
+  {/if}
+</section>
+
+<section class="panel" aria-labelledby="gear-title">
+  <div class="head">
+    <h2 id="gear-title">{t.gear}</h2>
+    {#if inventory.carried}<span class="muted"
+        >{inventory.capacity
+          ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
+          : inventory.carried}</span
+      >{/if}
+  </div>
+  {#if hasExtra}
+    <div class="lists" role="group" aria-label={t.gear}>
+      {#each LISTS as [key, label] (key)}
+        <button type="button" aria-pressed={list === key} onclick={() => (list = key)}
+          >{t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span></button
+        >
+      {/each}
+    </div>
+  {/if}
+  {#each groups as group (group.location)}
+    {#if group.location}<h3>{group.location}</h3>{/if}
+    <ul>
+      {#each group.items as item (item.nameField)}
+        {@const potion = potionOf(item.name)}
+        <li class="row item">
+          <textarea
+            class="name"
+            rows="1"
+            value={item.name}
+            aria-label={t.itemName}
+            {disabled}
+            use:fitHeight={item.name}
+            onkeydown={enterSaves}
+            onchange={(event) => rename(item.nameField, event)}></textarea>
+          <span class="controls">
+            {#if potion}
               <button
                 type="button"
                 class="drink"
                 aria-haspopup="dialog"
-                aria-label={fill(t.potionDrinkLabel, { name })}
-                {disabled}
-                onclick={(ev) => openDrink(name, itemPotion, ev.currentTarget)}
-                >{@render flask()}<span>{t.potionDrink}</span></button
+                aria-label={fill(t.potionDrinkLabel, { name: item.name })}
+                disabled={disabled || item.amount === 0}
+                onclick={(ev) => openDrink(item.name, potion, ev.currentTarget, item)}
+                >{@render flask()}<span class="word">{t.potionDrink}</span></button
               >
             {/if}
-            <!-- MPMB's own attunement box: ticking it applies the item's features, unticking removes them
-                 (playtest 2026-11-07). The rules allow three; MPMB doesn't stop a fourth, so neither do we. -->
-            {#if openItem.attunable}
-              <div class="attune">
-                <button
-                  type="button"
-                  class="chip switch"
-                  class:on={openItem.attuned}
-                  aria-pressed={openItem.attuned}
-                  {disabled}
-                  onclick={() => change([{ click: `Extra.Magic Item Attuned ${openItem.row}` }])}
-                  ><span class="dot" aria-hidden="true"></span>{t.attuneSwitch}</button
-                >
-                {#if !openItem.attuned && attuned >= 3}<span class="muted"
-                    >{fill(t.attuneFull, { n: String(attuned) })}</span
-                  >{/if}
-              </div>
+            {#if item.amount !== null}
+              <Stepper
+                text={String(item.amount)}
+                name={item.name}
+                canLess={item.amount > 0}
+                canMore={true}
+                {disabled}
+                onless={() => change([{ edit: item.amountField, text: String((item.amount ?? 0) - 1) }])}
+                onmore={() => change([{ edit: item.amountField, text: String((item.amount ?? 0) + 1) }])}
+                {t}
+              />
             {/if}
-          </div>
-        {/if}
-      </div>
-    {:else}
-      <p class="muted">{t.noItems}</p>
-    {/if}
-  </section>
-
-  <section class="panel" aria-labelledby="gear-title">
-    <div class="head">
-      <h2 id="gear-title">{t.gear}</h2>
-      {#if inventory.carried}<span class="muted"
-          >{inventory.capacity
-            ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
-            : inventory.carried}</span
-        >{/if}
-    </div>
-    {#if hasExtra}
-      <div class="lists" role="group" aria-label={t.gear}>
-        {#each LISTS as [key, label] (key)}
-          <button type="button" aria-pressed={list === key} onclick={() => (list = key)}
-            >{t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span></button
-          >
-        {/each}
-      </div>
-    {/if}
-    {#each groups as group (group.location)}
-      {#if group.location}<h3>{group.location}</h3>{/if}
-      <ul>
-        {#each group.items as item (item.nameField)}
-          {@const potion = potionOf(item.name)}
-          <li class="row item">
-            <textarea
-              class="name"
-              rows="1"
-              value={item.name}
-              aria-label={t.itemName}
+            <!-- MPMB weighs one of a thing; the sheet multiplies it by the amount. A tap sets it and the place. -->
+            <button
+              type="button"
+              class="weight"
+              aria-haspopup="dialog"
+              aria-label={fill(t.itemDetailsOf, { name: item.name })}
               {disabled}
-              use:fitHeight={item.name}
-              onkeydown={enterSaves}
-              onchange={(event) => rename(item.nameField, event)}></textarea>
-            <span class="controls">
-              {#if potion}
-                <button
-                  type="button"
-                  class="drink"
-                  aria-haspopup="dialog"
-                  aria-label={fill(t.potionDrinkLabel, { name: item.name })}
-                  disabled={disabled || item.amount === 0}
-                  onclick={(ev) => openDrink(item.name, potion, ev.currentTarget, item)}
-                  >{@render flask()}<span class="word">{t.potionDrink}</span></button
-                >
-              {/if}
-              {#if item.amount !== null}
-                <Stepper
-                  text={String(item.amount)}
-                  name={item.name}
-                  canLess={item.amount > 0}
-                  canMore={true}
-                  {disabled}
-                  onless={() => change([{ edit: item.amountField, text: String((item.amount ?? 0) - 1) }])}
-                  onmore={() => change([{ edit: item.amountField, text: String((item.amount ?? 0) + 1) }])}
-                  {t}
-                />
-              {/if}
-              <!-- MPMB weighs one of a thing; the sheet multiplies it by the amount. A tap sets it and the place. -->
-              <button
-                type="button"
-                class="weight"
-                aria-haspopup="dialog"
-                aria-label={fill(t.itemDetailsOf, { name: item.name })}
-                {disabled}
-                onclick={() => (detailsOf = item.nameField)}
-                >{#if item.weight}{item.amount !== null
-                    ? fill(t.weightEach, { weight: item.weight })
-                    : item.weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}</button
-              >
-              <button
-                type="button"
-                class="more"
-                aria-label={fill(t.itemMenu, { name: item.name })}
-                {disabled}
-                onclick={() => change([{ click: item.button, menuTitle: item.name }])}>···</button
-              >
-            </span>
-          </li>
-        {/each}
-      </ul>
-    {/each}
-    {#if free !== null}
-      <!-- The list's first empty row: typing a name there adds an item; its ··· has MPMB's lists. -->
-      <div class="row new">
-        <input
-          class="name"
-          type="text"
-          placeholder={t.addItem}
-          aria-label={t.addItem}
-          {disabled}
-          onchange={(event) => add(event)}
-        />
-        <button
-          type="button"
-          class="more"
-          aria-label={t.addFromLists}
-          {disabled}
-          onclick={() =>
-            change([
-              {
-                click: `${list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear'} Button ${free}`,
-                menuTitle: t.addFromLists,
-              },
-            ])}>···</button
-        >
-      </div>
-    {/if}
-    {#if list === 'gear'}
+              onclick={() => (detailsOf = item.nameField)}
+              >{#if item.weight}{item.amount !== null
+                  ? fill(t.weightEach, { weight: item.weight })
+                  : item.weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}</button
+            >
+            <button
+              type="button"
+              class="more"
+              aria-label={fill(t.itemMenu, { name: item.name })}
+              {disabled}
+              onclick={() => change([{ click: item.button, menuTitle: item.name }])}>···</button
+            >
+          </span>
+        </li>
+      {/each}
+    </ul>
+  {/each}
+  {#if free !== null}
+    <!-- The list's first empty row: typing a name there adds an item; its ··· has MPMB's lists. -->
+    <div class="row new">
+      <input
+        class="name"
+        type="text"
+        placeholder={t.addItem}
+        aria-label={t.addItem}
+        {disabled}
+        onchange={(event) => add(event)}
+      />
       <button
         type="button"
-        class="lists-menu"
+        class="more"
+        aria-label={t.addFromLists}
         {disabled}
-        onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}>{t.addPack}</button
+        onclick={() =>
+          change([
+            {
+              click: `${list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear'} Button ${free}`,
+              menuTitle: t.addFromLists,
+            },
+          ])}>···</button
       >
-    {/if}
-  </section>
-</div>
+    </div>
+  {/if}
+  {#if list === 'gear'}
+    <button
+      type="button"
+      class="lists-menu"
+      {disabled}
+      onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}>{t.addPack}</button
+    >
+  {/if}
+</section>
 
 {#snippet flask()}
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
@@ -572,13 +570,6 @@
 {#if lager}<LagerLine store={lager} {t} />{/if}
 
 <style>
-  .columns {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-    gap: 0 0.625rem;
-    align-items: start;
-  }
-
   .panel {
     margin-bottom: 0.625rem;
     padding: 0.75rem;

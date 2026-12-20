@@ -225,10 +225,17 @@ export function readSkills(fields: FieldViews): Skill[] {
   }));
 }
 
-/** The tool line under the skills ("Calligrapher's Supplies"), if the player filled it in. */
+/** What MPMB's "Too Text" field holds until a tool is set: the word alone, with no bonus beside it. */
+const NO_TOOL = 'Tool';
+
+/**
+ * The tool line under the skills ("Calligrapher's Supplies (DEX) +4"), if the sheet has one with a bonus. A
+ * sheet that never set a tool keeps the field's default word, and a bare "Tool" in the header says nothing.
+ */
 export function readTool(fields: FieldViews): { name: string; bonus: string } | null {
   const name = valueOf(fields, 'Too Text');
-  return name ? { name, bonus: shown(fields, 'Too') } : null;
+  const bonus = shown(fields, 'Too').trim();
+  return name && name !== NO_TOOL && bonus ? { name, bonus } : null;
 }
 
 export interface Attack {

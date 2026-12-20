@@ -9,7 +9,7 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
-  import { ARROW, arrowOf, edgeOf, edgeWord, isDouble } from '../../play/edge.ts';
+  import { arrowOf, edgeOf, edgeWord, isDouble } from '../../play/edge.ts';
   import type { DoubleMarks, Edge } from '../../play/edge.ts';
   import EdgePopUp from './EdgePopUp.svelte';
   import { bonusOf, modeOf } from '../../dice/dice.ts';
@@ -37,13 +37,10 @@
   const skills = $derived(readSkills(fields));
   const tool = $derived(readTool(fields));
   /**
-   * Advantage or disadvantage on a save or skill as a small arrow (both cancel out, as in the rules).
-   * A condition can give every skill one (Poisoned), so a word each would crowd the list; the panel
-   * head names what the arrows mean.
+   * Advantage or disadvantage on a save or skill: a small arrow with a short word, on the row it belongs to (both
+   * boxes cancel out, as in the rules). A legend in the panel's head once read as "every roll here has it".
    */
-  const label = (e: 'adv' | 'dis'): string => (e === 'adv' ? t.advantage : t.disadvantage);
-  const edges = $derived([...abilities, ...skills].map(edgeOf).filter((e): e is 'adv' | 'dis' => e !== ''));
-  const legend = $derived((['adv', 'dis'] as const).filter((e) => edges.includes(e)));
+  const short = (e: 'adv' | 'dis'): string => (e === 'adv' ? t.edgeShortAdv : t.edgeShortDis);
 
   /** The skill or saving throw whose pop-up is open. */
   let marking: { kind: 'skill'; key: SkillKey } | { kind: 'save'; key: AbilityKey } | null = $state(null);
@@ -94,12 +91,6 @@
 <section class="panel" aria-labelledby="abilities-title">
   <div class="head">
     <h2 id="abilities-title">{t.abilitiesSaves}</h2>
-    {#if legend.length}
-      <span class="muted"
-        >{#each legend as e (e)}<span class="edge {e}" aria-hidden="true">{ARROW[e]}</span> {label(e)}
-        {/each}</span
-      >
-    {/if}
   </div>
   <table>
     <thead>
@@ -128,8 +119,8 @@
             >
               <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
               ></span>{a.save}
-              {#if e}<span class="edge {e}" aria-label={edgeWord(t, e, doubled(`${a.key} ST`, e))}
-                  >{arrowOf(e, doubled(`${a.key} ST`, e))}</span
+              {#if e}<span class="edge {e}" aria-hidden="true"
+                  >{arrowOf(e, doubled(`${a.key} ST`, e))}<span class="word">{short(e)}</span></span
                 >{/if}
             </button>
           </td>
@@ -156,8 +147,9 @@
           <span>
             <span class="prof" class:no={!s.proficient} class:exp={s.expertise}></span>{t[`skill${s.key}`]}
             <span class="ability">{t[`short${s.ability}`]}</span>
-            {#if e}<span class="edge {e}" aria-label={edgeWord(t, e, doubled(s.key, e))}
-                >{arrowOf(e, doubled(s.key, e))}</span
+            {#if e}<span class="edge {e}"
+                ><span aria-hidden="true">{arrowOf(e, doubled(s.key, e))}<span class="word">{short(e)}</span></span
+                ><span class="sr-only">, {edgeWord(t, e, doubled(s.key, e))}</span></span
               >{/if}
           </span>
           <b>{s.bonus}</b>
@@ -283,6 +275,24 @@
     color: var(--hp);
   }
 
+  /* The mark's full word for screen readers; the short word on screen is hidden from them. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The word beside the arrow, a little larger than the arrow so it stays readable at the table. */
+  .edge .word {
+    margin-left: 0.125rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   .skills {
     columns: 2;
     column-gap: 1rem;
@@ -299,8 +309,10 @@
   }
 
   /* The save opens the same pop-up as a skill: a 44 px button filling its cell. */
+  /* On a narrow phone the mark ("▼ Nachteil") goes under the number instead of pushing the table past the panel. */
   .save {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     width: calc(100% + 0.5rem);
@@ -313,6 +325,13 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
+  }
+
+  /* At the very narrowest, the word may also go under its arrows ("▼▼" over "Nachteil"). */
+  .save .edge {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .save:hover,
