@@ -1,6 +1,6 @@
 <!--
   The open character's sheet colour, picked through MPMB's own "Set Color Theme" (look.ts), so it is saved and
-  synced with the character and a filled PDF has it too. Each tap acts at once, like the Look window.
+  synced with the character. Each tap acts at once, like the Look window.
 -->
 <script lang="ts">
   import type { Texts } from '../i18n.ts';
@@ -27,14 +27,20 @@
    * tap wins on the sheet as here.
    */
   let tapped: SheetColorChoice | null = $state(null);
+  /**
+   * Counts the taps, so only the last one's end lets the field show again: with teal, red, teal tapped quickly,
+   * the first teal's end must not count as the last teal's, or the buttons flick to red while the rest runs.
+   */
+  let taps = 0;
   const shown = $derived(tapped ?? saved);
   const locked = $derived(!open || readOnly(open.status));
 
   function choose(color: SheetColorChoice) {
     if (color === shown) return;
     tapped = color;
+    const tap = ++taps;
     void session.pickBookmark(COLOR_THEME_BOOKMARK, colorThemeAnswer(color)).finally(() => {
-      if (tapped === color) tapped = null;
+      if (tap === taps) tapped = null;
     });
   }
 </script>

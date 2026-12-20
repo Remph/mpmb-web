@@ -1591,9 +1591,9 @@ export const ui = {
       'Jeder Charakter in seiner Bogenfarbe (im Bogenmenü unter „Bogenfarbe“). Lila, MPMBs Standard, behält die Farbe des Farbschemas.',
     lookSheetNow: 'Dieser Charakter: {color}',
     sheetColorTitle: 'Bogenfarbe',
-    sheetColorLine: 'Gilt für diesen Charakter, auf jedem Gerät, auch im ausgefüllten PDF.',
+    sheetColorLine: 'Gilt für diesen Charakter, auf jedem Gerät.',
     sheetColorOff:
-      'Bogenfarben sind im Aussehen aus, die App bleibt in der Farbe ihres Farbschemas. Das PDF bekommt die Farbe trotzdem.',
+      'Bogenfarben sind im Aussehen aus, die App bleibt in der Farbe ihres Farbschemas. Der Charakter behält diese Farbe.',
     lookMenuLine: '{theme}, {mode}',
     // Phones: the start page's one button for house rules, look and language.
     settingsTitle: 'Einstellungen',
@@ -3382,8 +3382,8 @@ export const ui = {
       'Each character in its sheet colour (Sheet menu, “Sheet colour”). Purple, MPMB’s default, keeps the theme’s colour.',
     lookSheetNow: 'This character: {color}',
     sheetColorTitle: 'Sheet colour',
-    sheetColorLine: 'Saved with this character, on every device, and in its filled PDF.',
-    sheetColorOff: 'Sheet colours are off in Look, so the app keeps its theme colour. The PDF still gets this colour.',
+    sheetColorLine: 'Saved with this character, on every device.',
+    sheetColorOff: 'Sheet colours are off in Look, so the app keeps its theme colour. The character keeps this colour.',
     lookMenuLine: '{theme}, {mode}',
     // Phones: the start page's one button for house rules, look and language.
     settingsTitle: 'Settings',
