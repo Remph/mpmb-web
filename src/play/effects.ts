@@ -7,9 +7,19 @@
 // sheet values, so a printed or filled PDF shows them while they are on.
 import type { Step } from '../session.svelte.ts';
 import type { FieldViews } from '../worker/views.ts';
-import { ABILITIES, isOn, numberOf, readAttacks, valueOf } from './read.ts';
+import { damageBonusField, hitBonusField } from './attack-setup.ts';
+import { edgeOf, markSteps } from './edge.ts';
+import type { Edge } from './edge.ts';
+import { ABILITIES, SKILLS, isOn, numberOf, readAttacks, valueOf } from './read.ts';
+import type { SkillKey } from './read.ts';
 
 export type EffectAbility = (typeof ABILITIES)[number];
+
+/** A mark an effect sets and what it was before, so switching off puts that back if nobody changed it since. */
+export interface AppliedEdge {
+  before: Edge;
+  value: Edge;
+}
 
 /** What the switch changed, so switching off puts back exactly that and nothing the player changed since. */
 export interface Applied {
@@ -17,7 +27,19 @@ export interface Applied {
   ac?: { field: AcField; before: string; beforeNote: string; value: string; note: string };
   /** The attack rows whose ability changed: the row, the weapon in it then, and the ability before. */
   attacks: { row: number; weapon: string; before: string }[];
+  /** The weapon rows' blue to-hit and damage boxes the effect added its number to. */
+  bonuses?: { row: number; weapon: string; kind: BonusKind; before: string; value: string }[];
+  /** The Speed field before and as the effect wrote it. */
+  speed?: { before: string; value: string };
+  /** The skill whose advantage box the effect ticked, and its mark before. */
+  skill?: { key: SkillKey; before: Edge };
+  /** The app's "attacks against you" mark. */
+  against?: AppliedEdge;
+  /** The PDF's mark for every attack roll ("Att Adv"/"Att Dis"). */
+  attackEdge?: AppliedEdge;
 }
+
+export type BonusKind = 'hit' | 'damage';
 
 export interface Effect {
   id: string;
@@ -27,6 +49,21 @@ export interface Effect {
   acNumber: number;
   /** The ability weapon attacks use instead of Strength or Dexterity, if any. */
   weaponAbility: EffectAbility | '';
+  /** Added to every weapon attack's to hit and damage (the PDF's blue boxes under each attack row). */
+  hit: number;
+  damage: number;
+  /** Speed in steps of 5 ft (1.5 m on a metric sheet), so the effect means the same in either unit. */
+  speed: number;
+  /** A skill rolled with advantage while the effect is on. */
+  skill: SkillKey | '';
+  /** How enemies roll their attacks against the character, and how the character rolls weapon attacks. */
+  against: Edge;
+  attackEdge: Edge;
+  /**
+   * The window's unnamed quick change: on from the moment it is made, and gone from the list once it is
+   * switched off. At most one at a time.
+   */
+  quick?: boolean;
   /** Set while the effect is on. */
   applied: Applied | null;
 }
@@ -48,6 +85,9 @@ const WEAPON_MODS = new Set(['Str Mod', 'Dex Mod']);
 export const MAX_EFFECTS = 8;
 export const MAX_NAME = 40;
 export const MAX_AC_NUMBER = 10;
+export const MAX_BONUS = 10;
+/** 60 ft (18 m) either way: more than any spell or feature gives. */
+export const MAX_SPEED_STEPS = 12;
 
 export const newEffect = (id: string, name = ''): Effect => ({
   id,
@@ -55,8 +95,18 @@ export const newEffect = (id: string, name = ''): Effect => ({
   acAbility: '',
   acNumber: 0,
   weaponAbility: '',
+  hit: 0,
+  damage: 0,
+  speed: 0,
+  skill: '',
+  against: '',
+  attackEdge: '',
   applied: null,
 });
+
+/** How many of the "More changes" parts the effect sets (the fold's summary counts them). */
+export const moreChanges = (effect: Effect): number =>
+  [effect.hit, effect.damage, effect.speed, effect.skill, effect.against, effect.attackEdge].filter(Boolean).length;
 
 export const effectOn = (effect: Effect): boolean => effect.applied !== null;
 
@@ -74,6 +124,11 @@ export function acText(effect: Pick<Effect, 'acAbility' | 'acNumber'>): string {
 const isAbility = (value: unknown): value is EffectAbility => ABILITIES.includes(value as EffectAbility);
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const text = (value: unknown, max = MAX_TEXT): string => (typeof value === 'string' ? value.slice(0, max) : '');
+const isSkill = (value: unknown): value is SkillKey => SKILLS.some(([key]) => key === value);
+const edge = (value: unknown): Edge => (value === 'adv' || value === 'dis' ? value : '');
+/** A whole number within ±max; anything else (missing in an older backup, hand-edited) is 0. */
+const bounded = (value: unknown, max: number): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.max(-max, Math.min(max, Math.round(value))) : 0;
 
 function readApplied(value: unknown): Applied | null {
   if (!isObject(value)) return null;
@@ -86,18 +141,34 @@ function readApplied(value: unknown): Applied | null {
             : [],
         )
     : [];
+  const applied: Applied = { attacks };
   const ac = value.ac;
-  if (!isObject(ac) || !isAcField(ac.field)) return { attacks };
-  return {
-    ac: {
+  if (isObject(ac) && isAcField(ac.field))
+    applied.ac = {
       field: ac.field,
       before: text(ac.before),
       beforeNote: text(ac.beforeNote),
       value: text(ac.value),
       note: text(ac.note),
-    },
-    attacks,
-  };
+    };
+  if (Array.isArray(value.bonuses)) {
+    applied.bonuses = value.bonuses
+      .filter(isObject)
+      .flatMap((b) =>
+        typeof b.row === 'number' && Number.isInteger(b.row) && (b.kind === 'hit' || b.kind === 'damage')
+          ? [{ row: b.row, weapon: text(b.weapon), kind: b.kind, before: text(b.before), value: text(b.value) }]
+          : [],
+      );
+  }
+  if (isObject(value.speed)) applied.speed = { before: text(value.speed.before), value: text(value.speed.value) };
+  if (isObject(value.skill) && isSkill(value.skill.key))
+    applied.skill = { key: value.skill.key, before: edge(value.skill.before) };
+  const marks = ['against', 'attackEdge'] as const;
+  marks.forEach((key) => {
+    const mark = value[key];
+    if (isObject(mark)) applied[key] = { before: edge(mark.before), value: edge(mark.value) };
+  });
+  return applied;
 }
 
 /** Whatever a stored or restored entry holds, made into valid effects (old or hand-edited backups). */
@@ -112,20 +183,29 @@ export function readEffects(value: unknown): Effect[] {
     ids.add(id);
     return id;
   };
-  return value
-    .filter(isObject)
-    .slice(0, MAX_EFFECTS)
-    .map((v, i) => {
-      const n = typeof v.acNumber === 'number' && Number.isFinite(v.acNumber) ? Math.round(v.acNumber) : 0;
-      return {
-        id: uniqueId(text(v.id, MAX_ID), i),
-        name: text(v.name, MAX_NAME),
-        acAbility: isAbility(v.acAbility) ? v.acAbility : '',
-        acNumber: Math.max(-MAX_AC_NUMBER, Math.min(MAX_AC_NUMBER, n)),
-        weaponAbility: isAbility(v.weaponAbility) ? v.weaponAbility : '',
-        applied: readApplied(v.applied),
-      };
-    });
+  const entries = value.filter(isObject);
+  // The named effects up to the window's limit, and one quick change besides (a second one only a hand-edited
+  // backup can hold). A quick change that is off has nothing left to do: it is gone, as after its last tap.
+  const quick = entries.find((v) => v.quick === true && isObject(v.applied));
+  const named = entries.filter((v) => v.quick !== true).slice(0, MAX_EFFECTS);
+  return [...named, ...(quick ? [quick] : [])].map((v, i) => {
+    const effect: Effect = {
+      id: uniqueId(text(v.id, MAX_ID), i),
+      name: text(v.name, MAX_NAME),
+      acAbility: isAbility(v.acAbility) ? v.acAbility : '',
+      acNumber: bounded(v.acNumber, MAX_AC_NUMBER),
+      weaponAbility: isAbility(v.weaponAbility) ? v.weaponAbility : '',
+      hit: bounded(v.hit, MAX_BONUS),
+      damage: bounded(v.damage, MAX_BONUS),
+      speed: bounded(v.speed, MAX_SPEED_STEPS),
+      skill: isSkill(v.skill) ? v.skill : '',
+      against: edge(v.against),
+      attackEdge: edge(v.attackEdge),
+      applied: readApplied(v.applied),
+    };
+    if (v === quick) effect.quick = true;
+    return effect;
+  });
 }
 
 /** The modifier of an ability as the sheet has it (0 when the field is empty). */
@@ -196,6 +276,156 @@ function heldField(fields: FieldViews, effect: Effect, bonus: string, others: re
 const claimedByOther = (effect: Effect, others: readonly Effect[], field: AcField): boolean =>
   others.some((o) => o.id !== effect.id && o.name === effect.name && o.applied?.ac?.field === field);
 
+// ---- More changes: to hit, damage, speed, a skill's advantage, the attack marks ----
+
+/** "2", "-1": a number as one term of what MPMB adds up in a field. */
+const term = (n: number): string => String(n);
+/** MPMB's value for "no bonus" in the blue boxes. */
+const NO_BONUS = '0';
+/** "dc" in the to-hit box marks a row the target saves against: no attack roll to raise. */
+const isDcRow = (fields: FieldViews, row: number): boolean =>
+  valueOf(fields, hitBonusField(row)).toLowerCase().startsWith('dc');
+const bonusField = (kind: BonusKind, row: number): string =>
+  kind === 'hit' ? hitBonusField(row) : damageBonusField(row);
+
+/**
+ * The rows a to-hit or damage bonus goes into: weapon attacks, the rows on Strength or Dexterity, whether the
+ * character is proficient or not (a bonus to weapon attacks counts for every weapon). A row another effect moved
+ * to another ability while it is on is still a weapon. Spells and cantrips (other abilities or none) stay as they are.
+ */
+export function bonusRows(fields: FieldViews, others: readonly Effect[] = []): { row: number; name: string }[] {
+  const moved = new Set(others.flatMap((o) => (o.applied?.attacks ?? []).map((a) => `${a.row}:${a.weapon}`)));
+  return readAttacks(fields).filter(
+    ({ row, name }) =>
+      (WEAPON_MODS.has(valueOf(fields, `Attack.${row}.Mod`)) || moved.has(`${row}:${name}`)) && !isDcRow(fields, row),
+  );
+}
+
+/** The field's text with the bonus added as one more term: "1" with 2 is "1+2", MPMB's empty "0" becomes "2". */
+const withBonus = (value: string, n: number): string =>
+  value === '' || value === NO_BONUS ? term(n) : `${value}+${term(n)}`;
+
+/** The sheet's unit for speeds: metric unless the sheet says imperial, as MPMB's SetProf reads it. */
+export const speedUnit = (fields: FieldViews): 'ft' | 'm' =>
+  valueOf(fields, 'Unit System') === 'imperial' ? 'ft' : 'm';
+const SPEED_STEP = { ft: 5, m: 1.5 } as const;
+/** An effect's speed change in the sheet's unit: 2 steps are 10 ft or 3 m. */
+export const speedChange = (steps: number, unit: 'ft' | 'm'): number => Math.round(steps * SPEED_STEP[unit] * 10) / 10;
+
+// The first number of a speed, the one MPMB reads as typed in ("9 m,\rFly 9 m": 9), with a decimal comma or point:
+// https://regex101.com/?regex=%5Cd%2B(%3F%3A%5B.%2C%5D%5Cd%2B)%3F&testString=10%2C5%20m%2C%0DFly%209%20m
+const FIRST_NUMBER = /\d+(?:[.,]\d+)?/;
+
+/**
+ * The speed text with its first number changed by `by` (never below 0), the rest (a fly speed on the next line)
+ * as it is; null when the text has no number. MPMB keeps whatever differs from its own total as typed in, so
+ * the change stays on top when species or class change the speed later.
+ */
+export function addedSpeed(text: string, by: number): string | null {
+  const match = FIRST_NUMBER.exec(text);
+  if (!match) return null;
+  const comma = match[0].includes(',');
+  const n = Math.max(0, Math.round((Number(match[0].replace(',', '.')) + by) * 10) / 10);
+  const shown = comma ? String(n).replace('.', ',') : String(n);
+  return text.slice(0, match.index) + shown + text.slice(match.index + match[0].length);
+}
+
+const markOf = (fields: FieldViews, boxes: string): Edge =>
+  edgeOf({ advantage: isOn(fields, `${boxes} Adv`), disadvantage: isOn(fields, `${boxes} Dis`) });
+
+/**
+ * The clicks that move a pair of boxes from one mark to another, the box that goes off first. Ticking one box
+ * makes MPMB untick the other, but the page shows a click's result before MPMB answers: a quick second tap
+ * would otherwise see both ticked (no mark) and leave the new one in.
+ */
+function pairSteps(fields: FieldViews, boxes: string, to: Edge): Step[] {
+  const state = { advantage: isOn(fields, `${boxes} Adv`), disadvantage: isOn(fields, `${boxes} Dis`) };
+  const off = markSteps(state, boxes, '');
+  if (to === '') return off;
+  const keep = `${boxes} ${to === 'adv' ? 'Adv' : 'Dis'}`;
+  const already = to === 'adv' ? state.advantage : state.disadvantage;
+  return [...off.filter((step) => !('click' in step) || step.click !== keep), ...(already ? [] : [{ click: keep }])];
+}
+
+/** MPMB's box pair for every attack roll. */
+const ATTACK_BOXES = 'Att';
+
+/** The "More changes" part of switching on: what goes into the sheet, recorded in `applied`. */
+function moreOn(fields: FieldViews, effect: Effect, others: readonly Effect[], applied: Applied): Step[] {
+  const steps: Step[] = [];
+  const bonuses: NonNullable<Applied['bonuses']> = [];
+  const kinds: [BonusKind, number][] = [
+    ['hit', effect.hit],
+    ['damage', effect.damage],
+  ];
+  kinds.forEach(([kind, n]) => {
+    if (!n) return;
+    bonusRows(fields, others).forEach(({ row, name }) => {
+      const before = valueOf(fields, bonusField(kind, row));
+      const value = withBonus(before, n);
+      steps.push({ edit: bonusField(kind, row), text: value });
+      bonuses.push({ row, weapon: name, kind, before, value });
+    });
+  });
+  if (bonuses.length) applied.bonuses = bonuses;
+  if (effect.speed) {
+    const before = valueOf(fields, 'Speed');
+    const value = addedSpeed(before, speedChange(effect.speed, speedUnit(fields)));
+    if (value !== null && value !== before) {
+      steps.push({ edit: 'Speed', text: value });
+      applied.speed = { before, value };
+    }
+  }
+  if (effect.skill) {
+    const before = markOf(fields, effect.skill);
+    // Already marked with advantage: nothing to tick, and switching off leaves the player's mark.
+    if (before !== 'adv') {
+      steps.push(...pairSteps(fields, effect.skill, 'adv'));
+      applied.skill = { key: effect.skill, before };
+    }
+  }
+  if (effect.attackEdge) {
+    const before = markOf(fields, ATTACK_BOXES);
+    if (before !== effect.attackEdge) {
+      steps.push(...pairSteps(fields, ATTACK_BOXES, effect.attackEdge));
+      applied.attackEdge = { before, value: effect.attackEdge };
+    }
+  }
+  return steps;
+}
+
+/**
+ * The "More changes" part of switching off: each change goes back as long as the sheet still shows it. A bonus
+ * box the player typed more into since loses only this effect's number; a speed changed since (a new species)
+ * loses only this effect's part.
+ */
+function moreOff(fields: FieldViews, effect: Effect, applied: Applied): Step[] {
+  const steps: Step[] = [];
+  (applied.bonuses ?? []).forEach(({ row, weapon, kind, before, value }) => {
+    if (valueOf(fields, `Attack.${row}.Weapon Selection`) !== weapon) return;
+    const now = valueOf(fields, bonusField(kind, row));
+    const n = kind === 'hit' ? effect.hit : effect.damage;
+    const back = now === value ? before : n ? withoutTerm(now, term(n)) : null;
+    if (back !== null && back !== now) steps.push({ edit: bonusField(kind, row), text: back });
+  });
+  if (applied.speed) {
+    const now = valueOf(fields, 'Speed');
+    const back =
+      now === applied.speed.value
+        ? applied.speed.before
+        : addedSpeed(now, -speedChange(effect.speed, speedUnit(fields)));
+    if (back !== null && back !== now) steps.push({ edit: 'Speed', text: back });
+  }
+  const marks: [string, AppliedEdge | undefined][] = [
+    [applied.skill?.key ?? '', applied.skill && { before: applied.skill.before, value: 'adv' }],
+    [ATTACK_BOXES, applied.attackEdge],
+  ];
+  marks.forEach(([boxes, mark]) => {
+    if (boxes && mark && markOf(fields, boxes) === mark.value) steps.push(...pairSteps(fields, boxes, mark.before));
+  });
+  return steps;
+}
+
 /**
  * The changes that switch an effect on, and what they changed (to keep with the effect). `others` are the
  * character's other effects: one of them that is on may hold a bonus under the same name.
@@ -236,6 +466,7 @@ export function switchOn(
       applied.attacks.push({ row, weapon: name, before });
     });
   }
+  steps.push(...moreOn(fields, effect, others, applied));
   return { steps, applied };
 }
 
@@ -284,6 +515,7 @@ export function switchOff(fields: FieldViews, effect: Effect, others: readonly E
     if (same && to && valueOf(fields, `Attack.${row}.Mod`) === to)
       steps.push({ edit: `Attack.${row}.Mod`, text: before });
   });
+  steps.push(...moreOff(fields, effect, applied));
   return steps;
 }
 
@@ -297,15 +529,28 @@ export function toggle(
   fields: FieldViews,
   effects: readonly Effect[],
   id: string,
-): { steps: Step[]; effects: Effect[] } {
+  acEdge: Edge = '',
+): { steps: Step[]; effects: Effect[]; acEdge: Edge } {
   const effect = effects.find((e) => e.id === id);
-  if (!effect) return { steps: [], effects: [...effects] };
+  if (!effect) return { steps: [], effects: [...effects], acEdge };
   if (effectOn(effect)) {
     const steps = switchOff(fields, effect, effects);
-    return { steps, effects: effects.map((e) => (e.id === id ? { ...e, applied: null } : e)) };
+    // The "attacks against you" mark lives in the app, not the sheet: back to what it was, unless changed since.
+    const against = effect.applied?.against;
+    const edge = against && acEdge === against.value ? against.before : acEdge;
+    // A quick change is done once it is off.
+    const rest = effect.quick
+      ? effects.filter((e) => e.id !== id)
+      : effects.map((e) => (e.id === id ? { ...e, applied: null } : e));
+    return { steps, effects: rest, acEdge: edge };
   }
   const { steps, applied } = switchOn(fields, effect, effects);
-  return { steps, effects: effects.map((e) => (e.id === id ? { ...e, applied } : e)) };
+  if (effect.against && effect.against !== acEdge) applied.against = { before: acEdge, value: effect.against };
+  return {
+    steps,
+    effects: effects.map((e) => (e.id === id ? { ...e, applied } : e)),
+    acEdge: applied.against ? effect.against : acEdge,
+  };
 }
 
 /**
@@ -313,11 +558,15 @@ export function toggle(
  * abilities' modifiers as the sheet shows them now, which is what MPMB adds. An effect without an AC part (weapon
  * attacks only) adds nothing and isn't named.
  */
-export function acFromEffects(fields: FieldViews, effects: readonly Effect[]): { bonus: number; names: string[] } {
+export function acFromEffects(
+  fields: FieldViews,
+  effects: readonly Effect[],
+  nameOf: (effect: Effect) => string = (effect) => effect.name,
+): { bonus: number; names: string[] } {
   const adding = effects.filter((e) => e.applied?.ac);
   const bonus = adding.reduce(
     (sum, e) => sum + e.acNumber + (e.acAbility ? (numberOf(fields, `${e.acAbility} Mod`) ?? 0) : 0),
     0,
   );
-  return { bonus, names: adding.map((e) => e.name) };
+  return { bonus, names: adding.map(nameOf) };
 }

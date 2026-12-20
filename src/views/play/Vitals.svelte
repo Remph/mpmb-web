@@ -12,13 +12,14 @@
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import { motionOn } from '../../motion.ts';
-  import { AGAINST, arrowOf, edgeOf, edgeWord as wordOf, isDouble } from '../../play/edge.ts';
+  import { AGAINST, ARROW, arrowOf, edgeOf, edgeWord as wordOf, isDouble } from '../../play/edge.ts';
   import type { DoubleMarks } from '../../play/edge.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
   import type { Edge } from '../../play/edge.ts';
-  import { acFromEffects, effectOn, toggle } from '../../play/effects.ts';
+  import { acFromEffects, effectOn, speedChange, speedUnit, toggle } from '../../play/effects.ts';
   import type { Effect } from '../../play/effects.ts';
   import EffectsWindow from './EffectsWindow.svelte';
+  import Defences from './Defences.svelte';
   import {
     CONDITIONS,
     readConditions,
@@ -52,7 +53,8 @@
     onult?: (ult: Ult) => void;
     /** The character's effects (src/play/effects.ts) and how to keep a changed list. */
     effects?: Effect[];
-    oneffects?: (effects: Effect[]) => void;
+    /** `acEdge` only when an effect changed the "attacks against you" mark. */
+    oneffects?: (effects: Effect[], acEdge?: Edge) => void;
     /** Advantage or disadvantage on attack rolls against the character (kept in the app, not the sheet). */
     acEdge?: Edge;
     onacedge?: (edge: Edge) => void;
@@ -262,21 +264,39 @@
   }
   /** By id, from the list as it is now (see toggle in effects.ts): quick taps each see the one before. */
   function toggleEffect(id: string) {
-    const { steps, effects: next } = toggle(fields, effects, id);
+    const { steps, effects: next, acEdge: edge } = toggle(fields, effects, id, acEdge);
     if (steps.length) change(steps);
-    oneffects(next);
+    oneffects(next, edge !== acEdge ? edge : undefined);
   }
+  /** The window's quick change: saved with the window's list, and switched on at once. */
+  function switchQuickOn(list: Effect[], quick: Effect) {
+    const { steps, effects: next, acEdge: edge } = toggle(fields, [...list, quick], quick.id, acEdge);
+    if (steps.length) change(steps);
+    oneffects(next, edge !== acEdge ? edge : undefined);
+  }
+  const quickOn = $derived(effects.some((e) => e.quick));
+  /** The quick change in the page's language, whatever language it was made in. */
+  const effectName = (effect: Effect): string => (effect.quick ? t.quickChange : effect.name);
+  const plus = (n: number): string => (n > 0 ? `+${n}` : String(n));
   /** "Rage: AC +2, weapon attacks use Str" for the effects that are on. */
   function summary(effect: Effect): string {
     // The AC bonus in the page's language ("+INT+1"), not MPMB's field text ("Int+1").
     const ability = effect.acAbility ? `+${t[`short${effect.acAbility}`]}` : '';
     const n = effect.acNumber;
     const bonus = `${ability}${n > 0 ? `+${n}` : n < 0 ? n : ''}`;
+    const unit = speedUnit(fields);
+    const mark = (e: Edge): string => (e ? `${ARROW[e]} ${e === 'adv' ? t.advantage : t.disadvantage}` : '');
     const parts = [
+      effect.hit ? fill(t.effectHitPart, { bonus: plus(effect.hit) }) : '',
+      effect.damage ? fill(t.effectDamagePart, { bonus: plus(effect.damage) }) : '',
       bonus ? fill(t.effectAcPart, { bonus }) : '',
       effect.weaponAbility ? fill(t.effectWeaponPart, { ability: t[`short${effect.weaponAbility}`] }) : '',
+      effect.speed ? fill(t.effectSpeedPart, { speed: `${plus(speedChange(effect.speed, unit))} ${unit}` }) : '',
+      effect.skill ? fill(t.effectSkillPart, { skill: t[`skill${effect.skill}`] }) : '',
+      effect.against ? fill(t.effectAgainstPart, { edge: mark(effect.against) }) : '',
+      effect.attackEdge ? fill(t.effectAttackEdgePart, { edge: mark(effect.attackEdge) }) : '',
     ].filter(Boolean);
-    return fill(t.effectSummary, { name: effect.name, changes: parts.join(', ') || t.effectNoChanges });
+    return fill(t.effectSummary, { name: effectName(effect), changes: parts.join(', ') || t.effectNoChanges });
   }
   const effectsOn = $derived(effects.filter(effectOn));
 
@@ -299,7 +319,7 @@
   }
   /** What is on right now, named under the strip, so a player who scrolled down still sees "Poisoned". */
   const activeNow = $derived([
-    ...effectsOn.map((effect) => ({ name: effect.name, bad: false })),
+    ...effectsOn.map((effect) => ({ name: effectName(effect), bad: false })),
     ...conditions.active.map((c) => ({ name: conditionName(c), bad: true })),
     ...(conditions.exhaustion > 0 ? [{ name: `${t.exhaustion} ${conditions.exhaustion}`, bad: true }] : []),
   ]);
@@ -316,7 +336,7 @@
   }
   const edgeWord = (e: 'adv' | 'dis'): string => wordOf(t, e, acDouble);
   /** What the effects that are on add to the AC: a badge on the tile, named in its label and window. */
-  const acEffects = $derived(acFromEffects(fields, effects));
+  const acEffects = $derived(acFromEffects(fields, effects, effectName));
   const acBadge = $derived(
     acEffects.bonus > 0 ? `+${acEffects.bonus}` : acEffects.bonus < 0 ? `−${-acEffects.bonus}` : '',
   );
@@ -602,6 +622,8 @@
     </div>
   {/if}
 
+  {#if !form}<Defences {fields} {t} />{/if}
+
   {#if ult && !form}
     <UltCharges {ult} {disabled} onchange={onult} {t} />
   {/if}
@@ -634,7 +656,8 @@
           class:on={effectOn(effect)}
           aria-pressed={effectOn(effect)}
           {disabled}
-          onclick={() => toggleEffect(effect.id)}><span class="dot" aria-hidden="true"></span>{effect.name}</button
+          onclick={() => toggleEffect(effect.id)}
+          ><span class="dot" aria-hidden="true"></span>{effectName(effect)}</button
         >
       {/each}
       {#if !effects.length}
@@ -732,7 +755,16 @@
 {/if}
 
 {#if editingEffects}
-  <EffectsWindow {effects} {fields} onsave={oneffects} onclose={() => void closeEffects()} {t} />
+  <!-- The quick change stays out of the window's list; Apply keeps it as it is. -->
+  <EffectsWindow
+    effects={effects.filter((e) => !e.quick)}
+    {fields}
+    {quickOn}
+    onsave={(list) => oneffects([...list, ...effects.filter((e) => e.quick)])}
+    onquick={switchQuickOn}
+    onclose={() => void closeEffects()}
+    {t}
+  />
 {/if}
 
 {#if editingSpeed}

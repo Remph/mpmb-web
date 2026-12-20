@@ -2,19 +2,27 @@
   The Effects card's window: set up the features the player switches on and off (src/play/effects.ts).
   Changes stay in copies until Save. An effect that is on can't be changed here: its switch remembers
   what it wrote into the sheet, and a different bonus would take out something it never put in.
+  The quick change at the top is the one exception to "until Save": it is switched on at once, unnamed.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { FieldViews } from '../../worker/views.ts';
-  import { ABILITIES } from '../../play/read.ts';
+  import { ABILITIES, SKILLS } from '../../play/read.ts';
+  import { ARROW } from '../../play/edge.ts';
+  import type { Edge } from '../../play/edge.ts';
   import {
     MAX_AC_NUMBER,
+    MAX_BONUS,
     MAX_EFFECTS,
     MAX_NAME,
+    MAX_SPEED_STEPS,
     effectOn,
+    moreChanges,
     newEffect,
+    speedChange,
+    speedUnit,
     weaponRows,
     type Effect,
     type EffectAbility,
@@ -22,20 +30,39 @@
   import Stepper from './Stepper.svelte';
 
   interface Props {
+    /** The named effects; the quick change, if one is on, is not among them. */
     effects: Effect[];
     fields: FieldViews;
+    /** Whether a quick change is on: there is only one at a time. */
+    quickOn?: boolean;
     onsave: (effects: Effect[]) => void;
+    /** Switches the quick change on; the list is saved with it, as Apply would. */
+    onquick: (effects: Effect[], quick: Effect) => void;
     onclose: () => void;
     t: Texts;
   }
 
-  let { effects, fields, onsave, onclose, t }: Props = $props();
+  let { effects, fields, quickOn = false, onsave, onquick, onclose, t }: Props = $props();
 
   const copy = (e: Effect): Effect => ({ ...e, applied: e.applied && $state.snapshot(e.applied) });
   // A new character's first effect opens ready to fill in.
-  let list: Effect[] = $state(
-    untrack(() => (effects.length ? effects.map(copy) : [newEffect(crypto.randomUUID(), '')])),
-  );
+  const starter = untrack(() => (effects.length ? null : newEffect(crypto.randomUUID(), '')));
+  let list: Effect[] = $state(untrack(() => (starter ? [starter] : effects.map(copy))));
+  // Named in the sheet's AC description like any effect, so a printed sheet says where a bonus comes from.
+  const quick: Effect = $state({
+    ...newEffect(
+      untrack(() => crypto.randomUUID()),
+      untrack(() => t.quickChange),
+    ),
+    quick: true,
+  });
+  const quickSet = $derived(quick.hit || quick.damage || quick.acNumber || quick.speed);
+  const unit = $derived(speedUnit(fields));
+  const MARKS: { edge: Edge; text: 'rollNormal' | 'rollAdvantage' | 'rollDisadvantage' }[] = [
+    { edge: '', text: 'rollNormal' },
+    { edge: 'adv', text: 'rollAdvantage' },
+    { edge: 'dis', text: 'rollDisadvantage' },
+  ];
   const CHOICES: ('' | EffectAbility)[] = ['', ...ABILITIES];
   const abilityText = (a: '' | EffectAbility, none: string): string => (a ? t[`short${a}`] : none);
   const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
@@ -44,12 +71,98 @@
     list.push(newEffect(crypto.randomUUID(), ''));
   }
 
+  const named = (effects: Effect[]): Effect[] => effects.map((e) => ({ ...e, name: e.name.trim() || t.addEffect }));
   function save() {
     // An effect without a name gets the generic one, so its switch always has a label.
-    onsave(list.map((e) => ({ ...e, name: e.name.trim() || t.addEffect })));
+    onsave(named(list));
+    onclose();
+  }
+
+  /** Whether the first effect a new character gets is still as it came: nothing to keep. */
+  const untouched = (e: Effect): boolean =>
+    e.id === starter?.id && JSON.stringify($state.snapshot(e)) === JSON.stringify(starter);
+
+  /**
+   * The other effects' unsaved edits are kept, as Apply keeps them: the window closes either way. The blank
+   * effect a new character's window starts with goes, unless the player began to fill it in.
+   */
+  function switchQuickOn() {
+    if (!quickSet || quickOn) return;
+    onquick(named(list.filter((e) => !untouched(e))), $state.snapshot(quick));
     onclose();
   }
 </script>
+
+{#snippet number(effect: Effect, key: 'hit' | 'damage' | 'acNumber', label: string, max: number)}
+  <div class="part step">
+    <span class="label">{label}</span>
+    <Stepper
+      text={signed(effect[key])}
+      name={label}
+      canLess={effect[key] > -max}
+      canMore={effect[key] < max}
+      disabled={effectOn(effect)}
+      onless={() => (effect[key] -= 1)}
+      onmore={() => (effect[key] += 1)}
+      {t}
+    />
+  </div>
+{/snippet}
+
+{#snippet speed(effect: Effect)}
+  <div class="part step">
+    <span class="label">{t.effectSpeed}</span>
+    <Stepper
+      text={`${signed(speedChange(effect.speed, unit))} ${unit}`}
+      name={t.effectSpeed}
+      canLess={effect.speed > -MAX_SPEED_STEPS}
+      canMore={effect.speed < MAX_SPEED_STEPS}
+      disabled={effectOn(effect)}
+      onless={() => (effect.speed -= 1)}
+      onmore={() => (effect.speed += 1)}
+      {t}
+    />
+  </div>
+{/snippet}
+
+{#snippet marks(effect: Effect, key: 'against' | 'attackEdge', label: string)}
+  <div class="part">
+    <span class="label" id={`${key}-${effect.id}`}>{label}</span>
+    <!-- Against the character the colours swap, as in the AC tile's window: enemies with disadvantage is good. -->
+    <div class="choices" class:against={key === 'against'} role="group" aria-labelledby={`${key}-${effect.id}`}>
+      {#each MARKS as mark (mark.edge)}
+        <button
+          type="button"
+          class="choice mark {mark.edge}"
+          aria-pressed={effect[key] === mark.edge}
+          onclick={() => (effect[key] = mark.edge)}
+          >{#if mark.edge}<span aria-hidden="true">{ARROW[mark.edge]}</span>{' '}{/if}{t[mark.text]}</button
+        >
+      {/each}
+    </div>
+  </div>
+{/snippet}
+
+{#snippet more(effect: Effect)}
+  {@const count = moreChanges(effect)}
+  <details class="fold">
+    <summary>{count ? fill(t.effectMoreSet, { count: String(count) }) : t.effectMore}</summary>
+    <div class="more">
+      {@render number(effect, 'hit', t.effectHit, MAX_BONUS)}
+      {@render number(effect, 'damage', t.effectDamage, MAX_BONUS)}
+      {@render speed(effect)}
+      <label class="part"
+        ><span class="label">{t.effectSkill}</span>
+        <select bind:value={effect.skill}>
+          <option value="">{t.effectSkillNone}</option>
+          {#each SKILLS as [key] (key)}<option value={key}>{t[`skill${key}`]}</option>{/each}
+        </select></label
+      >
+      {@render marks(effect, 'against', t.effectAgainst)}
+      {@render marks(effect, 'attackEdge', t.effectAttackEdge)}
+    </div>
+  </details>
+{/snippet}
 
 <Modal title={t.effectsTitle} onescape={onclose} closeLabel={t.close} wide>
   <form
@@ -60,6 +173,20 @@
     }}
   >
     <p class="hint">{t.effectsIntro}</p>
+    <details class="fold quick">
+      <summary>{t.quickChange}</summary>
+      <div class="more">
+        <p class="note">{t.quickHint}</p>
+        {@render number(quick, 'hit', t.effectHit, MAX_BONUS)}
+        {@render number(quick, 'damage', t.effectDamage, MAX_BONUS)}
+        {@render number(quick, 'acNumber', t.effectAc, MAX_AC_NUMBER)}
+        {@render speed(quick)}
+        {#if quickOn}<p class="note">{t.quickIsOn}</p>{/if}
+        <button type="button" class="quick-on" disabled={!quickSet || quickOn} onclick={switchQuickOn}
+          >{t.quickSwitchOn}</button
+        >
+      </div>
+    </details>
     {#each list as effect, i (effect.id)}
       {@const on = effectOn(effect)}
       {@const rows = weaponRows(fields, effect.weaponAbility)}
@@ -119,6 +246,7 @@
             </p>
           {/if}
         </div>
+        {@render more(effect)}
         <!-- Last, after what it removes: on a phone a new effect's first button was Remove. -->
         <button
           type="button"
@@ -235,6 +363,95 @@
     min-height: 44px;
     border-style: dashed;
     border-radius: 22px;
+  }
+
+  /* The "More changes" fold in each effect, and the quick change's outlined box at the top. */
+  .fold {
+    border-top: 1px solid var(--line);
+  }
+
+  .fold.quick {
+    padding: 0 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.625rem;
+  }
+
+  .fold.quick[open] {
+    padding-bottom: 0.75rem;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .more {
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  /* A label and its stepper on one line while they fit; the stepper goes under a long German label. */
+  .step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem 0.75rem;
+  }
+
+  select {
+    justify-self: start;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  .mark.adv {
+    color: var(--ok);
+  }
+
+  .mark.dis {
+    color: var(--hp);
+  }
+
+  .against .mark.adv {
+    color: var(--hp);
+  }
+
+  .against .mark.dis {
+    color: var(--ok);
+  }
+
+  .mark[aria-pressed='true'] {
+    border-color: currentColor;
+  }
+
+  .mark.adv[aria-pressed='true'],
+  .against .mark.dis[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--ok) 14%, var(--surface));
+  }
+
+  .mark.dis[aria-pressed='true'],
+  .against .mark.adv[aria-pressed='true'] {
+    background: var(--hp-soft);
+  }
+
+  /* Outlined: Apply stays the window's one main button. */
+  .quick-on {
+    justify-self: start;
+    min-height: 44px;
+    border-radius: 22px;
+    font-weight: 700;
   }
 
   .note,
