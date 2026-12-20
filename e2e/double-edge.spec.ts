@@ -40,18 +40,24 @@ test('a skill marked with double advantage shows two arrows, also after a reload
     '',
   ]);
   await window.getByRole('button', { name: /Double Advantage/ }).click();
-  await expect(stealth.locator('.edge')).toHaveText('▲▲');
-  await expect(stealth.getByLabel('double advantage')).toBeVisible();
+  // The arrows and the short word on screen; screen readers hear the full word in the row's name instead.
+  await expect(stealth.locator('.edge > [aria-hidden="true"]')).toHaveText('▲▲Adv');
+  await expect(stealth).toHaveAccessibleName(/double advantage/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('button.skill', { hasText: 'Stealth' }).locator('.edge')).toHaveText('▲▲', {
-    timeout: STARTUP,
-  });
+  await expect(page.locator('button.skill', { hasText: 'Stealth' }).locator('.edge > [aria-hidden="true"]')).toHaveText(
+    '▲▲Adv',
+    {
+      timeout: STARTUP,
+    },
+  );
   // Plain advantage takes the double away; the window shows it as the one picked.
   await page.locator('button.skill', { hasText: 'Stealth' }).click();
   await expect(window.getByRole('button', { name: /Double Advantage/ })).toHaveAttribute('aria-pressed', 'true');
   await window.getByRole('button', { name: 'Advantage', exact: true }).click();
-  await expect(page.locator('button.skill', { hasText: 'Stealth' }).locator('.edge')).toHaveText('▲');
+  await expect(page.locator('button.skill', { hasText: 'Stealth' }).locator('.edge > [aria-hidden="true"]')).toHaveText(
+    '▲Adv',
+  );
   expect(errors).toEqual([]);
 });
