@@ -12,3 +12,5 @@ test/characters/*.json
 test/sheets/
 test-results
 playwright-report
+# Other Claude Code sessions' git worktrees: whole copies of the repo, each checked in its own session.
+.claude/worktrees/
