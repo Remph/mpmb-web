@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import { offline } from './tools/offline-plugin.ts';
 
 // Cross-origin isolation: the engine worker waits for the answer to a pop-up with Atomics.wait on
@@ -73,5 +73,8 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'server/**/*.test.ts'],
+    // Claude Code keeps other sessions' git worktrees (whole copies of the repo) in .claude/worktrees/;
+    // their tests belong to their own runs, never to this one.
+    exclude: [...configDefaults.exclude, '.claude/worktrees/**'],
   },
 });
