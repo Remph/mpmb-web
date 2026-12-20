@@ -2,7 +2,8 @@
 
 The full list. The short version is in the [README](../README.md).
 
-- import characters from filled MPMB PDFs (Colorful A4 v24.2.0, with the add-on scripts in them), or
+- import characters from filled MPMB PDFs (Colorful A4, Colorful Letter, Printer Friendly and Printer Friendly Redesign, with the add-on scripts in
+  them), or
   start a new one;
 - build them: class and level, species, background, feats, ability scores, skills, languages and tools,
   armour and weapons, spells (also your own, typed in when MPMB doesn't know them), and add-on scripts
@@ -13,7 +14,7 @@ The full list. The short version is in the [README](../README.md).
   a steed on their own pages; Wild Shape forms to change into and back;
 - roll dice: a tap on a check, a save, an attack's to hit or damage or a spell rolls it, with advantage and
   disadvantage; drink a healing potion from the inventory;
-- sync: with a code from the group's service, a player's characters follow them to every device (one device
+- sync: with a code from the group's sync service, a player's characters follow them to every device (one device
   edits a character at a time; the others can read it or take it over), and the group shares one storage
   list, the Lager, with its gold;
 - print them on A4, or fill a blank MPMB PDF you supply;
@@ -22,7 +23,7 @@ The full list. The short version is in the [README](../README.md).
   older version of MPMB's sheet are updated when they open, with MPMB's own import; the version before is
   kept;
 - use it without network once it has been opened, and add it to the iPad's home screen;
-- switch on the group's house rules (per browser): ult charges, no ammunition counting, half hit points
+- switch on house rules (per browser): ult charges, no ammunition counting, half hit points
   on a short rest, background boosts on any ability, double advantage;
 - pick a look: the app's purple, Campfire or OLED black, light or dark, with each character in its
   sheet's colour; and read the About window (thanks, credits, the source).
