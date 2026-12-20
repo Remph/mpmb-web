@@ -16,6 +16,8 @@
   import type { BuilderInfo } from '../../engine/builder.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import LagerLine from '../lager/LagerLine.svelte';
+  import type { MagicItemDetail } from '../../engine/magic-item-text.ts';
+  import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
   import { formulaText, rollFormula } from '../../dice/dice.ts';
   import { dice } from '../../play/dice.svelte.ts';
   import { fullValue, healing, leastValue, potionOf, unchangedSince } from '../../play/potions.ts';
@@ -29,12 +31,21 @@
     change: (steps: Step[]) => void;
     /** MPMB's lists, for "Change magic items". */
     load: () => Promise<BuilderInfo | null>;
+    /** One magic item's full entry from MPMB's list, for the Lager. */
+    magicItem: (name: string) => Promise<MagicItemDetail | null>;
     /** The group's Lager: its line ends the tab. */
     lager?: LagerStore;
     t: Texts;
   }
 
-  let { fields, disabled, change, load, lager, t }: Props = $props();
+  let { fields, disabled, change, load, magicItem, lager, t }: Props = $props();
+  const mpmb: MpmbMagicItems = {
+    get available() {
+      return !disabled;
+    },
+    list: async () => (await load())?.gear.magicItems ?? null,
+    item: (name) => magicItem(name),
+  };
   let changingMagic = $state(false);
   const inventory = $derived(readInventory(fields));
   const attuned = $derived(inventory.magicItems.filter((item) => item.attuned).length);
@@ -567,7 +578,7 @@
   </section>
 {/if}
 
-{#if lager}<LagerLine store={lager} {t} />{/if}
+{#if lager}<LagerLine store={lager} {mpmb} {t} />{/if}
 
 <style>
   .panel {

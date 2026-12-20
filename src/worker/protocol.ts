@@ -113,6 +113,8 @@ export type Command =
   | { type: 'companionOptions' }
   /** The creatures MPMB's "Add Wild Shape" menu offers (Beast[]). */
   | { type: 'wildShapeOptions' }
+  /** One magic item's entry from MPMB's list, by its name or a version's name (MagicItemDetail, or null). */
+  | { type: 'magicItem'; name: string }
   /**
    * The Spells step's picks into MPMB's spell dialogs, then MPMB's "(Re)generate a Spell Sheet" with the app
    * pressing OK in those dialogs.

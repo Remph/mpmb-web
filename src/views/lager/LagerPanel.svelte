@@ -52,16 +52,19 @@
   import { loadFolded, toggleFolded } from '../../lager/folded.ts';
   import LagerAddWindow from './LagerAddWindow.svelte';
   import LagerItemWindow from './LagerItemWindow.svelte';
+  import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
   import LagerPlaceWindow from './LagerPlaceWindow.svelte';
   import LagerGroupWindow from './LagerGroupWindow.svelte';
 
   interface Props {
     store: LagerStore;
+    /** MPMB's magic items, to fill in an item from. */
+    mpmb: MpmbMagicItems;
     onclose: () => void;
     t: Texts;
   }
 
-  let { store, onclose, t }: Props = $props();
+  let { store, mpmb, onclose, t }: Props = $props();
 
   // Fresh numbers while the panel is open, and a clock for "Last changed …, just now".
   $effect(() => store.watch());
@@ -585,6 +588,7 @@
 {#if adding && lager}
   <LagerAddWindow
     {lager}
+    {mpmb}
     group={adding.group}
     onadd={(ops) => {
       send(ops);
@@ -598,6 +602,7 @@
   <LagerItemWindow
     item={byId(itemOpen) as LagerItem}
     {lager}
+    {mpmb}
     {readonly}
     onsave={(ops) => {
       send(ops);
