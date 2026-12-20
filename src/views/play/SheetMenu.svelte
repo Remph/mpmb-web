@@ -18,7 +18,9 @@
   import LookWindow from '../LookWindow.svelte';
   import AboutWindow from '../AboutWindow.svelte';
   import { look } from '../../look.svelte.ts';
-  import { lookLine } from '../../look.ts';
+  import { lookLine, sheetColorChoice } from '../../look.ts';
+  import SheetColorWindow from '../SheetColorWindow.svelte';
+  import { sheetColorName } from '../sheet-color-names.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
   import { pointWhen } from '../../store/restore-points.ts';
   import type { RestorePoint } from '../../store/restore-points.ts';
@@ -97,6 +99,9 @@
   );
   /** The Look window, in this window's place as well. */
   let looks = $state(false);
+  /** The sheet colour chooser, the same. */
+  let colors = $state(false);
+  const color = $derived(sheetColorChoice(valueOf(open.fields, 'Color.Theme')));
   /** The About window, the same. */
   let about = $state(false);
   const lookShown = $derived(lookLine(look.current, t));
@@ -134,6 +139,8 @@
   <HomebrewWindow {onclose} {t} />
 {:else if looks}
   <LookWindow {onclose} {session} {t} />
+{:else if colors}
+  <SheetColorWindow {session} {onclose} {t} />
 {:else if about}
   <AboutWindow {onclose} {t} />
 {:else}
@@ -214,6 +221,20 @@
       <div class="setting">
         <span>{t.menuSpells}<small>{t.menuSpellsLine}</small></span>
         <button type="button" disabled={busy} onclick={() => run([MENU_ROOT, 'Spells Options'], t.menuSpells)}
+          >{t.buildChange}</button
+        >
+      </div>
+      <div class="setting">
+        <span id="sheet-color-label"
+          >{t.sheetColorTitle}<small>{t.sheetColorLine}</small>
+          <small class="now"
+            ><span class="dot" style:--dot={`var(--sheet-${color})`} aria-hidden="true"></span>{sheetColorName(
+              t,
+              color,
+            )}</small
+          ></span
+        >
+        <button type="button" aria-describedby="sheet-color-label" disabled={busy} onclick={() => (colors = true)}
           >{t.buildChange}</button
         >
       </div>
@@ -344,6 +365,21 @@
 
   .setting small {
     display: block;
+  }
+
+  .setting .now {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.125rem;
+  }
+
+  .dot {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: var(--dot);
   }
 
   .seg {

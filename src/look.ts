@@ -94,3 +94,20 @@ export function sheetColor(value: unknown): SheetColor | null {
   const name = typeof value === 'string' ? value.trim().toLowerCase() : '';
   return SHEET_COLORS.includes(name as SheetColor) ? (name as SheetColor) : null;
 }
+
+/** Every colour the in-app chooser offers: MPMB's default purple first, then the others as MPMB lists them. */
+export const SHEET_COLOR_CHOICES = ['purple', ...SHEET_COLORS] as const;
+export type SheetColorChoice = (typeof SHEET_COLOR_CHOICES)[number];
+
+/** The colour a sheet's "Color.Theme" field names, as one of the chooser's; purple for empty or unknown. */
+export function sheetColorChoice(value: unknown): SheetColorChoice {
+  return sheetColor(value) ?? 'purple';
+}
+
+/**
+ * MPMB's own "Set Color Theme" bookmark and the answer for its first menu that picks the headers' colour, as the
+ * player would in Acrobat. MPMB's ApplyColorScheme then sets "Color.Theme" (which the app and a filled PDF read)
+ * and recolours the sheet's headers, plus the HP dragons and save DCs where those follow the headers.
+ */
+export const COLOR_THEME_BOOKMARK = ['Functions', 'Set Color Theme'];
+export const colorThemeAnswer = (color: SheetColorChoice): string => `color#theme#${color}`;

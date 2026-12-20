@@ -287,9 +287,11 @@
  * Sheet colours: the colours of MPMB's Colorful sheet ("Set Color Theme"; its ColorList), made readable as
  * text on the app's light and dark cards. With "Sheet colours" on, an open character's sheet colour replaces
  * the theme's accent (data-sheet on #app, set by App.svelte, and on the character list's cards); the stat colours stay. MPMB's purple is the
- * sheet's default and keeps the theme's own accent, so it has none here.
+ * sheet's default and keeps the theme's own accent, so it has no [data-sheet] rule; --sheet-purple only colours its
+ * dot in the colour chooser, where the theme's accent may already be another sheet colour.
  */
 :root {
+  --sheet-purple: #4b3fa0;
   --sheet-aqua: #1b65a3;
   --sheet-aqua-soft: #e3effa;
   --sheet-blue: #006c8a;
@@ -313,6 +315,7 @@
 }
 
 :root[data-mode='dark'] {
+  --sheet-purple: #a99ff2;
   --sheet-aqua: #79b2e3;
   --sheet-aqua-soft: #1c2f40;
   --sheet-blue: #5dc1dd;
