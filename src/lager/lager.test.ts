@@ -131,6 +131,12 @@ describe('the list', () => {
       ['Aria', 2],
       ['Bram', 1],
     ]);
+    // A carrier on in the filter whose items all went elsewhere stays a choice, with 0, so it can be switched off.
+    expect([...filterCounts(sample(), { ...NO_FILTER, who: ['Cora'] }).who]).toEqual([
+      ['Aria', 2],
+      ['Bram', 1],
+      ['Cora', 0],
+    ]);
     expect(counts.rarities).toEqual({
       '': 2,
       common: 0,

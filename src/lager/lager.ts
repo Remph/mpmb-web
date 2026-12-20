@@ -141,8 +141,15 @@ export function placeCounts(lager: Lager): Record<'all' | PlaceKind, number> {
   return { all: items.length, lager: of('lager'), character: of('character'), gone: of('gone') };
 }
 
-/** The numbers beside the Filter's choices: how many magic items each one alone would show. */
-export function filterCounts(lager: Lager): {
+/**
+ * The numbers beside the Filter's choices: how many magic items each one alone would show. A carrier still on in
+ * `filter` whose last item went elsewhere meanwhile (on another device) stays among the choices with 0, so the player
+ * sees it and can switch it off.
+ */
+export function filterCounts(
+  lager: Lager,
+  filter: LagerFilter = NO_FILTER,
+): {
   places: Record<PlaceKind, number>;
   who: Map<string, number>;
   rarities: Record<Rarity | '', number>;
@@ -152,6 +159,7 @@ export function filterCounts(lager: Lager): {
   const who = new Map(
     placesUsed(lager).map((name) => [name, items.filter((item) => item.place.trim() === name).length]),
   );
+  for (const name of filter.who) if (!who.has(name)) who.set(name, 0);
   const rarities = Object.fromEntries(
     (['', ...RARITIES] as const).map((rarity) => [rarity, items.filter((item) => item.rarity === rarity).length]),
   ) as Record<Rarity | '', number>;

@@ -92,7 +92,7 @@
   /** Changes only with an answer from the service; offline the panel shows the last copy, read only. */
   const readonly = $derived(store.status !== 'ready');
   const groups = $derived(lager ? shownGroups(lager, query, filter) : []);
-  const counts = $derived(lager ? filterCounts(lager) : null);
+  const counts = $derived(lager ? filterCounts(lager, filter) : null);
   const filtering = $derived(filterSize(filter) > 0);
   /** What the filter and the search leave of the magic items: the line under the open Filter. */
   const shownCount = $derived(
