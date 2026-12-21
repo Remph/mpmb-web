@@ -61,6 +61,7 @@ export const en = {
   campaignGm: 'Game master {gm} · {group}',
   campaignYouLead: 'Game master: you · {group}',
   campaignNone: 'None',
+  campaignSave: 'Save',
   campaignNoneLine: 'No Lager, no hand-outs',
   campaignHint: 'The Lager shows this campaign’s Lager, and what its game master hands out can land in {name}.',
   campaignLoading: 'Loading your campaigns …',

@@ -73,7 +73,7 @@
   {#snippet actions()}
     {#if campaigns.list?.length}
       <button type="button" class="quiet" onclick={onclose}>{t.cancel}</button>
-      <button type="button" class="primary" disabled={locked} onclick={save}>{t.save}</button>
+      <button type="button" class="primary" disabled={locked} onclick={save}>{t.campaignSave}</button>
     {:else}
       <button type="button" class="primary" onclick={onclose}>{t.close}</button>
     {/if}

@@ -67,14 +67,15 @@ export const de = {
   campaignGm: 'Spielleitung {gm} · {group}',
   campaignYouLead: 'Spielleitung: du · {group}',
   campaignNone: 'Keine',
+  campaignSave: 'Speichern',
   campaignNoneLine: 'Kein Lager, nichts Verteiltes',
   campaignHint: 'Das Lager zeigt das Lager dieser Kampagne, und was die Spielleitung verteilt, kann bei {name} landen.',
   campaignLoading: 'Deine Kampagnen werden geladen …',
   campaignOffline: 'Der Sync hat nicht geantwortet. Prüf die Verbindung und versuch es noch einmal.',
   campaignEmpty: 'Du bist noch in keiner Kampagne: der Admin trägt dich ein.',
   lagerNone:
-    'Dieser Charakter spielt in keiner Kampagne und hat deshalb kein Lager. Wähl eine unter Kampagne im Bogen-Menü.',
-  lagerLineNone: 'Keine Kampagne, also kein Lager (Bogen-Menü, Kampagne).',
+    'Dieser Charakter spielt in keiner Kampagne und hat deshalb kein Lager. Wähl eine unter Kampagne im Bogenmenü.',
+  lagerLineNone: 'Keine Kampagne, also kein Lager (Bogenmenü, Kampagne).',
   joinTitle: 'Dem Sync der Gruppe beitreten',
   joinLead:
     'Dieser Einladungslink erzeugt deinen Sync-Code auf diesem Gerät. Deine Charaktere und das Lager deiner Kampagne erscheinen dann auf jedem Gerät, das du hinzufügst.',
