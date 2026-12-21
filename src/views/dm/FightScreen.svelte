@@ -30,11 +30,11 @@
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
-  import type { LagerStore } from '../../lager/lager.svelte.ts';
+  import { LAGER_POLL_MS, type LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
-  import { turnToSend } from '../../turns/turns.ts';
+  import { castFor, turnToSend } from '../../turns/turns.ts';
   import CastWindow from './CastWindow.svelte';
   import Conditions from './Conditions.svelte';
   import HitPoints from './HitPoints.svelte';
@@ -111,20 +111,34 @@
     if (turns && sentTo !== null && sentTo !== turnCampaign) void untrack(() => turns.end(sentTo!));
     sentTo = turnCampaign;
     if (!turns || !fight || turnCampaign === null) return;
-    const turn = turnToSend(fight, turnSettings.cast[String(turnCampaign)] ?? {});
+    // As the window shows it: a new party name that is a player's name counts, a player who left the campaign doesn't
+    // (the service would refuse the whole turn).
+    const seated = campaigns?.named(turnCampaign)?.players ?? [];
+    const turn = turnToSend(fight, castFor(players, seated, turnSettings.cast[String(turnCampaign)] ?? {}));
     const store = turns;
     const campaign = turnCampaign;
     void untrack(() => store.send(campaign, turn));
   });
-  // The campaigns say which one this device leads; read once if no one has yet.
+  // The campaigns say which one this device leads; asked for until the service answers, or a page opened before the
+  // Wi-Fi was there would send no turn all evening.
   $effect(() => {
-    if (campaigns && turnSettings.on && campaigns.list === null) void untrack(() => campaigns.refresh());
+    const store = campaigns;
+    if (!store || !turnSettings.on || store.list !== null) return;
+    void untrack(() => store.refresh());
+    const timer = setInterval(() => void store.refresh(), LAGER_POLL_MS);
+    return () => clearInterval(timer);
   });
   let casting = $state(false);
+  /** Why the players don't see this turn though they should; null while all is well, or it is switched off. */
+  const turnProblem = $derived.by(() => {
+    if (!turnSettings.on) return null;
+    const unread = campaigns?.list === null && (campaigns.status === 'offline' || campaigns.status === 'error');
+    if (unread || (turnCampaign !== null && turns?.sent === 'offline')) return d.turnsOffline;
+    return turnCampaign !== null && turns?.sent === 'refused' ? d.turnsRefused : null;
+  });
   const turnLine = $derived.by(() => {
+    if (turnProblem !== null) return turnProblem;
     if (turnCampaign === null) return d.turnsOff;
-    if (turns?.sent === 'offline') return d.turnsOffline;
-    if (turns?.sent === 'refused') return d.turnsRefused;
     return fill(d.turnsOn, { campaign: campaigns?.named(turnCampaign)?.name ?? '' });
   });
 
@@ -297,9 +311,7 @@
         <p class="players">{players.join(', ') || d.partyNone}</p>
         {#if turns && campaigns && turns.player() !== null}
           <div class="turns">
-            <p class:problem={turnCampaign !== null && (turns.sent === 'offline' || turns.sent === 'refused')}>
-              {turnLine}
-            </p>
+            <p class:problem={turnProblem !== null}>{turnLine}</p>
             <button type="button" onclick={() => (casting = true)}>{d.castButton}</button>
           </div>
         {/if}

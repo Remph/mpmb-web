@@ -49,7 +49,10 @@
       turns: {
         on,
         campaign: campaign?.id ?? turns.campaign,
-        cast: campaign ? { ...turns.cast, [String(campaign.id)]: cast } : turns.cast,
+        // Over what was saved: a party member who sits this fight out is still played by the same player in the next.
+        cast: campaign
+          ? { ...turns.cast, [String(campaign.id)]: { ...turns.cast[String(campaign.id)], ...cast } }
+          : turns.cast,
       },
     });
     onclose();
@@ -184,6 +187,12 @@
     flex: none;
     min-height: 44px;
     max-width: 55%;
+    padding: 0 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
     font-size: 1rem;
   }
 

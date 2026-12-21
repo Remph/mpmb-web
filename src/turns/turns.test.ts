@@ -1,6 +1,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- rounds, turns and hit points are the test data */
 import { describe, expect, it } from 'vitest';
 import type { Combatant, Fight } from '../dm/encounter.ts';
+import { TURN_LIMITS } from './protocol.ts';
 import { castFor, turnToSend } from './turns.ts';
 
 const one = (key: string, kind: Combatant['kind'], name: string, hp: number | null = null): Combatant => ({
@@ -61,6 +62,11 @@ describe('turnToSend', () => {
     expect(turnToSend(fight(4, order), cast)).toMatchObject({ now: null, nowName: 'Pip', next: 'Bram' });
     expect(turnToSend(fight(0, order), {})).toMatchObject({ now: null, next: null });
     expect(turnToSend(fight(0, [one('p:constructor', 'player', 'constructor')]), {}).now).toBeNull();
+  });
+
+  it('cuts a name the service would refuse for its length', () => {
+    const long = [one('m:long', 'monster', 'x'.repeat(200)), order[0]!];
+    expect(turnToSend(fight(0, long), cast)).toMatchObject({ nowName: 'x'.repeat(TURN_LIMITS.name), next: 'Bram' });
   });
 
   it('has nobody next in a fight of one', () => {

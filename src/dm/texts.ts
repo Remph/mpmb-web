@@ -270,7 +270,7 @@ export const dmTexts = {
     castSave: 'Speichern',
     turnsOff: 'Nicht auf den Geräten der Spieler.',
     turnsOn: '„Du bist dran“ geht an die Geräte in {campaign}.',
-    turnsOffline: 'Nicht gesendet: Der Sync-Dienst antwortet nicht. Der nächste Zug versucht es wieder.',
+    turnsOffline: 'Nicht gesendet: Der Sync-Dienst antwortet nicht. Sobald er antwortet, geht der Zug raus.',
     turnsRefused: 'Nicht gesendet: Der Sync-Dienst lehnt ab. Prüf, wer wen spielt.',
     handOutCampaign: 'Kampagne',
     handOutNoCampaign:
@@ -560,7 +560,7 @@ export const dmTexts = {
     castSave: 'Save',
     turnsOff: 'Not shown on players’ devices.',
     turnsOn: 'Your turn goes to the devices in {campaign}.',
-    turnsOffline: 'Not sent: the sync service doesn’t answer. The next turn tries again.',
+    turnsOffline: 'Not sent: the sync service doesn’t answer. The turn goes out once it does.',
     turnsRefused: 'Not sent: the sync service refused it. Check who plays whom.',
     handOutCampaign: 'Campaign',
     handOutNoCampaign: 'Handing out needs a campaign you lead: the admin makes you its game master.',

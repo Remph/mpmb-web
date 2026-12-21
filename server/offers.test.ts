@@ -1,7 +1,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- rolls, counts and offer ids are the test data */
-// Hand-outs and "Your turn" against a real MySQL or MariaDB, when TEST_DB_HOST, TEST_DB_USER and TEST_DB_PASSWORD reach a server and
-// TEST_OFFERS_DB_NAME names an empty database it may wipe (server/README.md, "Tests"); skipped otherwise. Its own
-// database, because test files run side by side and each wipes its tables.
+// Hand-outs and "Your turn" against a real MySQL or MariaDB, when TEST_DB_HOST, TEST_DB_USER and TEST_DB_PASSWORD
+// reach a server and TEST_OFFERS_DB_NAME names an empty database it may wipe (server/README.md, "Tests"); skipped
+// otherwise. Its own database, because test files run side by side and each wipes its tables.
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';

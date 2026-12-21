@@ -25,6 +25,8 @@
 
   /** The news of the open character's campaign first: a player at two tables sees the one they are playing. */
   const news: TurnNews | undefined = $derived.by(() => {
+    // Signed out on this device: nothing reads the news any more, so the last one would stay on screen.
+    if (player === null) return undefined;
     const campaign = session.current?.meta.campaign;
     return turns.news.find((entry) => entry.campaign === campaign) ?? turns.news[0];
   });
@@ -33,7 +35,8 @@
   const shown = $derived(news && keyOf(news) !== hidden ? news : undefined);
 </script>
 
-<div class="slot" role="status">
+<!-- screen-only: the bar is fixed, so a print would repeat it on every page. -->
+<div class="screen-only" role="status">
   {#if shown}
     <div class="turn" class:now={shown.state === 'now'}>
       <p>

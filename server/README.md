@@ -156,7 +156,7 @@ against a real MySQL or MariaDB run with **`pnpm test:db`** (`tools/test-db.ts`)
 
 - `sync.test.ts`: the whole service, in `TEST_DB_NAME`.
 - `lager.test.ts`: the Lager, in `TEST_LAGER_DB_NAME`.
-- `offers.test.ts`: hand-outs, in `TEST_OFFERS_DB_NAME`.
+- `offers.test.ts`: hand-outs and "Your turn", in `TEST_OFFERS_DB_NAME`.
 - `test/sync-real.test.ts`: the app's sync (`src/sync/`) and Lager against this service, so the two can't drift
   apart while each passes its own tests against a stand-in (`test/fake-sync.ts`), in `TEST_APP_DB_NAME`.
 

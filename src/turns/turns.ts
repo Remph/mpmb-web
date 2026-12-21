@@ -1,7 +1,7 @@
 // "Your turn" from the game master's side: what the fight screen sends after each turn, worked out from the fight and
 // who plays whom. Pure, so the tests read it without a service.
 import { nextUp, type Combatant, type Fight } from '../dm/encounter.ts';
-import type { TurnSend } from './protocol.ts';
+import { TURN_LIMITS, type TurnSend } from './protocol.ts';
 
 /** Party name (as the fight screen shows it) to player name; a name nobody plays is missing or ''. */
 export type Cast = Record<string, string>;
@@ -12,6 +12,9 @@ const playerOf = (combatant: Combatant | undefined, cast: Cast): string | null =
     ? cast[combatant.name]!
     : null;
 
+/** The service refuses a longer name, and with it the whole turn. */
+const nameOf = (combatant: Combatant | undefined): string => (combatant?.name ?? '').slice(0, TURN_LIMITS.name);
+
 /** Whose turn it is and who is next, as the players' devices learn it. */
 export function turnToSend(fight: Fight, cast: Cast): TurnSend {
   const current = fight.order[fight.turn];
@@ -20,9 +23,9 @@ export function turnToSend(fight: Fight, cast: Cast): TurnSend {
   return {
     round: fight.round,
     now: playerOf(current, cast),
-    nowName: current?.name ?? '',
+    nowName: nameOf(current),
     next: playerOf(after, cast),
-    nextName: after?.name ?? '',
+    nextName: nameOf(after),
   };
 }
 

@@ -43,10 +43,15 @@ export class TurnStore {
     if (player === null) return;
     try {
       const news = await this.api.turns();
-      if (this.player() === player) this.news = news;
+      if (this.player() !== player) return;
+      this.news = news;
     } catch {
       // Offline for a moment: the bar keeps what it showed, and the next read tries again.
+      return;
     }
+    // The service answers again: a turn, or a fight's end, that didn't get through goes out now. Without this the
+    // players' bars show the old turn until the next one, or for hours once the fight is over.
+    if (this.sent === 'offline') await this.flush();
   }
 
   /** Keeps the news fresh while the caller is shown; returns the function that stops that. */
@@ -80,8 +85,14 @@ export class TurnStore {
     return this.push({ campaign, turn: null });
   }
 
-  private async push(wanted: Wanted): Promise<void> {
+  private push(wanted: Wanted): Promise<void> {
     this.wanted.set(wanted.campaign, wanted);
+    // Back to the turn the service still has, after it refused the one between: nothing to send, all is well again.
+    if (!this.sending && this.done.get(wanted.campaign) === keyOf(wanted)) this.sent = 'sent';
+    return this.flush();
+  }
+
+  private async flush(): Promise<void> {
     if (this.sending) return;
     this.sending = true;
     try {
@@ -94,9 +105,20 @@ export class TurnStore {
           this.done.set(next.campaign, key);
           this.sent = 'sent';
         } catch (error) {
-          this.sent = error instanceof SyncOffline ? 'offline' : 'refused';
-          // Tried again with the next turn; nothing newer for this campaign is waiting, so stop here.
-          if (keyOf(this.wanted.get(next.campaign) ?? next) === key) break;
+          const newest = keyOf(this.wanted.get(next.campaign) ?? next) === key;
+          if (error instanceof SyncOffline) {
+            this.sent = 'offline';
+            // It may have arrived all the same (only its answer got lost), so what the service has is unknown now:
+            // going back to the turn before must send that one again.
+            this.done.delete(next.campaign);
+            // Tried again by the next read that gets through, or with the next turn.
+            if (newest) break;
+          } else {
+            this.sent = 'refused';
+            // The same turn would be refused again: forgotten, or a campaign this player no longer leads would hold
+            // up every turn of the next one.
+            if (newest) this.wanted.delete(next.campaign);
+          }
         }
       }
     } finally {
