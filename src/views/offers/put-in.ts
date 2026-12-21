@@ -28,6 +28,9 @@ export async function putIn(
   const told = (): PutInResult => (offers.failed === 'offline' ? 'offline' : 'refused');
   const pending = offers.pending;
   if (pending?.offer === offer.id) return (await offers.taken(pending)) ? 'done' : told();
+  // Another of the player's devices may have put it in meanwhile: ask once more before the sheet changes.
+  await offers.refresh();
+  if (offers.find(offer.id)?.state !== 'won') return offers.status === 'offline' ? 'offline' : 'refused';
   if (!(await open(character))) return 'notTaken';
   const shown = session.current;
   if (shown?.meta.id !== character) return 'notTaken';

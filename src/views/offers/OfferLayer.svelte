@@ -48,6 +48,15 @@
 
   const later = (offer: Offer) => offers.close(offer);
 
+  // The game master's answers window, once open (by itself when several want it), stays through the roll-off and its
+  // end, until they close it.
+  $effect(() => {
+    if (shown?.kind === 'decide' && offers.opened === null) {
+      const id = shown.offer.id;
+      untrack(() => (offers.opened = id));
+    }
+  });
+
   /** The line under a name in the answers: Wants it, Passes, rolled 17, still rolling, out of the roll-off. */
   function replyText(offer: Offer, reply: OfferReply): string {
     if (offer.state === 'rolling' || reply.roll !== null) {
@@ -149,7 +158,7 @@
     title={offer.name}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     onescape={() => later(offer)}
-    closeLabel={t.offerLater}
+    closeLabel={t.close}
   >
     {@render item(offer)}
     <p class="hint">{fill(t.offerHint, { gm: gmOf(offer) })}</p>
@@ -169,7 +178,7 @@
     title={fill(t.offerRollTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     onescape={() => later(offer)}
-    closeLabel={t.offerLater}
+    closeLabel={t.close}
   >
     {#if offer.round > 0}<p class="again" role="status">{fill(t.offerRollAgain, { round: offer.round + 1 })}</p>{/if}
     {@render replies(offer)}
@@ -189,7 +198,7 @@
     title={fill(t.offerWonTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     onescape={() => later(offer)}
-    closeLabel={t.offerLater}
+    closeLabel={t.close}
   >
     {@render item(offer)}
     {#if pendingName}
