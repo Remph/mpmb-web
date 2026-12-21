@@ -271,14 +271,17 @@ const STYLE = `
   .group { display: grid; gap: .75rem; }
   .groupHead { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; }
   .groupHead label { flex: 1 1 16rem; }
+  /* A name is an input that looks like a heading, so renaming needs no window. One line only: a name longer than
+     the card ends in "…" until the box is focused. */
   input.title { min-height: var(--tap); padding: 0 .5rem; margin-left: -.5rem; border-color: transparent;
-    background: none; font-size: 1.5rem; }
+    background: none; font-size: 1.5rem; text-overflow: ellipsis; }
   input.title:hover, input.title:focus { border-color: var(--line); background: var(--field); }
   .tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: .75rem; }
   .table, .roster, .newTable, .ask { padding: .875rem 1rem; border-radius: .875rem; background: var(--surface);
     box-shadow: var(--shadow); }
-  .table header { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
-  .table header label { flex: 1; }
+  .table header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: .25rem .75rem; }
+  .table header label { flex: 1 1 12rem; }
   .table input.title { font-size: 1.25rem; }
   .table header small { display: block; color: var(--ink-muted); font-size: .8125rem; }
   .coins { padding: .25rem .75rem; border-radius: 999px; background: var(--gp-soft); color: var(--gp);
@@ -296,7 +299,7 @@ const STYLE = `
   .head select option { background: var(--surface); color: var(--ink); }
   .seat { position: relative; display: flex; align-items: center; gap: .5rem; min-height: var(--tap);
     padding: .25rem .75rem .25rem .25rem; border: 1px dashed var(--line); border-radius: 999px;
-    color: var(--ink-muted); font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+    color: var(--ink-muted); font-weight: 600; overflow-wrap: break-word; cursor: pointer; }
   .seat:nth-of-type(even) { flex-direction: row-reverse; padding: .25rem .25rem .25rem .75rem; }
   .seat input, .chip input { position: absolute; opacity: 0; }
   .seat:has(input:checked) { border: 1px solid var(--line); background: var(--surface); color: var(--ink);
