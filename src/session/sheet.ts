@@ -1,0 +1,458 @@
+// Work on the open sheet: the views' changes in line, MPMB's menus, what the Build screen reads and picks, and the
+// save that follows.
+import type { ScriptChanges, ScriptFiles } from '../engine/add-ons.ts';
+import { parseScriptFiles, scriptName } from '../build/add-ons.ts';
+import type { BuilderInfo, UnitSystem } from '../engine/builder.ts';
+import type { ScoreChange } from '../engine/scores.ts';
+import type { SpellPicks, SpellSheetPicks, SpellsInfo } from '../engine/spells.ts';
+import type { CompanionTemplate } from '../engine/companion-options.ts';
+import type { ImageSlot, SheetImage } from '../engine/types.ts';
+import { fitPicture } from '../play/pictures.ts';
+import { followMaxHp } from '../play/rules.ts';
+import { readAttacks } from '../play/read.ts';
+import { keptWeaponMarks, readWeaponMarks } from '../play/edge.ts';
+import { keepChoices, readChoices } from '../play/attack-setup.ts';
+import { copyHomebrew, describeCharacter } from '../store/characters.ts';
+import type { Beast } from '../play/wild-shapes.ts';
+import type { MagicItemDetail } from '../engine/magic-item-text.ts';
+import type { FieldViews } from '../worker/views.ts';
+import type { OtherScript, OpenCharacter, Step } from './types.ts';
+import { readOnly, expected } from './types.ts';
+import { settled } from './core.svelte.ts';
+import { SessionOpen } from './open.ts';
+
+/** Where MPMB keeps the imported script files in a saved sheet (Acrobat's toSource of CurrentScriptFiles). */
+const SCRIPT_FILES_FIELD = 'User_Imported_Files.Stringified';
+
+/** The name of MPMB's bookmark that empties the sheet. */
+const RESET = 'Reset';
+
+/** Whether any field differs; the client replaces a changed field's view, so a changed one is a new object. */
+function fieldsChanged(before: Readonly<Record<string, unknown>>, after: Readonly<Record<string, unknown>>): boolean {
+  const names = Object.keys(after);
+  return names.length !== Object.keys(before).length || names.some((name) => before[name] !== after[name]);
+}
+
+export abstract class SessionSheet extends SessionOpen {
+  private nextChange = 1;
+  /**
+   * Changes and Build steps waiting in line, the one running included. The last one saves for all of them:
+   * a save writes the whole character (about 600 KB), and five quick taps would save five times.
+   */
+  private queued = 0;
+  /**
+   * Whether a tap that opens one of MPMB's menus waits in line or has its menu open. A second such tap then
+   * does nothing: on a slower iPad a player can tap ··· again before the menu shows,
+   * the second menu then opened right after the first was answered, and "Delete line" took the next item too.
+   */
+  private menuInLine = false;
+
+  /**
+   * The page is going away or out of sight (another app on the iPad): saves what isn't saved yet. Changes
+   * in line save after the last of them anyway; this covers a change nothing saved after.
+   */
+  flush(): void {
+    const open = this.current;
+    if (!open || !this.dirty || this.queued > 0 || readOnly(open.status)) {
+      void this.sync.now();
+      return;
+    }
+    const before = this.running;
+    const save = async (): Promise<void> => {
+      await before;
+      try {
+        await this.saveOpen();
+      } catch (err) {
+        this.failed(err);
+      }
+      // The sync's pacing would wait a few seconds more; the page may be gone by then.
+      void this.sync.now();
+    };
+    this.running = save();
+  }
+
+  /**
+   * Clicks one of MPMB's bookmarks; what the scripts change is saved right after. The title names a menu of
+   * MPMB's that the bookmark opens.
+   */
+  async runMenu(path: string[], menuTitle?: string): Promise<void> {
+    const run = (): Promise<unknown> => this.popUps.titled(menuTitle, () => this.client.bookmark(path));
+    // MPMB's "Reset" empties the whole sheet ("Start over" in the Sheet menu, or from MPMB's full menu). The
+    // sheet as saved before it becomes a restore point, but only once the player said Yes to MPMB's question:
+    // a "No" mustn't push out the oldest of the three points. The answer itself
+    // stays inside the scripts, so "Yes" is told by the sheet having changed.
+    if (!path.some((name) => name.trim() === RESET)) return this.work(run);
+    await settled(this.running);
+    const saved = await this.savedCopy(this.current);
+    return this.work(async () => {
+      const before = { ...this.client.fields };
+      await run();
+      if (saved && fieldsChanged(before, this.client.fields)) await this.keepPoint(saved, 'reset');
+    });
+  }
+
+  /** Imperial or metric, through MPMB's own units bookmark (the app answers its dialog). */
+  setUnits(system: UnitSystem): Promise<void> {
+    return this.work(() => this.client.units(system));
+  }
+
+  /**
+   * New ability score columns, through MPMB's own Ability Scores dialog (the app answers it). In line
+   * after the changes before it, like a play view change, so that quick taps on the Build screen all count.
+   */
+  setScores(changes: ScoreChange[]): Promise<void> {
+    if (changes.length === 0) return this.running;
+    return this.inLine(() => this.client.scores(changes));
+  }
+
+  /**
+   * Picks an option of one of MPMB's menus on the Build screen's Choices step (see the worker's `pick`).
+   * In line like setScores, so that three quick taps on invocations pick three.
+   */
+  pick(field: string, answer: string): Promise<void> {
+    return this.inLine(() => this.client.pick(field, answer));
+  }
+
+  /** The same for one of MPMB's bookmarks (its "Functions" menu), as `path` names it. */
+  pickBookmark(path: string[], answer: string): Promise<void> {
+    return this.inLine(() => this.client.pickBookmark(path, answer));
+  }
+
+  /**
+   * The Spells step's picks through MPMB's spell dialogs, then MPMB makes the spell sheet pages again. In line
+   * after the changes before it, like setScores.
+   */
+  setSpells(picks: SpellPicks[], sheet: SpellSheetPicks | null): Promise<void> {
+    return this.inLine(() => this.client.setSpells(picks, sheet));
+  }
+
+  /** Runs a worker command after the work before it, then shows and saves what it changed. */
+  private inLine(job: () => Promise<unknown>): Promise<void> {
+    const open = this.current;
+    if (!open || readOnly(open.status)) return this.running;
+    return this.queue(open, async () => {
+      await job();
+    });
+  }
+
+  /**
+   * Puts work on the open sheet in line after the work before it; the fields then show what it changed.
+   * Only the last piece of work in line saves, for all of them. `onFail` tidies up after
+   * a failure, before the error note.
+   */
+  private queue(
+    open: OpenCharacter,
+    job: () => Promise<void>,
+    onFail?: () => void,
+    own: Set<string> = new Set(),
+  ): Promise<void> {
+    this.queued++;
+    const before = this.running;
+    const run = async (): Promise<void> => {
+      await before;
+      try {
+        try {
+          if (this.current !== open || readOnly(open.status)) return;
+          open.status = 'working';
+          await this.followingMaxHp(job, own);
+          open.fields = this.shownFields();
+        } finally {
+          this.queued--;
+        }
+        if (this.queued === 0) await this.saveOpen();
+      } catch (err) {
+        onFail?.();
+        if (open.status !== 'elsewhere') open.status = 'error';
+        this.failed(err);
+      }
+    };
+    this.running = run();
+    return this.running;
+  }
+
+  /**
+   * What the Build screen offers and shows, read from the open sheet after the work before it (a change
+   * in line may add a class); null without an open character or when the sheet failed.
+   */
+  async builderInfo(): Promise<BuilderInfo | null> {
+    const open = this.current;
+    await this.running;
+    if (!open || this.current !== open || readOnly(open.status)) return null;
+    try {
+      return await this.client.builder();
+    } catch (err) {
+      this.note('error', this.explain(err));
+      return null;
+    }
+  }
+
+  /** The companion templates and creatures the sheet's lists offer, for "Add a companion"; null like builderInfo. */
+  async companionOptions(): Promise<CompanionTemplate[] | null> {
+    const open = this.current;
+    await this.running;
+    if (!open || this.current !== open || readOnly(open.status)) return null;
+    try {
+      return await this.client.companionOptions();
+    } catch (err) {
+      this.note('error', this.explain(err));
+      return null;
+    }
+  }
+
+  /** The creatures MPMB's "Add Wild Shape" menu offers, for "Add a Wild Shape form"; null like builderInfo. */
+  async wildShapeOptions(): Promise<Beast[] | null> {
+    const open = this.current;
+    await this.running;
+    if (!open || this.current !== open || readOnly(open.status)) return null;
+    try {
+      return await this.client.wildShapeOptions();
+    } catch (err) {
+      this.note('error', this.explain(err));
+      return null;
+    }
+  }
+
+  /** One magic item of MPMB's list by its name, for the Lager (null when MPMB doesn't know it, or like builderInfo). */
+  async magicItem(name: string): Promise<MagicItemDetail | null> {
+    const open = this.current;
+    await this.running;
+    if (!open || this.current !== open || readOnly(open.status)) return null;
+    try {
+      return await this.client.magicItem(name);
+    } catch (err) {
+      this.note('error', this.explain(err));
+      return null;
+    }
+  }
+
+  /** What MPMB's spell dialogs offer and hold, for the Spells step; null like builderInfo. */
+  async spellsInfo(): Promise<SpellsInfo | null> {
+    const open = this.current;
+    await this.running;
+    if (!open || this.current !== open || readOnly(open.status)) return null;
+    try {
+      return await this.client.spells();
+    } catch (err) {
+      this.note('error', this.explain(err));
+      return null;
+    }
+  }
+
+  /** The open sheet's add-on scripts with their code, for the "Add-on scripts" window; null like builderInfo. */
+  async scriptFiles(): Promise<ScriptFiles | null> {
+    const open = this.current;
+    await this.running;
+    if (!open || this.current !== open || readOnly(open.status)) return null;
+    try {
+      return await this.client.scriptFiles();
+    } catch (err) {
+      this.note('error', this.explain(err));
+      return null;
+    }
+  }
+
+  /**
+   * The script files the other characters in this browser carry, each script once (by its iFileName),
+   * the last changed character's version first. Read from their saved sheets as data; nothing of theirs
+   * runs until the player adds it here.
+   */
+  async otherScripts(): Promise<OtherScript[]> {
+    const store = this.store;
+    const open = this.current;
+    if (!store || !open) return [];
+    const others = this.characters.filter((meta) => meta.id !== open.meta.id && meta.addOns.files.length > 0);
+    // One character that can't be read (or holds a script too large to parse) leaves out only its scripts.
+    const stored = await Promise.all(others.map((meta) => store.get(meta.id).catch(() => undefined)));
+    const all = stored.flatMap((character) =>
+      character
+        ? parseScriptFiles(String(character.data.fields[SCRIPT_FILES_FIELD]?.value ?? '')).map((file) => ({
+            ...file,
+            owner: character.meta.name || this.t.unnamed,
+          }))
+        : [],
+    );
+    // Files without an iFileName can't be told apart from a version of another; they're kept by their key.
+    const seen = new Set<string>();
+    return all.filter((file) => {
+      const id = scriptName(file.text)?.toLowerCase() ?? file.key;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }
+
+  /**
+   * Removes and adds script files through MPMB's own files dialog (see the worker's setScripts). `quiet`
+   * for a file the app writes itself (own spells): MPMB's note and its Source Selection don't come up.
+   */
+  setScripts(changes: ScriptChanges, quiet = false): Promise<void> {
+    return this.work(() => this.client.setScripts(changes, quiet));
+  }
+
+  /** The guide for new players switched on or off on the Build screen: MPMB's Changes reminders follow it. */
+  setGuide(on: boolean): void {
+    this.filled = [];
+    if (this.current && this.current.status !== 'opening' && this.current.status !== 'elsewhere')
+      void this.client.guide(on).catch(() => undefined);
+  }
+
+  /** Opens MPMB's own dialog for pasted code, which the player fills in. */
+  pasteScript(): Promise<void> {
+    return this.work(() => this.client.pasteScript());
+  }
+
+  /**
+   * Puts a picture file on the open sheet as its portrait or symbol (scaled down first), or takes the
+   * picture off (null). False when the browser can't read the file; nothing changes then.
+   */
+  async setImage(slot: ImageSlot, file: Blob | null): Promise<boolean> {
+    let image: SheetImage | null = null;
+    if (file) {
+      try {
+        image = await fitPicture(file);
+      } catch {
+        return false;
+      }
+    }
+    const open = this.current;
+    if (!open) return false;
+    // In line, not work(): a tap on "Remove" right after typing in a box comes while that box's change
+    // is still saving, and work() would drop it.
+    await this.inLine(async () => {
+      await this.client.setImage(slot, image);
+      const { [slot]: _old, ...others } = open.images;
+      open.images = image ? { ...others, [slot]: image } : others;
+      this.dirty = true;
+    });
+    return true;
+  }
+
+  /** One piece of work on the open sheet that isn't a play view change (a menu entry, the units); saved after. */
+  private work(job: () => Promise<unknown>): Promise<void> {
+    const open = this.current;
+    if (!open || open.status === 'opening' || open.status === 'working' || open.status === 'elsewhere')
+      return this.running;
+    this.clearNotes();
+    open.status = 'working';
+    const run = async (): Promise<void> => {
+      try {
+        await this.followingMaxHp(job);
+        await this.saveOpen();
+      } catch (err) {
+        open.status = 'error';
+        this.failed(err);
+      }
+    };
+    this.running = run();
+    return this.running;
+  }
+
+  /**
+   * Runs a change on the open sheet; when it changed the maximum hit points (a level, Constitution, a feat),
+   * MPMB's "current maximum" box moves along (see followMaxHp). Here rather than in the level-up buttons:
+   * MPMB raises the maximum from many places, and every one of them would leave the box behind.
+   * Attack rows' boxes the player set by hand come back the same way when MPMB set them again (a new
+   * level recalculates the weapons); `own` names the fields the change wrote itself, which stay.
+   */
+  private async followingMaxHp(job: () => Promise<unknown>, own: Set<string> = new Set()): Promise<void> {
+    const before = { ...this.client.fields };
+    await job();
+    for (const [name, text] of Object.entries(followMaxHp(before, this.client.fields)))
+      await this.client.edit(name, text);
+    const choices = readChoices(this.current?.meta.homebrew?.attackChoices);
+    for (const step of keepChoices(before, this.client.fields, choices, own)) {
+      if ('edit' in step) await this.client.edit(step.edit, step.text);
+      else await this.client.click(step.click);
+    }
+    this.dropGoneWeaponMarks();
+  }
+
+  /**
+   * A weapon's own attack mark goes when the weapon leaves the sheet, so the same weapon added again later starts
+   * unmarked. Kept with the save that follows the change.
+   */
+  private dropGoneWeaponMarks(): void {
+    const open = this.current;
+    if (!open?.meta.homebrew?.weaponEdges) return;
+    const weapons = readAttacks(this.client.fields).map((attack) => attack.name);
+    const kept = keptWeaponMarks(readWeaponMarks(open.meta.homebrew.weaponEdges), weapons);
+    if (!kept) return;
+    const weaponEdges = Object.keys(kept).length ? kept : undefined;
+    open.meta = { ...open.meta, homebrew: copyHomebrew({ ...open.meta.homebrew, weaponEdges }) };
+  }
+
+  /**
+   * Makes the play view's changes, in order, through MPMB's own field events, and saves after. Taps
+   * that come quickly queue up behind each other instead of being dropped like a second menu click.
+   */
+  change(steps: Step[]): Promise<void> {
+    const open = this.current;
+    if (!open || readOnly(open.status) || steps.length === 0) return this.running;
+    const opensMenu = steps.some((step) => 'click' in step && step.menuTitle !== undefined);
+    if (opensMenu && this.menuInLine) return this.running;
+    const id = this.nextChange++;
+    const next = expected(open.fields, steps);
+    steps.forEach((step) => {
+      const name = 'edit' in step ? step.edit : step.click;
+      const view = next[name];
+      if (view) this.waiting.set(name, { value: view.value, change: id });
+    });
+    open.fields = next;
+    const make = async (): Promise<void> => {
+      // One after the other: each step's field events may change what the next one finds.
+      for (const step of steps) {
+        if ('edit' in step) await this.client.edit(step.edit, step.text, step.cancelable);
+        else await this.popUps.titled(step.menuTitle, () => this.client.click(step.click, 0, step.shift, step.newRow));
+      }
+      this.waiting.forEach((wait, name) => {
+        if (wait.change === id) this.waiting.delete(name);
+      });
+    };
+    const own = new Set(steps.map((step) => ('edit' in step ? step.edit : step.click)));
+    const done = this.queue(open, make, () => this.waiting.clear(), own);
+    if (!opensMenu) return done;
+    this.menuInLine = true;
+    // queue() never rejects (it reports failures itself), so this runs once the menu's work is over.
+    return done.finally(() => (this.menuInLine = false));
+  }
+
+  /**
+   * The worker's fields with the values of changes still waiting in line on top. Without them the
+   * worker's update after the first of several quick taps would show the old count again, and the
+   * next tap would count from there. Waiting values are absolute (a click is stored as the value it
+   * leads to), so laying them over a field the worker already changed does no harm.
+   */
+  protected shownFields(): FieldViews {
+    const fields = { ...this.client.fields };
+    this.waiting.forEach(({ value }, name) => {
+      const view = fields[name];
+      if (view) fields[name] = { ...view, value, text: undefined };
+    });
+    return fields;
+  }
+
+  private async saveOpen(): Promise<void> {
+    const open = this.current;
+    if (!open) return;
+    // Another tab took the character over: its saves count from now on, not this tab's.
+    if (!this.tabLock.holds(open.meta.id)) return;
+    if (!this.dirty) {
+      open.status = 'saved';
+      return;
+    }
+    open.status = 'saving';
+    const data = await this.client.save();
+    // Asked each time: "Add Extra Materials" in the Sheet menu adds and removes scripts in the open sheet.
+    const addOns = await this.client.addOns();
+    const meta = describeCharacter(data, addOns, open.meta);
+    // Asked again: another tab may have taken the character over while the engine was busy. That tab has
+    // read the character already, and a write now would leave it showing an older one than is saved.
+    if (!this.tabLock.holds(open.meta.id)) return;
+    await this.save({ meta, data });
+    this.dirty = false;
+    // A tap on the ult charges while this save ran is newer than `meta`; its own write came after this one.
+    open.meta = open.meta.homebrew ? { ...meta, homebrew: copyHomebrew(open.meta.homebrew) } : meta;
+    open.status = 'saved';
+    await this.refresh();
+  }
+}
