@@ -198,8 +198,9 @@
     font-weight: 700;
   }
 
+  /* Under the name and its button both: a long source still fits on one line beside nothing. */
   .line {
-    grid-column: 1;
+    grid-column: 1 / -1;
     color: var(--ink-muted);
     font-size: 0.8125rem;
   }
