@@ -65,3 +65,49 @@ export function edgeWord(
   if (edge === 'adv') return double ? t.doubleAdvantage : t.advantage;
   return double ? t.doubleDisadvantage : t.disadvantage;
 }
+
+/**
+ * A mark for one weapon only. The PDF has a single box pair for every attack roll, so the app keeps these
+ * itself, by the weapon's name (rows can be moved). A weapon's own mark wins over the one for all attacks,
+ * Normal included: "only the halberd rolls normally" while every other attack has advantage.
+ */
+export interface WeaponMark {
+  edge: Edge;
+  /** A double mark (house rule), only with advantage or disadvantage. */
+  double?: boolean;
+}
+export type WeaponMarks = Readonly<Record<string, WeaponMark>>;
+
+const MAX_WEAPON_MARKS = 24;
+const MAX_WEAPON_NAME = 200;
+
+/** Whatever a stored or restored entry holds, made into valid marks (old or hand-edited backups). */
+export function readWeaponMarks(value: unknown): WeaponMarks {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const entries = Object.entries(value).flatMap(([name, mark]: [string, unknown]): [string, WeaponMark][] => {
+    if (!name || typeof mark !== 'object' || mark === null) return [];
+    const { edge, double } = mark as Record<string, unknown>;
+    if (edge !== '' && edge !== 'adv' && edge !== 'dis') return [];
+    return [[name.slice(0, MAX_WEAPON_NAME), edge && double === true ? { edge, double: true } : { edge }]];
+  });
+  return Object.fromEntries(entries.slice(0, MAX_WEAPON_MARKS));
+}
+
+/** The weapon's own mark, if it has one. Object.hasOwn: a weapon named like an object's built-in key is no mark. */
+export const weaponMarkOf = (marks: WeaponMarks, weapon: string): WeaponMark | null =>
+  Object.hasOwn(marks, weapon) ? (marks[weapon] ?? null) : null;
+
+/** The marks with the weapon's own one set, or taken away (null): the weapon follows the mark for all attacks again. */
+export function withWeaponMark(marks: WeaponMarks, weapon: string, mark: WeaponMark | null): WeaponMarks {
+  const rest = Object.entries(marks).filter(([name]) => name !== weapon);
+  const own: [string, WeaponMark][] = mark
+    ? [[weapon, mark.edge && mark.double ? { edge: mark.edge, double: true } : { edge: mark.edge }]]
+    : [];
+  return Object.fromEntries([...rest, ...own]);
+}
+
+/** The marks of weapons no longer in the sheet taken out; null when every marked weapon is still there. */
+export function keptWeaponMarks(marks: WeaponMarks, weapons: readonly string[]): WeaponMarks | null {
+  const kept = Object.entries(marks).filter(([name]) => weapons.includes(name));
+  return kept.length === Object.keys(marks).length ? null : Object.fromEntries(kept);
+}

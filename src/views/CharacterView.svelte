@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import type { Edge } from '../play/edge.ts';
+  import { readWeaponMarks } from '../play/edge.ts';
   import { fill } from '../i18n.ts';
   import type { Texts } from '../i18n.ts';
   import { dawn, dawnFeatures, longRest, pactSlots, shortRest } from '../play/rules.ts';
@@ -680,7 +681,7 @@
               {disabled}
               {change}
               {effects}
-              oneffects={(list) => void session.setEffects(list)}
+              oneffects={(list, edge) => void session.setEffects(list, edge)}
               {acEdge}
               onacedge={(edge) => void session.setAcEdge(edge)}
               {doubles}
@@ -744,7 +745,7 @@
               {ult}
               onult={(u) => void session.setUlt(u)}
               {effects}
-              oneffects={(list) => void session.setEffects(list)}
+              oneffects={(list, edge) => void session.setEffects(list, edge)}
               {acEdge}
               onacedge={(edge) => void session.setAcEdge(edge)}
               {doubles}
@@ -798,6 +799,8 @@
                 onmove={(from, to) => session.moveAttack(from, to)}
                 {doubles}
                 {ondouble}
+                weaponMarks={readWeaponMarks(open.meta.homebrew?.weaponEdges)}
+                onweaponmark={(weapon, mark) => void session.setWeaponEdge(weapon, mark)}
                 {t}
               />
             {:else if shownTab === 'spells'}

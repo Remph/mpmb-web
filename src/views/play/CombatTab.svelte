@@ -5,8 +5,8 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { arrowOf, edgeOf, edgeWord, isAttackRoll, isDouble } from '../../play/edge.ts';
-  import type { DoubleMarks, Edge } from '../../play/edge.ts';
+  import { arrowOf, edgeOf, edgeWord, isAttackRoll, isDouble, weaponMarkOf } from '../../play/edge.ts';
+  import type { DoubleMarks, Edge, WeaponMark, WeaponMarks } from '../../play/edge.ts';
   import { gearHref } from '../../build/choose-link.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
@@ -55,6 +55,9 @@
     /** Rolls marked double (house rule, src/play/edge.ts) and how to change that. */
     doubles?: DoubleMarks;
     ondouble?: (boxes: string, edge: Edge, double: boolean) => void;
+    /** Attack marks for one weapon only (app only) and how to change one. */
+    weaponMarks?: WeaponMarks;
+    onweaponmark?: (weapon: string, mark: WeaponMark | null) => void;
     t: Texts;
   }
 
@@ -68,6 +71,8 @@
     onmove,
     doubles = {},
     ondouble,
+    weaponMarks = {},
+    onweaponmark,
     t,
   }: Props = $props();
 
@@ -91,13 +96,21 @@
   /** MPMB's pair of boxes for every attack roll. */
   const ATTACK_BOXES = 'Att';
   const attackDouble = $derived(homebrew.switches.doubleEdge && isDouble(doubles, ATTACK_BOXES, attackEdge));
-  const edgeLabel = (e: 'adv' | 'dis'): string => edgeWord(t, e, attackDouble);
+  /** What a weapon rolls with: its own mark if it has one (it wins), else the one for all attacks. */
+  function markOf(attack: Attack): { edge: Edge; double: boolean } {
+    const own = weaponMarkOf(weaponMarks, attack.name);
+    if (!own) return { edge: attackEdge, double: attackDouble };
+    return { edge: own.edge, double: homebrew.switches.doubleEdge && own.double === true };
+  }
 
   /** The to-hit button that opened the advantage pop-up: focus goes back there when it closes. */
   let markFrom: HTMLButtonElement | null = $state(null);
+  /** The weapon whose roll opened the pop-up: it can be marked on its own. */
+  let markWeapon = $state('');
   let marking = $state(false);
-  function openMark(button: HTMLButtonElement) {
+  function openMark(button: HTMLButtonElement, weapon: string) {
     markFrom = button;
+    markWeapon = weapon;
     marking = true;
   }
   /** An attack's damage as the dice card rolls it, or undefined when the field holds no formula ("Special"). */
@@ -109,13 +122,14 @@
   /** A tap on the to-hit rolls it with the attack mark; damage comes next from the card. */
   function rollAttack(attack: Attack, button: HTMLButtonElement) {
     const bonus = bonusOf(attack.toHit);
-    if (bonus === null) return openMark(button);
+    if (bonus === null) return openMark(button, attack.name);
+    const { edge, double } = markOf(attack);
     dice.d20(
       {
         title: fill(t.attackRollsOf, { name: attack.name }),
         bonus,
-        mode: modeOf(attackEdge, attackDouble),
-        mark: () => openMark(button),
+        mode: modeOf(edge, double),
+        mark: () => openMark(button, attack.name),
         damage: damageOf(attack),
       },
       { from: button },
@@ -238,14 +252,15 @@
         >
         <span class="hit">
           {#if isAttackRoll(attack.toHit)}
+            {@const mark = markOf(attack)}
             <button
               type="button"
               class="badge"
-              aria-label={`${fill(t.attackRollsOf, { name: attack.name })} ${attack.toHit}${attackEdge ? `, ${edgeLabel(attackEdge)}` : ''}`}
+              aria-label={`${fill(t.attackRollsOf, { name: attack.name })} ${attack.toHit}${mark.edge ? `, ${edgeWord(t, mark.edge, mark.double)}` : ''}`}
               onclick={(ev) => rollAttack(attack, ev.currentTarget)}
               >{attack.toHit}
-              {#if attackEdge}<small class="edge {attackEdge}" aria-hidden="true"
-                  >{arrowOf(attackEdge, attackDouble)} {edgeLabel(attackEdge)}</small
+              {#if mark.edge}<small class="edge {mark.edge}" aria-hidden="true"
+                  >{arrowOf(mark.edge, mark.double)} {edgeWord(t, mark.edge, mark.double)}</small
                 >{/if}</button
             >
           {:else if attack.toHit}
@@ -284,6 +299,9 @@
     double={attackDouble}
     ondouble={ondouble && ((edge, double) => ondouble(ATTACK_BOXES, edge, double))}
     note={t.attackRollsNote}
+    weapon={markWeapon}
+    weaponMark={weaponMarkOf(weaponMarks, markWeapon)}
+    onweaponmark={onweaponmark && ((mark) => onweaponmark(markWeapon, mark))}
     {disabled}
     {change}
     onclose={() => void closeMark()}

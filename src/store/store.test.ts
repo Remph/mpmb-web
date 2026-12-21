@@ -8,6 +8,7 @@ import { SHEET_ID } from '../engine/sheet-id.ts';
 import { BackupError, backupFileName, filledPdfName, makeBackup, planRestore, readBackup } from './backup.ts';
 import { CharacterStore, describeCharacter } from './characters.ts';
 import type { PreviousVersion, StoredCharacter } from './characters.ts';
+import { newEffect } from '../play/effects.ts';
 
 const sheetOf = (fields: Record<string, string>): CharacterData => ({
   format: CHARACTER_FORMAT,
@@ -72,13 +73,17 @@ describe('describeCharacter', () => {
     const applied = {
       ac: { field: 1 as const, before: '', beforeNote: '', value: '2', note: 'Shield Stance' },
       attacks: [],
+      bonuses: [{ row: 1, weapon: 'Mace', kind: 'hit' as const, before: '0', value: '1' }],
+      speed: { before: '30 ft', value: '40 ft' },
+      skill: { key: 'Ste' as const, before: '' as const },
+      against: { before: '' as const, value: 'dis' as const },
     };
     const effect = {
-      id: 'e',
-      name: 'Shield Stance',
-      acAbility: '' as const,
+      ...newEffect('e', 'Shield Stance'),
       acNumber: 2,
-      weaponAbility: '' as const,
+      hit: 1,
+      speed: 2,
+      skill: 'Ste' as const,
       applied,
     };
     const choice = { row: 2, weapon: 'Dagger', proficient: true, ability: 'Int' as const };
@@ -88,6 +93,8 @@ describe('describeCharacter', () => {
     expect(meta.homebrew?.attackChoices?.[0]).not.toBe(choice);
     expect(meta.homebrew?.effects?.[0]).not.toBe(effect);
     expect(meta.homebrew?.effects?.[0]?.applied?.ac).not.toBe(applied.ac);
+    expect(meta.homebrew?.effects?.[0]?.applied?.bonuses?.[0]).not.toBe(applied.bonuses[0]);
+    expect(meta.homebrew?.effects?.[0]?.applied?.speed).not.toBe(applied.speed);
   });
 
   test('a new character gets a new id; empty fields give empty texts', () => {

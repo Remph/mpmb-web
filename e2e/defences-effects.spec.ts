@@ -1,0 +1,158 @@
+// The Defences card under the tiles, an effect's "More changes", the unnamed quick change and an attack mark for
+// one weapon, on the SRD reference paladin: +2 Halberd +8 / 1d10+4, resistant to Cold, immune to Charmed.
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+
+/** Loading MPMB's scripts in a fresh browser takes a while. */
+const STARTUP = 120_000;
+const LAPTOP = { width: 1440, height: 900 };
+const AC_BONUS = 2;
+
+async function openPaladin(page: Page): Promise<void> {
+  const day = '2026-11-15T00:00:00.000Z';
+  const backup = {
+    format: 'mpmb-web-backup',
+    version: 1,
+    created: day,
+    sheet: CURRENT_SHEET,
+    characters: [
+      {
+        meta: {
+          id: 'defences-paladin',
+          name: 'Test Defences Paladin',
+          classes: 'Paladin 8, Warlock 2',
+          species: '',
+          addOns: { files: [], manual: false },
+          created: day,
+          updated: day,
+        },
+        data: currentCharacter('paladin8-warlock2'),
+      },
+    ],
+  };
+  await page.setViewportSize(LAPTOP);
+  await page.goto('./');
+  await page
+    .locator('input[accept=".json,application/json"]')
+    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+  await page.getByRole('link', { name: 'Test Defences Paladin' }).first().click();
+  await expect(page.locator('button.badge').first()).toBeVisible({ timeout: STARTUP });
+}
+
+/** Waits until the sheet has saved what the last tap changed. */
+const settled = (page: Page) => expect(page.locator('.top .status:not(.busy)')).toBeVisible();
+
+test('the defences sit under the tiles, and only there', async ({ page }) => {
+  await openPaladin(page);
+  const defences = page.getByRole('region', { name: 'Defences' });
+  await expect(defences.getByRole('list', { name: 'Resistances' })).toHaveText('Cold');
+  await expect(defences.getByRole('list', { name: 'Immunities' })).toHaveText('Charmed');
+  // Right under the tiles, before Right now.
+  const now = page.locator('section[aria-labelledby=now-title]');
+  const [cardBox, nowBox, tilesBox] = await Promise.all([
+    defences.boundingBox(),
+    now.boundingBox(),
+    page.getByRole('button', { name: /^Armour class \d/ }).boundingBox(),
+  ]);
+  expect((cardBox?.y ?? 0) > (tilesBox?.y ?? 0)).toBe(true);
+  expect((cardBox?.y ?? 0) < (nowBox?.y ?? 0)).toBe(true);
+
+  await page.getByRole('tab', { name: 'Features', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Senses' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resistances' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Immunities' })).toHaveCount(0);
+});
+
+test("an effect's to hit raises the halberd's attack and takes it back", async ({ page }) => {
+  await openPaladin(page);
+  const card = page.locator('section[aria-labelledby=now-title]');
+  await card.getByRole('button', { name: '+ Effect' }).click();
+  const window = page.getByRole('dialog', { name: 'Effects' });
+  await window.getByLabel('Name').fill('Made-up Song');
+  const fold = window.locator('fieldset details');
+  await fold.getByText('More changes', { exact: true }).click();
+  await fold.getByRole('button', { name: 'To hit, weapon attacks: More' }).click();
+  await fold.getByRole('button', { name: 'To hit, weapon attacks: More' }).click();
+  await expect(fold.locator('summary')).toHaveText('More changes (1 set)');
+  await window.getByRole('button', { name: 'Apply' }).click();
+
+  const song = card.getByRole('button', { name: 'Made-up Song' });
+  await song.click();
+  await expect(song).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '+2 Halberd attack roll +10', exact: true })).toBeVisible();
+  await expect(card.getByText('Made-up Song: to hit +2')).toBeVisible();
+  await settled(page);
+  await song.click();
+  await expect(song).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: '+2 Halberd attack roll +8', exact: true })).toBeVisible();
+});
+
+test('a quick change raises the AC at once and is gone once tapped off', async ({ page }) => {
+  await openPaladin(page);
+  const armorClass = page.getByRole('button', { name: /^Armour class \d/ });
+  const ac = Number((await armorClass.locator('.v').innerText()).match(/\d+/)?.[0]);
+  const card = page.locator('section[aria-labelledby=now-title]');
+  await card.getByRole('button', { name: '+ Effect' }).click();
+  const window = page.getByRole('dialog', { name: 'Effects' });
+  const quick = window.locator('details.quick');
+  await quick.getByText('Quick change', { exact: true }).click();
+  await expect(quick.getByRole('button', { name: 'Switch on now' })).toBeDisabled();
+  await quick.getByRole('button', { name: 'AC bonus: More' }).click();
+  await quick.getByRole('button', { name: 'AC bonus: More' }).click();
+  await quick.getByRole('button', { name: 'Switch on now' }).click();
+  await expect(window).toHaveCount(0);
+
+  const chip = card.getByRole('button', { name: 'Quick change' });
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.getByText('Quick change: AC +2')).toBeVisible();
+  await expect(armorClass.locator('.v')).toContainText(String(ac + AC_BONUS));
+  // One at a time: the window says so while this one is on.
+  await card.getByRole('button', { name: 'Change effects' }).click();
+  await window.locator('details.quick').getByText('Quick change', { exact: true }).click();
+  await expect(window.getByRole('button', { name: 'Switch on now' })).toBeDisabled();
+  await expect(window.getByText('A quick change is on already.', { exact: false })).toBeVisible();
+  await window.getByRole('button', { name: 'Cancel' }).click();
+  await settled(page);
+
+  await chip.click();
+  await expect(chip).toHaveCount(0);
+  await expect(armorClass.locator('.v')).toHaveText(String(ac));
+  await expect(card.getByText('Quick change: AC +2')).toHaveCount(0);
+  await settled(page);
+  // Not in the window's list either.
+  await card.getByRole('button', { name: '+ Effect' }).click();
+  await expect(window.locator('fieldset')).toHaveCount(1);
+  await expect(window.getByLabel('Name')).toHaveValue('');
+});
+
+test('"Only +2 Halberd" marks that weapon alone', async ({ page }) => {
+  await openPaladin(page);
+  const halberd = page.getByRole('button', { name: /^\+2 Halberd attack roll \+8/ });
+  const breath = page.getByRole('button', { name: /^Breath Weapon attack roll/ });
+  await halberd.click();
+  const dice = page.getByRole('region', { name: 'Dice roll' });
+  await dice.getByRole('button', { name: 'Mark +2 Halberd attack roll with advantage or disadvantage' }).click();
+  const window = page.getByRole('dialog', { name: 'All attack rolls' });
+  await expect(window.getByRole('button', { name: 'All attacks' })).toHaveAttribute('aria-pressed', 'true');
+  await window.getByRole('button', { name: 'Only +2 Halberd' }).click();
+  // Marking one weapon, the window is named after it and says the mark is the app's, not the PDF's one box.
+  const only = page.getByRole('dialog', { name: '+2 Halberd attack roll' });
+  await expect(only.getByText('Counts for +2 Halberd only', { exact: false })).toBeVisible();
+  await expect(only.getByText('like the PDF’s single box', { exact: false })).toHaveCount(0);
+  await only.getByRole('button', { name: 'Advantage', exact: true }).click();
+  await expect(only).toHaveCount(0);
+
+  await expect(halberd).toHaveAccessibleName('+2 Halberd attack roll +8, advantage');
+  await expect(halberd.locator('.edge')).toHaveText('▲ advantage');
+  await expect(breath.locator('.edge')).toHaveCount(0);
+  // The roll uses it: two dice, the higher counts.
+  await halberd.click();
+  await expect(dice.locator('.die')).toHaveCount(2);
+  // Kept after a reload, for that weapon only.
+  await settled(page);
+  await page.reload();
+  await expect(halberd.locator('.edge')).toHaveText('▲ advantage', { timeout: STARTUP });
+  await expect(breath.locator('.edge')).toHaveCount(0);
+});

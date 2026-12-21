@@ -8,7 +8,8 @@ import type { SheetChange } from '../engine/sheet-changes.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
 import type { UltCharges } from '../homebrew/ult.ts';
 import type { SetupChoice } from '../play/attack-setup.ts';
-import type { DoubleMarks } from '../play/edge.ts';
+import { readWeaponMarks } from '../play/edge.ts';
+import type { DoubleMarks, WeaponMarks } from '../play/edge.ts';
 import type { Effect } from '../play/effects.ts';
 import type { InForm } from '../play/wild-shapes.ts';
 import { sheetColor, type SheetColor } from '../look.ts';
@@ -55,6 +56,8 @@ export interface CharacterHomebrew {
   wildShape?: InForm;
   /** Rolls marked with double advantage or disadvantage, the house rule (src/play/edge.ts). */
   doubleEdges?: DoubleMarks;
+  /** Attack marks for one weapon only, by the weapon's name (src/play/edge.ts). */
+  weaponEdges?: WeaponMarks;
 }
 
 /** A character moved to a new release of MPMB's sheet with MPMB's own import. */
@@ -410,7 +413,7 @@ export function describeCharacter(
 
 /** A plain copy (the page's values can be reactive proxies, which IndexedDB can't store). */
 export function copyHomebrew(homebrew: CharacterHomebrew): CharacterHomebrew {
-  const { ult, effects, acEdge, attackChoices, wildShape, doubleEdges } = homebrew;
+  const { ult, effects, acEdge, attackChoices, wildShape, doubleEdges, weaponEdges } = homebrew;
   return {
     ...(ult ? { ult: { ...ult } } : {}),
     ...(effects ? { effects: effects.map(copyEffect) } : {}),
@@ -418,16 +421,27 @@ export function copyHomebrew(homebrew: CharacterHomebrew): CharacterHomebrew {
     ...(attackChoices ? { attackChoices: attackChoices.map((c) => ({ ...c })) } : {}),
     ...(wildShape ? { wildShape: { ...wildShape } } : {}),
     ...(doubleEdges ? { doubleEdges: { ...doubleEdges } } : {}),
+    ...(weaponEdges ? { weaponEdges: readWeaponMarks(weaponEdges) } : {}),
   };
 }
 
-const copyEffect = (effect: Effect): Effect => ({
-  ...effect,
-  applied: effect.applied && {
-    ...(effect.applied.ac ? { ac: { ...effect.applied.ac } } : {}),
-    attacks: effect.applied.attacks.map((a) => ({ ...a })),
-  },
-});
+function copyEffect(effect: Effect): Effect {
+  const applied = effect.applied;
+  if (!applied) return { ...effect, applied: null };
+  const { ac, bonuses, speed, skill, against, attackEdge } = applied;
+  return {
+    ...effect,
+    applied: {
+      ...(ac ? { ac: { ...ac } } : {}),
+      attacks: applied.attacks.map((a) => ({ ...a })),
+      ...(bonuses ? { bonuses: bonuses.map((b) => ({ ...b })) } : {}),
+      ...(speed ? { speed: { ...speed } } : {}),
+      ...(skill ? { skill: { ...skill } } : {}),
+      ...(against ? { against: { ...against } } : {}),
+      ...(attackEdge ? { attackEdge: { ...attackEdge } } : {}),
+    },
+  };
+}
 
 /**
  * Asks the browser to keep the site's data even when the disk runs low; otherwise it may clear it

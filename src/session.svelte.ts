@@ -20,8 +20,9 @@ import { FF } from './engine/types.ts';
 import type { ImageSlot, SheetImage, SheetImages } from './engine/types.ts';
 import { fitImages, fitPicture } from './play/pictures.ts';
 import { followMaxHp } from './play/rules.ts';
-import { withDouble } from './play/edge.ts';
-import type { Edge } from './play/edge.ts';
+import { readAttacks } from './play/read.ts';
+import { keptWeaponMarks, readWeaponMarks, withDouble, withWeaponMark } from './play/edge.ts';
+import type { Edge, WeaponMark } from './play/edge.ts';
 import { movedChoices, movePresses } from './play/attack-edit.ts';
 import { keepChoices, readChoices, setupSteps, withChoice } from './play/attack-setup.ts';
 import type { AttackSetup } from './play/attack-setup.ts';
@@ -978,8 +979,10 @@ export class Session {
   }
 
   /** The open character's effects (src/play/effects.ts), kept like the ult charges. */
-  setEffects(effects: Effect[]): Promise<void> {
-    return this.setHomebrew(copyHomebrew({ effects }));
+  setEffects(effects: Effect[], acEdge?: Edge): Promise<void> {
+    // With the "attacks against you" mark when an effect changed it: one write, so neither undoes the other.
+    const edge = acEdge === undefined ? {} : { acEdge: acEdge || undefined };
+    return this.setHomebrew({ ...copyHomebrew({ effects }), ...edge });
   }
 
   /** The Wild Shape form the open character is in (src/play/wild-shapes.ts); null when in none. */
@@ -996,6 +999,12 @@ export class Session {
   setDoubleEdge(boxes: string, edge: Edge, double: boolean): Promise<void> {
     const marks = withDouble(this.current?.meta.homebrew?.doubleEdges ?? {}, boxes, edge, double);
     return this.setHomebrew({ doubleEdges: Object.keys(marks).length ? marks : undefined });
+  }
+
+  /** Marks one weapon's attack rolls only, or takes its own mark away (null): it follows the one for all attacks. */
+  setWeaponEdge(weapon: string, mark: WeaponMark | null): Promise<void> {
+    const marks = withWeaponMark(readWeaponMarks(this.current?.meta.homebrew?.weaponEdges), weapon, mark);
+    return this.setHomebrew({ weaponEdges: Object.keys(marks).length ? marks : undefined });
   }
 
   /**
@@ -1427,6 +1436,21 @@ export class Session {
       if ('edit' in step) await this.client.edit(step.edit, step.text);
       else await this.client.click(step.click);
     }
+    this.dropGoneWeaponMarks();
+  }
+
+  /**
+   * A weapon's own attack mark goes when the weapon leaves the sheet, so the same weapon added again later starts
+   * unmarked. Kept with the save that follows the change.
+   */
+  private dropGoneWeaponMarks(): void {
+    const open = this.current;
+    if (!open?.meta.homebrew?.weaponEdges) return;
+    const weapons = readAttacks(this.client.fields).map((attack) => attack.name);
+    const kept = keptWeaponMarks(readWeaponMarks(open.meta.homebrew.weaponEdges), weapons);
+    if (!kept) return;
+    const weaponEdges = Object.keys(kept).length ? kept : undefined;
+    open.meta = { ...open.meta, homebrew: copyHomebrew({ ...open.meta.homebrew, weaponEdges }) };
   }
 
   /**
