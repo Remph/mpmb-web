@@ -120,7 +120,7 @@
   select {
     flex: 0 1 auto;
     max-width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

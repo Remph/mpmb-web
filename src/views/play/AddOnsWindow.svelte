@@ -448,7 +448,7 @@
     position: relative;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 1rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -494,7 +494,7 @@
   .external {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--accent);
     font-weight: 600;
   }

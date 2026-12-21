@@ -180,10 +180,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {
@@ -319,7 +315,7 @@
     align-items: center;
     justify-content: flex-end;
     width: calc(100% + 0.5rem);
-    min-height: 44px;
+    min-height: var(--tap);
     margin: 0 -0.25rem;
     padding: 0 0.25rem;
     border: 0;
@@ -349,7 +345,7 @@
     justify-content: space-between;
     gap: 0.25rem;
     width: calc(100% + 0.75rem);
-    min-height: 44px;
+    min-height: var(--tap);
     margin: 0 -0.375rem;
     padding: 0 0.375rem;
     border: 0;

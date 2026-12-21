@@ -155,13 +155,6 @@
     margin-bottom: 0.625rem;
   }
 
-  .panel {
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-  }
-
   .who h2 {
     margin: 0;
     font-size: 1.375rem;

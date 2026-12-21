@@ -179,7 +179,7 @@
 
   .feat {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr) var(--tap);
     gap: 0.75rem;
     align-items: start;
     padding: 0.75rem 0;

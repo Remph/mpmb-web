@@ -347,7 +347,7 @@
 
   .search {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 0.75rem;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
@@ -451,7 +451,7 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 44px;
+    width: var(--tap);
     padding: 0;
   }
 

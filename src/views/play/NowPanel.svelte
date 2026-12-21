@@ -214,13 +214,6 @@
     margin-bottom: 0.625rem;
   }
 
-  .panel {
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-  }
-
   .head {
     display: flex;
     align-items: baseline;
@@ -254,7 +247,7 @@
 
   /* "Change" in the card's head: a quiet button, so the switches stay the main thing here. */
   .change {
-    min-height: 44px;
+    min-height: var(--tap);
     margin: -0.5rem -0.25rem 0 0;
     border-color: transparent;
     background: transparent;
@@ -307,7 +300,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.875rem;
     border: 1px solid var(--line);
     background: var(--surface);

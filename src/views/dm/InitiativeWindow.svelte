@@ -206,7 +206,7 @@
   input {
     flex: none;
     width: 5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 1px solid var(--line);
     border-radius: 0.5rem;
     background: var(--surface);

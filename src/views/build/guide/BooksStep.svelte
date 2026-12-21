@@ -137,9 +137,6 @@
 <style>
   .panel {
     padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   h2 {

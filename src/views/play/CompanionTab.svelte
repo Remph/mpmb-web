@@ -121,10 +121,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {
@@ -180,7 +176,7 @@
     display: inline-grid;
     place-items: center;
     min-width: 3.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border-radius: 0.5rem;
     background: var(--accent-soft);

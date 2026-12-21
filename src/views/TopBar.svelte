@@ -101,7 +101,7 @@
   .back {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--on-bar-link, var(--accent));
     font-weight: 500;
     text-decoration: none;
@@ -212,7 +212,7 @@
 
   .compact .back {
     justify-content: center;
-    width: 44px;
+    width: var(--tap);
     flex: none;
     font-size: 1.75rem;
     line-height: 1;

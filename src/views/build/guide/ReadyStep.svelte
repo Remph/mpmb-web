@@ -202,7 +202,7 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    min-height: 44px;
+    min-height: var(--tap);
     font-size: 0.9375rem;
   }
 

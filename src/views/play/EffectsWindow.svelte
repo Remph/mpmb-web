@@ -313,7 +313,7 @@
 
   input {
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -327,7 +327,7 @@
   /* Quiet and at the block's end, on its own line on the right: not the main action of the window. */
   .remove {
     justify-self: end;
-    min-height: 44px;
+    min-height: var(--tap);
     border-color: transparent;
     background: none;
     color: var(--danger);
@@ -357,8 +357,8 @@
   }
 
   .choice {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border-radius: 22px;
   }
@@ -372,7 +372,7 @@
 
   .add {
     justify-self: start;
-    min-height: 44px;
+    min-height: var(--tap);
     border-style: dashed;
     border-radius: 22px;
   }
@@ -395,7 +395,7 @@
   summary {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--accent);
     font-weight: 700;
     cursor: pointer;
@@ -418,7 +418,7 @@
   select {
     justify-self: start;
     max-width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -461,7 +461,7 @@
   /* Outlined: Apply stays the window's one main button. */
   .quick-on {
     justify-self: start;
-    min-height: 44px;
+    min-height: var(--tap);
     border-radius: 22px;
     font-weight: 700;
   }

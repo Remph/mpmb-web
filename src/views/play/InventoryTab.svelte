@@ -594,10 +594,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {
@@ -655,7 +651,7 @@
   /* As the Profile tab's boxes: a soft field that turns white while typing. */
   .holdings textarea {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;
@@ -691,7 +687,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .items {
@@ -707,7 +703,7 @@
     align-content: center;
     align-items: baseline;
     gap: 0.125rem 0.375rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.375rem 0.625rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;
@@ -771,7 +767,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 44px;
+    min-height: var(--tap);
     border-radius: 22px;
     font-weight: 500;
   }
@@ -813,7 +809,7 @@
   }
 
   .lists button {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.875rem;
     border: 0;
     border-radius: 0;
@@ -861,7 +857,7 @@
   .name {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.375rem;
     margin-left: -0.375rem;
     border: 1px solid transparent;
@@ -917,7 +913,7 @@
     flex: 0 0 auto;
     /* Wide enough for "0.25 kg each" with the padding, so the steppers line up row by row. */
     min-width: 7rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.375rem;
     border: 0;
     border-radius: 0.5rem;
@@ -950,7 +946,7 @@
   }
 
   .detail input {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -973,8 +969,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--accent);
     border-radius: 0.5rem;
@@ -1065,8 +1061,8 @@
 
   .more {
     flex: 0 0 auto;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     border: 0;
     border-radius: 0.5rem;
     background: transparent;
@@ -1085,7 +1081,7 @@
   }
 
   .lists-menu {
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 0.5rem;
     padding: 0 0.875rem;
     border: 1px dashed var(--line);
@@ -1176,7 +1172,7 @@
 
   .coin input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 0;
     border-radius: 0.375rem;
     background: transparent;

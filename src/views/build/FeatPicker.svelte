@@ -5,6 +5,7 @@
   place, with a way back.
 -->
 <script lang="ts">
+  import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
@@ -25,7 +26,7 @@
   /** From this many entries a search field helps more than it costs (as in PickList). */
   const SEARCH_FROM = 9;
   /** Below this the window is a bottom sheet with room for one column: the text replaces the list. */
-  const ONE_COLUMN = '(max-width: 699px)';
+  const ONE_COLUMN = below(BREAKPOINTS.phone);
   let query = $state('');
   let shown = $state('');
   let detail: HTMLElement | undefined = $state();
@@ -116,7 +117,7 @@
 
   .search {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-bottom: 0.5rem;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
@@ -237,7 +238,7 @@
 
     .back {
       display: block;
-      min-height: 44px;
+      min-height: var(--tap);
       margin: -0.375rem 0 0.25rem -0.5rem;
       padding: 0 0.5rem;
       color: var(--accent);

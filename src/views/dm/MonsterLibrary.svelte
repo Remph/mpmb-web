@@ -4,6 +4,7 @@
   bookmark open the same monster.
 -->
 <script lang="ts">
+  import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { fill } from '../../i18n.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { crValue, typeOf } from '../../dm/monster.ts';
@@ -59,7 +60,7 @@
    */
   const pickedId = $derived(current?.id ?? null);
   $effect(() => {
-    if (pickedId && blockPanel && matchMedia('(max-width: 699px)').matches) {
+    if (pickedId && blockPanel && matchMedia(below(BREAKPOINTS.phone)).matches) {
       blockPanel.scrollIntoView({ block: 'start' });
     }
   });
@@ -186,10 +187,6 @@
 
   .panel {
     min-width: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   /*
@@ -239,7 +236,7 @@
   select {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -327,7 +324,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-bottom: 0.625rem;
     border-radius: 0.5rem;
     background: var(--accent);
@@ -365,7 +362,7 @@
   .act {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 1rem;
     border: 1px solid var(--accent);
     border-radius: 0.5rem;

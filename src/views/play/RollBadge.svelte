@@ -27,7 +27,7 @@
     display: inline-grid;
     place-items: center;
     min-width: 3.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 0;
     border-radius: 0.5rem;

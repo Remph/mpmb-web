@@ -371,7 +371,7 @@
 
   input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -383,7 +383,7 @@
 
   .row {
     display: grid;
-    grid-template-columns: minmax(9rem, 1.1fr) minmax(10rem, 1.4fr) auto 44px;
+    grid-template-columns: minmax(9rem, 1.1fr) minmax(10rem, 1.4fr) auto var(--tap);
     gap: 0.5rem 0.75rem;
     align-items: end;
     padding: 0.75rem 0;
@@ -438,7 +438,7 @@
 
   .stepper input {
     width: 3.25rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0;
     border: 1px solid var(--line);
     border-radius: 0.375rem;
@@ -504,7 +504,7 @@
    */
   @container (max-width: 42rem) {
     .row {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--tap);
     }
 
     .lvl {
@@ -529,7 +529,7 @@
    */
   @container (max-width: 32rem) {
     .row {
-      grid-template-columns: minmax(0, 1fr) 44px;
+      grid-template-columns: minmax(0, 1fr) var(--tap);
     }
 
     .cls {

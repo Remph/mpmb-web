@@ -133,7 +133,7 @@
     display: grid;
     align-content: start;
     gap: 0.25rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.75rem 1rem;
     border: 1px solid var(--line);
     border-radius: 0.75rem;
