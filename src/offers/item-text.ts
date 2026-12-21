@@ -8,6 +8,8 @@ import type { Rarity } from '../lager/protocol.ts';
 export interface OfferItemText {
   rarity: Rarity | '';
   attunement: boolean;
+  /** Who can use it, in MPMB's words ("Requires Attunement by a Wizard"); empty when anyone can. */
+  prerequisite: string;
   /** MPMB's rules text as plain paragraphs; empty when the entry has none. */
   text: string;
 }
@@ -19,6 +21,7 @@ export function offerItemText(detail: MagicItemDetail): OfferItemText {
   return {
     rarity: filled.rarity,
     attunement: Boolean(version?.attunement ?? detail.attunement),
+    prerequisite: (version?.prerequisite ?? detail.prerequisite ?? '').trim(),
     text: filled.text,
   };
 }

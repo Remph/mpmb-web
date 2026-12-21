@@ -18,6 +18,12 @@ describe('reading one magic item', () => {
     );
   });
 
+  test('Staff of Healing: who can attune to it, which its rules text leaves out', () => {
+    const staff = read('Staff of Healing')!;
+    expect(staff.prerequisite).toBe('Requires Attunement by a Bard, Cleric, or Druid');
+    expect(filledItem(staff).text).not.toMatch(/attunement by/i);
+  });
+
   test("Bag of Holding: three paragraphs, MPMB's emphasis marks gone", () => {
     const text = filledItem(read('Bag of Holding')!).text;
     const paragraphs = 3;

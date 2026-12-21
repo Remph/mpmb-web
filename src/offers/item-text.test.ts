@@ -31,6 +31,7 @@ describe('offerItemText', () => {
     expect(offerItemText(cloak)).toEqual({
       rarity: 'uncommon',
       attunement: true,
+      prerequisite: '',
       text: 'You gain a +1 bonus to Armor Class and saving throws while you wear this cloak.',
     });
   });
@@ -46,10 +47,19 @@ describe('offerItemText', () => {
     expect(offerItemText(armor).attunement).toBe(false);
   });
 
+  it('says who can use it, a version in its own words', () => {
+    const prerequisite = 'Requires Attunement by a Wizard';
+    expect(offerItemText({ ...cloak, prerequisite }).prerequisite).toBe(prerequisite);
+    const versions = { ...armor.versions, '+1 Armor (Rare)': { name: 'Armor +1', prerequisite: 'Dwarves only' } };
+    const version = '+1 Armor (Rare)';
+    expect(offerItemText({ ...armor, prerequisite, versions, version }).prerequisite).toBe('Dwarves only');
+  });
+
   it('has no text for an entry without one', () => {
     expect(offerItemText({ name: 'Odd Stone', choices: [], versions: {}, version: null })).toEqual({
       rarity: '',
       attunement: false,
+      prerequisite: '',
       text: '',
     });
   });

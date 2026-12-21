@@ -58,26 +58,37 @@
     (shown?.kind === 'answer' || shown?.kind === 'won') && !shown.offer.note ? shown.offer.name : null,
   );
   const lookIn = $derived(session.current && !readOnly(session.current.status) ? session.current.meta.id : null);
-  let looked: { key: string; found: OfferItemText | null } | null = $state(null);
-  const lookKey = (name: string, id: string): string => `${id}\n${name}`;
+  const opening = $derived(session.current?.status === 'opening');
+  let looked: { name: string; id: string; found: OfferItemText | null } | null = $state(null);
   $effect(() => {
     const name = lookFor;
     const id = lookIn;
     if (name === null || id === null) return;
-    const key = lookKey(name, id);
     let live = true;
     void untrack(() => session.magicItem(name)).then((detail) => {
-      if (live) looked = { key, found: detail ? offerItemText(detail) : null };
+      if (live) looked = { name, id, found: detail ? offerItemText(detail) : null };
     });
     return () => {
       live = false;
     };
   });
-  /** The looked-up text for this offer: undefined while there is none to show yet (or nothing to look in). */
+  /**
+   * The looked-up text for this offer; null when the open character's sources don't list the item, undefined while
+   * there is no answer yet (or nothing to look in). A text once found stays while another character opens: putting a
+   * won item into one that isn't open yet would swap it for "open a character" halfway.
+   */
   const lookup = (offer: Offer): OfferItemText | null | undefined =>
-    lookIn !== null && looked?.key === lookKey(offer.name, lookIn) ? looked.found : undefined;
+    looked?.name === offer.name && (looked.found || looked.id === lookIn) ? looked.found : undefined;
+  /** Whether the window can only ask the player to open a character. */
+  const nowhereToLook = (offer: Offer): boolean =>
+    !offer.note && !offer.rarity && lookup(offer) === undefined && lookIn === null && !opening;
 
   const later = (offer: Offer) => offers.close(offer);
+  /** Closes a window that shows what the item does. */
+  const laterRead = (offer: Offer) => offers.close(offer, nowhereToLook(offer));
+  $effect(() => {
+    if (lookIn !== null) untrack(() => offers.reopenUnread());
+  });
 
   // The game master's answers window, once open (by itself when several want it), stays through the roll-off and its
   // end, until they close it.
@@ -172,15 +183,21 @@
   {@const found = lookup(offer)}
   {#if offer.note || offer.rarity}
     {@render item(offer)}
-  {:else if lookIn === null}
+  {:else if nowhereToLook(offer)}
     <p class="hint first">{t.offerOpenToRead}</p>
+  {:else if found === undefined}
+    <p class="hint first" role="status">{opening ? t.opening : t.magicItemsLoading}</p>
   {:else if found === null}
     <p class="hint first">{fill(t.offerUnknownItem, { gm: gmOf(offer) })}</p>
-  {:else if found}
-    {#if found.rarity || found.attunement}
+  {:else}
+    {@const said = /attunement/i.test(found.prerequisite)}
+    {@const needs = [found.attunement && !said ? t.needsAttunement : '', found.prerequisite]
+      .filter(Boolean)
+      .join(' · ')}
+    {#if found.rarity || needs}
       <p class="item">
         {#if found.rarity}<em class="rarity {found.rarity.replace(' ', '-')}">{rarityWord(found.rarity, t)}</em>{/if}
-        {#if found.attunement}<span class="attune">{t.needsAttunement}</span>{/if}
+        {#if needs}<span class="needs">{needs}</span>{/if}
       </p>
     {/if}
     {#if found.text}
@@ -211,7 +228,7 @@
     title={offer.name}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
-    onescape={() => later(offer)}
+    onescape={() => laterRead(offer)}
     closeLabel={t.close}
   >
     {@render lookedUp(offer)}
@@ -253,7 +270,7 @@
     title={fill(t.offerWonTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
-    onescape={() => later(offer)}
+    onescape={() => laterRead(offer)}
     closeLabel={t.close}
   >
     {@render lookedUp(offer)}
@@ -289,7 +306,7 @@
     {#if resultText(name)}<p class="problem" role="alert">{resultText(name)}</p>{/if}
     {#if putting}<p class="hint" role="status">{t.offerPutting}</p>{/if}
     {#snippet actions()}
-      <button type="button" class="quiet" disabled={putting} onclick={() => later(offer)}>{t.offerLater}</button>
+      <button type="button" class="quiet" disabled={putting} onclick={() => laterRead(offer)}>{t.offerLater}</button>
       {#if pendingName}
         <button type="button" class="primary" disabled={putting || offers.busy} onclick={() => void put(offer)}>
           {t.offerSendAgain}
@@ -388,7 +405,12 @@
 {/if}
 
 <style>
+  /* A long "Requires Attunement by …" starts its own line under the tag instead of breaking beside it. */
   .item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
     margin: 0 0 0.5rem;
   }
 
@@ -406,8 +428,7 @@
     white-space: nowrap;
   }
 
-  .attune {
-    margin-inline-start: 0.5rem;
+  .needs {
     color: var(--ink-muted);
     font-size: 0.875rem;
   }

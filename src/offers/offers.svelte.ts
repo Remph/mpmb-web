@@ -49,6 +49,8 @@ export class OfferStore {
   failed: 'offline' | 'refused' | null = $state(null);
   /** Steps of offers closed with Later or Close (offers.ts stepKey). */
   closed: string[] = $state([]);
+  /** Those of `closed` whose window couldn't say what the item does, as no character was open to read it in. */
+  private unread: string[] = [];
   /** Offers seen while they still ran, so this device shows how they ended. */
   followed: number[] = $state([]);
   /** The offer whose answers the game master asked to see (from the loot pile), or null. */
@@ -121,6 +123,7 @@ export class OfferStore {
     if (player !== this.of) {
       this.list = [];
       this.closed = [];
+      this.unread = [];
       this.followed = [];
     }
     this.of = player;
@@ -168,11 +171,23 @@ export class OfferStore {
     };
   }
 
-  /** Closes the window of an offer's current step; it comes back when the offer moves on. */
-  close(offer: Offer): void {
+  /**
+   * Closes the window of an offer's current step; it comes back when the offer moves on. An `unread` one, whose
+   * window asked the player to open a character first, also comes back once they did (`reopenUnread`): the window
+   * covers the page, so they have to close it to get to their characters.
+   */
+  close(offer: Offer, unread = false): void {
     const key = stepKey(offer);
+    if (unread) this.unread.push(key);
     if (!this.closed.includes(key)) this.closed = [...this.closed, key];
     if (this.opened === offer.id) this.opened = null;
+  }
+
+  /** A character is open now: the windows closed to open it show again, once. */
+  reopenUnread(): void {
+    if (!this.unread.length) return;
+    this.closed = this.closed.filter((key) => !this.unread.includes(key));
+    this.unread = [];
   }
 
   /** Sends one change; the offer it answers with replaces the old one. Null when it didn't get through. */

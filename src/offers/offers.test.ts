@@ -227,4 +227,20 @@ describe('the hand-out store', () => {
     mara.close(mara.list[0] as Offer);
     expect(mara.closed).toEqual(['1:open:0']);
   });
+
+  it('shows a window closed to open a character again, once', async () => {
+    const service = table();
+    const mara = await device(service, 'mara-code');
+    await mara.make({ campaign: 1, name: 'Wand of Web' }, 'row 1');
+    await mara.make({ campaign: 1, name: 'Cloak of Protection' }, 'row 2');
+    const [web, cloak] = mara.list as [Offer, Offer];
+    mara.close(web, true);
+    mara.close(cloak);
+    mara.reopenUnread();
+    expect(mara.closed).toEqual(['2:open:0']);
+    // Closed again with its text read: it stays closed when the next character opens.
+    mara.close(web);
+    mara.reopenUnread();
+    expect(mara.closed).toEqual(['2:open:0', '1:open:0']);
+  });
 });
