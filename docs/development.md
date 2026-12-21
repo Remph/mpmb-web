@@ -78,7 +78,8 @@ only the engine's answer or the opened store shows, never for a fixed time.
 - `server/`: the sync service behind both, on its own subdomain (Node and MySQL or MariaDB; the app's
   deploy doesn't upload it). How it works, how to upload it and its tests: `server/README.md`.
 - `src/popups/`: the page's side of MPMB's pop-ups (alerts, menus, dialogs) and the app's own questions.
-- `src/views/`, `src/App.svelte`, `src/session.svelte.ts`: the pages and what they do.
+- `src/views/`, `src/App.svelte`: the pages. `src/session.svelte.ts` is the one object they call for everything they do
+  with characters; its parts (import, restore points, opening, the open sheet, files) are the layers in `src/session/`.
 - `src/look.ts`, `src/app.css`: the themes. Every colour is a token in `app.css`, set by `data-theme` and
   `data-mode` on `<html>` (`public/look.js` sets them before the first paint); components use the tokens,
   never their own colours.
