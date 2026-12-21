@@ -316,6 +316,8 @@
     padding: 1rem 0.25rem 0.5rem 1.25rem;
     font-size: 1.125rem;
     line-height: 1.3;
+    /* A typed name can be one long word, wider than a phone's window. */
+    overflow-wrap: anywhere;
   }
 
   .eyebrow {
