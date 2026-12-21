@@ -1,9 +1,14 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- AC, weights and rows are the test data */
 // The "Armour & weapons" step on the reference characters: MPMB's lists as the step reads them, and what
 // writing into MPMB's own armour, shield and attack fields does there.
+import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
+import { keptFolder } from '../../test/kept-sheet.ts';
 import { BUILDER_INFO_SCRIPT, readBuilderInfo } from '../engine/builder.ts';
+import { diffCharacter } from '../engine/sheet-data.ts';
+import { blankSheet, characterSheet } from '../engine/sheet.ts';
+import { UPSTREAM_FIXES } from '../engine/upstream-fixes.ts';
 import { viewsOf } from '../worker/views.ts';
 import {
   ARMOUR_FIELD,
@@ -11,7 +16,9 @@ import {
   armourNamed,
   damageText,
   readShield,
-  shieldText,
+  SHIELD_AC_FIELD,
+  shieldBonus,
+  shieldEdits,
   splitMagic,
   takesMagic,
   trainedWith,
@@ -103,22 +110,27 @@ describe('writing armour, shield and weapons', () => {
 
   it('a shield adds 2, a +1 shield 3, and none takes it off again', () => {
     const engine = openSheet();
+    const wear = (name: string) => shieldEdits(name, null).forEach(({ edit, text }) => engine.edit(edit, text));
     engine.edit(ARMOUR_FIELD, 'Chain Mail');
-    engine.edit(SHIELD_FIELD, shieldText(true, 0));
+    wear('Shield');
     expect(viewsOf(engine.doc)['AC']?.value).toBe('18');
-    expect(readShield(viewsOf(engine.doc))).toEqual({ on: true, bonus: 0, other: '' });
-    engine.edit(SHIELD_FIELD, shieldText(true, 1));
+    expect(readShield(viewsOf(engine.doc))).toBe('Shield');
+    wear('+1 Shield');
     expect(viewsOf(engine.doc)['AC']?.value).toBe('19');
-    expect(readShield(viewsOf(engine.doc))).toEqual({ on: true, bonus: 1, other: '' });
-    engine.edit(SHIELD_FIELD, shieldText(false, 1));
+    expect(readShield(viewsOf(engine.doc))).toBe('+1 Shield');
+    wear('');
     expect(viewsOf(engine.doc)['AC']?.value).toBe('16');
-    expect(readShield(viewsOf(engine.doc)).on).toBe(false);
+    expect(readShield(viewsOf(engine.doc))).toBe('');
   });
 
-  it("a magic item's shield is shown as it is", () => {
+  it('reads a plain shield with its bonus in front, and any other name as it is', () => {
     const fields = viewsOf(openSheet().doc);
-    fields[SHIELD_FIELD] = { ...fields[SHIELD_FIELD]!, value: 'Spellguard Shield' };
-    expect(readShield(fields)).toEqual({ on: true, bonus: 0, other: 'Spellguard Shield' });
+    const read = (value: string) => readShield({ ...fields, [SHIELD_FIELD]: { ...fields[SHIELD_FIELD]!, value } });
+    expect(read('Shield +2')).toBe('+2 Shield');
+    expect(read('+2 Shield')).toBe('+2 Shield');
+    expect(read('shield')).toBe('Shield');
+    expect(read('Spellguard Shield')).toBe('Spellguard Shield');
+    expect(read('Shield of Faith')).toBe('Shield of Faith');
   });
 
   it('a weapon in a free row gets to hit and damage from MPMB', () => {
@@ -188,5 +200,65 @@ describe('texts and training', () => {
         );
       }
     }
+  });
+});
+
+describe("the magic items' shields", () => {
+  const ITEM = 'Extra.Magic Item ';
+  /** A +2 shield and a Spellguard Shield (+0) carried; MPMB keeps the one with the higher AC on. */
+  function twoShields() {
+    const engine = openSheet();
+    engine.edit(ARMOUR_FIELD, 'Chain Mail');
+    engine.edit(`${ITEM}1`, 'Shield, +1, +2, or +3 (+2 Shield)');
+    engine.edit(`${ITEM}2`, 'Spellguard Shield');
+    return engine;
+  }
+
+  it('are listed with the item they come from, and the weaker one can go on', () => {
+    const engine = twoShields();
+    expect(readShield(viewsOf(engine.doc))).toBe('+2 Shield');
+    const { shields } = gearOf(engine);
+    expect(shields).toEqual([
+      { name: '+2 Shield', item: 'Shield, +1, +2, or +3 (+2 Shield)', ac: null, weight: null },
+      { name: 'Spellguard Shield', item: 'Spellguard Shield', ac: null, weight: null },
+    ]);
+    expect(shields.map(shieldBonus)).toEqual([4, 2]);
+    shieldEdits('Spellguard Shield', shields[1]!).forEach(({ edit, text }) => engine.edit(edit, text));
+    expect(readShield(viewsOf(engine.doc))).toBe('Spellguard Shield');
+    expect(viewsOf(engine.doc)['AC']?.value).toBe('18');
+  });
+
+  it("keep an item's own AC and weight", () => {
+    const engine = openSheet();
+    engine.edit(ARMOUR_FIELD, 'Chain Mail');
+    engine.edit(`${ITEM}1`, 'Shield of the Cavalier');
+    const [cavalier] = gearOf(engine).shields;
+    expect(cavalier).toMatchObject({ ac: 4, weight: 6 });
+    shieldEdits('', null).forEach(({ edit, text }) => engine.edit(edit, text));
+    expect(viewsOf(engine.doc)['AC']?.value).toBe('16');
+    shieldEdits(cavalier!.name, cavalier!).forEach(({ edit, text }) => engine.edit(edit, text));
+    expect(viewsOf(engine.doc)[SHIELD_AC_FIELD]?.value).toBe('4');
+    expect(viewsOf(engine.doc)['AC']?.value).toBe('20');
+  });
+
+  it('come off with their item, also after the character was closed and opened again', () => {
+    const before = openSheet();
+    before.edit(ARMOUR_FIELD, 'Chain Mail');
+    before.edit(`${ITEM}1`, 'Spellguard Shield');
+    const engine = openSheet(characterSheet(diffCharacter(blankSheet(), before.snapshot())));
+    expect(readShield(viewsOf(engine.doc))).toBe('Spellguard Shield');
+    engine.edit(`${ITEM}1`, '');
+    expect(readShield(viewsOf(engine.doc))).toBe('');
+    expect(viewsOf(engine.doc)['AC']?.value).toBe('16');
+  });
+
+  // The fix rewrites MPMB's line and quietly does nothing once that text is gone; characters on the kept older
+  // sheet run its scripts.
+  it.each([
+    ['current', new URL('../../vendor/mpmb/_functions/Functions3.js', import.meta.url)],
+    ['kept', new URL('_functions/Functions3.js', keptFolder)],
+  ])('the fix for that finds its line in the %s scripts', (_, file) => {
+    const edit = UPSTREAM_FIXES.find((fix) => fix.name === 'processAddShield')?.edits[0];
+    expect(fs.readFileSync(file, 'utf8').match(edit!.find)).toHaveLength(1);
   });
 });

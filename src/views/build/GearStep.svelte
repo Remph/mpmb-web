@@ -7,12 +7,14 @@
 <script lang="ts">
   import {
     ARMOUR_FIELD,
-    SHIELD_FIELD,
-    MAX_MAGIC,
+    PLAIN_SHIELD_AC,
+    SHIELD,
+    SHIELD_AC_FIELD,
     armourNamed,
     damageText,
     readShield,
-    shieldText,
+    shieldBonus,
+    shieldEdits,
     takesMagic,
     trainedWith,
     weaponField,
@@ -46,8 +48,8 @@
 
   let { info, fields, disabled, change, onsetup, t }: Props = $props();
 
-  /** The open list: armour, or the attack row a weapon goes into. */
-  let picking = $state<{ kind: 'armour' } | { kind: 'weapon'; row: number } | null>(null);
+  /** The open list: armour, the shield, or the attack row a weapon goes into. */
+  let picking = $state<{ kind: 'armour' | 'shield' } | { kind: 'weapon'; row: number } | null>(null);
 
   const gear = $derived(info.gear);
   const prof = $derived(readProficiencies(fields));
@@ -124,12 +126,46 @@
     };
   }
 
-  const setShield = (on: boolean, bonus: number) => change([{ edit: SHIELD_FIELD, text: shieldText(on, bonus) }]);
+  /** The shield that is on, as the list names it: an item's own name on the field is the shield that item brings. */
+  const shieldListed = $derived(
+    gear.shields.find((s) => [s.name, s.item].some((name) => name.toLowerCase() === shield.toLowerCase()))?.name ??
+      shield,
+  );
+
+  /**
+   * The shields to choose from: those the character's magic items bring, then a plain one with any magic bonus.
+   * MPMB puts an item's shield on by itself, but only one that gives at least the AC of the shield already on.
+   */
+  const shieldGroups = $derived.by((): { title: string; options: GearOption[] }[] => {
+    const untrained = !prof.armour.includes('shields');
+    const own = gear.shields
+      // Two of the same item bring the same shield twice.
+      .filter((entry, i) => gear.shields.findIndex((other) => other.name === entry.name) === i)
+      .map((entry) => ({
+        name: entry.name,
+        line: [
+          fill(t.gearShieldAc, { ac: shieldBonus(entry) }),
+          // The item's name when it says more than the shield's.
+          entry.item.toLowerCase().includes(entry.name.toLowerCase()) ? '' : entry.item,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        untrained,
+        magic: false,
+      }));
+    const plain = { name: SHIELD, line: fill(t.gearShieldPlain, { ac: PLAIN_SHIELD_AC }), untrained, magic: true };
+    return [
+      { title: t.gearGroup_own, options: own },
+      { title: t.gearGroup_shield, options: [plain] },
+    ].filter((g) => g.options.length);
+  });
 
   function take(name: string, bonus: number) {
     const open = picking;
     picking = null;
     if (open?.kind === 'armour') change([{ edit: ARMOUR_FIELD, text: name }]);
+    else if (open?.kind === 'shield')
+      change(shieldEdits(withMagic(name, bonus), gear.shields.find((s) => s.name === name) ?? null));
     else if (open?.kind === 'weapon') change([{ edit: weaponField(open.row), text: withMagic(name, bonus) }]);
   }
 </script>
@@ -168,45 +204,25 @@
   </div>
 
   <div class="field">
-    <span class="label" id="shield-label">{t.gearShield}</span>
-    {#if shield.other}
-      <p class="other"><b>{shield.other}</b> <small>{t.gearFromItem}</small></p>
-    {:else}
-      <div class="inline">
-        <div class="seg" role="group" aria-labelledby="shield-label">
-          <button type="button" aria-pressed={!shield.on} {disabled} onclick={() => setShield(false, 0)}>
-            {t.gearNoShield}
-          </button>
-          <button type="button" aria-pressed={shield.on} {disabled} onclick={() => setShield(true, shield.bonus)}>
-            {t.gearShield}
-          </button>
-        </div>
-        {#if shield.on}
-          <span class="bonus">
-            <span class="muted">{t.gearMagicBonus}</span>
-            <button
-              type="button"
-              class="icon"
-              aria-label={t.gearLessBonus}
-              disabled={disabled || shield.bonus <= 0}
-              onclick={() => setShield(true, shield.bonus - 1)}
-            >
-              −
-            </button>
-            <b class="n">+{shield.bonus}</b>
-            <button
-              type="button"
-              class="icon"
-              aria-label={t.gearMoreBonus}
-              disabled={disabled || shield.bonus >= MAX_MAGIC}
-              onclick={() => setShield(true, shield.bonus + 1)}
-            >
-              +
-            </button>
-          </span>
-        {/if}
-      </div>
-    {/if}
+    <span class="label">{t.gearShield}</span>
+    <div class="inline">
+      <button type="button" class="pick" {disabled} onclick={() => (picking = { kind: 'shield' })}>
+        <b>{shield || t.gearNoShield}</b>
+        <small>{shield ? fill(t.gearShieldAc, { ac: valueOf(fields, SHIELD_AC_FIELD) }) : t.gearChooseShield}</small>
+      </button>
+      {#if shield}
+        <button
+          type="button"
+          class="quiet icon"
+          aria-label={t.gearRemoveShield}
+          title={t.gearRemoveShield}
+          {disabled}
+          onclick={() => change(shieldEdits('', null))}
+        >
+          ✕
+        </button>
+      {/if}
+    </div>
   </div>
   <p class="note">{t.gearMagicNote}</p>
 </section>
@@ -273,6 +289,18 @@
     current={armour}
     magic={false}
     placeholder={t.gearTypeArmour}
+    ontake={take}
+    onclose={() => (picking = null)}
+    {t}
+  />
+{:else if picking?.kind === 'shield'}
+  <GearPick
+    title={t.gearChooseShield}
+    line={trainedText(prof.armour)}
+    groups={shieldGroups}
+    current={shieldListed}
+    magic={true}
+    placeholder={t.gearTypeShield}
     ontake={take}
     onclose={() => (picking = null)}
     {t}
@@ -372,49 +400,10 @@
     line-height: 1.25;
   }
 
-  .pick small,
-  .muted,
-  .other small {
+  .pick small {
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 400;
-  }
-
-  .other {
-    margin: 0;
-  }
-
-  .seg {
-    display: inline-flex;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-  }
-
-  .seg button {
-    border: 0;
-    border-radius: 0;
-    color: var(--ink-muted);
-  }
-
-  .seg button + button {
-    border-left: 1px solid var(--line);
-  }
-
-  .seg button[aria-pressed='true'] {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .bonus {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-  }
-
-  .bonus .n {
-    min-width: 2rem;
-    text-align: center;
   }
 
   .icon {
