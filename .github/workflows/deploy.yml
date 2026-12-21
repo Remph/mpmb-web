@@ -106,12 +106,16 @@ jobs:
           VITE_SYNC_URL: https://sync.remph.de
           VITE_PRIVACY_URL: https://remph.de/privacy
           VITE_PRIVACY_URL_DE: https://remph.de/de/privacy
-        # A build that lost one of them would quietly go live without sync or without its privacy link.
+          VITE_DEFAULT_THEME: campfire
+        # A build that lost one of them would quietly go live without sync, without its privacy link or in
+        # another theme.
         run: |
           pnpm build
           for url in "$VITE_SYNC_URL" "$VITE_PRIVACY_URL" "$VITE_PRIVACY_URL_DE"; do
             grep -rqF "$url" dist/assets || { echo "The build doesn't name $url"; exit 1; }
           done
+          grep -qF "data-default-theme=\"$VITE_DEFAULT_THEME\"" dist/index.html ||
+            { echo "The build doesn't start in $VITE_DEFAULT_THEME"; exit 1; }
 
       # include-hidden-files: dist/.htaccess (the headers) starts with a dot, which the action leaves out otherwise.
       - name: Hand the build to the upload

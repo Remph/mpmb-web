@@ -8,6 +8,7 @@ import {
   LOOK_KEY,
   lookAttributes,
   lookLine,
+  lookToKeep,
   MODES,
   parseLook,
   SHEET_COLORS,
@@ -48,6 +49,36 @@ describe('parseLook', () => {
       ...DEFAULT_LOOK,
       sheetColors: false,
     });
+  });
+});
+
+describe('parseLook with a host default theme', () => {
+  const campfireBuild = { ...DEFAULT_LOOK, theme: 'campfire' as const };
+
+  it('shows the host default until a theme is picked', () => {
+    expect(parseLook(null, campfireBuild).theme).toBe('campfire');
+    expect(parseLook(JSON.stringify({ mode: 'dark' }), campfireBuild)).toEqual({ ...campfireBuild, mode: 'dark' });
+  });
+
+  it('keeps a picked theme, Purple too', () => {
+    expect(parseLook(JSON.stringify({ theme: 'purple' }), campfireBuild).theme).toBe('purple');
+  });
+
+  it('is Purple in a build without one', () => {
+    expect(DEFAULT_LOOK.theme).toBe('purple');
+  });
+
+  it('keeps no theme for someone who only changed light or dark, or sheet colours', () => {
+    expect(lookToKeep(null, { mode: 'dark' })).toEqual({ mode: 'dark' });
+    const darkOnly = JSON.stringify(lookToKeep(null, { mode: 'dark' }));
+    expect(lookToKeep(darkOnly, { sheetColors: false })).toEqual({ mode: 'dark', sheetColors: false });
+    expect(parseLook(darkOnly, campfireBuild)).toEqual({ ...campfireBuild, mode: 'dark' });
+  });
+
+  it('keeps a picked theme with later changes, and drops what it does not know', () => {
+    const picked = JSON.stringify({ theme: 'oled', mode: 'Dark', extra: 1 });
+    expect(lookToKeep(picked, { sheetColors: true })).toEqual({ theme: 'oled', sheetColors: true });
+    expect(lookToKeep('not json', { theme: 'purple' })).toEqual({ theme: 'purple' });
   });
 });
 
@@ -92,12 +123,18 @@ describe('sheetColor', () => {
 describe('public/look.js', () => {
   const script = readFileSync(new URL('../public/look.js', import.meta.url), 'utf8');
 
-  function boot(stored: string | null, deviceDark: boolean): Record<string, string> {
+  /** The attributes look.js sets; hostTheme is the data-default-theme the build wrote on <html>, if any. */
+  function boot(stored: string | null, deviceDark: boolean, hostTheme: string | null = null): Record<string, string> {
     const attributes: Record<string, string> = {};
     runInNewContext(script, {
       localStorage: { getItem: (key: string) => (key === LOOK_KEY ? stored : null) },
       window: { matchMedia: () => ({ matches: deviceDark }) },
-      document: { documentElement: { setAttribute: (name: string, value: string) => (attributes[name] = value) } },
+      document: {
+        documentElement: {
+          getAttribute: (name: string) => (name === 'data-default-theme' ? hostTheme : null),
+          setAttribute: (name: string, value: string) => (attributes[name] = value),
+        },
+      },
     });
     return attributes;
   }
@@ -118,6 +155,20 @@ describe('public/look.js', () => {
     ),
   );
 
+  // A host's default theme: someone who never picked one sees it, a picked theme stays.
+  THEMES.forEach((hostTheme) =>
+    stored.forEach((raw) =>
+      it(`agrees with src/look.ts for ${raw} on a ${hostTheme} build`, () => {
+        const { theme, mode } = lookAttributes(parseLook(raw, { ...DEFAULT_LOOK, theme: hostTheme }), true);
+        expect(boot(raw, true, hostTheme)).toEqual({ 'data-theme': theme, 'data-mode': mode });
+      }),
+    ),
+  );
+
+  it('ignores a default theme it does not know', () => {
+    expect(boot(null, false, 'sunset')).toEqual({ 'data-theme': 'purple', 'data-mode': 'light' });
+  });
+
   it('shows the default look when storage is blocked', () => {
     const attributes: Record<string, string> = {};
     runInNewContext(script, {
@@ -127,9 +178,14 @@ describe('public/look.js', () => {
         },
       },
       window: { matchMedia: () => ({ matches: false }) },
-      document: { documentElement: { setAttribute: (name: string, value: string) => (attributes[name] = value) } },
+      document: {
+        documentElement: {
+          getAttribute: () => 'campfire',
+          setAttribute: (name: string, value: string) => (attributes[name] = value),
+        },
+      },
     });
-    expect(attributes).toEqual({ 'data-theme': 'purple', 'data-mode': 'light' });
+    expect(attributes).toEqual({ 'data-theme': 'campfire', 'data-mode': 'light' });
   });
 });
 

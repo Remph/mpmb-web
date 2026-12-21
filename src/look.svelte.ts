@@ -1,6 +1,6 @@
 // The look as the app's state: the Look window changes it, <html> follows it, and so does a device that
 // switches between light and dark (evening mode) while the app is open.
-import { LOOK_KEY, lookAttributes, parseLook, type Look } from './look.ts';
+import { LOOK_KEY, lookAttributes, lookToKeep, parseLook, type Look } from './look.ts';
 
 function readStored(): string | null {
   try {
@@ -28,7 +28,7 @@ class LookState {
   set(change: Partial<Look>): void {
     this.current = { ...this.current, ...change };
     try {
-      localStorage.setItem(LOOK_KEY, JSON.stringify(this.current));
+      localStorage.setItem(LOOK_KEY, JSON.stringify(lookToKeep(readStored(), change)));
     } catch {
       // Not remembered, but the change still shows for this visit.
     }
