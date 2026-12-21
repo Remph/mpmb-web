@@ -1,12 +1,14 @@
 // Bundles the service into dist/app.cjs (`pnpm build:server`, run as `node server/build.ts`): one CommonJS file
 // with its libraries inside, so the webspace needs no npm install and Passenger's require() loads it on any Node.
 // Next to it, dist/LICENSES.txt holds the licence of every library that went into the bundle (MIT and Apache-2.0,
-// both fine with the GPL): both ask that their notice travels with every copy.
+// both fine with the GPL; the admin page's fonts under the OFL): all of them ask that their notice travels with
+// every copy.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { ADMIN_FONT_FILES } from './admin-fonts.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MODULES = 'node_modules/';
@@ -43,6 +45,14 @@ const modified = head && git('status', '--porcelain', '--untracked-files=no') ? 
 const commit = head + modified;
 const built = new Date().toISOString();
 
+// The admin page's fonts go into the bundle as base64 (server/admin-fonts.ts): the webspace has no node_modules.
+const fonts = Object.fromEntries(
+  Object.entries(ADMIN_FONT_FILES).map(([name, file]) => [
+    name,
+    readFileSync(join(here, '..', 'node_modules', file)).toString('base64'),
+  ]),
+);
+
 const result = await build({
   entryPoints: [join(here, 'main.ts')],
   outfile: join(here, 'dist/app.cjs'),
@@ -55,10 +65,17 @@ const result = await build({
   legalComments: 'eof',
   metafile: true,
   logLevel: 'info',
-  define: { __SYNC_COMMIT__: JSON.stringify(commit), __SYNC_BUILT__: JSON.stringify(built) },
+  define: {
+    __SYNC_COMMIT__: JSON.stringify(commit),
+    __SYNC_BUILT__: JSON.stringify(built),
+    __ADMIN_FONTS__: JSON.stringify(fonts),
+  },
 });
 
-const folders = [...new Set(Object.keys(result.metafile.inputs).map(packageOf))].filter((f): f is string => !!f);
+// The fonts' packages too (SIL Open Font License 1.1, which allows bundling them with their notice).
+const fontFiles = Object.values(ADMIN_FONT_FILES).map((file) => join(here, '..', 'node_modules', file));
+const inputs = [...Object.keys(result.metafile.inputs), ...fontFiles];
+const folders = [...new Set(inputs.map(packageOf))].filter((f): f is string => !!f);
 const notices = folders.sort().map((folder) => {
   const { name, version, license } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as {
     name: string;

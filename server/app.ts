@@ -17,11 +17,13 @@
 //   GET    /lager?campaign=c&since=n  campaign c's Lager; only {version} when it is still at n
 //   POST   /lager                     {campaign, ops: [...], request?} -> the Lager after them (a request id counts once)
 //   GET    /admin, POST /admin        the admin page (groups, campaigns, players and their invite links)
+//   GET    /admin/fonts/:name.woff2   the admin page's letters
 // Without a campaign, /lager means the player's oldest campaign (apps from before campaigns).
 // Everything but /health, /login, /join and /admin needs "Authorization: Bearer <token>".
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
+import { adminFont } from './admin-fonts.ts';
 import { forgetOldTries } from './attempts.ts';
 import { campaignFor, campaignParam, campaigns, join } from './campaigns.ts';
 import { connect, migrate, type Db } from './db.ts';
@@ -40,6 +42,7 @@ import {
   readJson,
   readText,
   Refusal,
+  sendFont,
   sendHtml,
   sendJson,
   SERVER_ERROR,
@@ -72,6 +75,8 @@ const BODY_MIB = 12;
 const BODY_LIMIT = BODY_MIB * MIB;
 /** The admin form is a few short fields; a /login body is a code and a device name. */
 const FORM_LIMIT = 4096;
+
+const FONT_SUFFIX = '.woff2';
 /** Paths may start with /api, in case the service ends up mounted under it. */
 const PREFIX = '/api';
 
@@ -227,6 +232,12 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
         return sendJson(res, OK, health(env, process.uptime(), new Date(clock()), state, error, debug), cors);
       }
       if (parts[0] === 'admin' && parts.length === 1) return await admin(req, res);
+      if (parts[0] === 'admin' && parts[1] === 'fonts' && parts.length === 3 && req.method === 'GET') {
+        const file = parts[2] ?? '';
+        const font = file.endsWith(FONT_SUFFIX) ? adminFont(file.slice(0, -FONT_SUFFIX.length)) : null;
+        if (!font) throw new Refusal(NOT_FOUND, 'not found');
+        return sendFont(res, font);
+      }
       await ready();
       // `ready` rejects without a database, so it is there from here on.
       const context: Context = { db: db as Db, now: clock() };

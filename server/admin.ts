@@ -4,9 +4,14 @@
 // a player or a campaign takes a second press (no scripts, so no confirm() either).
 //
 // A plain page without scripts: every button posts the one main form, and the answer is the page again. Enter in a
-// text box presses the form's FIRST button, so that is always the harmless "Show", and a removal is confirmed in a
-// form of its own.
+// text box presses the form's FIRST button, so that is always the harmless "Refresh" in the top bar, and a removal is
+// confirmed in a form of its own.
+//
+// Each campaign is drawn as a table: its game master at the head, the group's players as seats along the sides, a
+// seat taken when ticked. The page follows the app's Campfire look (dusk in light mode, night in dark mode) with the
+// app's own letters (admin-fonts.ts).
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { ADMIN_FONT_FACES } from './admin-fonts.ts';
 import { ADMIN_ALL_KEY, ADMIN_OVERALL, clearTries, takeTry, triesKey } from './attempts.ts';
 import { newInvite, openInvites } from './campaigns.ts';
 import { hashCode, newCode } from './codes.ts';
@@ -20,35 +25,44 @@ export type Lang = 'de' | 'en';
 const TEXT = {
   en: {
     title: 'MPMB Web sync',
+    heading: 'Sync admin',
+    app: 'MPMB Web',
+    signNote: 'Groups, campaigns and invite links for MPMB Web’s sync.',
     password: 'Admin password',
-    show: 'Show',
-    group: 'Group',
+    open: 'Open',
+    refresh: 'Refresh',
+    lock: 'Lock',
+    groupName: 'Group name',
     rename: 'Rename',
     newGroup: 'New group',
-    campaign: 'Campaign',
+    campaignName: 'Campaign name',
     newCampaign: 'New campaign',
+    name: 'Name',
     gm: 'Game master',
     nobody: 'Nobody yet',
-    players: 'Players',
     save: 'Save',
-    lager: (items: number, gp: string) => `Lager: ${items} ${items === 1 ? 'item' : 'items'}, ${gp} gp`,
+    items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'} in the Lager`,
+    gp: (gp: string) => `${gp} gp`,
+    atTable: (n: number) => `${n} at the table`,
     add: 'Add',
-    groupPlayers: 'Players in this group',
-    newPlayer: 'New player',
+    groupPlayers: (group: string) => `Players in ${group}`,
+    newPlayer: 'Invite a player',
     joins: 'Plays in',
     makeLink: 'Make invite link',
     newLink: 'New link',
     newLinkNote: 'A new link signs out all of that player’s devices once it is used.',
     joined: 'Joined',
-    open: (until: string) => `Invite open until ${until}`,
-    devices: 'Devices',
-    characters: 'Characters',
-    lastSeen: 'Last seen',
-    never: 'never',
+    inviteOpen: (until: string) => `Invite open · ${until}`,
+    devices: (n: number) => `${n} ${n === 1 ? 'device' : 'devices'}`,
+    characters: (n: number) => `${n} ${n === 1 ? 'character' : 'characters'}`,
+    seen: (when: string) => `seen ${when}`,
     noPlayers: 'No players in this group yet.',
     linkFor: (name: string) => `Invite link for ${name}`,
     linkNote: (name: string, until: string) =>
       `Shown only now. Send it to ${name} (chat or mail). It works once and runs out on ${until}. Opening it makes ${name}’s code on their own device: nobody else sees it, not even you.`,
+    once: 'Works once',
+    until: (until: string) => `until ${until}`,
+    joinsCampaigns: (names: string) => `Joins ${names}`,
     noAppUrl: 'Set APP_URL (the app’s address, like https://example.org/mpmb/) on the Node.js page in Plesk.',
     wrong: 'Wrong password.',
     tooMany: 'Too many wrong tries. Wait a quarter of an hour.',
@@ -72,35 +86,44 @@ const TEXT = {
   },
   de: {
     title: 'MPMB Web Sync',
+    heading: 'Sync-Verwaltung',
+    app: 'MPMB Web',
+    signNote: 'Gruppen, Kampagnen und Einladungslinks für den Sync von MPMB Web.',
     password: 'Admin-Passwort',
-    show: 'Zeigen',
-    group: 'Gruppe',
+    open: 'Öffnen',
+    refresh: 'Neu laden',
+    lock: 'Sperren',
+    groupName: 'Name der Gruppe',
     rename: 'Umbenennen',
     newGroup: 'Neue Gruppe',
-    campaign: 'Kampagne',
+    campaignName: 'Name der Kampagne',
     newCampaign: 'Neue Kampagne',
+    name: 'Name',
     gm: 'Spielleitung',
     nobody: 'Noch niemand',
-    players: 'Spieler',
     save: 'Speichern',
-    lager: (items: number, gp: string) => `Lager: ${items} ${items === 1 ? 'Gegenstand' : 'Gegenstände'}, ${gp} GM`,
+    items: (n: number) => `${n} ${n === 1 ? 'Gegenstand' : 'Gegenstände'} im Lager`,
+    gp: (gp: string) => `${gp} GM`,
+    atTable: (n: number) => `${n} am Tisch`,
     add: 'Hinzufügen',
-    groupPlayers: 'Spieler dieser Gruppe',
-    newPlayer: 'Neuer Spieler',
+    groupPlayers: (group: string) => `Spieler in ${group}`,
+    newPlayer: 'Spieler einladen',
     joins: 'Spielt in',
     makeLink: 'Einladungslink erstellen',
     newLink: 'Neuer Link',
     newLinkNote: 'Ein neuer Link meldet alle Geräte dieses Spielers ab, sobald er benutzt wird.',
     joined: 'Beigetreten',
-    open: (until: string) => `Einladung offen bis ${until}`,
-    devices: 'Geräte',
-    characters: 'Charaktere',
-    lastSeen: 'Zuletzt gesehen',
-    never: 'nie',
+    inviteOpen: (until: string) => `Einladung offen · ${until}`,
+    devices: (n: number) => `${n} ${n === 1 ? 'Gerät' : 'Geräte'}`,
+    characters: (n: number) => `${n} ${n === 1 ? 'Charakter' : 'Charaktere'}`,
+    seen: (when: string) => `zuletzt ${when}`,
     noPlayers: 'Noch keine Spieler in dieser Gruppe.',
     linkFor: (name: string) => `Einladungslink für ${name}`,
     linkNote: (name: string, until: string) =>
       `Nur jetzt zu sehen. Schick ihn ${name} (Chat oder Mail). Er gilt einmal und läuft am ${until} ab. Beim Öffnen entsteht der Code auf dem eigenen Gerät: niemand sonst sieht ihn, auch du nicht.`,
+    once: 'Gilt einmal',
+    until: (until: string) => `bis ${until}`,
+    joinsCampaigns: (names: string) => `Spielt in ${names}`,
     noAppUrl: 'Lege APP_URL (die Adresse der App, etwa https://example.org/mpmb/) auf der Node.js-Seite in Plesk an.',
     wrong: 'Falsches Passwort.',
     tooMany: 'Zu viele falsche Versuche. Warte eine Viertelstunde.',
@@ -131,10 +154,10 @@ type Texts = (typeof TEXT)[Lang];
 export const langOf = (acceptLanguage: string | undefined): Lang =>
   (acceptLanguage ?? '').trim().toLowerCase().startsWith('de') ? 'de' : 'en';
 
-/** The page allows no scripts, nothing from elsewhere, and posts only to itself. */
+/** The page allows no scripts, nothing from elsewhere (its fonts come from the service), and posts only to itself. */
 export const ADMIN_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   'Referrer-Policy': 'no-referrer',
 };
 
@@ -173,11 +196,11 @@ export interface GroupView {
   players: PlayerRow[];
 }
 
-/** What the page shows below the password. */
+/** What the page shows. Without groups it is the sign-in card (with the message, if any). */
 export interface AdminView {
   message?: string;
-  /** An invite link just made: shown once. */
-  link?: { name: string; url: string; expires: number };
+  /** An invite link just made: shown once, with the campaigns the player is in. */
+  link?: { name: string; url: string; expires: number; campaigns?: string[] };
   /** The player or campaign a "Remove" press asks about; the second press removes it. */
   removing?: { kind: 'player' | 'campaign'; id: number; name: string };
   groups?: GroupView[];
@@ -185,128 +208,282 @@ export interface AdminView {
   password?: string;
 }
 
+// Campfire, as in the app's src/app.css: dusk in light mode, night with campfire orange in dark mode. The page has
+// no Look window, so it follows the system's mode. One density throughout: .75rem between blocks, .875rem inside.
 const STYLE = `
-  :root { color-scheme: light dark; font-family: system-ui, sans-serif; --line: #c9c6d6; --muted: #5d5a6b;
-    --soft: #f1effa; --accent: #4b3fa0; --ok: #1e6b34; }
-  @media (prefers-color-scheme: dark) {
-    :root { --line: #4a4660; --muted: #b5b1c7; --soft: #24213a; --accent: #b1a8f5; --ok: #7fd49a; }
+  :root { color-scheme: light dark; --tap: 2.75rem;
+    --font: 'Atkinson Hyperlegible Next', system-ui, sans-serif; --display: 'Recursive Variable', var(--font);
+    --backdrop: linear-gradient(180deg, #eadcf7, rgb(247 240 245 / 0) 26rem) #f7f0f5;
+    --bar: linear-gradient(100deg, #48309a, #7448ad 55%, #8c4a8e); --on-bar: #fff3cf; --on-bar-muted: #ece0fa;
+    --ink: #2a1a40; --ink-muted: #625579; --paper: #f7f0f5; --surface: #fffbf6; --line: #e7dae6; --field: #fbf5f6;
+    --accent: #5b3fa6; --accent-soft: #eee5f9; --on-accent: #fff; --hover: #f6ecf1; --danger: #b3261e;
+    --ok: #17692f; --ok-soft: #dff2e6; --gp: #8a5f00; --gp-soft: #fbf0d0;
+    --shadow: 0 0 0 1px rgb(42 26 64 / 7%), 0 1px 2px -1px rgb(42 26 64 / 10%), 0 3px 8px rgb(42 26 64 / 5%); }
+  @media (prefers-color-scheme: dark) { :root {
+    --backdrop: radial-gradient(70rem 24rem at 50% 100%, rgb(255 138 61 / 9%), transparent),
+      linear-gradient(180deg, #080517, rgb(14 9 32 / 0) 26rem) #0e0920;
+    --bar: linear-gradient(100deg, #0b0720, #1f1444); --on-bar: #fff3cf; --on-bar-muted: #c9bce6;
+    --ink: #f3ead6; --ink-muted: #b5a8cf; --paper: #0e0920; --surface: #1a1233; --line: #33285a; --field: #140d29;
+    --accent: #ffb454; --accent-soft: #3a2a1f; --on-accent: #1a1006; --hover: #251a45; --danger: #ff8a80;
+    --ok: #7bd88f; --ok-soft: #17301f; --gp: #f2c75c; --gp-soft: #352c14; --shadow: 0 0 0 1px rgb(255 243 207 / 8%); } }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; min-height: 100vh; background: var(--backdrop); color: var(--ink); font: 1rem/1.5 var(--font);
+    -webkit-font-smoothing: antialiased; }
+  h1, h2, p { margin: 0; }
+  h1, h2, .title { font-family: var(--display); font-variation-settings: 'CASL' 1; font-weight: 800; }
+  button, input, select { font: inherit; font-size: 1rem; color: inherit; }
+  button, .btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap);
+    padding: 0 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); font-weight: 700;
+    text-decoration: none; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  button:active { transform: scale(.97); }
+  button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  button.quiet { border-color: transparent; background: none; color: var(--ink-muted); font-weight: 600; }
+  button.quiet:hover { background: var(--hover); }
+  button.danger { color: var(--danger); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  input:not([type=checkbox]), select { width: 100%; min-height: var(--tap); padding: 0 .75rem;
+    border: 1px solid var(--line); border-radius: .5rem; background: var(--field); }
+  .l { display: block; margin-bottom: .25rem; color: var(--ink-muted); font-size: .875rem; font-weight: 700; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .muted { color: var(--ink-muted); }
+  .num { font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; padding: 0 .5rem; border-radius: 999px; font-size: .8125rem; font-weight: 700;
+    line-height: 1.5rem; background: var(--accent-soft); color: var(--accent); }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .av { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--hover); font-weight: 800; }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem;
+    padding: .625rem max(1rem, calc((100% - 68rem) / 2 + 1rem)); background: var(--bar); color: var(--on-bar); }
+  .bar h1 { font-size: 1.375rem; line-height: 1.15; }
+  .bar h1 small { display: block; color: var(--on-bar-muted); font-family: var(--font); font-size: .8125rem; }
+  .bar .tools { display: flex; gap: .5rem; }
+  .bar button, .bar .btn { border-color: rgb(255 243 207 / 30%); background: none; color: var(--on-bar); }
+  .bar button:hover, .bar .btn:hover { background: rgb(255 243 207 / 12%); }
+  .page { display: grid; gap: .75rem; max-width: 68rem; margin: 0 auto; padding: .75rem 1rem 2rem; }
+  .page > form { display: grid; gap: .75rem; }
+  .note { padding: .5rem .875rem; border-radius: .75rem; background: var(--surface); box-shadow: var(--shadow);
+    font-weight: 700; }
+  .foot { max-width: 68rem; margin: 0 auto; padding: 0 1rem 2rem; color: var(--ink-muted); font-size: .8125rem; }
+  .foot a { color: inherit; }
+
+  .group { display: grid; gap: .75rem; }
+  .groupHead { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; }
+  .groupHead label { flex: 1 1 16rem; }
+  input.title { min-height: var(--tap); padding: 0 .5rem; margin-left: -.5rem; border-color: transparent;
+    background: none; font-size: 1.5rem; }
+  input.title:hover, input.title:focus { border-color: var(--line); background: var(--field); }
+  .tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: .75rem; }
+  .table, .roster, .newTable, .ask { padding: .875rem 1rem; border-radius: .875rem; background: var(--surface);
+    box-shadow: var(--shadow); }
+  .table header { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+  .table header label { flex: 1; }
+  .table input.title { font-size: 1.25rem; }
+  .table header small { display: block; color: var(--ink-muted); font-size: .8125rem; }
+  .coins { padding: .25rem .75rem; border-radius: 999px; background: var(--gp-soft); color: var(--gp);
+    font-weight: 800; white-space: nowrap; }
+  /* The table itself: a long board, the head seat on top and the players along both sides. */
+  .board { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: .375rem 3rem;
+    margin: .75rem 0 .5rem; padding: 3.75rem .25rem .75rem; }
+  .board::before { content: ''; position: absolute; inset: 2.5rem calc(50% - 1.125rem) 0; border-radius: .75rem;
+    background: linear-gradient(var(--accent-soft), var(--hover)); }
+  .head { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: flex; align-items: center;
+    gap: .25rem; max-width: 100%; padding: .25rem .5rem .25rem .25rem; border-radius: 999px; background: var(--accent);
+    color: var(--on-accent); font-weight: 800; }
+  .head .av { background: rgb(255 255 255 / 22%); }
+  .head select { width: auto; border: 0; background: transparent; font-weight: 800; }
+  .head select option { background: var(--surface); color: var(--ink); }
+  .seat { position: relative; display: flex; align-items: center; gap: .5rem; min-height: var(--tap);
+    padding: .25rem .75rem .25rem .25rem; border: 1px dashed var(--line); border-radius: 999px;
+    color: var(--ink-muted); font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+  .seat:nth-of-type(even) { flex-direction: row-reverse; padding: .25rem .25rem .25rem .75rem; }
+  .seat input, .chip input { position: absolute; opacity: 0; }
+  .seat:has(input:checked) { border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    box-shadow: var(--shadow); }
+  .seat:has(input:checked) .av { background: var(--accent); color: var(--on-accent); }
+  .seat:has(input:focus-visible), .chip:has(input:focus-visible) { outline: 3px solid var(--accent);
+    outline-offset: 2px; }
+  .empty { grid-column: 1 / -1; position: relative; text-align: center; }
+  .table footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+  .table footer .muted { font-size: .875rem; }
+  .act { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .newTable { display: grid; align-content: center; gap: .5rem; border: 2px dashed var(--line); box-shadow: none;
+    background: none; }
+  .newTable div { display: flex; gap: .5rem; }
+  .roster h2 { font-size: 1.0625rem; }
+  .roster ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .5rem;
+    list-style: none; margin: .5rem 0; padding: 0; }
+  .roster li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: .125rem .75rem;
+    padding: .5rem .625rem; border-radius: .75rem; background: var(--paper); }
+  .roster li > .av { grid-row: span 2; width: 2.25rem; height: 2.25rem; background: var(--accent-soft);
+    color: var(--accent); font-size: 1.125rem; }
+  .roster li b { overflow-wrap: anywhere; }
+  .roster li small { color: var(--ink-muted); font-size: .875rem; }
+  .roster li .act { grid-column: 1 / -1; justify-content: flex-end; }
+  .roster li.new { grid-template-columns: 1fr; gap: .5rem; background: var(--accent-soft); }
+  .roster li.new button { justify-self: start; }
+  .roster > p { font-size: .875rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; padding: 0; border: 0; }
+  .chips legend { padding: 0; margin-bottom: .25rem; }
+  .chip { position: relative; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 .875rem;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 600; cursor: pointer; }
+  .chip:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  details.newGroup summary { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 .5rem;
+    border-radius: .5rem; color: var(--ink-muted); font-weight: 700; cursor: pointer; list-style: none; }
+  details.newGroup summary::-webkit-details-marker { display: none; }
+  details.newGroup summary:hover { background: var(--hover); }
+  details.newGroup[open] { padding: .875rem 1rem; border-radius: .875rem; background: var(--surface);
+    box-shadow: var(--shadow); }
+  details.newGroup div { display: flex; gap: .5rem; margin-top: .5rem; }
+
+  /* The invite link as a ticket: the one thing on the page that is there only once. */
+  .ticket { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1.5rem;
+    padding: 1rem 1.25rem; border-radius: .875rem; background: var(--accent); color: var(--on-accent);
+    box-shadow: var(--shadow); }
+  .ticket::before, .ticket::after { content: ''; position: absolute; right: 9.5rem; width: 1.25rem; height: 1.25rem;
+    border-radius: 50%; background: var(--paper); }
+  .ticket::before { top: -.625rem; }
+  .ticket::after { bottom: -.625rem; }
+  .ticket h2 { font-size: 1.25rem; }
+  .ticket .url { margin: .375rem 0; padding: .625rem .875rem; border-radius: .5rem; background: rgb(255 255 255 / 14%);
+    font-size: 1.0625rem; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+  .ticket p { grid-column: 1; }
+  .ticket p.say { font-size: .9375rem; opacity: .92; }
+  .ticket .stub { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 8rem; padding-left: 1.5rem;
+    border-left: 2px dashed rgb(255 255 255 / 40%); line-height: 1.3; }
+  .ticket .stub b { display: block; font-size: 1.125rem; }
+  .ask { border: 2px solid var(--danger); }
+  .ask h2 { font-size: 1.25rem; }
+  .ask p { margin: .25rem 0 .5rem; }
+  .ask div { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .ask button.go { border-color: var(--danger); background: var(--danger); color: var(--surface); }
+
+  .sign { display: grid; place-items: center; min-height: 100vh; padding: 1.5rem 1rem; }
+  .sign form { width: min(100%, 24rem); padding: 1.5rem; border-radius: 1rem; background: var(--surface);
+    box-shadow: var(--shadow); }
+  .sign .mark { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: .875rem;
+    background: var(--accent); color: var(--on-accent); font-family: var(--display); font-size: 1.25rem;
+    font-weight: 800; }
+  .sign h1 { margin: .875rem 0 .25rem; font-size: 1.75rem; line-height: 1.1; }
+  .sign p { color: var(--ink-muted); }
+  .sign p.message { margin-top: .75rem; color: var(--danger); font-weight: 700; }
+  .sign label { display: block; margin: 1.25rem 0 .875rem; }
+  .sign button { width: 100%; }
+  .sign .foot { padding: 1rem 0 0; }
+
+  @media (max-width: 40rem) {
+    .ticket { grid-template-columns: 1fr; }
+    .ticket::before, .ticket::after { display: none; }
+    .ticket .stub { grid-column: 1; grid-row: auto; width: auto; padding: .625rem 0 0; border-left: 0;
+      border-top: 2px dashed rgb(255 255 255 / 40%); }
+    .ticket .stub b { display: inline; margin-right: .5rem; }
   }
-  body { margin: 0 auto; max-width: 52rem; padding: 1rem; line-height: 1.5; }
-  h1 { font-size: 1.5rem; margin: 0.5rem 0; }
-  h2 { font-size: 1.25rem; margin: 0; }
-  h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
-  input, button, select { font: inherit; font-size: 1rem; min-height: 2.75rem; box-sizing: border-box; }
-  input:not([type=checkbox]), select { padding: 0 0.5rem; width: 100%; }
-  input[type=checkbox] { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; }
-  button { padding: 0 1rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: CanvasText;
-    cursor: pointer; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: Canvas; font-weight: 700; }
-  label { display: block; }
-  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-top: 0.75rem; }
-  .row label { flex: 1 1 12rem; }
-  .card { border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem; margin-top: 1rem; }
-  .card.done { border: 2px solid var(--accent); }
-  .head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
-  .muted { color: var(--muted); font-size: 0.9375rem; }
-  .facts { font-variant-numeric: tabular-nums; }
-  .message { font-weight: 600; }
-  .campaign { background: var(--soft); border-radius: 0.625rem; padding: 0.75rem 1rem; margin-top: 0.75rem; }
-  .campaign h3 { margin: 0; }
-  .boxes { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0.25rem 0 0.5rem; padding: 0; border: 0; }
-  .boxes legend { padding: 0; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.9375rem; }
-  .boxes label { display: inline-flex; gap: 0.375rem; align-items: center; min-height: 2.75rem; }
-  .players { list-style: none; padding: 0; margin: 0; }
-  .players li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center;
-    justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
-  /* On a phone the buttons go under the facts instead of squeezing them into a narrow column. */
-  .players li div { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
-  .players li > span { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .tag { display: inline-block; padding: 0 0.375rem; border-radius: 0.3125rem; background: var(--soft);
-    font-size: 0.8125rem; font-weight: 700; color: var(--accent); }
-  .tag.ok { color: var(--ok); }
-  .link { margin: 0.5rem 0; padding: 0.75rem 1rem; border: 2px solid var(--accent); border-radius: 0.625rem;
-    font-size: 1.0625rem; font-weight: 700; overflow-wrap: anywhere; }
-  .ask { padding: 1rem; border: 2px solid; border-radius: 0.5rem; margin-top: 1rem; }
-  .ask h2 { margin-top: 0; }
-  .ask button { margin: 0.5rem 0.5rem 0 0; }
+  @media (max-width: 30rem) {
+    .board { gap: .375rem 2.25rem; }
+    .board::before { inset: 2.5rem calc(50% - .875rem) 0; }
+    .seat { font-size: .9375rem; }
+    .groupHead input.title { font-size: 1.25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
 `;
 
-const when = (time: number | null, lang: Lang, t: Texts) =>
-  time === null ? t.never : new Date(time).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { timeZone: 'UTC' });
+const LOCALE = { en: 'en-GB', de: 'de-DE' } as const;
 
+const when = (time: number, lang: Lang) => new Date(time).toLocaleString(LOCALE[lang], { timeZone: 'UTC' });
+
+/** A day with the month written out ("28 December"), for sentences. */
 const day = (time: number, lang: Lang) =>
-  new Date(time).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-  });
+  new Date(time).toLocaleDateString(LOCALE[lang], { timeZone: 'UTC', day: 'numeric', month: 'long' });
+
+/** A short day ("28 Dec"), for tags and the ticket's stub. */
+const shortDay = (time: number, lang: Lang) =>
+  new Date(time).toLocaleDateString(LOCALE[lang], { timeZone: 'UTC', day: 'numeric', month: 'short' });
 
 const COPPER_PER_GOLD = 100;
 /** Gold to the copper: 1,234.5 gp at most two places after the point. */
 const GOLD_PLACES = 2;
 const gold = (copper: number, lang: Lang) =>
-  (copper / COPPER_PER_GOLD).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: GOLD_PLACES });
+  (copper / COPPER_PER_GOLD).toLocaleString(LOCALE[lang], { maximumFractionDigits: GOLD_PLACES });
+
+/** The round mark in front of a name: its first letter (a whole letter, also outside the Basic Multilingual Plane). */
+const initial = (name: string) => escapeHtml((Array.from(name.trim())[0] ?? '?').toUpperCase());
+
+const avatar = (name: string) => `<span class="av" aria-hidden="true">${initial(name)}</span>`;
 
 /** The tag after a player's name: an open invite, or "Joined" once a device signed in. */
 function playerTag(player: PlayerRow, lang: Lang, t: Texts): string {
-  if (player.invite) return `<span class="tag">${escapeHtml(t.open(day(player.invite, lang)))}</span>`;
+  if (player.invite) return `<span class="tag">${escapeHtml(t.inviteOpen(shortDay(player.invite, lang)))}</span>`;
   const joined = player.devices > 0 || player.last_seen !== null;
   return joined ? `<span class="tag ok">${t.joined}</span>` : '';
 }
 
-// A list, not a table: four columns don't fit a phone. Name first, the numbers on a line below, the buttons beside.
-function playerRow(player: PlayerRow, lang: Lang, t: Texts): string {
-  const seen = player.last_seen === null ? '' : ` · ${t.lastSeen}: ${when(player.last_seen, lang, t)} UTC`;
-  const tag = playerTag(player, lang, t);
-  return `<li><div><strong>${escapeHtml(player.name)}</strong> ${tag}<br>
-    <span class="muted facts">${t.devices}: ${player.devices} · ${t.characters}: ${player.characters}${seen}</span></div>
-    <span><button name="newLink" value="${player.id}">${t.newLink}</button>
-    <button name="remove" value="${player.id}">${t.remove}</button></span></li>`;
+/** A player's card in the group's list: name and tag, the numbers below, the two buttons under them. */
+function playerCard(player: PlayerRow, lang: Lang, t: Texts): string {
+  const facts = [
+    t.devices(player.devices),
+    t.characters(player.characters),
+    player.last_seen === null ? '' : t.seen(shortDay(player.last_seen, lang)),
+  ].filter(Boolean);
+  return `<li>${avatar(player.name)}<b>${escapeHtml(player.name)} ${playerTag(player, lang, t)}</b>
+    <small class="num">${escapeHtml(facts.join(' · '))}</small>
+    <div class="act"><button class="quiet" name="newLink" value="${player.id}">${t.newLink}</button>
+    <button class="quiet danger" name="remove" value="${player.id}">${t.remove}</button></div></li>`;
 }
 
-function campaignBox(campaign: CampaignView, group: GroupView, lang: Lang, t: Texts): string {
+/** One campaign as a table: the game master's seat at the head, everyone else of the group along the sides. */
+function campaignTable(campaign: CampaignView, group: GroupView, lang: Lang, t: Texts): string {
   const c = campaign.id;
-  const gm = `<option value="">${t.nobody}</option>${group.players
+  const gm = group.players.find((p) => p.id === campaign.gm);
+  const options = group.players
     .map((p) => `<option value="${p.id}"${p.id === campaign.gm ? ' selected' : ''}>${escapeHtml(p.name)}</option>`)
-    .join('')}`;
-  const boxes = group.players
+    .join('');
+  const others = group.players.filter((p) => p.id !== campaign.gm);
+  const seats = others
     .map(
       (p) =>
-        `<label><input type="checkbox" name="players-${c}" value="${p.id}"${
+        `<label class="seat"><input type="checkbox" name="players-${c}" value="${p.id}"${
           campaign.players.includes(p.id) ? ' checked' : ''
-        }> ${escapeHtml(p.name)}</label>`,
+        }>${avatar(p.name)}${escapeHtml(p.name)}</label>`,
     )
     .join('');
-  return `<div class="campaign"><div class="head"><h3>${escapeHtml(campaign.name)}</h3>
-    <span class="muted facts">${escapeHtml(t.lager(campaign.items, gold(campaign.copper, lang)))}</span></div>
-    <div class="row"><label>${t.campaign}<input name="name-${c}" value="${escapeHtml(campaign.name)}" maxlength="80"
-      autocomplete="off"></label>
-    <label>${t.gm}<select name="gm-${c}">${gm}</select></label></div>
-    ${group.players.length ? `<fieldset class="boxes"><legend>${t.players}</legend>${boxes}</fieldset>` : ''}
-    <div class="row"><button name="saveCampaign" value="${c}">${t.save}</button>
-    <button name="removeCampaign" value="${c}">${t.remove}</button></div></div>`;
+  const seated = others.filter((p) => campaign.players.includes(p.id)).length;
+  const board = group.players.length ? seats : `<p class="empty muted">${t.noPlayers}</p>`;
+  return `<article class="table"><header><label><span class="sr">${t.campaignName}</span>
+      <input class="title" name="name-${c}" value="${escapeHtml(campaign.name)}" maxlength="80" autocomplete="off">
+      <small class="num">${escapeHtml(t.items(campaign.items))}</small></label>
+      <span class="coins num">${escapeHtml(t.gp(gold(campaign.copper, lang)))}</span></header>
+    <div class="board"><label class="head">${avatar(gm?.name ?? '?')}<span class="sr">${t.gm}</span>
+      <select name="gm-${c}"><option value="">${t.nobody}</option>${options}</select></label>${board}</div>
+    <footer><span class="muted">${t.gm}: ${escapeHtml(gm?.name ?? t.nobody)} · ${t.atTable(seated)}</span>
+      <span class="act"><button class="quiet danger" name="removeCampaign" value="${c}">${t.remove}</button>
+      <button class="primary" name="saveCampaign" value="${c}">${t.save}</button></span></footer></article>`;
 }
 
-function groupCard(group: GroupView, lang: Lang, t: Texts): string {
+function groupSection(group: GroupView, lang: Lang, t: Texts): string {
   const g = group.id;
-  const campaigns = group.campaigns.map((campaign) => campaignBox(campaign, group, lang, t)).join('');
+  const tables = group.campaigns.map((campaign) => campaignTable(campaign, group, lang, t)).join('');
   const joins = group.campaigns
-    .map((c) => `<label><input type="checkbox" name="join-${g}" value="${c.id}" checked> ${escapeHtml(c.name)}</label>`)
+    .map(
+      (c) =>
+        `<label class="chip"><input type="checkbox" name="join-${g}" value="${c.id}" checked>${escapeHtml(c.name)}</label>`,
+    )
     .join('');
-  const players = group.players.length
-    ? `<ul class="players">${group.players.map((p) => playerRow(p, lang, t)).join('')}</ul>
-      <p class="muted">${t.newLinkNote}</p>`
-    : `<p class="muted">${t.noPlayers}</p>`;
-  return `<section class="card"><div class="row" style="margin-top:0">
-      <label>${t.group}<input name="groupName-${g}" value="${escapeHtml(group.name)}" maxlength="80" autocomplete="off">
-      </label><button name="renameGroup" value="${g}">${t.rename}</button></div>
-    ${campaigns}
-    <div class="row"><label>${t.newCampaign}<input name="campaignName-${g}" maxlength="80" autocomplete="off"></label>
-      <button name="addCampaign" value="${g}">${t.add}</button></div>
-    <h3>${t.groupPlayers}</h3>${players}
-    <div class="row"><label>${t.newPlayer}<input name="playerName-${g}" maxlength="80" autocomplete="off"></label>
-      <button class="primary" name="addPlayer" value="${g}">${t.makeLink}</button></div>
-    ${joins ? `<fieldset class="boxes"><legend>${t.joins}</legend>${joins}</fieldset>` : ''}</section>`;
+  const players = group.players.map((p) => playerCard(p, lang, t)).join('');
+  return `<section class="group"><div class="groupHead"><label><span class="sr">${t.groupName}</span>
+      <input class="title" name="groupName-${g}" value="${escapeHtml(group.name)}" maxlength="80" autocomplete="off">
+      </label><button class="quiet" name="renameGroup" value="${g}">${t.rename}</button></div>
+    <div class="tables">${tables}
+      <div class="newTable"><label for="campaignName-${g}" class="l">${t.newCampaign}</label>
+        <div><input id="campaignName-${g}" name="campaignName-${g}" maxlength="80" autocomplete="off">
+        <button name="addCampaign" value="${g}">${t.add}</button></div></div></div>
+    <section class="roster"><h2>${escapeHtml(t.groupPlayers(group.name))}</h2>
+      ${players ? '' : `<p class="muted">${t.noPlayers}</p>`}
+      <ul>${players}<li class="new"><label><span class="l">${t.newPlayer}</span>
+        <input name="playerName-${g}" maxlength="80" autocomplete="off" placeholder="${t.name}"></label>
+        ${joins ? `<fieldset class="chips"><legend class="l">${t.joins}</legend>${joins}</fieldset>` : ''}
+        <button class="primary" name="addPlayer" value="${g}">${t.makeLink}</button></li></ul>
+      ${players ? `<p class="muted">${t.newLinkNote}</p>` : ''}</section></section>`;
 }
 
 /** Git's short commit hash. */
@@ -318,23 +495,43 @@ const SOURCE = 'https://github.com/Remph/mpmb-web/tree/';
  * files, and when it was built. /health has the same in full.
  */
 function buildLine(build: BuildInfo, lang: Lang, t: Texts): string {
-  if (!build.commit) return `<p class="muted facts">${t.build}: ${t.unknownBuild}</p>`;
+  if (!build.commit) return `<p class="foot num">${t.build}: ${t.unknownBuild}</p>`;
   const [hash = ''] = build.commit.split('-');
   const short = escapeHtml(build.commit.replace(hash, hash.slice(0, SHORT_HASH)));
   const name = build.commit === hash ? `<a href="${SOURCE}${escapeHtml(hash)}">${short}</a>` : short;
-  const built = build.built ? `, ${t.builtAt} ${when(Date.parse(build.built), lang, t)} UTC` : '';
-  return `<p class="muted facts">${t.build}: ${name}${built}</p>`;
+  const built = build.built ? `, ${t.builtAt} ${when(Date.parse(build.built), lang)} UTC` : '';
+  return `<p class="foot num">${t.build}: ${name}${built}</p>`;
+}
+
+/** The invite link just made, as a ticket: the link, what to do with it, and its stub (once, until, which campaigns). */
+function ticket(link: NonNullable<AdminView['link']>, lang: Lang, t: Texts): string {
+  const joins = link.campaigns?.length ? `<br>${escapeHtml(t.joinsCampaigns(link.campaigns.join(', ')))}` : '';
+  return `<section class="ticket" role="status"><h2>${escapeHtml(t.linkFor(link.name))}</h2>
+    <p class="url">${escapeHtml(link.url)}</p>
+    <p class="say">${escapeHtml(t.linkNote(link.name, day(link.expires, lang)))}</p>
+    <p class="stub"><b>${t.once}</b>${escapeHtml(t.until(shortDay(link.expires, lang)))}${joins}</p></section>`;
+}
+
+const head = (lang: Lang, t: Texts) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+    <title>${t.title}</title><style>${ADMIN_FONT_FACES}${STYLE}</style></head>`;
+
+/** Before the password: one card to sign in, with what went wrong last time. */
+function signIn(lang: Lang, view: AdminView, build: BuildInfo, t: Texts): string {
+  const message = view.message ? `<p class="message" role="alert">${escapeHtml(view.message)}</p>` : '';
+  return `${head(lang, t)}<body><main class="sign"><form method="post" action="/admin">
+    <span class="mark" aria-hidden="true">M</span><h1>${t.heading}</h1><p>${t.signNote}</p>${message}
+    <label><span class="l">${t.password}</span><input type="password" name="password" required
+      autocomplete="current-password"></label>
+    <button class="primary" name="action" value="list">${t.open}</button>${buildLine(build, lang, t)}</form></main>
+    </body></html>`;
 }
 
 /** The whole page. */
 export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = BUILD): string {
   const t = TEXT[lang];
+  if (!view.groups) return signIn(lang, view, build, t);
   const password = escapeHtml(view.password ?? '');
-  const link = view.link
-    ? `<section class="card done"><h2>${escapeHtml(t.linkFor(view.link.name))}</h2>
-      <p class="link">${escapeHtml(view.link.url)}</p>
-      <p>${escapeHtml(t.linkNote(view.link.name, day(view.link.expires, lang)))}</p></section>`
-    : '';
   const removing = view.removing;
   const confirm = removing?.kind === 'campaign' ? 'removeCampaignConfirmed' : 'removeConfirmed';
   // A form of its own, with the password hidden in it: Enter in a text box presses its form's first button, and in
@@ -344,25 +541,22 @@ export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = B
       <h2>${escapeHtml(t.removeTitle(removing.name))}</h2>
       <p>${removing.kind === 'player' ? t.removeNote : t.removeCampaignNote}</p>
       <input type="hidden" name="password" value="${password}">
-      <button name="${confirm}" value="${removing.id}">${escapeHtml(t.removeYes(removing.name))}</button>
-      <button name="action" value="list">${t.cancel}</button></form>`
+      <div><button class="go" name="${confirm}" value="${removing.id}">${escapeHtml(t.removeYes(removing.name))}</button>
+      <button name="action" value="list">${t.cancel}</button></div></form>`
     : '';
-  const groups = view.groups
-    ? `${view.groups.map((group) => groupCard(group, lang, t)).join('')}
-      <section class="card"><div class="row" style="margin-top:0"><label>${t.newGroup}
-        <input name="groupName" maxlength="80" autocomplete="off"></label>
-        <button name="action" value="addGroup">${t.add}</button></div></section>`
-    : '';
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-    <title>${t.title}</title><style>${STYLE}</style></head><body><h1>${t.title}</h1>
-    ${view.message ? `<p class="message" role="alert">${escapeHtml(view.message)}</p>` : ''}${link}${ask}
-    <form method="post" action="/admin">
-      <div class="row" style="margin-top:0"><label>${t.password}<input type="password" name="password"
-        value="${password}" required autocomplete="current-password"></label>
-      <button name="action" value="list">${t.show}</button></div>
-      ${groups}
-    </form>${buildLine(build, lang, t)}</body></html>`;
+  const message = view.message ? `<p class="note" role="status">${escapeHtml(view.message)}</p>` : '';
+  // "Refresh" sits in the bar but belongs to the main form (form="main"), and it comes first in the page: it is the
+  // button Enter presses. "Lock" is a plain link back to the sign-in card, which drops the password.
+  return `${head(lang, t)}<body><header class="bar"><h1><small>${t.app}</small>${t.heading}</h1>
+    <div class="tools"><button form="main" name="action" value="list">${t.refresh}</button>
+    <a class="btn" href="/admin">${t.lock}</a></div></header>
+    <main class="page">${message}${view.link ? ticket(view.link, lang, t) : ''}${ask}
+    <form method="post" action="/admin" id="main"><input type="hidden" name="password" value="${password}">
+      ${view.groups.map((group) => groupSection(group, lang, t)).join('')}
+      <details class="newGroup"><summary>+ ${t.newGroup}</summary><label for="groupName" class="sr">${t.newGroup}</label>
+        <div><input id="groupName" name="groupName" maxlength="80" autocomplete="off" placeholder="${t.name}">
+        <button name="action" value="addGroup">${t.add}</button></div></details>
+    </form></main>${buildLine(build, lang, t)}</body></html>`;
 }
 
 /** Every group with its campaigns and players, for the page. */
@@ -486,7 +680,12 @@ type Act = (context: Context, form: URLSearchParams, t: Texts, appUrl: string | 
 async function inviteView(context: Context, playerId: number, name: string, t: Texts, appUrl: string | null) {
   if (!appUrl) return { message: t.noAppUrl };
   const { token, expires } = await newInvite(context.db, playerId, context.now);
-  return { link: { name, url: `${appUrl}#/join/${token}`, expires } };
+  const campaigns = await context.db.rows<{ name: string }>(
+    `SELECT name FROM campaigns WHERE gm_player_id = ? OR id IN
+       (SELECT campaign_id FROM campaign_players WHERE player_id = ?) ORDER BY id`,
+    [playerId, playerId],
+  );
+  return { link: { name, url: `${appUrl}#/join/${token}`, expires, campaigns: campaigns.map((c) => c.name) } };
 }
 
 const nameOf = async (db: Queries, table: 'players' | 'campaigns', id: number) =>

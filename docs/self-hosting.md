@@ -89,7 +89,9 @@ It needs Node 22 or newer and MySQL or MariaDB, on its own (sub)domain with HTTP
 3. Set these environment variables and start `node start.cjs` (or let your host's Node.js manager start it):
    - `DB_HOST`, `DB_PORT` (default 3306), `DB_NAME`, `DB_USER`, `DB_PASSWORD`: an empty database; the service builds
      its tables itself.
-   - `ADMIN_PASSWORD`: a long password for `/admin`, where you add players and get their codes.
+   - `ADMIN_PASSWORD`: a long password for `/admin`, where you keep groups, campaigns and players and make invite
+     links. A player opens their link once, and the app makes their code on their own device: you never see it.
+   - `APP_URL`: your app's address, such as `https://example.org/mpmb/`. Invite links start with it.
    - `ALLOWED_ORIGINS`: your app's origin, such as `https://example.org` (comma-separated for several). No origin
      is built in: without it, browsers can't read any of the service's answers, so the app can't sync.
    - `PORT`: default 3000.
