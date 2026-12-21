@@ -205,7 +205,7 @@ function kitsOf(value: unknown): { kits?: TakenKits } {
   return Object.keys(kits).length ? { kits } : {};
 }
 
-export const EMPTY_GUIDE: GuideStore = { asked: false, next: false, characters: {}, books: {} };
+const EMPTY_GUIDE: GuideStore = { asked: false, next: false, characters: {}, books: {} };
 
 /** Reads what the browser kept; anything it can't read counts as never asked. */
 export function parseGuide(text: string | null): GuideStore {

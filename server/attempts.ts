@@ -16,7 +16,7 @@ const WINDOW_MINUTES = 15;
 /** How long the count lasts, and so the longest wait. */
 export const WINDOW_MS = WINDOW_MINUTES * MS_PER_MINUTE;
 /** The `attempts.address` column's length (db.ts): a longer key is cut, so an odd address still counts. */
-export const KEY_MAX = 80;
+const KEY_MAX = 80;
 
 /** How many tries a key gets in how long. */
 export interface Limit {
@@ -25,7 +25,7 @@ export interface Limit {
 }
 
 /** Each address's own limit, for codes and admin passwords alike. */
-export const PER_ADDRESS: Limit = { max: MAX_FAILURES, windowMs: WINDOW_MS };
+const PER_ADDRESS: Limit = { max: MAX_FAILURES, windowMs: WINDOW_MS };
 
 /**
  * One count for the admin page from everyone together, on top of each address's own. The per-address limit rests on

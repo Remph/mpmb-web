@@ -7,7 +7,7 @@
 //   small and lets a character made with one sheet version open on the same version's data.
 import type { Bookmark, FieldDef, SheetImages, SheetSnapshot, Trigger, Widget } from './types.ts';
 
-export const PACKED_FORMAT = 'mpmb-web-sheet';
+const PACKED_FORMAT = 'mpmb-web-sheet';
 export const CHARACTER_FORMAT = 'mpmb-web-character';
 export const FORMAT_VERSION = 1;
 
@@ -74,7 +74,7 @@ export function unpackSheet(packed: PackedSheet): SheetSnapshot {
 }
 
 /** A field's differences from the blank sheet; `null` marks a key the character doesn't have. */
-export type FieldPatch = { [K in keyof FieldDef]?: FieldDef[K] | null };
+type FieldPatch = { [K in keyof FieldDef]?: FieldDef[K] | null };
 
 export interface CharacterData {
   format: typeof CHARACTER_FORMAT;

@@ -5,7 +5,7 @@
 
 import type { Realm } from './realm.ts';
 
-export interface UpstreamEdit {
+interface UpstreamEdit {
   /** The faulty text; global, so every place is mended. */
   find: RegExp;
   replace: string;

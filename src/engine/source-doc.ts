@@ -12,13 +12,13 @@
 import type { RealmTools } from './realm.ts';
 
 /** JSON data. */
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 /**
  * A value on the wire: plain data, undefined, a number JSON can't carry (NaN, Infinity, -Infinity), or a
  * reference to a source-side object or function.
  */
-export type WireValue = { data: Json } | { undefined: true } | { number: string } | { ref: number; callable: boolean };
+type WireValue = { data: Json } | { undefined: true } | { number: string } | { ref: number; callable: boolean };
 
 /** NaN and the infinities as text: JSON would turn them into null, and a reference would make them objects. */
 const nonFinite = (value: unknown): WireValue | null =>

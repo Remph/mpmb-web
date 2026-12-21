@@ -47,7 +47,7 @@ export interface SpellInfo {
 }
 
 /** Cantrips, or the spells known or in the spellbook, of one source. */
-export interface SpellPart {
+interface SpellPart {
   /** How many MPMB gives at this level (the spellbook's 20 is its number of drop-downs, not a limit). */
   count: number;
   /** How many more (or fewer) the player set in the dialog's number box. */
@@ -59,7 +59,7 @@ export interface SpellPart {
 }
 
 /** One of the bonus spells a feature or item gives ("Cantrip", "1st-Level", "7 charges"). */
-export interface SpellBonus {
+interface SpellBonus {
   name: string;
   /** The spell key chosen, or empty. */
   chosen: string;

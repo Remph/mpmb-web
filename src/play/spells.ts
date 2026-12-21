@@ -75,7 +75,7 @@ export interface Spell {
   options: Spell[];
 }
 
-export interface SpellLevel {
+interface SpellLevel {
   /** 0 for cantrips. */
   level: number;
   spells: Spell[];

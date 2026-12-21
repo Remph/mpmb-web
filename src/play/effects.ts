@@ -16,7 +16,7 @@ import type { SkillKey } from './read.ts';
 export type EffectAbility = (typeof ABILITIES)[number];
 
 /** A mark an effect sets and what it was before, so switching off puts that back if nobody changed it since. */
-export interface AppliedEdge {
+interface AppliedEdge {
   before: Edge;
   value: Edge;
 }
@@ -39,7 +39,7 @@ export interface Applied {
   attackEdge?: AppliedEdge;
 }
 
-export type BonusKind = 'hit' | 'damage';
+type BonusKind = 'hit' | 'damage';
 
 export interface Effect {
   id: string;

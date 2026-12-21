@@ -1,8 +1,8 @@
 // The Speed window's pure parts: reading MPMB's explanation of a speed, and the steps that write a change.
 import type { Step } from '../session.svelte.ts';
 
-export const SPEED_MODES = ['walk', 'burrow', 'climb', 'fly', 'swim'] as const;
-export type SpeedMode = (typeof SPEED_MODES)[number];
+const SPEED_MODES = ['walk', 'burrow', 'climb', 'fly', 'swim'] as const;
+type SpeedMode = (typeof SPEED_MODES)[number];
 
 export interface SpeedSource {
   mode: SpeedMode;

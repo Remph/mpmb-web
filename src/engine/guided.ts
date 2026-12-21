@@ -6,16 +6,16 @@
 import type { DialogElement, DialogReply, DialogView } from './host.ts';
 
 /** MPMB's Source Selection (SourceSelectionDialog), which it opens on a blank sheet. */
-export const SOURCES_DIALOG = 'SOURCE SELECTION DIALOG';
+const SOURCES_DIALOG = 'SOURCE SELECTION DIALOG';
 /** MPMB's reminder after changes (UpdateSheetDisplay in Functions3.js). */
-export const CHANGES_DIALOG = 'CHANGES ALERT DIALOG';
+const CHANGES_DIALOG = 'CHANGES ALERT DIALOG';
 
 /**
  * The parts of MPMB's Changes dialog, by the item_id of each part's "Don't alert me" check box (MPMB's
  * ChangesDialogSkip keys): experience points, ability scores, hit points, spells, skills, attacks, notes,
  * companions, Wild Shape.
  */
-export const CHANGE_KINDS = ['chXP', 'chAS', 'chHP', 'chSP', 'chSK', 'chAT', 'chNO', 'chCO', 'chWS'] as const;
+const CHANGE_KINDS = ['chXP', 'chAS', 'chHP', 'chSP', 'chSK', 'chAT', 'chNO', 'chCO', 'chWS'] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
 
 const isKind = (id: string | undefined): id is ChangeKind => CHANGE_KINDS.includes(id as ChangeKind);

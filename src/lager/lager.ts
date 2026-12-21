@@ -69,7 +69,7 @@ export function toggled<K extends keyof LagerFilter>(
 }
 
 /** Whether an item of a place group passes the filter. */
-export function passes(item: LagerItem, filter: LagerFilter): boolean {
+function passes(item: LagerItem, filter: LagerFilter): boolean {
   const anyPlace = !filter.places.length && !filter.who.length;
   const placed = anyPlace || filter.places.includes(placeKind(item.place)) || filter.who.includes(item.place.trim());
   return placed && (!filter.rarities.length || filter.rarities.includes(item.rarity));
@@ -331,7 +331,7 @@ export function isLager(value: unknown): value is Lager {
   );
 }
 
-export const isRarity = (value: unknown): value is Rarity => (RARITIES as readonly unknown[]).includes(value);
+const isRarity = (value: unknown): value is Rarity => (RARITIES as readonly unknown[]).includes(value);
 
 /**
  * The service's answer with a rarity on every item: a service from before rarities sends none, and the panel and the

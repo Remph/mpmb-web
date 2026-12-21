@@ -23,7 +23,7 @@ export interface DamageAsk {
 /** The highest spell slot level. */
 export const TOP_SLOT = 9;
 
-export interface D20Ask {
+interface D20Ask {
   /** What the card's head says: "+2 Halberd attack roll", "Stealth", "Wisdom saving throw". */
   title: string;
   bonus: number;

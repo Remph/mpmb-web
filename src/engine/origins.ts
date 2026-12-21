@@ -13,7 +13,7 @@ export interface SpeciesFacts {
   vision: string[];
 }
 
-export interface SpeciesVariant extends SpeciesFacts {
+interface SpeciesVariant extends SpeciesFacts {
   /** MPMB's variant key, e.g. "silver" (RaceSubList key "dragonborn-silver"). */
   key: string;
   /** The text for the "Race" field that MPMB recognises: "Silver Dragonborn". */
@@ -34,14 +34,14 @@ export interface SpeciesInfo extends SpeciesFacts {
   variants: SpeciesVariant[];
 }
 
-export interface BackgroundVariant {
+interface BackgroundVariant {
   key: string;
   /** The text for the "Background" field. */
   name: string;
   source: string;
 }
 
-export interface BackgroundInfo {
+interface BackgroundInfo {
   key: string;
   name: string;
   source: string;
@@ -54,7 +54,7 @@ export interface BackgroundInfo {
   variants: BackgroundVariant[];
 }
 
-export interface FeatChoice {
+interface FeatChoice {
   /** MPMB's key of the choice, e.g. "cleric". */
   key: string;
   /** As MPMB lists it: "Cleric". */

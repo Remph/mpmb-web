@@ -90,7 +90,7 @@ export interface Combatant {
  * What a turn changed, so "Back" can undo it: where the turn was and the conditions that ran out with it. Only those:
  * a condition put on or taken off after the turn moved on stays as the game master left it.
  */
-export interface FightStep {
+interface FightStep {
   round: number;
   turn: number;
   /** By combatant key; only combatants who lost a condition. */
@@ -311,7 +311,7 @@ export function startFight(
 }
 
 /** The index of the next one to act after `from`, skipping the fallen; `from` itself when nobody else can act. */
-export function nextIndex(order: readonly Combatant[], from: number): number {
+function nextIndex(order: readonly Combatant[], from: number): number {
   const after = Array.from({ length: order.length }, (_, i) => (from + 1 + i) % order.length);
   return after.find((i) => !isDown(order[i]!)) ?? from;
 }

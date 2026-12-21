@@ -5,7 +5,7 @@
  * Every cache of this app starts with this. Caches belong to the whole site (remph.de), not to the app's
  * folder, so the prefix keeps the clean-up away from anything else the site might cache one day.
  */
-export const CACHE_PREFIX = 'mpmb-web-';
+const CACHE_PREFIX = 'mpmb-web-';
 
 /** The cache of one build: a new build gets a new cache, and the old one goes when the new one takes over. */
 export const cacheName = (buildId: string): string => `${CACHE_PREFIX}${buildId}`;

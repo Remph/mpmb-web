@@ -19,7 +19,7 @@ import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 import { isTableRow, marked } from './marks.ts';
 
 /** What the reading found, for the line under the text box. */
-export interface ParseReport {
+interface ParseReport {
   boxes: number;
   entries: number;
   /** To hit and save DCs, damage, conditions: what the stat block marks. */

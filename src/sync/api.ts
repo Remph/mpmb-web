@@ -6,7 +6,7 @@
  * Where the service runs: its own subdomain, since Plesk runs Node per (sub)domain. Its origin is in the CSP's
  * connect-src (public/.htaccess). A test build may point elsewhere (VITE_SYNC_URL).
  */
-export const SYNC_URL: string = (import.meta.env.VITE_SYNC_URL as string | undefined) || 'https://sync.remph.de';
+const SYNC_URL: string = (import.meta.env.VITE_SYNC_URL as string | undefined) || 'https://sync.remph.de';
 
 /** Long enough for a slow phone line with a big save, short enough that "offline" doesn't keep the player waiting. */
 const TIMEOUT_MS = 20_000;

@@ -29,15 +29,15 @@ export const PAGES_LAYOUT_BOOKMARK = ['Functions', 'Set Pages Layout'];
 export const ADD_FIRST_COMPANION_PAGE = 'template#AScomp#add';
 
 /** How MPMB marks a companion's skill ("Text.Comp.Use.Skills.Arc.Prof"). */
-export type SkillMark = 'nothing' | 'proficient' | 'expertise';
+type SkillMark = 'nothing' | 'proficient' | 'expertise';
 
-export interface CompanionSkill {
+interface CompanionSkill {
   key: SkillKey;
   bonus: string;
   mark: SkillMark;
 }
 
-export interface CompanionAbility {
+interface CompanionAbility {
   key: (typeof ABILITIES)[number];
   score: string;
   modifier: string;

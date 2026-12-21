@@ -5,7 +5,7 @@
 // add-on script gives to a template shows up without the app knowing it.
 
 /** A creature's numbers when summoned with a spell slot of this level (see `spellLevelScaling`). */
-export interface LevelStats {
+interface LevelStats {
   level: number;
   ac: string;
   hp: number | null;
