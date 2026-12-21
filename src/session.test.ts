@@ -113,6 +113,10 @@ async function startSession(
     }
     if (command.type === 'addOns') return { result: NO_ADD_ONS };
     if (command.type === 'click') return { result: null };
+    if (command.type === 'units') {
+      if (opened) opened.fields['Unit System'] = { value: command.system };
+      return { result: null };
+    }
     if (command.type === 'importPdf') {
       const text = new TextDecoder().decode(command.bytes);
       if (text === 'not a pdf') return { error: 'Invalid PDF structure', code: 'unreadable-pdf' };
@@ -479,6 +483,26 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
       { status: 'working', sentTwo: false },
       { status: 'saved', sentTwo: true },
     ]);
+  });
+
+  test('"Saved" waits for a menu entry tapped while a change was saving', async () => {
+    const held = new Map<string, Promise<void>>();
+    const session = await startSession({ hold: (command) => held.get(command.type) });
+    await openNew(session);
+    let finishSave = (): void => undefined;
+    let finishUnits = (): void => undefined;
+    held.set('addOns', new Promise((resolve) => (finishSave = resolve)));
+    held.set('units', new Promise((resolve) => (finishUnits = resolve)));
+    const change = session.change([{ edit: 'Notes', text: 'one' }]);
+    await vi.waitFor(() => expect(session.current?.status).toBe('saving'));
+    const units = session.setUnits('metric');
+    held.delete('addOns');
+    finishSave();
+    await change;
+    expect(session.current?.status).toBe('working');
+    finishUnits();
+    await units;
+    expect(session.current?.status).toBe('saved');
   });
 
   test('a second tap on a menu button before its menu is answered does nothing (playtest 2026-11-14)', async () => {

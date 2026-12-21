@@ -37,7 +37,8 @@ export abstract class SessionSheet extends SessionOpen {
   private nextChange = 1;
   /**
    * Changes and Build steps waiting in line, the one running included. The last one saves for all of them:
-   * a save writes the whole character (about 600 KB), and five quick taps would save five times.
+   * a save writes the whole character (about 600 KB), and five quick taps would save five times. A menu
+   * entry's work counts too while it runs: it can start during a save, which mustn't say "Saved" over it.
    */
   private queued = 0;
   /**
@@ -337,9 +338,14 @@ export abstract class SessionSheet extends SessionOpen {
       return this.running;
     this.clearNotes();
     open.status = 'working';
+    this.queued++;
     const run = async (): Promise<void> => {
       try {
-        await this.followingMaxHp(job);
+        try {
+          await this.followingMaxHp(job);
+        } finally {
+          this.queued--;
+        }
         await this.saveOpen();
       } catch (err) {
         open.status = 'error';
