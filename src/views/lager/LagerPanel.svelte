@@ -175,6 +175,7 @@
   </div>
   <div class="status" role="status">
     {#if store.status === 'loading' && !lager}<p>{t.lagerLoading}</p>{/if}
+    {#if store.status === 'none'}<p class="note">{t.lagerNone}</p>{/if}
     {#if store.status === 'offline'}<p class="note">{t.lagerOffline}</p>{/if}
     {#if store.status === 'error'}<p class="note">{t.lagerError}</p>{/if}
     {#if store.failed && store.status === 'ready'}<p class="note">{t.lagerFailed}</p>{/if}

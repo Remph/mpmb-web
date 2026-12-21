@@ -38,6 +38,11 @@ export interface CharacterMeta {
   sheetUpdate?: SheetUpdate;
   /** Homebrew the app adds on top of MPMB's sheet (never in a PDF); see src/homebrew/. */
   homebrew?: CharacterHomebrew;
+  /**
+   * The campaign the character plays in (its id at the sync service), 'none' for none; unset, the player's first
+   * campaign. It picks the Lager the character's Inventory shows.
+   */
+  campaign?: number | 'none';
 }
 
 /**

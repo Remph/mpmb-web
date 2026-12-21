@@ -75,6 +75,18 @@ export abstract class SessionHomebrew extends SessionSheet {
     await Promise.all(movePresses(from, to).map((press) => this.pick(press.field, press.answer)));
   }
 
+  /** The open character's campaign (its Lager, what is handed out to it); synced with the character. */
+  async setCampaign(campaign: number | 'none'): Promise<void> {
+    const open = this.current;
+    if (!open || readOnly(open.status) || !this.store || !this.tabLock.holds(open.meta.id)) return;
+    if (open.meta.campaign === campaign) return;
+    open.meta = { ...open.meta, updated: new Date().toISOString(), campaign };
+    await this.store.putMeta($state.snapshot(open.meta));
+    this.sync.changed();
+    void this.lager.refresh();
+    await this.refresh();
+  }
+
   private async setHomebrew(values: CharacterHomebrew): Promise<void> {
     const open = this.current;
     if (!open || !this.store || !this.tabLock.holds(open.meta.id)) return;

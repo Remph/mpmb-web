@@ -6,7 +6,7 @@ import { keptVersions, loadSheetPack } from '../sheet-versions.ts';
 import { counted, fill } from '../i18n.ts';
 import { backupFileName, filledPdfName, makeBackup, planRestore, readBackup } from '../store/backup.ts';
 import { backupFailureText, restoreLines } from '../session-texts.ts';
-import type { SyncConnect } from '../sync/sync.svelte.ts';
+import type { SyncConnect, SyncJoin } from '../sync/sync.svelte.ts';
 import type { CharacterMeta, StoredCharacter } from '../store/characters.ts';
 import { EngineClient, EngineError } from '../worker/client.ts';
 import { download } from '../download.ts';
@@ -24,6 +24,15 @@ export abstract class SessionFiles extends SessionHomebrew {
     this.clearNotes();
     const result = await this.sync.connect(code, name);
     if (result === 'ok') this.note('ok', fill(this.t.syncConnected, { player: this.sync.account?.player ?? '' }));
+    return result;
+  }
+
+  /** Opens an invite link on this device: the player's code is made here, and the first round runs. */
+  async joinSync(invite: string, name: string): Promise<SyncJoin> {
+    await this.started;
+    this.clearNotes();
+    const result = await this.sync.join(invite, name);
+    if (typeof result === 'object') this.campaigns.put(result.campaigns);
     return result;
   }
 

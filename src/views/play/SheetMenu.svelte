@@ -20,6 +20,7 @@
   import { look } from '../../look.svelte.ts';
   import { lookLine, sheetColorChoice } from '../../look.ts';
   import SheetColorWindow from '../SheetColorWindow.svelte';
+  import CampaignWindow from '../sync/CampaignWindow.svelte';
   import { sheetColorName } from '../sheet-color-names.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
   import { pointWhen } from '../../store/restore-points.ts';
@@ -104,6 +105,18 @@
   const color = $derived(sheetColorChoice(valueOf(open.fields, 'Color.Theme')));
   /** The About window, the same. */
   let about = $state(false);
+  /** The Campaign window, the same; only with a sync code, since the campaigns are the service's. */
+  let campaign = $state(false);
+  const synced = $derived(session.sync.account !== null);
+  $effect(() => {
+    if (synced) void session.campaigns.refresh();
+  });
+  const campaignNow = $derived.by(() => {
+    const chosen = open.meta.campaign;
+    if (chosen === 'none') return t.campaignNone;
+    if (chosen === undefined) return t.campaignUnset;
+    return session.campaigns.named(chosen)?.name ?? '…';
+  });
   const lookShown = $derived(lookLine(look.current, t));
   const rulesOn = $derived(Object.values(homebrew.switches).filter(Boolean).length);
   const buildHref = $derived(`#/character/${encodeURIComponent(open.meta.id)}/build`);
@@ -141,6 +154,8 @@
   <LookWindow {onclose} {session} {t} />
 {:else if colors}
   <SheetColorWindow {session} {onclose} {t} />
+{:else if campaign}
+  <CampaignWindow {session} {onclose} {t} />
 {:else if about}
   <AboutWindow {onclose} {t} />
 {:else}
@@ -240,6 +255,17 @@
           {t.buildChange}
         </button>
       </div>
+      {#if synced}
+        <div class="setting">
+          <span id="campaign-label">
+            {t.campaignSetting}<small>{t.campaignSettingLine}</small>
+            <small class="now">{campaignNow}</small>
+          </span>
+          <button type="button" aria-describedby="campaign-label" disabled={busy} onclick={() => (campaign = true)}>
+            {t.buildChange}
+          </button>
+        </div>
+      {/if}
     </div>
 
     <h3>{t.menuBrowser}</h3>
