@@ -1,4 +1,4 @@
-// The group's storage, the "Lager": one shared list for everyone with a sync code.
+// A campaign's storage, the "Lager": one shared list for the campaign's players and game master (campaigns.ts).
 // Groups of items ("magic items", "materials", …), each either with a place per item (in the Lager, with a
 // character, gone) or with counts; and the group's gold.
 //
@@ -180,17 +180,26 @@ interface LagerRow {
 }
 
 /** GET /lager: the whole Lager, or only `{version}` when it is still at `since` (the app's polling). */
-export async function readLager({ db }: Context, since: number | null): Promise<Lager | { version: number }> {
+export async function readLager(
+  { db }: Context,
+  campaign: number,
+  since: number | null,
+): Promise<Lager | { version: number }> {
   const [head] = await db.rows<LagerRow>(
     `SELECT l.version, l.copper, l.gold_note, l.updated, p.name AS by_name
-     FROM lager l LEFT JOIN players p ON p.id = l.updated_by WHERE l.id = 1`,
+     FROM lager l LEFT JOIN players p ON p.id = l.updated_by WHERE l.id = ?`,
+    [campaign],
   );
   if (!head) throw new Error('the lager row is missing');
   if (since !== null && since === head.version) return { version: head.version };
-  const groups = await db.rows<GroupRow>('SELECT id, name, kind FROM lager_groups ORDER BY position, id');
+  const groups = await db.rows<GroupRow>(
+    'SELECT id, name, kind FROM lager_groups WHERE campaign_id = ? ORDER BY position, id',
+    [campaign],
+  );
   const items = await db.rows<ItemRow>(
     `SELECT i.id, i.group_id, i.name, i.count, i.place, i.note, i.rarity, i.updated, p.name AS by_name
-     FROM lager_items i LEFT JOIN players p ON p.id = i.updated_by ORDER BY i.position, i.id`,
+     FROM lager_items i LEFT JOIN players p ON p.id = i.updated_by WHERE i.campaign_id = ? ORDER BY i.position, i.id`,
+    [campaign],
   );
   return {
     version: head.version,
@@ -214,18 +223,29 @@ export async function readLager({ db }: Context, since: number | null): Promise<
   };
 }
 
-async function countOf(db: Queries, table: 'lager_groups' | 'lager_items'): Promise<number> {
-  const [row] = await db.rows<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`);
+async function countOf(db: Queries, table: 'lager_groups' | 'lager_items', campaign: number): Promise<number> {
+  const [row] = await db.rows<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE campaign_id = ?`, [campaign]);
   return Number(row?.n ?? 0);
 }
 
 /** The next position at the end of a list, so new groups and items come last. */
-async function nextPosition(db: Queries, table: 'lager_groups' | 'lager_items'): Promise<number> {
-  const [row] = await db.rows<{ p: number | null }>(`SELECT MAX(position) AS p FROM ${table}`);
+async function nextPosition(db: Queries, table: 'lager_groups' | 'lager_items', campaign: number): Promise<number> {
+  const [row] = await db.rows<{ p: number | null }>(`SELECT MAX(position) AS p FROM ${table} WHERE campaign_id = ?`, [
+    campaign,
+  ]);
   return Number(row?.p ?? 0) + 1;
 }
 
-type Apply<K extends Op['op']> = (db: Queries, op: Extract<Op, { op: K }>, stamp: Param[]) => Promise<void>;
+/**
+ * Applies one op to one campaign's Lager. Every statement names the campaign, so an id from another campaign's Lager
+ * (ids are the app's UUIDs, unique across all of them) finds nothing here.
+ */
+type Apply<K extends Op['op']> = (
+  db: Queries,
+  op: Extract<Op, { op: K }>,
+  stamp: Param[],
+  campaign: number,
+) => Promise<void>;
 
 /** The columns a "set" op may change, in the order they are written. */
 const SET_COLUMNS = ['name', 'place', 'note', 'rarity'] as const;
@@ -236,46 +256,54 @@ const SET_COLUMNS = ['name', 'place', 'note', 'rarity'] as const;
  * count twice: the request's id guards against that, changeLager.) `stamp` is [now, player].
  */
 const APPLY: { [K in Op['op']]: Apply<K> } = {
-  addGroup: async (db, op, stamp) => {
-    if ((await countOf(db, 'lager_groups')) >= LIMITS.groups) throw new Refusal(BAD_REQUEST, 'too many groups');
+  addGroup: async (db, op, stamp, campaign) => {
+    if ((await countOf(db, 'lager_groups', campaign)) >= LIMITS.groups) {
+      throw new Refusal(BAD_REQUEST, 'too many groups');
+    }
     await db.change(
-      'INSERT IGNORE INTO lager_groups (id, name, kind, position, updated, updated_by) VALUES (?, ?, ?, ?, ?, ?)',
-      [op.id, op.name, op.kind, await nextPosition(db, 'lager_groups'), ...stamp],
+      `INSERT IGNORE INTO lager_groups (id, campaign_id, name, kind, position, updated, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [op.id, campaign, op.name, op.kind, await nextPosition(db, 'lager_groups', campaign), ...stamp],
     );
   },
-  renameGroup: async (db, op, stamp) => {
-    await db.change('UPDATE lager_groups SET name = ?, updated = ?, updated_by = ? WHERE id = ?', [
+  renameGroup: async (db, op, stamp, campaign) => {
+    await db.change('UPDATE lager_groups SET name = ?, updated = ?, updated_by = ? WHERE id = ? AND campaign_id = ?', [
       op.name,
       ...stamp,
       op.id,
+      campaign,
     ]);
   },
-  removeGroup: async (db, op) => {
+  removeGroup: async (db, op, _stamp, campaign) => {
     // Its items go with it (the app asks first when the group isn't empty).
-    await db.change('DELETE FROM lager_items WHERE group_id = ?', [op.id]);
-    await db.change('DELETE FROM lager_groups WHERE id = ?', [op.id]);
+    await db.change('DELETE FROM lager_items WHERE group_id = ? AND campaign_id = ?', [op.id, campaign]);
+    await db.change('DELETE FROM lager_groups WHERE id = ? AND campaign_id = ?', [op.id, campaign]);
   },
   /**
    * The groups in this order (the group's own order, the same for everyone). A group the request
    * doesn't name (one added meanwhile) keeps its place relative to the others, after the named ones.
    */
-  orderGroups: async (db, op) => {
+  orderGroups: async (db, op, _stamp, campaign) => {
     const named = op.ids.map(() => '?').join(', ');
-    await db.change(`UPDATE lager_groups SET position = position + ? WHERE id NOT IN (${named})`, [
+    await db.change(`UPDATE lager_groups SET position = position + ? WHERE campaign_id = ? AND id NOT IN (${named})`, [
       op.ids.length,
+      campaign,
       ...op.ids,
     ]);
     await op.ids.reduce(async (done: Promise<void>, id, at) => {
       await done;
-      await db.change('UPDATE lager_groups SET position = ? WHERE id = ?', [at + 1, id]);
+      await db.change('UPDATE lager_groups SET position = ? WHERE id = ? AND campaign_id = ?', [at + 1, id, campaign]);
     }, Promise.resolve());
   },
-  add: async (db, op, stamp) => {
-    if ((await countOf(db, 'lager_items')) >= LIMITS.items) throw new Refusal(BAD_REQUEST, 'too many items');
-    // Only into a group that is still there: INSERT … SELECT finds no row when it was removed meanwhile.
+  add: async (db, op, stamp, campaign) => {
+    if ((await countOf(db, 'lager_items', campaign)) >= LIMITS.items) {
+      throw new Refusal(BAD_REQUEST, 'too many items');
+    }
+    // Only into a group of this Lager that is still there: INSERT … SELECT finds no row when it was removed meanwhile.
     await db.change(
-      `INSERT IGNORE INTO lager_items (id, group_id, name, count, place, note, rarity, position, updated, updated_by)
-       SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ? FROM lager_groups WHERE id = ?`,
+      `INSERT IGNORE INTO lager_items
+         (id, campaign_id, group_id, name, count, place, note, rarity, position, updated, updated_by)
+       SELECT ?, campaign_id, id, ?, ?, ?, ?, ?, ?, ?, ? FROM lager_groups WHERE id = ? AND campaign_id = ?`,
       [
         op.id,
         op.name,
@@ -283,57 +311,60 @@ const APPLY: { [K in Op['op']]: Apply<K> } = {
         op.place,
         op.note,
         op.rarity ?? '',
-        await nextPosition(db, 'lager_items'),
+        await nextPosition(db, 'lager_items', campaign),
         ...stamp,
         op.group,
+        campaign,
       ],
     );
   },
-  count: async (db, op, stamp) => {
+  count: async (db, op, stamp, campaign) => {
     // Never below 0 and never above the limit, whatever two players did at once.
     await db.change(
       `UPDATE lager_items SET count = LEAST(?, GREATEST(0, CAST(count AS SIGNED) + ?)), updated = ?, updated_by = ?
-       WHERE id = ?`,
-      [LIMITS.count, op.by, ...stamp, op.id],
+       WHERE id = ? AND campaign_id = ?`,
+      [LIMITS.count, op.by, ...stamp, op.id, campaign],
     );
   },
-  set: async (db, op, stamp) => {
+  set: async (db, op, stamp, campaign) => {
     const named = SET_COLUMNS.filter((column) => op[column] !== undefined);
     const sets = named.map((column) => `${column} = ?`);
     const params: Param[] = named.map((column) => op[column] ?? '');
     if (op.group !== undefined) {
       // Moved only into a group that exists; otherwise it stays where it is.
-      sets.push('group_id = COALESCE((SELECT g.id FROM lager_groups g WHERE g.id = ?), group_id)');
-      params.push(op.group);
+      sets.push(
+        'group_id = COALESCE((SELECT g.id FROM lager_groups g WHERE g.id = ? AND g.campaign_id = ?), group_id)',
+      );
+      params.push(op.group, campaign);
     }
     if (!sets.length) return;
-    await db.change(`UPDATE lager_items SET ${sets.join(', ')}, updated = ?, updated_by = ? WHERE id = ?`, [
-      ...params,
-      ...stamp,
-      op.id,
-    ]);
+    await db.change(
+      `UPDATE lager_items SET ${sets.join(', ')}, updated = ?, updated_by = ? WHERE id = ? AND campaign_id = ?`,
+      [...params, ...stamp, op.id, campaign],
+    );
   },
-  remove: async (db, op) => {
-    await db.change('DELETE FROM lager_items WHERE id = ?', [op.id]);
+  remove: async (db, op, _stamp, campaign) => {
+    await db.change('DELETE FROM lager_items WHERE id = ? AND campaign_id = ?', [op.id, campaign]);
   },
-  gold: async (db, op) => {
+  gold: async (db, op, _stamp, campaign) => {
     if (op.to !== undefined) {
-      await db.change('UPDATE lager SET copper = ? WHERE id = 1', [op.to]);
+      await db.change('UPDATE lager SET copper = ? WHERE id = ?', [op.to, campaign]);
       return;
     }
-    await db.change('UPDATE lager SET copper = LEAST(?, GREATEST(0, copper + ?)) WHERE id = 1', [
+    await db.change('UPDATE lager SET copper = LEAST(?, GREATEST(0, copper + ?)) WHERE id = ?', [
       LIMITS.copper,
       op.by ?? 0,
+      campaign,
     ]);
   },
-  goldNote: async (db, op) => {
-    await db.change('UPDATE lager SET gold_note = ? WHERE id = 1', [op.note]);
+  goldNote: async (db, op, _stamp, campaign) => {
+    await db.change('UPDATE lager SET gold_note = ? WHERE id = ?', [op.note, campaign]);
   },
 };
 
 /** Applies one op (TypeScript can't pair a union member with its table entry, hence the cast). */
-const apply = (db: Queries, op: Op, stamp: Param[]): Promise<void> =>
-  (APPLY[op.op] as Apply<Op['op']>)(db, op as never, stamp);
+const apply = (db: Queries, op: Op, stamp: Param[], campaign: number): Promise<void> =>
+  (APPLY[op.op] as Apply<Op['op']>)(db, op as never, stamp, campaign);
 
 /** Thrown inside the transaction when the request was applied before: rolls back the version step. */
 class Repeated extends Error {}
@@ -343,7 +374,12 @@ class Repeated extends Error {}
  * whole or not at all (an op can still fail while it is applied, "too many items"), and one with an id the service
  * has seen counts once, so the app may send it again when the answer got lost.
  */
-export async function changeLager(context: Context, device: Device, body: Record<string, unknown>): Promise<Lager> {
+export async function changeLager(
+  context: Context,
+  device: Device,
+  campaign: number,
+  body: Record<string, unknown>,
+): Promise<Lager> {
   const ops = parseOps(body);
   const request = requestOf(body);
   const { db, now } = context;
@@ -354,7 +390,10 @@ export async function changeLager(context: Context, device: Device, body: Record
       // knows to read again. Moving it first also locks the Lager's row until the commit, so the players' requests
       // run one after the other: no deadlocks between two requests that touch the same items in another order,
       // and the limits and positions count what is really there.
-      await tx.change('UPDATE lager SET version = version + 1, updated = ?, updated_by = ? WHERE id = 1', stamp);
+      await tx.change('UPDATE lager SET version = version + 1, updated = ?, updated_by = ? WHERE id = ?', [
+        ...stamp,
+        campaign,
+      ]);
       if (request !== null) {
         await tx.change('DELETE FROM lager_requests WHERE at < ?', [now - REQUEST_KEEP_MS]);
         const { affected } = await tx.change('INSERT IGNORE INTO lager_requests (id, at) VALUES (?, ?)', [
@@ -364,12 +403,12 @@ export async function changeLager(context: Context, device: Device, body: Record
         if (!affected) throw new Repeated();
       }
       // One after the other, in the order the player made them.
-      for (const op of ops) await apply(tx, op, stamp);
+      for (const op of ops) await apply(tx, op, stamp, campaign);
     });
   } catch (error) {
     if (!(error instanceof Repeated)) throw error;
   }
-  return (await readLager(context, null)) as Lager;
+  return (await readLager(context, campaign, null)) as Lager;
 }
 
 /** `?since=12` from the request's address, or null. */

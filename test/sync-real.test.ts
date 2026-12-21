@@ -29,6 +29,8 @@ const settings = {
 };
 const ADMIN = 'admin secret';
 const TABLES = [
+  'invites',
+  'campaign_players',
   'lager_requests',
   'lager_items',
   'lager_groups',
@@ -36,6 +38,8 @@ const TABLES = [
   'characters',
   'devices',
   'attempts',
+  'campaigns',
+  'player_groups',
   'players',
   'schema_version',
 ];
@@ -50,11 +54,20 @@ async function addPlayer(name: string): Promise<string> {
   const res = await fetch(`${base}/admin`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en' },
-    body: new URLSearchParams({ password: ADMIN, action: 'add', name }).toString(),
+    body: new URLSearchParams({ password: ADMIN, addPlayer: '1', 'playerName-1': name, 'join-1': '1' }).toString(),
   });
   const page = await res.text();
-  const start = page.indexOf('class="code">') + 'class="code">'.length;
-  return page.slice(start, page.indexOf('<', start));
+  const start = page.indexOf('#/join/') + '#/join/'.length;
+  const invite = page.slice(start, page.indexOf('<', start));
+  // The link makes the code on a device; that device is forgotten again, so the test's own sign-ins are the only ones.
+  const joined = await fetch(`${base}/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ invite, device: 'Invite' }),
+  });
+  const { code, token, device } = (await joined.json()) as { code: string; token: string; device: number };
+  await fetch(`${base}/devices/${device}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  return code;
 }
 
 let clock = Date.parse('2026-11-15T18:00:00Z');
@@ -119,7 +132,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
 
   beforeEach(async () => {
     await db.change(`DROP TABLE IF EXISTS ${TABLES.join(', ')}`);
-    const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN }, db);
+    const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN, APP_URL: 'https://app.example/' }, db);
     server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));
     base = `http://localhost:${(server.address() as AddressInfo).port}`;

@@ -12,6 +12,7 @@ import { LIMITS, parseOp, parseOps, sinceOf } from './lager.ts';
 const OK = 200;
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
 const G1 = 'g-magic';
 const G2 = 'g-materials';
 const I1 = 'i-rope';
@@ -112,6 +113,8 @@ const settings = {
 };
 const ADMIN = 'admin secret';
 const TABLES = [
+  'invites',
+  'campaign_players',
   'lager_requests',
   'lager_items',
   'lager_groups',
@@ -119,6 +122,8 @@ const TABLES = [
   'characters',
   'devices',
   'attempts',
+  'campaigns',
+  'player_groups',
   'players',
   'schema_version',
 ];
@@ -141,16 +146,29 @@ async function call(method: string, path: string, body?: unknown, token?: string
 }
 
 /** A made-up player with a device signed in; returns the device's token. */
-async function player(name: string): Promise<string> {
+/** The admin page's answer to a form. */
+async function admin(fields: Record<string, string>): Promise<string> {
   const res = await fetch(`${base}/admin`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en' },
-    body: new URLSearchParams({ password: ADMIN, action: 'add', name }).toString(),
+    body: new URLSearchParams({ password: ADMIN, ...fields }).toString(),
+  });
+  return res.text();
+}
+
+/** A new player in the first group's first campaign (where the Lager from before campaigns is), signed in. */
+async function player(name: string, campaigns: string[] = ['1']): Promise<string> {
+  const form = new URLSearchParams({ password: ADMIN, addPlayer: '1', 'playerName-1': name });
+  campaigns.forEach((c) => form.append('join-1', c));
+  const res = await fetch(`${base}/admin`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en' },
+    body: form.toString(),
   });
   const page = await res.text();
-  const at = page.indexOf('class="code">') + 'class="code">'.length;
-  const code = page.slice(at, page.indexOf('<', at));
-  const { body } = await call('POST', '/login', { code, device: 'Laptop' });
+  const at = page.indexOf('#/join/') + '#/join/'.length;
+  const invite = page.slice(at, page.indexOf('<', at));
+  const { body } = await call('POST', '/join', { invite, device: 'Laptop' });
   return body.token as string;
 }
 
@@ -182,7 +200,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
   beforeEach(async () => {
     now = START;
     await db.change(`DROP TABLE IF EXISTS ${TABLES.join(', ')}`);
-    const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN }, db, () => now);
+    const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN, APP_URL: 'https://app.example/' }, db, () => now);
     server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));
     base = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -446,7 +464,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     // A live database from before the Lager: schema version 1, no Lager tables.
     await db.change('DROP TABLE lager_requests, lager_items, lager_groups, lager');
     await db.change('UPDATE schema_version SET version = 1');
-    expect(await migrate(db)).toBe(3);
+    expect(await migrate(db)).toBe(4);
     expect(await db.rows('SELECT name FROM players')).toEqual([{ name: 'Aria' }]);
     expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ version: 0, copper: 0, items: [] });
     // Run again (a second process starting): nothing changes.
@@ -466,7 +484,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     // The live database before this step: schema version 2, no rarity column.
     await db.change('ALTER TABLE lager_items DROP COLUMN rarity');
     await db.change('UPDATE schema_version SET version = 2');
-    expect(await migrate(db)).toBe(3);
+    expect(await migrate(db)).toBe(4);
     expect(item((await call('GET', '/lager', undefined, token)).body, I1)).toMatchObject({ rarity: '' });
     now += STEP;
     const { body } = await change(
@@ -485,7 +503,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     expect(item(none.body, I1)).toMatchObject({ rarity: '' });
     // Run the step again (a second process starting): the column is there, nothing fails.
     await db.change('UPDATE schema_version SET version = 2');
-    expect(await migrate(db)).toBe(3);
+    expect(await migrate(db)).toBe(4);
   });
 
   it('refuses a request with one bad op without applying any of it', async () => {
@@ -493,5 +511,104 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     const { status } = await change(token, { op: 'gold', to: GOLD }, { op: 'count', id: I1 });
     expect(status).toBe(BAD_REQUEST);
     expect((await call('GET', '/lager', undefined, token)).body.copper).toBe(0);
+  });
+
+  it('keeps each campaign’s Lager apart, and lets a player reach only their own campaigns', async () => {
+    const page = await admin({ addCampaign: '1', 'campaignName-1': 'Salt Road' });
+    expect(page).toContain('Salt Road');
+    const [salt] = await db.rows<{ id: number }>("SELECT id FROM campaigns WHERE name = 'Salt Road'");
+    const road = String(salt?.id);
+    const aria = await player('Aria', ['1', road]);
+    const bren = await player('Bren');
+    // An app from before campaigns names none and gets the oldest campaign, the one with the old Lager.
+    await change(aria, { op: 'addGroup', id: G1, name: 'Magic items', kind: 'place' });
+    const road1 = await call('POST', '/lager', { campaign: salt?.id, ops: [{ op: 'gold', to: GOLD }] }, aria);
+    expect(road1.status).toBe(OK);
+    expect(road1.body).toMatchObject({ copper: GOLD, groups: [] });
+    expect((await call('GET', '/lager?campaign=1', undefined, bren)).body).toMatchObject({ copper: 0 });
+    expect((await call('GET', '/lager', undefined, bren)).body.groups).toHaveLength(1);
+    // Bren doesn't play in the Salt Road: neither reading nor changing its Lager.
+    expect((await call('GET', `/lager?campaign=${road}`, undefined, bren)).status).toBe(FORBIDDEN);
+    const refused = await call('POST', '/lager', { campaign: salt?.id, ops: [{ op: 'gold', to: 1 }] }, bren);
+    expect(refused.status).toBe(FORBIDDEN);
+    // An id from the first Lager does nothing in the second one.
+    await call('POST', '/lager', { campaign: salt?.id, ops: [{ op: 'renameGroup', id: G1, name: 'Stolen' }] }, aria);
+    await call('POST', '/lager', { campaign: salt?.id, ops: [{ op: 'add', id: I1, group: G1, name: 'Rope' }] }, aria);
+    const first = (await call('GET', '/lager?campaign=1', undefined, aria)).body;
+    expect(first).toMatchObject({ groups: [{ id: G1, name: 'Magic items' }], items: [] });
+    expect((await call('GET', '/lager?campaign=x', undefined, aria)).status).toBe(BAD_REQUEST);
+    // What the app asks to know where it plays.
+    const listed = await call('GET', '/campaigns', undefined, aria);
+    expect(listed.body.campaigns).toMatchObject([
+      { id: 1, name: 'Campaign', gm: '', leads: false, players: ['Aria', 'Bren'] },
+      { id: salt?.id, name: 'Salt Road', players: ['Aria'] },
+    ]);
+  });
+
+  it('deletes a campaign’s Lager with it, and only on the second press', async () => {
+    await admin({ addCampaign: '1', 'campaignName-1': 'Short' });
+    const [short] = await db.rows<{ id: number }>("SELECT id FROM campaigns WHERE name = 'Short'");
+    const id = String(short?.id);
+    const aria = await player('Aria', [id]);
+    await call(
+      'POST',
+      '/lager',
+      { campaign: short?.id, ops: [{ op: 'addGroup', id: G2, name: 'Ore', kind: 'count' }] },
+      aria,
+    );
+    expect(await admin({ removeCampaign: id })).toContain('Remove Short?');
+    expect(await db.rows('SELECT id FROM lager_groups WHERE id = ?', [G2])).toHaveLength(1);
+    expect(await admin({ removeCampaignConfirmed: id })).toContain('Short was removed.');
+    expect(await db.rows('SELECT id FROM lager_groups WHERE id = ?', [G2])).toEqual([]);
+    expect(await db.rows('SELECT id FROM lager WHERE id = ?', [id])).toEqual([]);
+    expect((await call('GET', `/lager?campaign=${id}`, undefined, aria)).status).toBe(FORBIDDEN);
+  });
+
+  it('saves a campaign’s game master and players from the group only', async () => {
+    await admin({ action: 'addGroup', groupName: 'Other table' });
+    await player('Aria');
+    const [aria] = await db.rows<{ id: number }>("SELECT id FROM players WHERE name = 'Aria'");
+    const outsider = await db.change(
+      "INSERT INTO players (name, code_hash, group_id, created) VALUES ('Zed', 'x', 2, 0)",
+    );
+    const form = new URLSearchParams({
+      password: ADMIN,
+      saveCampaign: '1',
+      'name-1': 'Ashfall',
+      'gm-1': String(aria?.id),
+    });
+    form.append('players-1', String(outsider.insertId));
+    form.append('players-1', String(aria?.id));
+    await fetch(`${base}/admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en' },
+      body: form.toString(),
+    });
+    expect(await db.rows('SELECT name, gm_player_id FROM campaigns WHERE id = 1')).toEqual([
+      { name: 'Ashfall', gm_player_id: aria?.id },
+    ]);
+    expect(await db.rows('SELECT player_id FROM campaign_players WHERE campaign_id = 1')).toEqual([
+      { player_id: aria?.id },
+    ]);
+  });
+
+  it('moves a database from before campaigns into one group and campaign, Lager and players included', async () => {
+    const token = await player('Aria');
+    await change(token, { op: 'addGroup', id: G1, name: 'Magic items', kind: 'place' }, { op: 'gold', to: GOLD });
+    // The live database before campaigns: schema version 3.
+    await db.change('DROP TABLE invites, campaign_players, campaigns, player_groups');
+    await db.change('ALTER TABLE players DROP COLUMN group_id');
+    await db.change('ALTER TABLE lager_groups DROP INDEX lager_groups_campaign, DROP COLUMN campaign_id');
+    await db.change('ALTER TABLE lager_items DROP INDEX lager_items_campaign, DROP COLUMN campaign_id');
+    await db.change('ALTER TABLE lager MODIFY id TINYINT UNSIGNED NOT NULL');
+    await db.change('UPDATE schema_version SET version = 3');
+    expect(await migrate(db)).toBe(4);
+    // Run again from the start of the step (a second process, or a step that stopped halfway): nothing changes.
+    await db.change('UPDATE schema_version SET version = 3');
+    expect(await migrate(db)).toBe(4);
+    expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ copper: GOLD, groups: [{ id: G1 }] });
+    expect((await call('GET', '/campaigns', undefined, token)).body.campaigns).toMatchObject([
+      { id: 1, group: 'Group', players: ['Aria'] },
+    ]);
   });
 });

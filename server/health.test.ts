@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { adminPage, langOf } from './admin.ts';
+import { adminPage, appUrlOf, langOf } from './admin.ts';
 import { errorCode, partsOf, service } from './app.ts';
 import { databaseDebug, health } from './health.ts';
 import { allowedOrigins, corsHeaders } from './http.ts';
@@ -143,7 +143,7 @@ describe('the admin page', () => {
     expect(langOf('de-DE,de;q=0.9,en;q=0.8')).toBe('de');
     expect(langOf('en-GB,de;q=0.5')).toBe('en');
     expect(langOf(undefined)).toBe('en');
-    expect(adminPage('de')).toContain('Spieler hinzufügen');
+    expect(adminPage('de')).toContain('Admin-Passwort');
   });
 
   it('names the build that runs, linked to its source unless it was built from changed files', () => {
@@ -159,28 +159,44 @@ describe('the admin page', () => {
   });
 
   it('shows names as text, never as markup', () => {
+    const bob = { id: 1, name: '<b>Bob</b>', devices: 0, characters: 0, last_seen: null };
+    const campaign = { id: 1, name: '<i>Ash</i>', gm: 1, players: [1], items: 0, copper: 0 };
     const page = adminPage('en', {
-      players: [{ id: 1, name: '<b>Bob</b>', devices: 0, characters: 0, last_seen: null }],
+      groups: [{ id: 1, name: '<u>Thursday</u>', campaigns: [campaign], players: [bob] }],
+      link: { name: '<b>Bob</b>', url: 'https://example.org/#/join/"x', expires: 0 },
       password: '"><script>',
     });
     expect(page).toContain('&lt;b&gt;Bob&lt;/b&gt;');
     expect(page).not.toContain('<b>Bob');
+    expect(page).not.toContain('<i>Ash');
+    expect(page).not.toContain('<u>Thursday');
+    expect(page).not.toContain('join/"x');
     expect(page).not.toContain('"><script>');
   });
 
   it('asks "Remove?" in a form of its own, so Enter in the name box never removes a player', () => {
     const cato = { id: 1, name: 'Cato', devices: 1, characters: 1, last_seen: null };
     const page = adminPage('en', {
-      players: [cato],
-      removing: { id: cato.id, name: cato.name },
+      groups: [{ id: 1, name: 'Group', campaigns: [], players: [cato] }],
+      removing: { kind: 'player', id: cato.id, name: cato.name },
       password: 'pw"',
     });
     const forms = page.split('<form').slice(1);
     const ask = forms.find((f) => f.includes('removeConfirmed'));
-    const main = forms.find((f) => f.includes('name="name"'));
+    const main = forms.find((f) => f.includes('name="playerName-1"'));
     expect(ask).toBeDefined();
     expect(ask).toContain('type="hidden" name="password" value="pw&quot;"');
     // Enter in a text box presses its form's first button: in the main form that must not be the removal.
     expect(main).not.toContain('removeConfirmed');
+    // ... and its first button only shows the page again.
+    expect(main?.match(/<button[^>]*>/)?.[0]).toContain('value="list"');
+  });
+
+  it('makes invite links only to an http(s) app address', () => {
+    expect(appUrlOf('https://remph.de/mpmb')).toBe('https://remph.de/mpmb/');
+    expect(appUrlOf(' https://example.org/ ')).toBe('https://example.org/');
+    expect(appUrlOf('remph.de/mpmb')).toBeNull();
+    expect(appUrlOf('https://example.org/#/x')).toBeNull();
+    expect(appUrlOf(undefined)).toBeNull();
   });
 });

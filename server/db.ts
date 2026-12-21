@@ -74,7 +74,13 @@ const isDeadlock = (error: unknown) => (error as { errno?: unknown } | null)?.er
 
 /** MySQL's and MariaDB's error for a column that is there already ("Duplicate column name"). */
 const ER_DUP_FIELDNAME = 1060;
-const isDuplicateColumn = (error: unknown) => (error as { errno?: unknown } | null)?.errno === ER_DUP_FIELDNAME;
+/** The same for an index ("Duplicate key name"). */
+const ER_DUP_KEYNAME = 1061;
+/** A column or index a second process (or a step that stopped halfway) added already. */
+const isDuplicateColumn = (error: unknown) => {
+  const errno = (error as { errno?: unknown } | null)?.errno;
+  return errno === ER_DUP_FIELDNAME || errno === ER_DUP_KEYNAME;
+};
 
 async function inTransaction<T>(pool: Pool, work: (db: Queries) => Promise<T>): Promise<T> {
   for (let tries = 1; ; tries++) {
@@ -196,6 +202,52 @@ const STEPS: readonly (readonly string[])[] = [
   ],
   // Version 3: a magic item's rarity in the Lager ('' for none, and for every item that was there before).
   ["ALTER TABLE lager_items ADD COLUMN rarity VARCHAR(16) NOT NULL DEFAULT '' AFTER note"],
+  // Version 4: groups of players and their campaigns (campaigns.ts). A campaign has a game master, its players and a
+  // Lager of its own: its row in `lager` has the campaign's id, and its Lager groups and items carry it too. What was
+  // there before becomes group 1 with campaign 1, which keeps the Lager (row 1) and every player. Invite links let
+  // the admin add a player without ever seeing their code: the link's token is kept as a hash, like a device's.
+  [
+    `CREATE TABLE IF NOT EXISTS player_groups (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(80) NOT NULL UNIQUE,
+      created BIGINT NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    "INSERT IGNORE INTO player_groups (id, name, created) VALUES (1, 'Group', 0)",
+    `CREATE TABLE IF NOT EXISTS campaigns (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      group_id INT UNSIGNED NOT NULL,
+      name VARCHAR(80) NOT NULL,
+      gm_player_id INT UNSIGNED NULL,
+      created BIGINT NOT NULL,
+      UNIQUE KEY (group_id, name),
+      FOREIGN KEY (group_id) REFERENCES player_groups (id) ON DELETE CASCADE,
+      FOREIGN KEY (gm_player_id) REFERENCES players (id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    "INSERT IGNORE INTO campaigns (id, group_id, name, created) VALUES (1, 1, 'Campaign', 0)",
+    `CREATE TABLE IF NOT EXISTS campaign_players (
+      campaign_id INT UNSIGNED NOT NULL,
+      player_id INT UNSIGNED NOT NULL,
+      PRIMARY KEY (campaign_id, player_id),
+      FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE,
+      FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    'INSERT IGNORE INTO campaign_players (campaign_id, player_id) SELECT 1, id FROM players',
+    'ALTER TABLE players ADD COLUMN group_id INT UNSIGNED NULL AFTER code_hash',
+    'UPDATE players SET group_id = 1 WHERE group_id IS NULL',
+    `CREATE TABLE IF NOT EXISTS invites (
+      token_hash CHAR(64) NOT NULL PRIMARY KEY,
+      player_id INT UNSIGNED NOT NULL,
+      created BIGINT NOT NULL,
+      expires BIGINT NOT NULL,
+      FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    // The Lager's row id was a TINYINT for the one Lager; it is the campaign's id now.
+    'ALTER TABLE lager MODIFY id INT UNSIGNED NOT NULL',
+    'ALTER TABLE lager_groups ADD COLUMN campaign_id INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',
+    'ALTER TABLE lager_items ADD COLUMN campaign_id INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',
+    'CREATE INDEX lager_groups_campaign ON lager_groups (campaign_id, position)',
+    'CREATE INDEX lager_items_campaign ON lager_items (campaign_id, position)',
+  ],
 ];
 
 /** Brings the tables up to the newest schema; safe to run on every start. Returns the version it ended at. */
@@ -216,7 +268,7 @@ export async function migrate(db: Db): Promise<number> {
       try {
         await db.change(sql);
       } catch (error) {
-        // MySQL has no ADD COLUMN IF NOT EXISTS: a column a second process added a moment ago is no failure.
+        // MySQL has no ADD COLUMN or CREATE INDEX IF NOT EXISTS: one a second process added a moment ago is no failure.
         if (!isDuplicateColumn(error)) throw error;
       }
     }
