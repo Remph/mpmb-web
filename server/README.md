@@ -129,8 +129,8 @@ pnpm build:server                        # bundles server/*.ts into server/dist/
 DB_HOST=localhost DB_NAME=mpmb DB_USER=mpmb DB_PASSWORD=… ADMIN_PASSWORD=… node server/start.cjs
 ```
 
-Then `http://localhost:3000/health` and `/admin`. `ALLOWED_ORIGINS=http://localhost:5173` lets the app's dev
-server call it too, and `VITE_SYNC_URL=http://localhost:3000 pnpm dev` points the app at it (the app's own
+Then `http://localhost:3000/health` and `/admin`. Add `ALLOWED_ORIGINS=http://localhost:5173` so the app's dev
+server may call it, and `VITE_SYNC_URL=http://localhost:3000 pnpm dev` points the app at it (the app's own
 Content-Security-Policy only applies on the webspace, through `public/.htaccess`).
 
 ## Tests
@@ -167,8 +167,7 @@ The Lager's ops, its shape and its limits are written once, in `src/lager/protoc
 - **Its own subdomain:** many hosts' Node.js runs per domain or subdomain, so the app calls it from another origin.
   Answers allow the app's origin (CORS, with the methods and headers a JSON request with a token needs) and say
   they may be read across origins (`Cross-Origin-Resource-Policy`), which the app's `Cross-Origin-Embedder-Policy`
-  needs. `https://remph.de`, where this repository's own copy runs, is always allowed (`server/http.ts`); every
-  other origin comes from `ALLOWED_ORIGINS`.
+  needs. Only the origins in `ALLOWED_ORIGINS` are allowed (`server/http.ts`); none is built in.
 - **Times as milliseconds** in BIGINT columns: no time zone between the service, MySQL and the devices.
 - **Tables built by the service** on its first request (`db.ts`, one step per schema version): nothing to run by
   hand at the database.
@@ -176,6 +175,8 @@ The Lager's ops, its shape and its limits are written once, in `src/lager/protoc
 
 ## What the app does with it
 
+- The app learns the service's address when it is built (`VITE_SYNC_URL`, `src/sync/api.ts`); a build without it
+  has no sync. This repository's deploy sets `https://sync.remph.de` (`.github/workflows/deploy.yml`).
 - The app's Content-Security-Policy (`public/.htaccess`) allows `connect-src` to the service (`https://sync.remph.de`
   in this repository; your own when you host it, `docs/self-hosting.md`). Its worker,
   which runs MPMB's and the players' add-on scripts, has no `fetch` (`src/worker/lockdown.ts`), so an add-on script

@@ -24,6 +24,7 @@
 
   const lager = $derived(store.lager);
   const line = $derived.by(() => {
+    if (!store.available) return t.lagerLineNoService;
     if (!store.on) return t.lagerLineOff;
     if (!lager?.groups.length) return t.lagerLineEmpty;
     return fill(t.lagerLine, { items: placeCounts(lager).lager, gold: goldText(lager.copper, t.locale) });

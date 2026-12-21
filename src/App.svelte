@@ -253,8 +253,8 @@
         <button type="button" class="link" onclick={() => (about = true)}>{t.aboutTitle}</button>
         <a href={SOURCE_URL}>{t.source}</a>
         <a href={MPMB_PATREON}>{t.supportMpmb}</a>
-        <!-- remph.de's policy covers the app and its sync (src/privacy.ts). -->
-        <a href={privacyUrl(lang)}>{t.privacy}</a>
+        <!-- Only when the build names a policy (src/privacy.ts). -->
+        {#if privacyUrl(lang)}<a href={privacyUrl(lang)}>{t.privacy}</a>{/if}
         {#if BUILD.commit}
           <!-- Which version is online, linked to its exact source (GPL); also handy in bug reports. -->
           <a href={sourceUrl(BUILD.commit)}>{fill(t.version, { commit: BUILD.commit.slice(0, 7), date: builtOn })}</a>

@@ -37,8 +37,8 @@ const HSTS_SECONDS = 31_536_000;
 const COMMON = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
-  // HTTPS only for sync.remph.de: remph.de's own Strict-Transport-Security (its root .htaccess) leaves out the
-  // subdomains, so the service sends its own. Browsers ignore it over plain
+  // HTTPS only for the service's host: the main site's Strict-Transport-Security may leave out its subdomains
+  // (remph.de's does), so the service sends its own. Browsers ignore it over plain
   // http://, where Plesk's redirect to https:// answers anyway.
   'Strict-Transport-Security': `max-age=${HSTS_SECONDS}`,
   // The app sends Cross-Origin-Embedder-Policy; a response it reads from another origin needs this (and CORS).
@@ -48,13 +48,17 @@ const COMMON = {
 /** How long a browser may reuse a preflight answer, in seconds. */
 const PREFLIGHT_SECONDS = 600;
 
-/** The browser origins allowed to call the service: the app's own, plus ALLOWED_ORIGINS (comma-separated). */
+/**
+ * The browser origins allowed to call the service: only those in ALLOWED_ORIGINS (comma-separated). None is built in,
+ * so a copy hosted elsewhere answers only its own app; without the setting, browsers can't read any answer.
+ */
 export function allowedOrigins(env: Readonly<Record<string, string | undefined>>): Set<string> {
-  const extra = (env.ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  return new Set(['https://remph.de', ...extra]);
+  return new Set(
+    (env.ALLOWED_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  );
 }
 
 /** CORS headers for a request from `origin`: none for an origin that isn't allowed (the browser then refuses). */
