@@ -98,7 +98,7 @@
   }
 
   li > button {
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .text {

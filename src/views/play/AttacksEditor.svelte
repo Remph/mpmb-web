@@ -212,8 +212,8 @@
   }
 
   .arrows button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0;
     font-size: 1.125rem;
   }
@@ -238,7 +238,7 @@
   .box input {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -256,7 +256,7 @@
   .plain {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--ink);
     font-size: 1rem;
     font-weight: 700;
@@ -290,7 +290,7 @@
   }
 
   .foot button {
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   /* Phones: the name gets a line of its own, to hit and damage share the next. */

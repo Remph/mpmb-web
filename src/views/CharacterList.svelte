@@ -221,7 +221,7 @@
     gap: 1rem;
     margin: 0 0 1.25rem;
     padding: 0.75rem 1rem;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 1px solid var(--line);
     border-radius: 0.75rem;
     background: var(--surface);
@@ -330,7 +330,7 @@
   .button {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 1rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

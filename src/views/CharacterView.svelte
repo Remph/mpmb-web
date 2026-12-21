@@ -5,6 +5,7 @@
   Every tap goes through MPMB's own fields (session.change), so rules and saving stay MPMB's.
 -->
 <script lang="ts">
+  import { BREAKPOINTS } from '../breakpoints.ts';
   import type { Edge } from '../play/edge.ts';
   import { readWeaponMarks } from '../play/edge.ts';
   import type { Texts } from '../i18n.ts';
@@ -71,16 +72,14 @@
   let tab = $state<Tab>('combat');
   let menuOpen = $state(false);
   let width = $state(0);
-  /** From this width the checks have their own column; below it they are a tab. Matches the CSS. */
-  const THREE_COLUMNS = 1100;
-  const wide = $derived(width >= THREE_COLUMNS);
+  /** From this width the checks have their own column; below it they are a tab. */
+  const wide = $derived(width >= BREAKPOINTS.threeColumns);
   /**
    * Below this width the phone layout: a one-row top bar,
    * the hit points as a strip that stays on every tab, the tabs at the bottom, the rarer places under "More".
-   * Matches the CSS's 699 px. 0 before the first measurement: the laptop layout, as before.
+   * 0 before the first measurement: the laptop layout, as before.
    */
-  const PHONE_BELOW = 700;
-  const phone = $derived(width > 0 && width < PHONE_BELOW);
+  const phone = $derived(width > 0 && width < BREAKPOINTS.phone);
   /** The bottom bar's places; Features, Profile and Notes sit behind More. */
   const MORE_TABS: readonly Tab[] = ['features', 'profile', 'notes'];
   let moreOpen = $state(false);
@@ -861,7 +860,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 1rem;
     border-radius: 0.5rem;
     background: var(--accent);
@@ -1102,7 +1101,7 @@
   /* The companions' switcher after the name: a small pill inside a 44 px target. */
   .switcher {
     flex: none;
-    min-width: 44px;
+    min-width: var(--tap);
     padding: 0;
     border-color: transparent;
     background: none;
@@ -1120,7 +1119,7 @@
   }
 
   .menu-icon {
-    width: 44px;
+    width: var(--tap);
     padding: 0;
     border-color: transparent;
     background: none;

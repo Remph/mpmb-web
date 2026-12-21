@@ -346,16 +346,12 @@
   .panel {
     min-width: 0;
     margin: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .empty a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--accent);
   }
 

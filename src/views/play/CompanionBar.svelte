@@ -231,7 +231,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 0.75rem;
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .now {
@@ -278,7 +278,7 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.25rem 0.75rem;
     line-height: 1.15;
     text-align: left;

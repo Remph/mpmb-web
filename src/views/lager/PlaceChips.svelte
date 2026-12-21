@@ -115,7 +115,7 @@
 
   input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

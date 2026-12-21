@@ -45,8 +45,8 @@
   .dot {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: var(--tap);
+    height: var(--tap);
     padding: 0;
     border: 0;
     border-radius: 50%;

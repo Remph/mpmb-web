@@ -92,10 +92,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
     font-size: 0.9375rem;
   }
 

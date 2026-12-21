@@ -265,10 +265,6 @@
 
   .panel {
     min-width: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .work {
@@ -327,7 +323,7 @@
   textarea {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -471,7 +467,7 @@
   .cancel {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     color: var(--accent);
     font-weight: 600;

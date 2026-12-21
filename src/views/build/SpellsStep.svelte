@@ -9,6 +9,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
+  import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { isOwnSpellKey, ownInfo, ownSpellKey } from '../../build/own-spells.ts';
   import type { OwnSpell } from '../../build/own-spells.ts';
   import { unsentFor, unsentSpells } from '../../build/spell-drafts.svelte.ts';
@@ -84,12 +85,12 @@
   const SHEET = '#sheet';
 
   /** Wide enough for the add list next to the chosen spells (the laptops, the iPad across). */
-  const wide = new MediaQuery('min-width: 1100px');
+  const wide = new MediaQuery(`min-width: ${BREAKPOINTS.threeColumns}px`);
   /**
    * Phones: the line that says whether the sheet is up to date sits above the sources, so
    * the sticky bar keeps only its two buttons, side by side, instead of a fifth of the screen.
    */
-  const phone = new MediaQuery('max-width: 699px');
+  const phone = new MediaQuery(below(BREAKPOINTS.phone));
 
   /**
    * `keep`: the picks to carry over a save the step made itself (an own spell written), which would
@@ -1161,7 +1162,7 @@
   }
 
   .chip-add {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border-radius: 22px;
     color: var(--accent);
@@ -1170,8 +1171,8 @@
 
   .icon {
     flex: none;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0;
   }
 
@@ -1212,7 +1213,7 @@
   /* The page's size, not the browser's smaller one for selects: a phone zooms into a box under 16 px. */
   .show select {
     max-width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     font: inherit;
     font-size: 1rem;
     font-weight: 400;

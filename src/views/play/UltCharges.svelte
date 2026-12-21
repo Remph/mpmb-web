@@ -348,7 +348,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     cursor: pointer;
     list-style: none;
@@ -404,7 +404,7 @@
   }
 
   input {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

@@ -86,7 +86,7 @@
       parts.push(`height: ${num('height')}px`);
     // A one-line text with a height stands next to inputs in MPMB's tables (a row label, a column's
     // value): it gets an input's height here too, so the rows line up.
-    if (num('height') && num('height') <= ONE_LINE && type === 'static_text') parts.push('min-height: 44px');
+    if (num('height') && num('height') <= ONE_LINE && type === 'static_text') parts.push('min-height: var(--tap)');
     return parts.join('; ');
   });
   /** Rows: MPMB lays out its tables as rows (align_row, align_distribute) of columns (views). */
@@ -409,7 +409,7 @@
   input[type='password'],
   textarea,
   select {
-    min-height: 44px;
+    min-height: var(--tap);
     min-width: 3rem;
     max-width: 100%;
     padding: 0.375rem 0.5rem;
@@ -446,7 +446,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .check input {
@@ -481,7 +481,7 @@
 
   .leaf {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 0;
     text-align: left;
     background: none;

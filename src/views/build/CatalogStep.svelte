@@ -112,7 +112,7 @@
 
   .search {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-bottom: 0.5rem;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
@@ -238,7 +238,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     border-radius: 0.5rem;
     background: var(--accent-soft);
     color: var(--accent);

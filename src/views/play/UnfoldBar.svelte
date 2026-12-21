@@ -94,7 +94,7 @@
   /* The middle column of an iPad held upright: seven tabs need the room, so only the arrow. */
   @container (max-width: 560px) {
     .unfold {
-      width: 44px;
+      width: var(--tap);
       padding: 0;
       justify-content: center;
     }

@@ -418,8 +418,8 @@
   }
 
   .icon {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0;
   }
 
@@ -511,7 +511,7 @@
 
   .add {
     justify-self: start;
-    min-height: 44px;
+    min-height: var(--tap);
     border-style: dashed;
     color: var(--accent);
   }

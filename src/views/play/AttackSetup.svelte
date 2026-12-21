@@ -203,8 +203,8 @@
   }
 
   .choice {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border-radius: 22px;
   }
@@ -233,7 +233,7 @@
 
   input {
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

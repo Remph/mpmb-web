@@ -4,6 +4,7 @@
   and for a new character. Every change goes through MPMB's own fields, as in the play view.
 -->
 <script lang="ts">
+  import { BREAKPOINTS } from '../../breakpoints.ts';
   import { onMount, tick, untrack } from 'svelte';
   import { guide } from '../../guide/guide.svelte.ts';
   import { guideSteps, mainAbilities, placeIn, suggestScores } from '../../guide/guide.ts';
@@ -95,12 +96,11 @@
   let menuOpen = $state(false);
   /**
    * Phones: below this width the ten steps fold into one picker
-   * above the step, with the way on under the step. Matches the CSS's 699 px and the play view's PHONE_BELOW.
+   * above the step, with the way on under the step.
    * 0 before the first measurement: the laptop layout, as before.
    */
-  const PHONE_BELOW = 700;
   let width = $state(0);
-  const phone = $derived(width > 0 && width < PHONE_BELOW);
+  const phone = $derived(width > 0 && width < BREAKPOINTS.phone);
   let stepsOpen = $state(false);
   const index = $derived(BUILD_STEPS.indexOf(step));
   const prev = $derived(BUILD_STEPS[index - 1]);
@@ -871,7 +871,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 0.75rem;
     border: 1px solid var(--accent);
     border-radius: 0.5rem;
@@ -890,7 +890,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 0.5rem;
     color: var(--ink-muted);
     font-weight: 600;
@@ -943,7 +943,7 @@
 
   /* Like the play view's ☰ on a phone: the bar's one button, quiet. */
   .menu-icon {
-    width: 44px;
+    width: var(--tap);
     padding: 0;
     border-color: transparent;
     background: none;
@@ -960,7 +960,7 @@
     top: 0;
     z-index: 5;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
     align-items: center;
     gap: 0.25rem;
     padding: 0.375rem max(0.25rem, env(safe-area-inset-right)) 0 max(0.25rem, env(safe-area-inset-left));
@@ -1078,7 +1078,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     color: var(--accent);
     font-weight: 600;

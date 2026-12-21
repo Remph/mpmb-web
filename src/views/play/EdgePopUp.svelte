@@ -175,7 +175,7 @@
   }
 
   .seg button {
-    min-height: 44px;
+    min-height: var(--tap);
     max-width: 100%;
     padding: 0.25rem 0.875rem;
     border-radius: 22px;

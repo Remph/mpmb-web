@@ -44,7 +44,7 @@
   summary {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     cursor: pointer;
     font-weight: 600;
   }
@@ -60,7 +60,7 @@
   }
 
   button {
-    min-height: 44px;
+    min-height: var(--tap);
     width: 100%;
     border: 0;
     border-radius: 0.375rem;
@@ -84,7 +84,7 @@
   span {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding-left: 1.25rem;
     color: var(--ink-muted);
   }

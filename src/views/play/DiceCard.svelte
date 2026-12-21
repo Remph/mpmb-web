@@ -271,7 +271,7 @@
   }
 
   .link {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 0;
     background: none;
@@ -283,8 +283,8 @@
   .x {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: var(--tap);
+    height: var(--tap);
     padding: 0;
     border: 0;
     border-radius: 0.5rem;
@@ -409,7 +409,7 @@
 
   .acts button {
     flex: 1 1 auto;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.625rem;

@@ -271,7 +271,7 @@
   }
 
   .load-failed button {
-    min-height: 44px;
+    min-height: var(--tap);
     margin-inline-start: 0.5rem;
   }
 
@@ -323,7 +323,7 @@
   .brand {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     font-family: var(--font-display, var(--font));
     font-variation-settings: 'CASL' 0.6;
     font-weight: 600;
@@ -382,7 +382,7 @@
   .links .link {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--accent);
   }
 

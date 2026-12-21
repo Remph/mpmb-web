@@ -183,7 +183,7 @@
   .back {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--on-bar-link, var(--accent));
     font-weight: 500;
     text-decoration: none;
@@ -216,7 +216,7 @@
   .tabs a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.875rem;
     border-radius: 0.5rem;
     color: var(--on-bar, var(--ink));
@@ -304,7 +304,7 @@
   .missing a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--accent);
   }
 

@@ -517,7 +517,7 @@
   }
 
   .pick {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border-radius: 999px;
     color: var(--accent);
@@ -530,14 +530,14 @@
   }
 
   .icon {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0;
     border-radius: 999px;
   }
 
   .add {
-    min-height: 44px;
+    min-height: var(--tap);
     border-style: dashed;
     border-radius: 999px;
     color: var(--accent);
@@ -571,7 +571,7 @@
   }
 
   .chip {
-    min-width: 44px;
+    min-width: var(--tap);
     color: var(--ink-muted);
   }
 
@@ -584,7 +584,7 @@
   .other {
     flex: 1 1 12rem;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

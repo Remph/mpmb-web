@@ -483,7 +483,7 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 0.5rem;
     padding: 0.25rem 0.625rem;
     border: 1px solid var(--line);
@@ -549,7 +549,7 @@
   }
 
   .box {
-    width: 44px;
+    width: var(--tap);
     padding: 0;
     border: 0;
     background: none;

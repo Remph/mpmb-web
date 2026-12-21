@@ -78,7 +78,7 @@
     align-items: center;
     gap: 0.5rem;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.25rem 0.5rem;
     border: 0;
     border-radius: 0.375rem;

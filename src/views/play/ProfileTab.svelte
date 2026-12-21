@@ -168,10 +168,6 @@
     flex-direction: column;
     gap: 0.5rem;
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   h2 {
@@ -351,7 +347,7 @@
 
   textarea {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;

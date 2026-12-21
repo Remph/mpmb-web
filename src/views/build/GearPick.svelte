@@ -143,7 +143,7 @@
   }
 
   .seg button {
-    min-width: 44px;
+    min-width: var(--tap);
     border: 0;
     border-radius: 0;
     color: var(--ink-muted);
@@ -162,7 +162,7 @@
   .own input {
     flex: 1 1 14rem;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

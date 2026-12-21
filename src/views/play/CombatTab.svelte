@@ -484,10 +484,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {
@@ -502,7 +498,7 @@
   .change {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-left: auto;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
@@ -590,7 +586,7 @@
     display: inline-grid;
     place-items: center;
     min-width: 3.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border-radius: 0.5rem;
     background: var(--accent-soft);
@@ -693,7 +689,7 @@
 
   /* A name that opens its text: still a plain row, only a ▸ says it opens (no tile). */
   button.name.read {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.25rem 0;
     border: 0;
     background: none;
@@ -812,7 +808,7 @@
     align-content: center;
     align-items: baseline;
     gap: 0 0.25rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.375rem 0.625rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;
