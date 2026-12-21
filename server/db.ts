@@ -248,6 +248,39 @@ const STEPS: readonly (readonly string[])[] = [
     'CREATE INDEX lager_groups_campaign ON lager_groups (campaign_id, position)',
     'CREATE INDEX lager_items_campaign ON lager_items (campaign_id, position)',
   ],
+  // Version 5: hand-outs (offers.ts). The game master offers an item; each asked player has a row in offer_replies
+  // from the start (answer NULL until they answer), so who was asked never changes with the campaign's players.
+  [
+    `CREATE TABLE IF NOT EXISTS offers (
+      id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      campaign_id INT UNSIGNED NOT NULL,
+      name VARCHAR(80) NOT NULL,
+      rarity VARCHAR(16) NOT NULL DEFAULT '',
+      note TEXT NOT NULL,
+      by_player_id INT UNSIGNED NULL,
+      to_player_id INT UNSIGNED NULL,
+      state VARCHAR(12) NOT NULL,
+      winner_player_id INT UNSIGNED NULL,
+      round INT UNSIGNED NOT NULL DEFAULT 0,
+      created BIGINT NOT NULL,
+      updated BIGINT NOT NULL,
+      INDEX offers_campaign (campaign_id, updated),
+      FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE,
+      FOREIGN KEY (by_player_id) REFERENCES players (id) ON DELETE SET NULL,
+      FOREIGN KEY (to_player_id) REFERENCES players (id) ON DELETE SET NULL,
+      FOREIGN KEY (winner_player_id) REFERENCES players (id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    `CREATE TABLE IF NOT EXISTS offer_replies (
+      offer_id INT UNSIGNED NOT NULL,
+      player_id INT UNSIGNED NOT NULL,
+      answer VARCHAR(4) NULL,
+      roll TINYINT UNSIGNED NULL,
+      rolling TINYINT(1) NOT NULL DEFAULT 0,
+      PRIMARY KEY (offer_id, player_id),
+      FOREIGN KEY (offer_id) REFERENCES offers (id) ON DELETE CASCADE,
+      FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  ],
 ];
 
 /** Brings the tables up to the newest schema; safe to run on every start. Returns the version it ended at. */

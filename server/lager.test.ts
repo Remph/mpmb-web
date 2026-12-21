@@ -113,6 +113,8 @@ const settings = {
 };
 const ADMIN = 'admin secret';
 const TABLES = [
+  'offer_replies',
+  'offers',
   'invites',
   'campaign_players',
   'lager_requests',
@@ -464,7 +466,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     // A live database from before the Lager: schema version 1, no Lager tables.
     await db.change('DROP TABLE lager_requests, lager_items, lager_groups, lager');
     await db.change('UPDATE schema_version SET version = 1');
-    expect(await migrate(db)).toBe(4);
+    expect(await migrate(db)).toBe(5);
     expect(await db.rows('SELECT name FROM players')).toEqual([{ name: 'Aria' }]);
     expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ version: 0, copper: 0, items: [] });
     // Run again (a second process starting): nothing changes.
@@ -484,7 +486,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     // The live database before this step: schema version 2, no rarity column.
     await db.change('ALTER TABLE lager_items DROP COLUMN rarity');
     await db.change('UPDATE schema_version SET version = 2');
-    expect(await migrate(db)).toBe(4);
+    expect(await migrate(db)).toBe(5);
     expect(item((await call('GET', '/lager', undefined, token)).body, I1)).toMatchObject({ rarity: '' });
     now += STEP;
     const { body } = await change(
@@ -503,7 +505,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     expect(item(none.body, I1)).toMatchObject({ rarity: '' });
     // Run the step again (a second process starting): the column is there, nothing fails.
     await db.change('UPDATE schema_version SET version = 2');
-    expect(await migrate(db)).toBe(4);
+    expect(await migrate(db)).toBe(5);
   });
 
   it('refuses a request with one bad op without applying any of it', async () => {
@@ -628,16 +630,16 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     const token = await player('Aria');
     await change(token, { op: 'addGroup', id: G1, name: 'Magic items', kind: 'place' }, { op: 'gold', to: GOLD });
     // The live database before campaigns: schema version 3.
-    await db.change('DROP TABLE invites, campaign_players, campaigns, player_groups');
+    await db.change('DROP TABLE offer_replies, offers, invites, campaign_players, campaigns, player_groups');
     await db.change('ALTER TABLE players DROP COLUMN group_id');
     await db.change('ALTER TABLE lager_groups DROP INDEX lager_groups_campaign, DROP COLUMN campaign_id');
     await db.change('ALTER TABLE lager_items DROP INDEX lager_items_campaign, DROP COLUMN campaign_id');
     await db.change('ALTER TABLE lager MODIFY id TINYINT UNSIGNED NOT NULL');
     await db.change('UPDATE schema_version SET version = 3');
-    expect(await migrate(db)).toBe(4);
+    expect(await migrate(db)).toBe(5);
     // Run again from the start of the step (a second process, or a step that stopped halfway): nothing changes.
     await db.change('UPDATE schema_version SET version = 3');
-    expect(await migrate(db)).toBe(4);
+    expect(await migrate(db)).toBe(5);
     expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ copper: GOLD, groups: [{ id: G1 }] });
     expect((await call('GET', '/campaigns', undefined, token)).body.campaigns).toMatchObject([
       { id: 1, group: 'Group', players: ['Aria'] },

@@ -29,6 +29,8 @@ const settings = {
 };
 const ADMIN = 'admin secret';
 const TABLES = [
+  'offer_replies',
+  'offers',
   'invites',
   'campaign_players',
   'lager_requests',

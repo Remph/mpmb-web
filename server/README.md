@@ -147,6 +147,7 @@ against a real MySQL or MariaDB run with **`pnpm test:db`** (`tools/test-db.ts`)
 
 - `sync.test.ts`: the whole service, in `TEST_DB_NAME`.
 - `lager.test.ts`: the Lager, in `TEST_LAGER_DB_NAME`.
+- `offers.test.ts`: hand-outs, in `TEST_OFFERS_DB_NAME`.
 - `test/sync-real.test.ts`: the app's sync (`src/sync/`) and Lager against this service, so the two can't drift
   apart while each passes its own tests against a stand-in (`test/fake-sync.ts`), in `TEST_APP_DB_NAME`.
 
@@ -159,8 +160,9 @@ once, in a cloud session:
 ```sh
 apt-get update && apt-get install -y mariadb-server && service mariadb start
 mariadb -e "CREATE DATABASE mpmb_test; CREATE DATABASE mpmb_lager_test; CREATE DATABASE mpmb_app_test;
-  CREATE USER 'mpmb'@'localhost' IDENTIFIED BY 'mpmb-test'; GRANT ALL ON mpmb_test.* TO 'mpmb'@'localhost';
-  GRANT ALL ON mpmb_lager_test.* TO 'mpmb'@'localhost'; GRANT ALL ON mpmb_app_test.* TO 'mpmb'@'localhost';"
+  CREATE DATABASE mpmb_offers_test; CREATE USER 'mpmb'@'localhost' IDENTIFIED BY 'mpmb-test'; GRANT ALL ON mpmb_test.* TO 'mpmb'@'localhost';
+  GRANT ALL ON mpmb_lager_test.* TO 'mpmb'@'localhost'; GRANT ALL ON mpmb_app_test.* TO 'mpmb'@'localhost';
+  GRANT ALL ON mpmb_offers_test.* TO 'mpmb'@'localhost';"
 pnpm test:db
 ```
 

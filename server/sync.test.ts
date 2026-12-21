@@ -26,9 +26,11 @@ const FIRST = 1;
 const SECOND = 2;
 const THIRD = 3;
 /** The schema's newest version (db.ts STEPS): the sync tables, the Lager, then its items' rarity. */
-const LATEST = 4;
+const LATEST = 5;
 const ID = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
 const TABLES = [
+  'offer_replies',
+  'offers',
   'invites',
   'campaign_players',
   'lager_requests',

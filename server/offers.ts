@@ -1,0 +1,335 @@
+// Hand-outs: the game master offers an item to the campaign (or one player), players answer Want or Pass, and
+// src/offers/protocol.ts's `settle` says what the answers lead to. A roll-off's d20 is rolled here, not on the
+// devices, so nobody's device can roll a 20 every time. An offer nobody wants goes into the campaign's Lager here
+// too, so it lands even when the game master's device is closed by then.
+import { randomInt, randomUUID } from 'node:crypto';
+import { RARITIES, type Rarity } from '../src/lager/protocol.ts';
+import {
+  OFFER_KEEP_MS,
+  OFFER_LIMITS,
+  ROLL_SIDES,
+  settle,
+  type Offer,
+  type OfferAnswer,
+  type OfferReply,
+  type OfferState,
+} from '../src/offers/protocol.ts';
+import type { Queries } from './db.ts';
+import { BAD_REQUEST, CONFLICT, FORBIDDEN, isRecord, NOT_FOUND, Refusal } from './http.ts';
+import { changeLager } from './lager.ts';
+import type { Context, Device } from './sync.ts';
+
+/** A roll-off needs two who want the item: with one, they simply get it. */
+const ROLL_OFF_MIN = 2;
+
+/** The group a Lager gets for an offer nobody wanted, when it has no magic item group yet. */
+const NEW_GROUP_NAME = 'Magic items';
+
+interface OfferRow {
+  id: number;
+  campaign_id: number;
+  name: string;
+  rarity: string;
+  note: string;
+  by_name: string | null;
+  to_name: string | null;
+  to_player_id: number | null;
+  state: OfferState;
+  winner_name: string | null;
+  winner_player_id: number | null;
+  round: number;
+  created: number;
+  updated: number;
+}
+
+interface ReplyRow {
+  offer_id: number;
+  player_id: number;
+  name: string;
+  answer: OfferAnswer | null;
+  roll: number | null;
+  rolling: number;
+}
+
+const OFFER_COLUMNS = `o.id, o.campaign_id, o.name, o.rarity, o.note, b.name AS by_name, t.name AS to_name,
+  o.to_player_id, o.state, w.name AS winner_name, o.winner_player_id, o.round, o.created, o.updated`;
+const OFFER_FROM = `offers o LEFT JOIN players b ON b.id = o.by_player_id LEFT JOIN players t ON t.id = o.to_player_id
+  LEFT JOIN players w ON w.id = o.winner_player_id`;
+
+const rarityOf = (value: string): Rarity | '' => RARITIES.find((word) => word === value) ?? '';
+
+function offerOf(row: OfferRow, replies: ReplyRow[]): Offer {
+  return {
+    id: row.id,
+    campaign: row.campaign_id,
+    name: row.name,
+    rarity: rarityOf(row.rarity),
+    note: row.note,
+    by: row.by_name ?? '',
+    to: row.to_name,
+    state: row.state,
+    winner: row.winner_name,
+    round: row.round,
+    created: Number(row.created),
+    updated: Number(row.updated),
+    replies: replies
+      .filter((reply) => reply.offer_id === row.id)
+      .map((reply) => ({
+        player: reply.name,
+        answer: reply.answer,
+        roll: reply.roll,
+        rolling: Boolean(reply.rolling),
+      })),
+  };
+}
+
+async function repliesOf(db: Queries, ids: number[]): Promise<ReplyRow[]> {
+  if (!ids.length) return [];
+  return db.rows<ReplyRow>(
+    `SELECT r.offer_id, r.player_id, p.name, r.answer, r.roll, r.rolling FROM offer_replies r
+     JOIN players p ON p.id = r.player_id WHERE r.offer_id IN (${ids.map(() => '?').join(', ')}) ORDER BY p.name`,
+    ids,
+  );
+}
+
+/**
+ * GET /offers: the offers of every campaign the player plays in or leads that still matter: those running, and
+ * those that ended within the last hour, so each device sees how they ended. Oldest first.
+ */
+export async function listOffers({ db, now }: Context, device: Device): Promise<{ offers: Offer[] }> {
+  const rows = await db.rows<OfferRow>(
+    `SELECT ${OFFER_COLUMNS} FROM ${OFFER_FROM}
+     WHERE (o.state IN ('open', 'contested', 'rolling', 'won') OR o.updated > ?)
+       AND (EXISTS (SELECT 1 FROM offer_replies r WHERE r.offer_id = o.id AND r.player_id = ?)
+         OR EXISTS (SELECT 1 FROM campaigns c WHERE c.id = o.campaign_id AND c.gm_player_id = ?))
+     ORDER BY o.id`,
+    [now - OFFER_KEEP_MS, device.playerId, device.playerId],
+  );
+  const replies = await repliesOf(
+    db,
+    rows.map((row) => row.id),
+  );
+  return { offers: rows.map((row) => offerOf(row, replies)) };
+}
+
+async function oneOffer(db: Queries, id: number, lock = false): Promise<Offer & { toId: number | null }> {
+  const [row] = await db.rows<OfferRow>(
+    `SELECT ${OFFER_COLUMNS} FROM ${OFFER_FROM} WHERE o.id = ?${lock ? ' FOR UPDATE' : ''}`,
+    [id],
+  );
+  if (!row) throw new Refusal(NOT_FOUND, 'not found');
+  return { ...offerOf(row, await repliesOf(db, [id])), toId: row.to_player_id };
+}
+
+async function leads(db: Queries, campaign: number, playerId: number): Promise<boolean> {
+  const [row] = await db.rows<{ id: number }>('SELECT id FROM campaigns WHERE id = ? AND gm_player_id = ?', [
+    campaign,
+    playerId,
+  ]);
+  return Boolean(row);
+}
+
+function textOf(value: unknown, max: number, what: string, required: boolean): string {
+  if (value === undefined && !required) return '';
+  if (typeof value !== 'string') throw new Refusal(BAD_REQUEST, `bad ${what}`);
+  const text = value.trim();
+  if ((required && !text) || text.length > max) throw new Refusal(BAD_REQUEST, `bad ${what}`);
+  return text;
+}
+
+/**
+ * POST /offers {campaign, name, rarity?, note?, to?}: the game master offers an item to the campaign's players, or to
+ * one of them (`to`, a player's name). Only the campaign's game master may.
+ */
+export async function makeOffer(context: Context, device: Device, body: Record<string, unknown>): Promise<Offer> {
+  const { db, now } = context;
+  if (!isRecord(body)) throw new Refusal(BAD_REQUEST, 'bad body');
+  const campaign = typeof body.campaign === 'number' && Number.isSafeInteger(body.campaign) ? body.campaign : 0;
+  if (!(await leads(db, campaign, device.playerId))) throw new Refusal(FORBIDDEN, 'not the game master');
+  const name = textOf(body.name, OFFER_LIMITS.name, 'name', true);
+  const note = textOf(body.note, OFFER_LIMITS.note, 'note', false);
+  const rarity = body.rarity === undefined ? '' : rarityOf(String(body.rarity));
+  const players = await db.rows<{ id: number; name: string }>(
+    `SELECT p.id, p.name FROM campaign_players cp JOIN players p ON p.id = cp.player_id
+     WHERE cp.campaign_id = ? AND p.id <> ?`,
+    [campaign, device.playerId],
+  );
+  const to = body.to === undefined || body.to === null ? null : players.find((player) => player.name === body.to);
+  if (to === undefined) throw new Refusal(BAD_REQUEST, 'bad player');
+  const asked = to ? [to] : players;
+  if (!asked.length) throw new Refusal(CONFLICT, 'no players');
+  const id = await db.transaction(async (tx) => {
+    const [open] = await tx.rows<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM offers WHERE campaign_id = ? AND state IN ('open', 'contested', 'rolling') FOR UPDATE",
+      [campaign],
+    );
+    if (Number(open?.n) >= OFFER_LIMITS.open) throw new Refusal(CONFLICT, 'too many offers');
+    const { insertId } = await tx.change(
+      `INSERT INTO offers (campaign_id, name, rarity, note, by_player_id, to_player_id, state, created, updated)
+       VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
+      [campaign, name, rarity, note, device.playerId, to?.id ?? null, now, now],
+    );
+    await tx.change(
+      `INSERT INTO offer_replies (offer_id, player_id) VALUES ${asked.map(() => '(?, ?)').join(', ')}`,
+      asked.flatMap((player) => [insertId, player.id]),
+    );
+    return insertId;
+  });
+  return oneOffer(db, id);
+}
+
+/** Writes what `settle` says, and puts an offer nobody wanted into the Lager. */
+async function applySettled(context: Context, tx: Queries, offer: Offer, replies: OfferReply[]): Promise<void> {
+  const next = settle(offer, replies);
+  const winner = next.winner === null ? null : await playerId(tx, next.winner);
+  if (next.nextRound) {
+    // A tie: those who tied roll again, everyone else is out.
+    await tx.change('UPDATE offer_replies SET roll = NULL, rolling = 0 WHERE offer_id = ?', [offer.id]);
+    const tied = await tx.rows<{ id: number }>(
+      `SELECT id FROM players WHERE name IN (${next.nextRound.map(() => '?').join(', ')})`,
+      next.nextRound,
+    );
+    await tx.change(
+      `UPDATE offer_replies SET rolling = 1 WHERE offer_id = ? AND player_id IN (${tied.map(() => '?').join(', ')})`,
+      [offer.id, ...tied.map((row) => row.id)],
+    );
+    await tx.change('UPDATE offers SET round = round + 1, updated = ? WHERE id = ?', [context.now, offer.id]);
+    return;
+  }
+  if (next.state === offer.state) return;
+  await tx.change('UPDATE offers SET state = ?, winner_player_id = ?, updated = ? WHERE id = ?', [
+    next.state,
+    winner,
+    context.now,
+    offer.id,
+  ]);
+}
+
+async function playerId(db: Queries, name: string): Promise<number> {
+  const [row] = await db.rows<{ id: number }>('SELECT id FROM players WHERE name = ?', [name]);
+  return row?.id ?? 0;
+}
+
+/** The offer's item as a new entry in its campaign's Lager, in the first magic item group (made when there is none). */
+async function toLager(context: Context, offer: Offer, by: number): Promise<void> {
+  const [group] = await context.db.rows<{ id: string }>(
+    "SELECT id FROM lager_groups WHERE campaign_id = ? AND kind = 'place' ORDER BY position, id LIMIT 1",
+    [offer.campaign],
+  );
+  const groupId = group?.id ?? randomUUID();
+  const ops: object[] = group ? [] : [{ op: 'addGroup', id: groupId, name: NEW_GROUP_NAME, kind: 'place' }];
+  ops.push({
+    op: 'add',
+    id: randomUUID(),
+    group: groupId,
+    name: offer.name,
+    count: 1,
+    // The Lager's own word for "in the Lager" (src/lager/lager.ts IN_LAGER).
+    place: 'Lager',
+    note: offer.note,
+    rarity: offer.rarity,
+  });
+  await changeLager(context, { id: 0, playerId: by, name: '' }, offer.campaign, { ops });
+}
+
+/** Runs a change on one offer under its row lock, settles it, and puts it in the Lager when it ended there. */
+async function change(
+  context: Context,
+  id: number,
+  work: (tx: Queries, offer: Offer & { toId: number | null }) => Promise<void>,
+): Promise<Offer> {
+  const { db } = context;
+  const before = await db.transaction(async (tx) => {
+    const offer = await oneOffer(tx, id, true);
+    await work(tx, offer);
+    const now = await oneOffer(tx, id);
+    await applySettled(context, tx, now, now.replies);
+    return offer.state;
+  });
+  const after = await oneOffer(db, id);
+  if (after.state === 'lager' && before !== 'lager') {
+    const [gm] = await db.rows<{ gm_player_id: number | null }>('SELECT gm_player_id FROM campaigns WHERE id = ?', [
+      after.campaign,
+    ]);
+    await toLager(context, after, gm?.gm_player_id ?? 0);
+  }
+  return after;
+}
+
+function offerId(value: string | undefined): number {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Refusal(BAD_REQUEST, 'bad id');
+  return id;
+}
+
+/** POST /offers/:id/answer {want}: an asked player's Want or Pass, which they may change while the offer is open. */
+export function answerOffer(context: Context, device: Device, id: string | undefined, body: Record<string, unknown>) {
+  if (typeof body.want !== 'boolean') throw new Refusal(BAD_REQUEST, 'bad answer');
+  const answer: OfferAnswer = body.want ? 'want' : 'pass';
+  return change(context, offerId(id), async (tx, offer) => {
+    if (offer.state !== 'open') throw new Refusal(CONFLICT, 'not open');
+    const { affected } = await tx.change('UPDATE offer_replies SET answer = ? WHERE offer_id = ? AND player_id = ?', [
+      answer,
+      offer.id,
+      device.playerId,
+    ]);
+    if (!affected) throw new Refusal(FORBIDDEN, 'not asked');
+  });
+}
+
+/** POST /offers/:id/roll: a player in the roll-off rolls; the d20 is rolled here. Once per round. */
+export function rollOffer(context: Context, device: Device, id: string | undefined) {
+  return change(context, offerId(id), async (tx, offer) => {
+    if (offer.state !== 'rolling') throw new Refusal(CONFLICT, 'not rolling');
+    const { affected } = await tx.change(
+      'UPDATE offer_replies SET roll = ? WHERE offer_id = ? AND player_id = ? AND rolling = 1 AND roll IS NULL',
+      [randomInt(1, ROLL_SIDES + 1), offer.id, device.playerId],
+    );
+    if (!affected) throw new Refusal(CONFLICT, 'not rolling');
+  });
+}
+
+/**
+ * POST /offers/:id/decide {winner} | {roll: true} | {lager: true} | {cancel: true}: the game master picks a winner
+ * (one who wants it, or anyone when nobody answered yet), starts a roll-off among those who want it, sends it to the
+ * Lager, or takes the offer back. While it is open, contested or rolling.
+ */
+export function decideOffer(context: Context, device: Device, id: string | undefined, body: Record<string, unknown>) {
+  return change(context, offerId(id), async (tx, offer) => {
+    if (!(await leads(tx, offer.campaign, device.playerId))) throw new Refusal(FORBIDDEN, 'not the game master');
+    if (!['open', 'contested', 'rolling'].includes(offer.state)) throw new Refusal(CONFLICT, 'decided');
+    const set = (state: OfferState, winner: number | null) =>
+      tx.change('UPDATE offers SET state = ?, winner_player_id = ?, updated = ? WHERE id = ?', [
+        state,
+        winner,
+        context.now,
+        offer.id,
+      ]);
+    if (typeof body.winner === 'string') {
+      const reply = offer.replies.find((entry) => entry.player === body.winner);
+      if (!reply) throw new Refusal(BAD_REQUEST, 'bad player');
+      return void (await set('won', await playerId(tx, reply.player)));
+    }
+    if (body.roll === true) {
+      const wants = offer.replies.filter((entry) => entry.answer === 'want');
+      if (wants.length < ROLL_OFF_MIN) throw new Refusal(CONFLICT, 'nothing to roll for');
+      await tx.change("UPDATE offer_replies SET roll = NULL, rolling = (answer <=> 'want') WHERE offer_id = ?", [
+        offer.id,
+      ]);
+      return void (await set('rolling', null));
+    }
+    if (body.lager === true) return void (await set('lager', null));
+    if (body.cancel === true) return void (await set('cancelled', null));
+    throw new Refusal(BAD_REQUEST, 'bad decision');
+  });
+}
+
+/** POST /offers/:id/taken: the winner put the item into a character. */
+export function takeOffer(context: Context, device: Device, id: string | undefined) {
+  return change(context, offerId(id), async (tx, offer) => {
+    if (offer.state !== 'won' || (await playerId(tx, offer.winner ?? '')) !== device.playerId) {
+      throw new Refusal(CONFLICT, 'not yours');
+    }
+    await tx.change("UPDATE offers SET state = 'taken', updated = ? WHERE id = ?", [context.now, offer.id]);
+  });
+}
