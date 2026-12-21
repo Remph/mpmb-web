@@ -49,7 +49,7 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
 | `GET /lager?campaign=c&since=n` |                            | campaign c's Lager; only `{version}` while it is still at n        |
 | `POST /lager`                   | `{campaign, ops, request}` | the Lager after the ops; `400` with the bad op's `index`           |
 | `GET /offers`                   |                            | `{offers}`: running hand-outs, and those ended in the last hour    |
-| `POST /offers`                  | `{campaign, name, …, to?}` | the offer; game master only (`403`), `to` gives it to one player   |
+| `POST /offers`                  | `{campaign, name, …, to?}` | the offer; GM only (`403`); `to`: one player; `request`: made once |
 | `POST /offers/:id/answer`       | `{want}`                   | the offer; `409` once it isn't open                                |
 | `POST /offers/:id/roll`         |                            | the offer with this player's d20, rolled here; once per round      |
 | `POST /offers/:id/decide`       | `{winner}` or `{roll}` …   | the offer: a winner, a roll-off, `{lager}` or `{cancel}`; GM only  |

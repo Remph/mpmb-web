@@ -15,6 +15,8 @@
 
   interface Props {
     row: Loot;
+    /** Names this row of this fight, so trying again after a lost answer makes one hand-out (OfferStore.make). */
+    key: string;
     offers: OfferStore;
     campaigns: CampaignList;
     /** The row went out: its offer. */
@@ -25,7 +27,7 @@
     d: DmTexts;
   }
 
-  let { row, offers, campaigns, onhanded, onlager, onclose, d }: Props = $props();
+  let { row, key, offers, campaigns, onhanded, onlager, onclose, d }: Props = $props();
 
   // Read once when the window opens (an $effect would read again after every answer).
   void untrack(() => campaigns.refresh());
@@ -43,7 +45,7 @@
   async function send(): Promise<void> {
     if (!campaign || offers.busy) return;
     problem = '';
-    const offer = await offers.make({ campaign: campaign.id, name: row.name, to: shownTo });
+    const offer = await offers.make({ campaign: campaign.id, name: row.name, to: shownTo }, key);
     if (offer) onhanded(offer);
     else problem = offers.failed === 'offline' ? d.handOutFailed : d.handOutRefused;
   }

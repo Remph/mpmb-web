@@ -18,7 +18,7 @@
 //   GET    /lager?campaign=c&since=n  campaign c's Lager; only {version} when it is still at n
 //   POST   /lager                     {campaign, ops: [...], request?} -> the Lager after them (a request id counts once)
 //   GET    /offers                    running hand-outs of the player's campaigns (and those ended in the last hour)
-//   POST   /offers                    {campaign, name, rarity?, note?, to?} the game master offers an item
+//   POST   /offers                    {campaign, name, rarity?, note?, to?, request?} the game master offers an item
 //   POST   /offers/:id/answer         {want} Want or Pass;  POST /offers/:id/roll  a roll-off's d20
 //   POST   /offers/:id/decide         {winner} | {roll} | {lager} | {cancel}, the game master
 //   POST   /offers/:id/taken          {place, name?} the winner put it into a character, the Lager lists it there
@@ -141,7 +141,7 @@ function offerRoute(
     decide: () => decideOffer(context, device, id, body),
     taken: () => takeOffer(context, device, id, body),
   };
-  const route = method === 'POST' && sub !== undefined ? routes[sub] : undefined;
+  const route = method === 'POST' && sub !== undefined && Object.hasOwn(routes, sub) ? routes[sub] : undefined;
   if (!route) throw new Refusal(NOT_FOUND, 'not found');
   return route();
 }

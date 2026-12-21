@@ -122,7 +122,6 @@ export const de = {
   offerWants: 'Will es',
   offerPasses: 'Passt',
   offerWaiting: 'Noch keine Antwort',
-  offerRolledN: '{roll} gewürfelt',
   offerOpenHint:
     '{answered} von {asked} haben geantwortet. Ein „Will ich“ bekommt es; will es niemand, kommt es ins Lager.',
   offerDecideHint:

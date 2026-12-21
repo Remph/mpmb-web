@@ -97,7 +97,7 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
   await expect(roll(bram)).toContainText('12');
   await roll(cora).getByRole('button', { name: 'Roll a d20' }).click();
   // A tie: both roll again.
-  await expect(roll(bram)).toContainText('A tie: roll again (2. round)');
+  await expect(roll(bram)).toContainText('A tie: roll again (round 2)');
   await roll(bram).getByRole('button', { name: 'Roll a d20' }).click();
   await roll(cora).getByRole('button', { name: 'Roll a d20' }).click();
 
@@ -146,6 +146,8 @@ test('an item given to one player goes into their character, and the Lager lists
   const won = bram.getByRole('dialog', { name: 'Mara hands out Cloak of Protection is yours' });
   await expect(won.getByRole('radio', { name: 'Wren' })).toBeChecked();
   // Later closes it; nothing else changes.
+  // It came up by itself, so a key pressed while typing elsewhere must not press one of its buttons.
+  await expect(won).toBeFocused();
   await won.getByRole('button', { name: 'Later' }).click();
   await expect(won).toBeHidden();
   expect(service.offers.offers[0]?.state).toBe('won');
@@ -159,4 +161,45 @@ test('an item given to one player goes into their character, and the Lager lists
   expect(service.offers.offers[0]?.state).toBe('taken');
   expect(service.lagerOf(1).items.map((item) => [item.name, item.place])).toEqual([['Cloak of Protection', 'Wren']]);
   await expect(loot).toContainText('✓ Bram has it');
+});
+
+test('an offer that comes up while a player types is not answered by the keys', async ({ browser }) => {
+  const service = table();
+  const bram = await device(browser, service, 'Bram');
+  await bram.getByRole('button', { name: 'New character' }).click();
+  await bram
+    .getByRole('dialog', { name: 'Source selection' })
+    .getByRole('button', { name: 'Apply' })
+    .click({ timeout: STARTUP });
+  await bram.getByRole('textbox', { name: 'Name', exact: true }).click({ timeout: STARTUP });
+  const { body } = service.handle('POST', 'https://sync.remph.de/login', {}, { code: CODES.Mara, device: 'Laptop' });
+  const mara = { authorization: `Bearer ${(body as { token: string }).token}` };
+  service.handle('POST', 'https://sync.remph.de/offers', mara, { campaign: 1, name: 'Wand of Web' });
+  await bram.keyboard.type('Wren of the long and winding road ', { delay: 60 });
+  const ask = bram.getByRole('dialog', { name: 'Mara hands out Wand of Web' });
+  await expect(ask).toBeVisible();
+  expect(service.offers.offers[0]?.replies[0]?.answer).toBeNull();
+  await ask.getByRole('button', { name: 'Want' }).click();
+  await expect(ask).toBeHidden();
+});
+
+test('a hand-out taken back leaves the loot row free, also after the service forgot it', async ({ browser }) => {
+  const service = table();
+  const mara = await device(browser, service, 'Mara');
+  await fightWithLoot(mara, 'Cloak of Protection');
+  const loot = mara.getByRole('region', { name: 'Loot pile' });
+  await loot.getByRole('button', { name: 'Hand out' }).click();
+  await mara
+    .getByRole('dialog', { name: 'Loot pile Hand out Cloak of Protection' })
+    .getByRole('button', { name: 'Hand out', exact: true })
+    .click();
+  await loot.getByRole('button', { name: 'Answers' }).click();
+  const answers = mara.getByRole('dialog', { name: 'Handed out · answers Cloak of Protection' });
+  await answers.getByRole('button', { name: 'Take back' }).click();
+  await answers.getByText('Close', { exact: true }).click();
+  await expect(loot.getByRole('button', { name: 'Hand out' })).toBeVisible();
+  service.now += 2 * 3_600_000;
+  await mara.reload();
+  await expect(loot.getByRole('button', { name: 'To the Lager', exact: true })).toBeVisible();
+  await expect(loot).not.toContainText('Handed out');
 });

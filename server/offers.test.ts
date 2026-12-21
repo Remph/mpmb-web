@@ -12,6 +12,7 @@ import { connect, type Db } from './db.ts';
 const OK = 200;
 const BAD_REQUEST = 400;
 const FORBIDDEN = 403;
+const NOT_FOUND = 404;
 const CONFLICT = 409;
 const START = Date.parse('2026-12-21T19:00:00Z');
 
@@ -45,6 +46,8 @@ let db: Db;
 let server: Server;
 let base: string;
 let now = START;
+/** Runs after each of the service's transactions committed, before it goes on: a test can let another request in. */
+let committed: () => Promise<void> = () => Promise.resolve();
 
 async function call(method: string, path: string, body?: unknown, token?: string) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -114,8 +117,21 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
 
   beforeEach(async () => {
     now = START;
+    committed = () => Promise.resolve();
     await db.change(`DROP TABLE IF EXISTS ${TABLES.join(', ')}`);
-    const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN, APP_URL: 'https://app.example/' }, db, () => now);
+    const watched: Db = {
+      ...db,
+      transaction: async (work) => {
+        const result = await db.transaction(work);
+        await committed();
+        return result;
+      },
+    };
+    const { handle } = service(
+      { ...settings, ADMIN_PASSWORD: ADMIN, APP_URL: 'https://app.example/' },
+      watched,
+      () => now,
+    );
     server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -191,6 +207,65 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     const groups = (await call('GET', '/lager?campaign=1', undefined, anna)).body.groups as unknown[];
     expect(groups).toHaveLength(1);
     expect(await lagerItems(anna)).toHaveLength(2);
+  });
+
+  it('lands in the Lager once when the game master sends it there just as the last answer comes in', async () => {
+    const { anna, bram, cora, dana } = await table();
+    const { id } = (await offer(anna, { name: 'Wand of Web' })).body as unknown as Offer;
+    await answer(bram, id, true);
+    await answer(cora, id, true);
+    // Dana's answer is saved; before the service reads the offer again for her, the game master's call goes through.
+    committed = async () => {
+      committed = () => Promise.resolve();
+      expect((await decide(anna, id, { lager: true })).status).toBe(OK);
+    };
+    expect((await answer(dana, id, false)).status).toBe(OK);
+    expect(await lagerItems(anna)).toHaveLength(1);
+  });
+
+  it('makes one magic item group when two offers end in the Lager at the same time', async () => {
+    const { anna } = await table();
+    const ids = await Promise.all(
+      ['Wand of Web', 'Rope of Climbing'].map(
+        async (name) => ((await offer(anna, { name })).body as unknown as Offer).id,
+      ),
+    );
+    await Promise.all(ids.map((id) => decide(anna, id, { lager: true })));
+    const { groups, items } = (await call('GET', '/lager?campaign=1', undefined, anna)).body;
+    expect(groups).toHaveLength(1);
+    expect(items).toHaveLength(2);
+  });
+
+  it('puts an offer nobody wants into the Lager after its campaign lost its game master', async () => {
+    const { anna, bram, cora, dana } = await table();
+    const { id } = (await offer(anna, { name: 'Wand of Web' })).body as unknown as Offer;
+    await db.change('UPDATE campaigns SET gm_player_id = NULL WHERE id = 1');
+    await answer(bram, id, false);
+    await answer(cora, id, false);
+    expect((await answer(dana, id, false)).body).toMatchObject({ state: 'lager' });
+    expect(await lagerItems(bram)).toHaveLength(1);
+  });
+
+  it('makes one offer of a request sent again after its answer got lost', async () => {
+    const { anna, bram } = await table();
+    const first = (await offer(anna, { name: 'Wand of Web', request: 'row-1' })).body;
+    await answer(bram, first.id as number, true);
+    const again = await offer(anna, { name: 'Wand of Web', request: 'row-1' });
+    expect(again).toMatchObject({
+      status: OK,
+      body: { id: first.id, replies: [{ player: 'Bram', answer: 'want' }, {}, {}] },
+    });
+    // Both at once, too.
+    const both = await Promise.all([1, 2].map(() => offer(anna, { name: 'Rope', request: 'row-2' })));
+    expect(both.map((res) => res.status)).toEqual([OK, OK]);
+    expect(await list(anna)).toHaveLength(2);
+    expect((await offer(anna, { name: 'Rope', request: 'no spaces' })).status).toBe(BAD_REQUEST);
+  });
+
+  it('knows only its own routes', async () => {
+    const { anna } = await table();
+    const { id } = (await offer(anna, { name: 'Wand of Web' })).body as unknown as Offer;
+    expect((await call('POST', `/offers/${id}/constructor`, {}, anna)).status).toBe(NOT_FOUND);
   });
 
   it('leaves several wants to the game master, who picks one or starts a roll-off', async () => {

@@ -84,7 +84,7 @@ export const en = {
   offerLater: 'Later',
   offerYou: 'You',
   offerRollTitle: 'Roll off for {item}',
-  offerRollAgain: 'A tie: roll again ({round}. round)',
+  offerRollAgain: 'A tie: roll again (round {round})',
   offerRolling: 'Rolling …',
   offerOut: 'Out',
   offerRollHint: 'The highest roll gets it. A tie rolls again.',
@@ -114,7 +114,6 @@ export const en = {
   offerWants: 'Wants it',
   offerPasses: 'Passes',
   offerWaiting: 'Not answered yet',
-  offerRolledN: 'Rolled {roll}',
   offerOpenHint: '{answered} of {asked} answered. One Want gets it; if nobody wants it, it goes to the Lager.',
   offerDecideHint:
     '{count} want it. Pick one, or let them roll off: each rolls a d20 on their device, the highest gets it.',

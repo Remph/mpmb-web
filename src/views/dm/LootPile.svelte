@@ -5,8 +5,9 @@
   answers a tap away.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
-  import { withOffer, withSent, type Fight, type Loot } from '../../dm/encounter.ts';
+  import { withOffer, withoutOffers, withSent, type Fight, type Loot } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { lootOps } from '../../dm/loot.ts';
   import type { DmTexts } from '../../dm/texts.ts';
@@ -45,6 +46,18 @@
     if (!offer) return 'gone';
     return offer.state === 'cancelled' ? null : offer;
   };
+  // The service forgets a hand-out an hour after it ended, so a row taken back drops its mark now: later it would
+  // read "handed out" and could never go to the Lager.
+  $effect(() => {
+    const back = fight.loot
+      .filter((row) => row.offer !== undefined && offers?.find(row.offer)?.state === 'cancelled')
+      .map((row) => row.id);
+    if (!back.length) return;
+    untrack(() => {
+      const now = encounters.fight;
+      if (now) void encounters.setFight(withoutOffers(now, back));
+    });
+  });
   const free = (row: Loot): boolean => !row.sent && offerOf(row) === null;
   const open = $derived(fight.loot.filter(free));
   /** One magic item (not a stack) goes to one player. */
@@ -154,6 +167,7 @@
   {@const row = handing}
   <HandOutWindow
     {row}
+    key={`${fight.id}:${row.id}`}
     {offers}
     {campaigns}
     onhanded={(offer) => void handed(row, offer)}

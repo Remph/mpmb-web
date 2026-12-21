@@ -53,13 +53,15 @@ export class OfferStore {
   followed: number[] = $state([]);
   /** The offer whose answers the game master asked to see (from the loot pile), or null. */
   opened: number | null = $state(null);
-  /** The won item already in a sheet whose "taken" hasn't reached the service, if any (kept in localStorage too). */
-  pending: TakenOnSheet | null = $state(null);
+  /** The won items already in a sheet whose "taken" hasn't reached the service (kept in localStorage too). */
+  pending: TakenOnSheet[] = $state([]);
 
   private watchers = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Changes made so far: a read that started before one may answer with the offer from before it. */
   private changes = 0;
+  /** The request ids of offers made without an answer: tried again with the same id, the service makes no second one. */
+  private readonly unanswered = new Map<string, string>();
   /** The player the list belongs to: another player signing in on this device starts with none. */
   private of: string | null = null;
 
@@ -72,13 +74,28 @@ export class OfferStore {
     this.pending = this.readTaken();
   }
 
-  private readTaken(): TakenOnSheet | null {
+  private readTaken(): TakenOnSheet[] {
     try {
-      const value: unknown = JSON.parse(this.storage?.getItem(PENDING_KEY) ?? 'null');
-      return isTaken(value) ? value : null;
+      const value: unknown = JSON.parse(this.storage?.getItem(PENDING_KEY) ?? '[]');
+      return Array.isArray(value) ? value.filter(isTaken) : [];
     } catch {
-      return null;
+      return [];
     }
+  }
+
+  private keepTaken(pending: TakenOnSheet[]): void {
+    this.pending = pending;
+    try {
+      if (pending.length) this.storage?.setItem(PENDING_KEY, JSON.stringify(pending));
+      else this.storage?.removeItem(PENDING_KEY);
+    } catch {
+      // A full or blocked storage: the notes live as long as the page does.
+    }
+  }
+
+  /** The note of a won item that is in a sheet already, while the service hasn't heard of it. */
+  pendingFor(id: number): TakenOnSheet | undefined {
+    return this.pending.find((entry) => entry.offer === id);
   }
 
   get on(): boolean {
@@ -125,6 +142,9 @@ export class OfferStore {
     const now = list.filter(running).map((offer) => offer.id);
     const fresh = now.filter((id) => !this.followed.includes(id));
     if (fresh.length) this.followed = [...this.followed, ...fresh];
+    // The service has it after all (only its answer got lost): the note has done its work.
+    const heard = (entry: TakenOnSheet) => list.some((offer) => offer.id === entry.offer && offer.state !== 'won');
+    if (this.pending.some(heard)) this.keepTaken(this.pending.filter((entry) => !heard(entry)));
   }
 
   /** Keeps the list fresh while the caller is shown; returns the function that stops that. */
@@ -163,6 +183,8 @@ export class OfferStore {
     this.changes += 1;
     try {
       const offer = await send();
+      // Again: a read that started while this one was on its way may have the offer from before it.
+      this.changes += 1;
       const others = this.list.filter((entry) => entry.id !== offer.id);
       this.put([...others, offer].sort((a, b) => a.id - b.id));
       return offer;
@@ -176,8 +198,15 @@ export class OfferStore {
     }
   }
 
-  make(item: Parameters<SyncApi['offer']>[0]): Promise<Offer | null> {
-    return this.act(() => this.api.offer(item));
+  /** Offers an item. `key` names what is handed out (the loot row): trying again after a lost answer makes it once. */
+  async make(item: Omit<Parameters<SyncApi['offer']>[0], 'request'>, key: string): Promise<Offer | null> {
+    if (this.busy) return null;
+    const request = this.unanswered.get(key) ?? crypto.randomUUID();
+    this.unanswered.set(key, request);
+    const offer = await this.act(() => this.api.offer({ ...item, request }));
+    // Made or refused: only a request without an answer is still open.
+    if (offer || this.failed !== 'offline') this.unanswered.delete(key);
+    return offer;
   }
 
   answer(id: number, want: boolean): Promise<Offer | null> {
@@ -193,29 +222,14 @@ export class OfferStore {
   }
 
   /** Tells the service a won item is in a character's sheet; forgets the note of it once the service has it. */
-  async taken(entry: TakenOnSheet): Promise<Offer | null> {
-    const offer = await this.act(() => this.api.takeOffer(entry.offer, entry.place, entry.name));
-    // Refused because it was taken already (an answer lost on the way): done as well.
-    if (offer || this.find(entry.offer)?.state === 'taken') this.forgetTaken();
-    return offer;
+  taken(entry: TakenOnSheet): Promise<Offer | null> {
+    return this.act(() => this.api.takeOffer(entry.offer, entry.place, entry.name));
   }
 
   /** Notes that a won item went into a sheet, before the service is told. */
   noteTaken(entry: TakenOnSheet): void {
-    try {
-      this.storage?.setItem(PENDING_KEY, JSON.stringify(entry));
-    } catch {
-      // A full or blocked storage: the note lives as long as the page does.
-    }
-    this.pending = entry;
-  }
-
-  private forgetTaken(): void {
-    try {
-      this.storage?.removeItem(PENDING_KEY);
-    } catch {
-      // Nothing to do.
-    }
-    this.pending = null;
+    // Another tab may have noted one of its own since this page opened.
+    const known = [...this.pending, ...this.readTaken().filter((other) => !this.pendingFor(other.offer))];
+    this.keepTaken([...known.filter((other) => other.offer !== entry.offer), entry]);
   }
 }

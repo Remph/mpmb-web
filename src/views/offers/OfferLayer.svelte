@@ -23,11 +23,15 @@
   let { session, openCharacter, t }: Props = $props();
   const offers = $derived(session.offers);
 
-  $effect(() => offers.watch());
-
   // The campaigns say which offers this player decides as game master and where a won item can go. Read again when
   // another player signs in here, or an offer comes from a campaign the list doesn't have yet.
   const player = $derived(offers.player());
+  // Read at once when a player signs in; untracked, or the store's own changes would start the watch over.
+  $effect(() => {
+    void player;
+    const store = offers;
+    return untrack(() => store.watch());
+  });
   const unknown = $derived(offers.list.some((offer) => !session.campaigns.named(offer.campaign)));
   $effect(() => {
     if (player !== null || unknown) void untrack(() => session.campaigns.refresh());
@@ -94,8 +98,8 @@
       null,
   );
   const pendingName = $derived.by(() => {
-    const pending = offers.pending;
-    if (!wonOffer || pending?.offer !== wonOffer.id) return null;
+    const pending = wonOffer && offers.pendingFor(wonOffer.id);
+    if (!pending) return null;
     return session.characters.find((meta) => meta.id === pending.character)?.name || pending.place;
   });
 
@@ -105,14 +109,7 @@
     resultFor = offer.id;
     result = null;
     try {
-      result = await putIn(
-        session,
-        offers,
-        offer,
-        offers.pending?.character ?? into?.id ?? '',
-        openCharacter,
-        t.unnamed,
-      );
+      result = await putIn(session, offers, offer, into?.id ?? '', openCharacter, t.unnamed);
     } finally {
       putting = false;
     }
@@ -164,6 +161,7 @@
   <Modal
     title={offer.name}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
+    unasked
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
@@ -184,6 +182,7 @@
   <Modal
     title={fill(t.offerRollTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
+    unasked
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
@@ -204,6 +203,7 @@
   <Modal
     title={fill(t.offerWonTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
+    unasked
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
@@ -256,7 +256,7 @@
   {@const offer = shown.offer}
   {@const wants = wanting(offer)}
   {@const deciding = ['open', 'contested', 'rolling'].includes(offer.state)}
-  <Modal title={offer.name} eyebrow={t.offerAnswers} onescape={() => later(offer)} closeLabel={t.close}>
+  <Modal title={offer.name} eyebrow={t.offerAnswers} unasked onescape={() => later(offer)} closeLabel={t.close}>
     {@render item(offer)}
     {@render replies(offer)}
     <p class="hint" role="status">
@@ -325,7 +325,7 @@
   </Modal>
 {:else if shown?.kind === 'result'}
   {@const offer = shown.offer}
-  <Modal title={t.offerResultTitle} eyebrow={offer.name} onescape={() => later(offer)} closeLabel={t.close}>
+  <Modal title={t.offerResultTitle} eyebrow={offer.name} unasked onescape={() => later(offer)} closeLabel={t.close}>
     <p class="text">
       {offer.state === 'lager'
         ? fill(t.offerResultLager, { gm: gmOf(offer), item: offer.name })

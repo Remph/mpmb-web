@@ -54,6 +54,8 @@ export class FakeOffers {
   readonly rolls: number[] = [];
 
   private readonly host: OfferHost;
+  /** The request each offer was made with: sent again, it answers with that offer. */
+  private readonly requests = new Map<number, string>();
 
   constructor(host: OfferHost) {
     this.host = host;
@@ -108,6 +110,8 @@ export class FakeOffers {
     if (to === undefined) return refuse(BAD_REQUEST, 'bad player');
     const asked = to ? [to] : players;
     if (!asked.length) return refuse(CONFLICT, 'no players');
+    const known = this.offers.find((offer) => this.requests.get(offer.id) === `${campaign}:${String(input.request)}`);
+    if (input.request !== undefined && known) return answer(OK, structuredClone(known));
     const open = this.offers.filter((offer) => offer.campaign === campaign && DECIDABLE.includes(offer.state));
     if (open.length >= OFFER_LIMITS.open) return refuse(CONFLICT, 'too many offers');
     const offer: Offer = {
@@ -126,6 +130,7 @@ export class FakeOffers {
       replies: asked.sort().map((who) => ({ player: who, answer: null, roll: null, rolling: false })),
     };
     this.offers.push(offer);
+    if (input.request !== undefined) this.requests.set(offer.id, `${campaign}:${String(input.request)}`);
     return answer(OK, structuredClone(offer));
   }
 

@@ -5,7 +5,7 @@ import type { KeyValues } from '../sync/account.ts';
 import { SyncApi } from '../sync/api.ts';
 import type { CharacterMeta } from '../store/characters.ts';
 import { OfferStore } from './offers.svelte.ts';
-import { charactersFor, nextWindow } from './offers.ts';
+import { charactersFor, nextWindow, stepKey } from './offers.ts';
 import type { Offer, OfferReply } from './protocol.ts';
 
 const reply = (player: string, answer: OfferReply['answer'] = null, roll: number | null = null, rolling = false) => ({
@@ -70,6 +70,9 @@ describe('which hand-out window shows', () => {
     const seen = { closed: new Set<string>(), followed: new Set([1]) };
     expect(nextWindow([lost], 'Bram', leadsNone, seen)).toMatchObject({ kind: 'result' });
     expect(nextWindow([{ ...lost, replies: [reply('Bram', 'pass')] }], 'Bram', leadsNone, seen)).toBeNull();
+    // Closed, it doesn't come back when the winner puts the item into a character.
+    const closed = { ...seen, closed: new Set([stepKey(lost)]) };
+    expect(nextWindow([{ ...lost, state: 'taken' }], 'Bram', leadsNone, closed)).toBeNull();
   });
 });
 
@@ -121,7 +124,7 @@ describe('the hand-out store', () => {
     const mara = await device(service, 'mara-code');
     const bram = await device(service, 'bram-code');
     const cora = await device(service, 'cora-code');
-    const made = await mara.make({ campaign: 1, name: 'Cloak of Protection', rarity: 'uncommon' });
+    const made = await mara.make({ campaign: 1, name: 'Cloak of Protection', rarity: 'uncommon' }, 'row');
     expect(made).toMatchObject({ state: 'open', replies: [{ player: 'Bram' }, { player: 'Cora' }] });
     await Promise.all([bram.refresh(), cora.refresh()]);
     expect(bram.list).toHaveLength(1);
@@ -145,7 +148,9 @@ describe('the hand-out store', () => {
     ).toMatchObject({
       state: 'taken',
     });
-    expect(cora.pending).toBeNull();
+    // The note goes with the next read, which says the service has it.
+    await cora.refresh();
+    expect(cora.pending).toEqual([]);
     expect(service.lagerOf(1).items).toEqual([
       expect.objectContaining({ name: 'Cloak of Protection', place: 'Ysolde', rarity: 'uncommon' }),
     ]);
@@ -155,7 +160,7 @@ describe('the hand-out store', () => {
     const service = table();
     const storage = memory();
     const mara = await device(service, 'mara-code');
-    await mara.make({ campaign: 1, name: 'Wand of Web', to: 'Bram' });
+    await mara.make({ campaign: 1, name: 'Wand of Web', to: 'Bram' }, 'row');
     const bram = await device(service, 'bram-code', storage);
     const entry = { offer: 1, character: 'b-1', place: 'Wren', name: 'Wand of Web' };
     bram.noteTaken(entry);
@@ -167,16 +172,56 @@ describe('the hand-out store', () => {
     expect(again).toBeNull();
     service.offline = false;
     const reloaded = await device(service, 'bram-code', storage);
-    expect(reloaded.pending).toEqual(entry);
+    expect(reloaded.pendingFor(1)).toEqual(entry);
     expect(await reloaded.taken(entry)).toMatchObject({ state: 'taken' });
-    expect(reloaded.pending).toBeNull();
+    expect(reloaded.pending).toEqual([]);
+    expect(storage.getItem('mpmb-web.offer-taken')).toBeNull();
     expect(service.lagerOf(1).items).toHaveLength(1);
+  });
+
+  it('keeps a note for each of two items the service has not heard of', async () => {
+    const service = table();
+    const storage = memory();
+    const mara = await device(service, 'mara-code');
+    await mara.make({ campaign: 1, name: 'Wand of Web', to: 'Bram' }, 'row 1');
+    await mara.make({ campaign: 1, name: 'Rope of Climbing', to: 'Bram' }, 'row 2');
+    const bram = await device(service, 'bram-code', storage);
+    bram.noteTaken({ offer: 1, character: 'b-1', place: 'Wren', name: 'Wand of Web' });
+    bram.noteTaken({ offer: 2, character: 'b-2', place: 'Ash', name: 'Rope of Climbing' });
+    const again = await device(service, 'bram-code', storage);
+    expect(again.pendingFor(1)).toMatchObject({ character: 'b-1' });
+    expect(again.pendingFor(2)).toMatchObject({ character: 'b-2' });
+  });
+
+  it('makes one hand-out when the first try’s answer got lost', async () => {
+    const service = table();
+    let lost = true;
+    const api = new SyncApi(
+      () => token,
+      'https://sync.test',
+      async (...request) => {
+        const answer = await service.fetcher(...request);
+        if (!lost || !String(request[0]).endsWith('/offers')) return answer;
+        lost = false;
+        throw new TypeError('network');
+      },
+    );
+    let token: string | null = null;
+    token = (await api.login('mara-code', 'Laptop')).token;
+    const mara = new OfferStore(api, () => 'Mara', memory());
+    const item = { campaign: 1, name: 'Wand of Web' };
+    expect(await mara.make(item, 'row 1')).toBeNull();
+    expect(mara.failed).toBe('offline');
+    expect(await mara.make(item, 'row 1')).toMatchObject({ id: 1 });
+    expect(service.offers.offers).toHaveLength(1);
+    // The same row handed out again later (taken back) is a new hand-out.
+    expect(await mara.make(item, 'row 1')).toMatchObject({ id: 2 });
   });
 
   it('remembers which offers it saw running and forgets them for another player', async () => {
     const service = table();
     const mara = await device(service, 'mara-code');
-    await mara.make({ campaign: 1, name: 'Wand of Web' });
+    await mara.make({ campaign: 1, name: 'Wand of Web' }, 'row');
     await mara.refresh();
     expect(mara.followed).toEqual([1]);
     mara.close(mara.list[0] as Offer);

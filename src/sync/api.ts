@@ -238,8 +238,15 @@ export class SyncApi {
     return (await this.call<{ offers: Offer[] }>('GET', '/offers')).offers;
   }
 
-  /** The game master offers an item to a campaign's players, or gives it to one of them (`to`). */
-  offer(item: { campaign: number; name: string; rarity?: string; note?: string; to?: string | null }): Promise<Offer> {
+  /** The game master offers an item to a campaign's players, or gives it to one of them (`to`); once per `request`. */
+  offer(item: {
+    campaign: number;
+    name: string;
+    rarity?: string;
+    note?: string;
+    to?: string | null;
+    request?: string;
+  }): Promise<Offer> {
     return this.call('POST', '/offers', item);
   }
 

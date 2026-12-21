@@ -254,6 +254,7 @@ const STEPS: readonly (readonly string[])[] = [
     `CREATE TABLE IF NOT EXISTS offers (
       id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
       campaign_id INT UNSIGNED NOT NULL,
+      request VARCHAR(64) NULL,
       name VARCHAR(80) NOT NULL,
       rarity VARCHAR(16) NOT NULL DEFAULT '',
       note TEXT NOT NULL,
@@ -265,6 +266,7 @@ const STEPS: readonly (readonly string[])[] = [
       created BIGINT NOT NULL,
       updated BIGINT NOT NULL,
       INDEX offers_campaign (campaign_id, updated),
+      UNIQUE KEY offers_request (campaign_id, request),
       FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE,
       FOREIGN KEY (by_player_id) REFERENCES players (id) ON DELETE SET NULL,
       FOREIGN KEY (to_player_id) REFERENCES players (id) ON DELETE SET NULL,

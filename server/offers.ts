@@ -11,12 +11,11 @@ import {
   settle,
   type Offer,
   type OfferAnswer,
-  type OfferReply,
   type OfferState,
 } from '../src/offers/protocol.ts';
 import type { Queries } from './db.ts';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, isRecord, NOT_FOUND, Refusal } from './http.ts';
-import { changeLager } from './lager.ts';
+import { applyOps, nextVersion } from './lager.ts';
 import type { Context, Device } from './sync.ts';
 
 /** A roll-off needs two who want the item: with one, they simply get it. */
@@ -140,9 +139,18 @@ function textOf(value: unknown, max: number, what: string, required: boolean): s
   return text;
 }
 
+/** A request's own id ("3f2c…-0"), so the same offer sent again after a lost answer isn't made twice; or null. */
+function requestOf(value: unknown): string | null {
+  if (value === undefined) return null;
+  // Letters, digits and "-", at most 64: "3f2c9a-0" passes, "" and "a b" don't.
+  if (typeof value !== 'string' || !/^[\da-z-]{1,64}$/i.test(value)) throw new Refusal(BAD_REQUEST, 'bad request id');
+  return value;
+}
+
 /**
- * POST /offers {campaign, name, rarity?, note?, to?}: the game master offers an item to the campaign's players, or
- * gives it to one of them (`to`, a player's name). Only the campaign's game master may.
+ * POST /offers {campaign, name, rarity?, note?, to?, request?}: the game master offers an item to the campaign's
+ * players, or gives it to one of them (`to`, a player's name). Only the campaign's game master may. The same `request`
+ * again answers with the offer it made the first time.
  */
 export async function makeOffer(context: Context, device: Device, body: Record<string, unknown>): Promise<Offer> {
   const { db, now } = context;
@@ -152,6 +160,7 @@ export async function makeOffer(context: Context, device: Device, body: Record<s
   const name = textOf(body.name, OFFER_LIMITS.name, 'name', true);
   const note = textOf(body.note, OFFER_LIMITS.note, 'note', false);
   const rarity = body.rarity === undefined ? '' : rarityOf(String(body.rarity));
+  const request = requestOf(body.request);
   const players = await db.rows<{ id: number; name: string }>(
     `SELECT p.id, p.name FROM campaign_players cp JOIN players p ON p.id = cp.player_id
      WHERE cp.campaign_id = ? AND p.id <> ?`,
@@ -162,16 +171,35 @@ export async function makeOffer(context: Context, device: Device, body: Record<s
   const asked = to ? [to] : players;
   if (!asked.length) throw new Refusal(CONFLICT, 'no players');
   const id = await db.transaction(async (tx) => {
+    // One new offer at a time per campaign, so the look-up and the count below see the one made just before.
+    await tx.rows('SELECT id FROM campaigns WHERE id = ? FOR UPDATE', [campaign]);
+    const [made] = await tx.rows<{ id: number }>('SELECT id FROM offers WHERE campaign_id = ? AND request = ?', [
+      campaign,
+      request,
+    ]);
+    if (made) return made.id;
     const [open] = await tx.rows<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM offers WHERE campaign_id = ? AND state IN ('open', 'contested', 'rolling') FOR UPDATE",
+      "SELECT COUNT(*) AS n FROM offers WHERE campaign_id = ? AND state IN ('open', 'contested', 'rolling')",
       [campaign],
     );
     if (Number(open?.n) >= OFFER_LIMITS.open) throw new Refusal(CONFLICT, 'too many offers');
     const { insertId } = await tx.change(
       // Offered to one player, it is theirs at once: there is nobody to share it with.
-      `INSERT INTO offers (campaign_id, name, rarity, note, by_player_id, to_player_id, state, winner_player_id,
-         created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [campaign, name, rarity, note, device.playerId, to?.id ?? null, to ? 'won' : 'open', to?.id ?? null, now, now],
+      `INSERT INTO offers (campaign_id, request, name, rarity, note, by_player_id, to_player_id, state,
+         winner_player_id, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        campaign,
+        request,
+        name,
+        rarity,
+        note,
+        device.playerId,
+        to?.id ?? null,
+        to ? 'won' : 'open',
+        to?.id ?? null,
+        now,
+        now,
+      ],
     );
     await tx.change(
       `INSERT INTO offer_replies (offer_id, player_id) VALUES ${asked.map(() => '(?, ?)').join(', ')}`,
@@ -182,9 +210,9 @@ export async function makeOffer(context: Context, device: Device, body: Record<s
   return oneOffer(db, id);
 }
 
-/** Writes what `settle` says, and puts an offer nobody wanted into the Lager. */
-async function applySettled(context: Context, tx: Queries, offer: Offer, replies: OfferReply[]): Promise<void> {
-  const next = settle(offer, replies);
+/** Writes what `settle` says the answers lead to. */
+async function applySettled(context: Context, tx: Queries, offer: Offer): Promise<void> {
+  const next = settle(offer, offer.replies);
   const winner = next.winner === null ? null : await playerId(tx, next.winner);
   if (next.nextRound) {
     // A tie: those who tied roll again, everyone else is out.
@@ -216,10 +244,22 @@ async function playerId(db: Queries, name: string): Promise<number> {
 
 /**
  * The offer's item as a new entry in its campaign's Lager, in the first magic item group (made when there is none):
- * in the Lager itself, or with the character the winner put it into (`place`, and the name the sheet gave it).
+ * in the Lager itself, or with the character the winner put it into (`place`, and the name the sheet gave it). In the
+ * transaction that moves the offer on: both count or neither, and only one request moves it on, so the item is there
+ * exactly once.
  */
-async function toLager(context: Context, offer: Offer, by: number, place = IN_LAGER, name = offer.name): Promise<void> {
-  const [group] = await context.db.rows<{ id: string }>(
+async function toLager(
+  { now }: Context,
+  tx: Queries,
+  offer: Offer,
+  by: number | null,
+  place = IN_LAGER,
+  name = offer.name,
+): Promise<void> {
+  const stamp = [now, by];
+  // Locks the Lager before looking for the group, so two offers ending at once don't each make one.
+  await nextVersion(tx, stamp, offer.campaign);
+  const [group] = await tx.rows<{ id: string }>(
     "SELECT id FROM lager_groups WHERE campaign_id = ? AND kind = 'place' ORDER BY position, id LIMIT 1",
     [offer.campaign],
   );
@@ -235,36 +275,33 @@ async function toLager(context: Context, offer: Offer, by: number, place = IN_LA
     note: offer.note,
     rarity: offer.rarity,
   });
-  await changeLager(context, { id: 0, playerId: by, name: '' }, offer.campaign, { ops });
+  await applyOps(tx, ops, stamp, offer.campaign);
 }
 
-/** Runs a change on one offer under its row lock, settles it, and puts it in the Lager when it ended there. */
+/** Runs a change on one offer under its row lock, settles it, and puts the item in the Lager when it ended there. */
 async function change(
   context: Context,
   id: number,
   work: (tx: Queries, offer: Offer) => Promise<void>,
   taken?: { by: number; place: string; name: string },
 ): Promise<Offer> {
-  const { db } = context;
-  const before = await db.transaction(async (tx) => {
-    const offer = await oneOffer(tx, id, true);
-    await work(tx, offer);
-    const now = await oneOffer(tx, id);
-    await applySettled(context, tx, now, now.replies);
-    return offer.state;
+  await context.db.transaction(async (tx) => {
+    const before = await oneOffer(tx, id, true);
+    await work(tx, before);
+    await applySettled(context, tx, await oneOffer(tx, id));
+    const after = await oneOffer(tx, id);
+    if (after.state === before.state) return;
+    if (after.state === 'lager') {
+      const [campaign] = await tx.rows<{ gm_player_id: number | null }>(
+        'SELECT gm_player_id FROM campaigns WHERE id = ?',
+        [after.campaign],
+      );
+      await toLager(context, tx, after, campaign?.gm_player_id ?? null);
+    }
+    if (after.state === 'taken' && taken)
+      await toLager(context, tx, after, taken.by, taken.place, taken.name || after.name);
   });
-  const after = await oneOffer(db, id);
-  // Only the request that moved it on adds it: the row lock above lets one through, so it lands in the Lager once.
-  if (after.state === 'lager' && before !== 'lager') {
-    const [gm] = await db.rows<{ gm_player_id: number | null }>('SELECT gm_player_id FROM campaigns WHERE id = ?', [
-      after.campaign,
-    ]);
-    await toLager(context, after, gm?.gm_player_id ?? 0);
-  }
-  if (after.state === 'taken' && before !== 'taken' && taken) {
-    await toLager(context, after, taken.by, taken.place, taken.name || after.name);
-  }
-  return after;
+  return oneOffer(context.db, id);
 }
 
 function offerId(value: string | undefined): number {
@@ -302,7 +339,7 @@ export function rollOffer(context: Context, device: Device, id: string | undefin
 
 /**
  * POST /offers/:id/decide {winner} | {roll: true} | {lager: true} | {cancel: true}: the game master picks a winner
- * (one who wants it, or anyone when nobody answered yet), starts a roll-off among those who want it, sends it to the
+ * (any of those asked, whatever they answered), starts a roll-off among those who want it, sends it to the
  * Lager, or takes the offer back. While it is open, contested or rolling.
  */
 export function decideOffer(context: Context, device: Device, id: string | undefined, body: Record<string, unknown>) {

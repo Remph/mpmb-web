@@ -412,6 +412,16 @@ export const withOffer = (fight: Fight, id: string, offer: number): Fight => ({
   loot: fight.loot.map((row) => (row.id === id ? { ...row, offer } : row)),
 });
 
+/** Loot rows whose hand-out was taken back: free to go anywhere again. */
+export const withoutOffers = (fight: Fight, ids: readonly string[]): Fight => ({
+  ...fight,
+  loot: fight.loot.map((row) => {
+    if (!ids.includes(row.id)) return row;
+    const { offer: _offer, ...free } = row;
+    return free;
+  }),
+});
+
 /** A loot row marked as gone to the Lager. */
 export const withSent = (fight: Fight, id: string): Fight => ({
   ...fight,

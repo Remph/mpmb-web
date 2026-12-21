@@ -20,8 +20,12 @@ export const running = (offer: Offer): boolean => RUNNING.includes(offer.state);
 export const replyOf = (offer: Offer, player: string): OfferReply | undefined =>
   offer.replies.find((reply) => reply.player === player);
 
-/** Each step of an offer once: a window closed with Later comes back only when the offer moves on. */
-export const stepKey = (offer: Offer): string => `${offer.id}:${offer.state}:${offer.round}`;
+/**
+ * Each step of an offer once: a window closed with Later comes back only when the offer moves on. The winner putting
+ * the item into a character is no news to the others: they heard who got it when it was won.
+ */
+export const stepKey = (offer: Offer): string =>
+  `${offer.id}:${offer.state === 'taken' ? 'won' : offer.state}:${offer.round}`;
 
 /** How many of those asked have answered. */
 export const answered = (offer: Offer): number => offer.replies.filter((reply) => reply.answer !== null).length;

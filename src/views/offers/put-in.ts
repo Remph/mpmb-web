@@ -26,11 +26,13 @@ export async function putIn(
   unnamed: string,
 ): Promise<PutInResult> {
   const told = (): PutInResult => (offers.failed === 'offline' ? 'offline' : 'refused');
-  const pending = offers.pending;
-  if (pending?.offer === offer.id) return (await offers.taken(pending)) ? 'done' : told();
-  // Another of the player's devices may have put it in meanwhile: ask once more before the sheet changes.
+  const pending = offers.pendingFor(offer.id);
+  if (pending) return (await offers.taken(pending)) ? 'done' : told();
+  // Another of the player's devices may have put it in meanwhile: ask once more before the sheet changes. Without an
+  // answer nothing changes yet.
   await offers.refresh();
-  if (offers.find(offer.id)?.state !== 'won') return offers.status === 'offline' ? 'offline' : 'refused';
+  if (offers.status !== 'ready') return 'offline';
+  if (offers.find(offer.id)?.state !== 'won') return 'refused';
   if (!(await open(character))) return 'notTaken';
   const shown = session.current;
   if (shown?.meta.id !== character) return 'notTaken';
@@ -42,6 +44,9 @@ export async function putIn(
   const fields = await session.changeOn(character, [{ edit: magicItemField(row), text: offer.name, cancelable: true }]);
   const magic = fields && readInventory(fields).magicItems.find((entry) => entry.row === row);
   if (!fields || !magic) return 'notTaken';
+  // The save failed, or another device took the character over meanwhile: the row on screen isn't saved, so the item
+  // would be gone with the next opening.
+  if (!session.current || readOnly(session.current.status)) return 'readOnly';
   const name = valueOf(fields, 'PC Name').trim() || shown.meta.name || unnamed;
   const entry = { offer: offer.id, character, place: placeName(name), name: magic.name.trim() };
   offers.noteTaken(entry);

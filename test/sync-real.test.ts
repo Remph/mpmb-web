@@ -286,6 +286,10 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
       const one = keep(await api('Mara').offer({ campaign, name: 'Wand of Web', to: 'Bram' }));
       seen.push((await api('Bram').offers()).map((offer) => offer.name));
       seen.push(one.state);
+      // The same request twice (its answer got lost) is one hand-out.
+      const rope = { campaign, name: 'Rope of Climbing', request: 'row-1' };
+      const twice = [await api('Mara').offer(rope), await api('Mara').offer(rope)];
+      seen.push(twice[0]?.id === twice[1]?.id, (await api('Mara').offers()).length);
       return seen;
     };
     // The real service: Mara leads campaign 1, Bram and Cora play in it.
