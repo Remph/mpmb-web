@@ -30,6 +30,8 @@
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
+  import type { OfferStore } from '../../offers/offers.svelte.ts';
+  import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import Conditions from './Conditions.svelte';
   import HitPoints from './HitPoints.svelte';
   import LootPile from './LootPile.svelte';
@@ -40,11 +42,14 @@
     find: (id: string) => Monster | undefined;
     /** The group's Lager, for the loot pile; null where the app has none (tests). */
     lager: LagerStore | null;
+    /** Hand-outs to the players, for the loot pile; null where the app has none (tests). */
+    offers?: OfferStore | null;
+    campaigns?: CampaignList | null;
     d: DmTexts;
     locale: string;
   }
 
-  let { find, lager, d, locale }: Props = $props();
+  let { find, lager, offers = null, campaigns = null, d, locale }: Props = $props();
 
   /** Someone tapped in the order to look at; null follows the turn. */
   let looking: string | null = $state(null);
@@ -283,7 +288,7 @@
           </ul>
         {/if}
       </section>
-      <LootPile {fight} {lager} {d} />
+      <LootPile {fight} {lager} {offers} {campaigns} {d} />
     </aside>
   </div>
 {/if}

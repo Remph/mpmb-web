@@ -115,13 +115,13 @@ export async function listOffers({ db, now }: Context, device: Device): Promise<
   return { offers: rows.map((row) => offerOf(row, replies)) };
 }
 
-async function oneOffer(db: Queries, id: number, lock = false): Promise<Offer & { toId: number | null }> {
+async function oneOffer(db: Queries, id: number, lock = false): Promise<Offer> {
   const [row] = await db.rows<OfferRow>(
     `SELECT ${OFFER_COLUMNS} FROM ${OFFER_FROM} WHERE o.id = ?${lock ? ' FOR UPDATE' : ''}`,
     [id],
   );
   if (!row) throw new Refusal(NOT_FOUND, 'not found');
-  return { ...offerOf(row, await repliesOf(db, [id])), toId: row.to_player_id };
+  return offerOf(row, await repliesOf(db, [id]));
 }
 
 async function leads(db: Queries, campaign: number, playerId: number): Promise<boolean> {
@@ -242,7 +242,7 @@ async function toLager(context: Context, offer: Offer, by: number, place = IN_LA
 async function change(
   context: Context,
   id: number,
-  work: (tx: Queries, offer: Offer & { toId: number | null }) => Promise<void>,
+  work: (tx: Queries, offer: Offer) => Promise<void>,
   taken?: { by: number; place: string; name: string },
 ): Promise<Offer> {
   const { db } = context;

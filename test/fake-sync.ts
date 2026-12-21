@@ -6,6 +6,7 @@
 // addCampaign and addInvite; a fake with none keeps one Lager that every player shares, as the service did before
 // campaigns.
 import { applyOps, EMPTY_LAGER, type Lager, type Op } from '../src/lager/lager.ts';
+import { FakeOffers } from './fake-offers.ts';
 
 const LEASE_MS = 120_000;
 /** An invite link runs out after seven days (server/campaigns.ts INVITE_DAYS). */
@@ -118,6 +119,18 @@ export class FakeSync {
   readonly campaigns: FakeCampaign[] = [];
   /** Open invite links: token to player id. */
   readonly invites = new Map<string, number>();
+  /** Hand-outs (/offers), as server/offers.ts; tests read `offers.offers` and set `offers.rolls`. */
+  readonly offers = new FakeOffers({
+    clock: () => this.now,
+    nameOf: (player) => this.players.find((p) => p.id === player)?.name ?? '',
+    idOf: (name) => this.players.find((p) => p.name === name)?.id ?? 0,
+    campaign: (id) => this.campaigns.find((c) => c.id === id) ?? null,
+    lagerOf: (id) => this.lagerOf(id),
+    setLager: (id, lager) => {
+      const campaign = this.campaigns.find((c) => c.id === id);
+      if (campaign) campaign.lager = lager;
+    },
+  });
   /** How many codes /join made, for the next one's words. */
   private joined = 0;
   /** The Lager requests' ids seen so far. */
@@ -317,6 +330,7 @@ export class FakeSync {
       return answer(NO_CONTENT);
     }
     if (path === '/lager') return this.lagerRoute(method, url, device, input);
+    if (path === '/offers' || path.startsWith('/offers/')) return this.offers.route(method, path, device.player, input);
     if (method === 'GET' && path === '/characters') {
       const list = [...mine.values()].sort((a, b) => b.updated - a.updated).map((c) => this.summary(c));
       return answer(OK, { characters: list });

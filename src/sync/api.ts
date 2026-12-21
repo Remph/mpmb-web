@@ -1,6 +1,7 @@
 // The sync service's routes as the app calls them (server/README.md has the table). Every answer is JSON; a
 // refusal comes as a SyncRefused with its status, a request that never got an answer (offline, the service down,
 // too slow) as SyncOffline, so the app can tell "try again later" from "the service said no".
+import type { Offer } from '../offers/protocol.ts';
 
 /**
  * Where the service runs, named when the app is built (VITE_SYNC_URL), usually its own subdomain, since many hosts
@@ -81,6 +82,9 @@ export interface JoinAnswer {
   device: number;
   campaigns: Campaign[];
 }
+
+/** The game master's call on an offer (POST /offers/:id/decide). */
+export type OfferDecision = { winner: string } | { roll: true } | { lager: true } | { cancel: true };
 
 /** The service answered with an error status (the constants above). */
 export class SyncRefused extends Error {
@@ -227,5 +231,34 @@ export class SyncApi {
    */
   changeLager(ops: readonly object[], request: string, campaign: number | null = null): Promise<unknown> {
     return this.call('POST', '/lager', campaign === null ? { ops, request } : { campaign, ops, request });
+  }
+
+  /** The hand-outs of the player's campaigns that still run, and those that ended within the last hour. */
+  async offers(): Promise<Offer[]> {
+    return (await this.call<{ offers: Offer[] }>('GET', '/offers')).offers;
+  }
+
+  /** The game master offers an item to a campaign's players, or gives it to one of them (`to`). */
+  offer(item: { campaign: number; name: string; rarity?: string; note?: string; to?: string | null }): Promise<Offer> {
+    return this.call('POST', '/offers', item);
+  }
+
+  answerOffer(id: number, want: boolean): Promise<Offer> {
+    return this.call('POST', `/offers/${id}/answer`, { want });
+  }
+
+  /** A roll-off's d20, rolled by the service. */
+  rollOffer(id: number): Promise<Offer> {
+    return this.call('POST', `/offers/${id}/roll`, {});
+  }
+
+  /** The game master's call on an offer: a winner, a roll-off, the Lager, or taking it back. */
+  decideOffer(id: number, decision: OfferDecision): Promise<Offer> {
+    return this.call('POST', `/offers/${id}/decide`, decision);
+  }
+
+  /** The winner put the item into a character (`place`, its name), by the name the sheet gave it. */
+  takeOffer(id: number, place: string, name: string): Promise<Offer> {
+    return this.call('POST', `/offers/${id}/taken`, { place, name });
   }
 }

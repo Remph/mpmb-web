@@ -106,6 +106,8 @@ export interface Loot {
   /** Who dropped it ("Goblin Warrior 1"), or '' when it was found afterwards. */
   source: string;
   sent: boolean;
+  /** Handed out to the players: the offer's id at the sync service (the row follows how it goes). */
+  offer?: number;
 }
 
 export interface Fight {
@@ -403,6 +405,12 @@ export function withHarm(fight: Fight, key: string, amount: number): Fight {
     loot: [...after.loot, ...drops.map((t) => lootOf(t, fallen.name))],
   };
 }
+
+/** A loot row marked as handed out, by its offer's id. */
+export const withOffer = (fight: Fight, id: string, offer: number): Fight => ({
+  ...fight,
+  loot: fight.loot.map((row) => (row.id === id ? { ...row, offer } : row)),
+});
 
 /** A loot row marked as gone to the Lager. */
 export const withSent = (fight: Fight, id: string): Fight => ({
