@@ -105,6 +105,10 @@ test.describe('on a touch screen', () => {
     await page.getByRole('button', { name: 'Homebrew rules' }).click();
     await expect(page.getByRole('dialog', { name: 'Homebrew rules' })).toBeVisible();
     await expect(html).toHaveCSS('overflow', 'hidden');
+    // The lock is for the screen; a print taken with the window open keeps the page's own overflow.
+    await page.emulateMedia({ media: 'print' });
+    await expect(html).not.toHaveCSS('overflow', 'hidden');
+    await page.emulateMedia({ media: 'screen' });
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
     await expect(html).not.toHaveCSS('overflow', 'hidden');
   });

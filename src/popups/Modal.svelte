@@ -371,9 +371,10 @@
    * iPad, taps and swipes in a long window (the Sheet menu) made the window change size instead of doing what they
    * should; a swipe there scrolls the page behind it, which also folds Safari's bars away and back. Touch
    * screens only above phone widths: a tablet's scroll bars float, so hiding them moves nothing, while a laptop's
-   * page would shift sideways by its scroll bar's width.
+   * page would shift sideways by its scroll bar's width. On screen only: the lock is about scrolling, and a page
+   * printed while a window is open (Ctrl+P, the share sheet) keeps its own overflow.
    */
-  @media (max-width: 699px), (pointer: coarse) {
+  @media screen and (max-width: 699px), screen and (pointer: coarse) {
     :global(html:has(dialog[open])) {
       overflow: hidden;
     }
