@@ -30,20 +30,6 @@
 
   let search = $state('');
   let showAll = $state(false);
-  let searchBox = $state<HTMLInputElement>();
-
-  /*
-   * The window opens with the focus in its first field, the search box. On a touch screen (the iPad) that
-   * brings up the keyboard over half the beasts, though most players tap a beast without searching: give the
-   * focus back once the window is open. A tap on the box still opens the keyboard.
-   */
-  $effect(() => {
-    if (!matchMedia('(pointer: coarse)').matches) return;
-    const frame = requestAnimationFrame(() => {
-      if (document.activeElement === searchBox) searchBox?.blur();
-    });
-    return () => cancelAnimationFrame(frame);
-  });
 
   const knownLower = $derived(new Set(known.map((name) => name.toLowerCase())));
   const isKnown = (beast: Beast): boolean => knownLower.has(beast.name.toLowerCase());
@@ -85,14 +71,7 @@
     {#if limitsText}{fill(t.formAddLimits, { limits: limitsText })}{/if}
     {t.formAddHint}
   </p>
-  <input
-    class="search"
-    type="search"
-    bind:this={searchBox}
-    bind:value={search}
-    placeholder={t.formSearch}
-    aria-label={t.formSearch}
-  />
+  <input class="search" type="search" bind:value={search} placeholder={t.formSearch} aria-label={t.formSearch} />
   {#if hasLimits}
     <label class="all"><input type="checkbox" bind:checked={showAll} /> {t.formShowAll}</label>
   {/if}
