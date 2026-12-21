@@ -32,23 +32,26 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
   remembers the ids for 30 days). Every change moves the Lager's `version` on; the app asks with `?since=` every
   few seconds while the Lager is open, and an unchanged Lager answers with its version only.
 
-| Route                          | Body                    | Answer                                                             |
-| ------------------------------ | ----------------------- | ------------------------------------------------------------------ |
-| `GET /health`                  |                         | `runner`, `uptime`, `commit`, `built`, `database`: no login needed |
-| `POST /login`                  | `{code, device}`        | `{token, player, device}`; `401` wrong code, `429` waiting         |
-| `GET /devices`                 |                         | `{player, devices: [{id, name, lastSeen, current}]}`               |
-| `DELETE /devices/:id`          |                         | `204`: that device is signed out ("Forget this device")            |
-| `GET /characters`              |                         | `{characters: [{id, version, deleted, meta, lease, …}]}`           |
-| `GET /characters/:id`          |                         | the same, plus `data`                                              |
-| `PUT /characters/:id`          | `{version, meta, data}` | `{version, updated}`; `409` newer version, `423` held              |
-| `DELETE /characters/:id`       | `{version}`             | `{version, updated}`                                               |
-| `POST /characters/:id/lease`   | `{takeOver?}`           | `{since, until}`; `423` with `lease` when held elsewhere           |
-| `DELETE /characters/:id/lease` |                         | `204`                                                              |
-| `GET /lager?since=n`           |                         | the group's Lager; only `{version}` while it is still at n         |
-| `POST /lager`                  | `{ops: [...], request}` | the Lager after the ops; `400` with the bad op's `index`           |
-| `GET`, `POST /admin`           | the form                | the admin page                                                     |
+| Route                           | Body                       | Answer                                                             |
+| ------------------------------- | -------------------------- | ------------------------------------------------------------------ |
+| `GET /health`                   |                            | `runner`, `uptime`, `commit`, `built`, `database`: no login needed |
+| `POST /login`                   | `{code, device}`           | `{token, player, device}`; `401` wrong code, `429` waiting         |
+| `POST /join`                    | `{invite, device}`         | `{code, token, player, device, campaigns}`; `401` bad invite       |
+| `GET /campaigns`                |                            | `{campaigns: [{id, name, group, gm, leads, players}]}`             |
+| `GET /devices`                  |                            | `{player, devices: [{id, name, lastSeen, current}]}`               |
+| `DELETE /devices/:id`           |                            | `204`: that device is signed out ("Forget this device")            |
+| `GET /characters`               |                            | `{characters: [{id, version, deleted, meta, lease, …}]}`           |
+| `GET /characters/:id`           |                            | the same, plus `data`                                              |
+| `PUT /characters/:id`           | `{version, meta, data}`    | `{version, updated}`; `409` newer version, `423` held              |
+| `DELETE /characters/:id`        | `{version}`                | `{version, updated}`                                               |
+| `POST /characters/:id/lease`    | `{takeOver?}`              | `{since, until}`; `423` with `lease` when held elsewhere           |
+| `DELETE /characters/:id/lease`  |                            | `204`                                                              |
+| `GET /lager?campaign=c&since=n` |                            | campaign c's Lager; only `{version}` while it is still at n        |
+| `POST /lager`                   | `{campaign, ops, request}` | the Lager after the ops; `400` with the bad op's `index`           |
+| `GET`, `POST /admin`            | the form                   | the admin page                                                     |
+| `GET /admin/fonts/:name.woff2`  |                            | the admin page's letters (bundled)                                 |
 
-All but `/health`, `/login` and `/admin` need `Authorization: Bearer <token>`. Errors are `{error: "…"}`. Paths may
+All but `/health`, `/login`, `/join` and `/admin` need `Authorization: Bearer <token>`. Errors are `{error: "…"}`. Paths may
 also start with `/api`.
 
 ## Settings
@@ -60,6 +63,7 @@ Environment variables the service reads:
 | `DB_HOST`, `DB_PORT` (3306)         | the database server                                                                   |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | an empty database and its user; the service builds its tables itself                  |
 | `ADMIN_PASSWORD`                    | a long password for `/admin` (a password manager can make one)                        |
+| `APP_URL`                           | the app's address, like `https://example.org/mpmb/`: invite links start with it       |
 | `ALLOWED_ORIGINS`                   | the app's origin, like `https://example.org` (comma-separated for several; see below) |
 | `PORT` (3000)                       | where it listens (a Node.js manager like Passenger sets it itself)                    |
 | `DB_DEBUG`                          | `1` adds MySQL's own message and the settings to `/health`, for setting up only       |
@@ -81,10 +85,13 @@ Environment variables the service reads:
 6. **Behind a reverse proxy**, it must add the caller's real address as the last entry of `X-Forwarded-For`
    (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`): the limit on wrong codes counts per
    address.
-7. **Players:** open `https://sync.example.org/admin`, type the admin password and a player's name, Add player: the
-   page shows their code once. "New code" gives a player a new one and signs out all their devices (for a code that
-   got out). "Remove" asks once more, then deletes the player with their devices and characters at the service
-   (each device keeps its own copies in its browser).
+7. **Players:** open `https://sync.example.org/admin` and type the admin password. Each campaign is drawn as a
+   table: pick its game master at the head and tick the players who sit at it; each campaign has its own Lager.
+   "Invite a player" makes an invite link, shown once: the player opens it, and the app makes their code on their
+   own device (the admin never sees it). The link works once, for 7 days. "New link" does the same for a lost code
+   and signs out all their devices once it is used. "Remove" asks once more, then deletes the player with their
+   devices and characters at the service (each device keeps its own copies in its browser). Without a campaign, an
+   older app's Lager is the player's oldest campaign.
 
 **Updates** (a new `dist/app.cjs` only): upload it over the old one, restart the app and check `/health`. The
 database tables stay as they are; new tables and columns are added on the first request after the restart. Then
@@ -193,8 +200,8 @@ What lives where, and how each part comes back:
 - **Characters** are safe without the service: every device keeps its own copy in its browser, players can save
   backup files, and the service keeps only the newest copy of each. A lost database costs no character; the
   devices send theirs again after the players type their codes once more.
-- **Players, codes and devices** are only in the database. Without it, add the players again on `/admin` and hand
-  out new codes.
+- **Players, codes and devices** are only in the database. Without it, add the players again on `/admin` and send
+  them new invite links.
 - **The Lager is only in the database.** Its way back without the database: "Save a copy" at the end of the Lager
   panel downloads the whole list as a file; into an empty Lager, "Import a list" reads such a file back. Save a
   copy after each session that changed the Lager, until a database backup is known to work.

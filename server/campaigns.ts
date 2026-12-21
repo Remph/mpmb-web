@@ -1,0 +1,173 @@
+// Groups of players and their campaigns. A group is the people who play together; a campaign inside it has a game
+// master (one of the group's players), its players and a Lager of its own. A player may play in several campaigns
+// and lead others. The admin sets all of this on the admin page (admin.ts); the app only reads it.
+//
+// Invite links: the admin makes one for a player and sends it on. Opening it in the app (POST /join) makes the
+// player's code on their own device and signs that device in, so the code never passes through the admin. A link
+// works once and runs out after INVITE_DAYS; a new one signs out the player's old devices once it is used, like a new
+// code did.
+import { clearTries, takeTry, triesKey } from './attempts.ts';
+import { hashCode, hashToken, newCode, newToken } from './codes.ts';
+import type { Queries } from './db.ts';
+import { BAD_REQUEST, FORBIDDEN, isRecord, Refusal, UNAUTHORIZED } from './http.ts';
+import { cleanName, type Context, type Device } from './sync.ts';
+
+export const INVITE_DAYS = 7;
+const HOURS_PER_DAY = 24;
+const MS_PER_HOUR = 3_600_000;
+const DAY_MS = HOURS_PER_DAY * MS_PER_HOUR;
+/** An invite's token: as long as a device's, typed by nobody (it travels in the link). */
+const TOKEN_MAX = 100;
+
+export interface CampaignInfo {
+  id: number;
+  name: string;
+  group: string;
+  /** The game master's name, '' while none is set. */
+  gm: string;
+  /** Whether the asking player leads it. */
+  leads: boolean;
+  /** Its players' names (the game master too, when they also play in it), by name. */
+  players: string[];
+}
+
+interface CampaignRow {
+  id: number;
+  name: string;
+  group_name: string;
+  gm_player_id: number | null;
+  gm_name: string | null;
+}
+
+/** The campaigns a player plays in or leads, oldest first. */
+async function campaignRows(db: Queries, playerId: number): Promise<CampaignRow[]> {
+  return db.rows<CampaignRow>(
+    `SELECT c.id, c.name, g.name AS group_name, c.gm_player_id, p.name AS gm_name
+     FROM campaigns c JOIN player_groups g ON g.id = c.group_id LEFT JOIN players p ON p.id = c.gm_player_id
+     WHERE c.gm_player_id = ? OR EXISTS
+       (SELECT 1 FROM campaign_players cp WHERE cp.campaign_id = c.id AND cp.player_id = ?)
+     ORDER BY c.id`,
+    [playerId, playerId],
+  );
+}
+
+/** GET /campaigns: where this device's player plays or leads, with who else is in each. */
+export async function campaigns({ db }: Context, device: Device): Promise<{ campaigns: CampaignInfo[] }> {
+  const rows = await campaignRows(db, device.playerId);
+  const members = rows.length
+    ? await db.rows<{ campaign_id: number; name: string }>(
+        `SELECT cp.campaign_id, p.name FROM campaign_players cp JOIN players p ON p.id = cp.player_id
+         WHERE cp.campaign_id IN (${rows.map(() => '?').join(', ')}) ORDER BY p.name`,
+        rows.map((row) => row.id),
+      )
+    : [];
+  return {
+    campaigns: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      group: row.group_name,
+      gm: row.gm_name ?? '',
+      leads: row.gm_player_id === device.playerId,
+      players: members.filter((m) => m.campaign_id === row.id).map((m) => m.name),
+    })),
+  };
+}
+
+/** A campaign id as a request names it ("3" in a query, 3 in a body), or null when it names none. */
+export function campaignParam(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') return null;
+  // One to nine digits: "3" and "120" pass, "-1", "1e3" and "3 " don't.
+  const id = typeof value === 'string' && /^\d{1,9}$/.test(value) ? Number(value) : value;
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) throw new Refusal(BAD_REQUEST, 'bad campaign');
+  return id;
+}
+
+/**
+ * The campaign whose Lager a request works on: the one it names, if the player plays in it or leads it, else 403.
+ * A request that names none (an app from before campaigns) gets the player's oldest campaign, which after the update
+ * is the one that kept the old Lager.
+ */
+export async function campaignFor({ db }: Context, device: Device, requested: number | null): Promise<number> {
+  const rows = await campaignRows(db, device.playerId);
+  const found = requested === null ? rows[0] : rows.find((row) => row.id === requested);
+  if (!found) throw new Refusal(FORBIDDEN, 'not in this campaign');
+  return found.id;
+}
+
+/** An invite link's token (the part after #/join/ in the app), checked for shape only. */
+function inviteToken(value: unknown): string {
+  // A base64url token (newToken): letters, digits, "-" and "_". "k7Qm2x-V_9" passes, "k7Q m2" and "a/b" don't.
+  if (typeof value !== 'string' || !value || value.length > TOKEN_MAX || !/^[\w-]+$/.test(value)) {
+    throw new Refusal(BAD_REQUEST, 'bad invite');
+  }
+  return value;
+}
+
+/** A new invite for a player: the token for the link (shown once) and when it runs out. Older ones stop working. */
+export async function newInvite(
+  db: Queries,
+  playerId: number,
+  now: number,
+): Promise<{ token: string; expires: number }> {
+  const token = newToken();
+  const expires = now + INVITE_DAYS * DAY_MS;
+  await db.change('DELETE FROM invites WHERE player_id = ?', [playerId]);
+  await db.change('INSERT INTO invites (token_hash, player_id, created, expires) VALUES (?, ?, ?, ?)', [
+    hashToken(token),
+    playerId,
+    now,
+    expires,
+  ]);
+  return { token, expires };
+}
+
+/** When a player's open invite runs out, for the admin page; null when none is open. */
+export async function openInvites(db: Queries, now: number): Promise<Map<number, number>> {
+  const rows = await db.rows<{ player_id: number; expires: number }>(
+    'SELECT player_id, expires FROM invites WHERE expires > ?',
+    [now],
+  );
+  return new Map(rows.map((row) => [row.player_id, Number(row.expires)]));
+}
+
+/**
+ * POST /join {invite, device}: opens an invite link. Makes the player's new code, signs out their old devices, signs
+ * this device in, and uses the link up. Answers with the code (shown once, on this device only), the device's token
+ * and the player's campaigns. A wrong or used link counts like a wrong code (attempts.ts), so links can't be guessed.
+ */
+export async function join(
+  context: Context,
+  body: Record<string, unknown>,
+  address: string,
+): Promise<{ code: string; token: string; player: string; device: number; campaigns: CampaignInfo[] }> {
+  const { db, now } = context;
+  const key = triesKey('login', address);
+  await takeTry(db, key, now);
+  if (!isRecord(body)) throw new Refusal(BAD_REQUEST, 'bad body');
+  const hash = hashToken(inviteToken(body.invite));
+  const code = newCode();
+  const codeHash = await hashCode(code);
+  const token = newToken();
+  const done = await db.transaction(async (tx) => {
+    const [invite] = await tx.rows<{ player_id: number; name: string }>(
+      `SELECT i.player_id, p.name FROM invites i JOIN players p ON p.id = i.player_id
+       WHERE i.token_hash = ? AND i.expires > ? FOR UPDATE`,
+      [hash, now],
+    );
+    if (!invite) return null;
+    // Used up at once: the same link opened twice at the same moment signs in only one of them.
+    await tx.change('DELETE FROM invites WHERE player_id = ?', [invite.player_id]);
+    await tx.change('UPDATE players SET code_hash = ? WHERE id = ?', [codeHash, invite.player_id]);
+    // The code that was there before is gone, so are the devices that knew it.
+    await tx.change('DELETE FROM devices WHERE player_id = ?', [invite.player_id]);
+    const { insertId } = await tx.change(
+      'INSERT INTO devices (player_id, token_hash, name, created, last_seen) VALUES (?, ?, ?, ?, ?)',
+      [invite.player_id, hashToken(token), cleanName(body.device, 'Device'), now, now],
+    );
+    return { playerId: invite.player_id, player: invite.name, device: insertId };
+  });
+  if (!done) throw new Refusal(UNAUTHORIZED, 'bad invite');
+  await clearTries(db, key);
+  const device: Device = { id: done.device, playerId: done.playerId, name: '' };
+  return { code, token, player: done.player, device: done.device, ...(await campaigns(context, device)) };
+}

@@ -26,9 +26,11 @@ const FIRST = 1;
 const SECOND = 2;
 const THIRD = 3;
 /** The schema's newest version (db.ts STEPS): the sync tables, the Lager, then its items' rarity. */
-const LATEST = 3;
+const LATEST = 4;
 const ID = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
 const TABLES = [
+  'invites',
+  'campaign_players',
   'lager_requests',
   'lager_items',
   'lager_groups',
@@ -36,6 +38,8 @@ const TABLES = [
   'characters',
   'devices',
   'attempts',
+  'campaigns',
+  'player_groups',
   'players',
   'schema_version',
 ];
@@ -115,12 +119,23 @@ function between(page: string, before: string, after: string): string {
   return rest.slice(0, rest.indexOf(after));
 }
 
-/** Adds a player on the admin page and returns their code. */
+/** Adds a player to the first group and its first campaign on the admin page; returns the invite's token. */
+async function invite(name: string): Promise<string> {
+  const page = await admin({ password: ADMIN, addPlayer: '1', 'playerName-1': name, 'join-1': '1' });
+  const token = between(page, '#/join/', '<');
+  if (!token) throw new Error(`no invite link in the page: ${page}`);
+  return token;
+}
+
+/**
+ * Adds a player and returns their code, the way a player gets it: the invite link opened on a device. That device is
+ * forgotten again, so a test counts only the devices it signs in itself.
+ */
 async function addPlayer(name: string): Promise<string> {
-  const page = await admin({ password: ADMIN, action: 'add', name });
-  const code = between(page, 'class="code">', '<');
-  if (!code) throw new Error(`no code in the page: ${page}`);
-  return code;
+  const { status, body } = await call('POST', '/join', { invite: await invite(name), device: 'Invite' });
+  expect(status).toBe(OK);
+  await call('DELETE', `/devices/${String(body.device)}`, undefined, body.token as string);
+  return body.code as string;
 }
 
 async function signIn(code: string, device: string): Promise<string> {
@@ -146,7 +161,11 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     // A clean database each time, and a new service whose migration builds the tables again on its first request.
     // One statement, children before the tables they point to (the pool's connections don't share settings).
     await db.change(`DROP TABLE IF EXISTS ${TABLES.join(', ')}`);
-    const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN, ALLOWED_ORIGINS: APP_ORIGIN }, db, () => now);
+    const { handle } = service(
+      { ...settings, ADMIN_PASSWORD: ADMIN, ALLOWED_ORIGINS: APP_ORIGIN, APP_URL: `${APP_ORIGIN}/mpmb` },
+      db,
+      () => now,
+    );
     server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));
     base = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -177,10 +196,21 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     expect(await admin({ password: 'wrong', action: 'list' })).toContain('Wrong password.');
     const code = await addPlayer('Aria');
     expect(code.split('-')).toHaveLength(CODE_WORDS);
-    expect(await admin({ password: ADMIN, action: 'add', name: 'Aria' })).toContain('That name is taken.');
+    expect(await admin({ password: ADMIN, addPlayer: '1', 'playerName-1': 'Aria' })).toContain('That name is taken.');
     const list = await admin({ password: ADMIN, action: 'list' });
     expect(list).toContain('Aria');
     expect(list).not.toContain(code);
+  });
+
+  it('opens an invite link once, also when two devices open it at the same moment', async () => {
+    const token = await invite('Aria');
+    const answers = await Promise.all(
+      ['Laptop', 'Phone'].map((device) => call('POST', '/join', { invite: token, device })),
+    );
+    expect(answers.map((answer) => answer.status).sort()).toEqual([OK, UNAUTHORIZED]);
+    const [devices] = await db.rows<{ n: number }>('SELECT COUNT(*) AS n FROM devices');
+    expect(Number(devices?.n)).toBe(1);
+    expect((await call('POST', '/join', { invite: token, device: 'Later' })).status).toBe(UNAUTHORIZED);
   });
 
   it('signs a device in with the code however it is typed, and refuses a wrong one', async () => {
@@ -440,9 +470,15 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
 
     const list = await admin({ password: ADMIN, action: 'list' });
     // Aria comes first: the list is sorted by name.
-    const ariaId = between(list, 'name="newCode" value="', '"');
-    expect(await admin({ password: ADMIN, newCode: ariaId })).toContain('The code for Aria');
+    const ariaId = between(list, 'name="newLink" value="', '"');
+    const page = await admin({ password: ADMIN, newLink: ariaId });
+    expect(page).toContain('Invite link for Aria');
+    // Her devices stay signed in until the new link is used: a link sent but never opened locks nobody out.
+    expect((await call('GET', '/characters', undefined, aria)).status).toBe(OK);
+    const opened = await call('POST', '/join', { invite: between(page, '#/join/', '<'), device: 'New phone' });
+    expect(opened.body.player).toBe('Aria');
     expect((await call('GET', '/characters', undefined, aria)).status).toBe(UNAUTHORIZED);
+    expect((await call('GET', '/characters', undefined, opened.body.token as string)).body.characters).toHaveLength(1);
   });
 
   it('removes a player only on the second press, with their devices and characters', async () => {
@@ -458,7 +494,7 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
 
     const done = await admin({ password: ADMIN, removeConfirmed: id });
     expect(done).toContain('Cato was removed.');
-    expect(done).toContain('No players yet.');
+    expect(done).toContain('No players in this group yet.');
     expect((await call('GET', '/characters', undefined, cato)).status).toBe(UNAUTHORIZED);
     const left = await db.rows<{ n: number }>('SELECT COUNT(*) AS n FROM characters');
     expect(Number(left[0]?.n)).toBe(0);

@@ -1,10 +1,10 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { adminPage, langOf } from './admin.ts';
+import { adminPage, appUrlOf, langOf } from './admin.ts';
 import { errorCode, partsOf, service } from './app.ts';
 import { databaseDebug, health } from './health.ts';
-import { allowedOrigins, corsHeaders } from './http.ts';
+import { allowedOrigins, corsHeaders, OK } from './http.ts';
 
 const NOW = new Date('2026-11-15T10:00:00.000Z');
 const UPTIME = 12.4;
@@ -121,6 +121,31 @@ describe('requests', () => {
     }
   });
 
+  it("serves the admin page's fonts without a database, and nothing else under /admin/fonts", async () => {
+    const { handle } = service({}, null);
+    const server = createServer((req, res) => void handle(req, res));
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    try {
+      const base = `http://localhost:${(server.address() as AddressInfo).port}/admin/fonts`;
+      const font = await fetch(`${base}/display.woff2`);
+      expect(font.status).toBe(OK);
+      expect(font.headers.get('content-type')).toBe('font/woff2');
+      expect(font.headers.get('cache-control')).toContain('max-age=');
+      // woff2 files start with "wOF2".
+      expect(
+        Buffer.from(await font.arrayBuffer())
+          .subarray(0, 4)
+          .toString(),
+      ).toBe('wOF2');
+      const missing = await Promise.all(
+        ['/constructor.woff2', '/text-400', '/../package.json'].map((path) => fetch(`${base}${path}`)),
+      );
+      missing.forEach((res) => expect(res.status).not.toBe(OK));
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   it('allow the origins in ALLOWED_ORIGINS, nothing else', () => {
     const allowed = allowedOrigins({ ALLOWED_ORIGINS: 'https://app.example.org, http://localhost:5173, ' });
     expect(corsHeaders('https://app.example.org', allowed)['Access-Control-Allow-Origin']).toBe(
@@ -143,7 +168,7 @@ describe('the admin page', () => {
     expect(langOf('de-DE,de;q=0.9,en;q=0.8')).toBe('de');
     expect(langOf('en-GB,de;q=0.5')).toBe('en');
     expect(langOf(undefined)).toBe('en');
-    expect(adminPage('de')).toContain('Spieler hinzufügen');
+    expect(adminPage('de')).toContain('Admin-Passwort');
   });
 
   it('names the build that runs, linked to its source unless it was built from changed files', () => {
@@ -159,28 +184,75 @@ describe('the admin page', () => {
   });
 
   it('shows names as text, never as markup', () => {
+    const bob = { id: 1, name: '<b>Bob</b>', devices: 0, characters: 0, last_seen: null };
+    const campaign = { id: 1, name: '<i>Ash</i>', gm: 1, players: [1], items: 0, copper: 0 };
     const page = adminPage('en', {
-      players: [{ id: 1, name: '<b>Bob</b>', devices: 0, characters: 0, last_seen: null }],
+      groups: [{ id: 1, name: '<u>Thursday</u>', campaigns: [campaign], players: [bob] }],
+      link: { name: '<b>Bob</b>', url: 'https://example.org/#/join/"x', expires: 0 },
       password: '"><script>',
     });
     expect(page).toContain('&lt;b&gt;Bob&lt;/b&gt;');
     expect(page).not.toContain('<b>Bob');
+    expect(page).not.toContain('<i>Ash');
+    expect(page).not.toContain('<u>Thursday');
+    expect(page).not.toContain('join/"x');
     expect(page).not.toContain('"><script>');
   });
 
   it('asks "Remove?" in a form of its own, so Enter in the name box never removes a player', () => {
     const cato = { id: 1, name: 'Cato', devices: 1, characters: 1, last_seen: null };
     const page = adminPage('en', {
-      players: [cato],
-      removing: { id: cato.id, name: cato.name },
+      groups: [{ id: 1, name: 'Group', campaigns: [], players: [cato] }],
+      removing: { kind: 'player', id: cato.id, name: cato.name },
       password: 'pw"',
     });
     const forms = page.split('<form').slice(1);
     const ask = forms.find((f) => f.includes('removeConfirmed'));
-    const main = forms.find((f) => f.includes('name="name"'));
+    const main = forms.find((f) => f.includes('name="playerName-1"'));
     expect(ask).toBeDefined();
     expect(ask).toContain('type="hidden" name="password" value="pw&quot;"');
     // Enter in a text box presses its form's first button: in the main form that must not be the removal.
     expect(main).not.toContain('removeConfirmed');
+    // ... and its first button (in the bar, tied to the form by form="main", ahead of it) only shows the page again.
+    const first = page.match(/<button[^>]*form="main"[^>]*>/);
+    expect(first?.[0]).toContain('value="list"');
+    expect(first?.index).toBeLessThan(page.indexOf('id="main"'));
+    expect(page.slice(0, first?.index)).not.toContain('<button');
+  });
+
+  it('shows the sign-in card until the password was right, and the groups after', () => {
+    const sign = adminPage('en', { message: 'Wrong password.' });
+    expect(sign).toContain('Wrong password.');
+    expect(sign).toContain('name="password"');
+    expect(sign).not.toContain('id="main"');
+    const page = adminPage('en', { groups: [{ id: 1, name: 'Group', campaigns: [], players: [] }], password: 'pw' });
+    expect(page).toContain('type="hidden" name="password" value="pw"');
+    expect(page).toContain('No players in this group yet.');
+  });
+
+  it('seats the group at each campaign table, the game master at its head', () => {
+    const player = (id: number, name: string) => ({ id, name, devices: 1, characters: 1, last_seen: null });
+    const campaign = { id: 7, name: 'Ash', gm: 1, players: [2], items: 3, copper: 127650 };
+    const page = adminPage('de', {
+      groups: [
+        { id: 1, name: 'G', campaigns: [campaign], players: [player(1, 'Ada'), player(2, 'Bo'), player(3, 'Cy')] },
+      ],
+      password: 'pw',
+    });
+    // The game master is chosen at the head, not offered a seat as well.
+    expect(page).toContain('<option value="1" selected>Ada</option>');
+    expect(page).not.toContain('name="players-7" value="1"');
+    expect(page).toContain('name="players-7" value="2" checked');
+    expect(page).toMatch(/name="players-7" value="3">/);
+    expect(page).toContain('1.276,5 GM');
+    expect(page).toContain('Spielleitung: Ada · 1 am Tisch');
+  });
+
+  it('makes invite links only to an http(s) app address', () => {
+    expect(appUrlOf('https://remph.de/mpmb')).toBe('https://remph.de/mpmb/');
+    expect(appUrlOf(' https://example.org/ ')).toBe('https://example.org/');
+    expect(appUrlOf('remph.de/mpmb')).toBeNull();
+    expect(appUrlOf('https://example.org/#/x')).toBeNull();
+    expect(appUrlOf(undefined)).toBeNull();
   });
 });

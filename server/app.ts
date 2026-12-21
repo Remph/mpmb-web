@@ -4,6 +4,8 @@
 // The routes, all JSON except the admin page:
 //   GET    /health                    how the service runs; no login
 //   POST   /login                     {code, device} -> {token, player, device}
+//   POST   /join                      {invite, device} -> {code, token, player, device, campaigns}; no login
+//   GET    /campaigns                 where the player plays or leads, with each campaign's players
 //   GET    /devices                   the player's devices
 //   DELETE /devices/:id               forget a device
 //   GET    /characters                the player's characters, without their data
@@ -12,14 +14,18 @@
 //   DELETE /characters/:id            {version} -> {version, updated}
 //   POST   /characters/:id/lease      {takeOver?} -> {since, until}; 423 when another device holds it
 //   DELETE /characters/:id/lease      let go
-//   GET    /lager?since=n             the group's Lager; only {version} when it is still at n
-//   POST   /lager                     {ops: [...], request?} -> the Lager after them (a request id counts once)
-//   GET    /admin, POST /admin        the admin page (players and their codes)
-// Everything but /health, /login and /admin needs "Authorization: Bearer <token>".
+//   GET    /lager?campaign=c&since=n  campaign c's Lager; only {version} when it is still at n
+//   POST   /lager                     {campaign, ops: [...], request?} -> the Lager after them (a request id counts once)
+//   GET    /admin, POST /admin        the admin page (groups, campaigns, players and their invite links)
+//   GET    /admin/fonts/:name.woff2   the admin page's letters
+// Without a campaign, /lager means the player's oldest campaign (apps from before campaigns).
+// Everything but /health, /login, /join and /admin needs "Authorization: Bearer <token>".
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
+import { adminFont } from './admin-fonts.ts';
 import { forgetOldTries } from './attempts.ts';
+import { campaignFor, campaignParam, campaigns, join } from './campaigns.ts';
 import { connect, migrate, type Db } from './db.ts';
 import { changeLager, readLager, sinceOf } from './lager.ts';
 import { databaseDebug, health, type ConnectedDebug, type DatabaseDebug, type DatabaseState } from './health.ts';
@@ -36,6 +42,7 @@ import {
   readJson,
   readText,
   Refusal,
+  sendFont,
   sendHtml,
   sendJson,
   SERVER_ERROR,
@@ -68,6 +75,8 @@ const BODY_MIB = 12;
 const BODY_LIMIT = BODY_MIB * MIB;
 /** The admin form is a few short fields; a /login body is a code and a device name. */
 const FORM_LIMIT = 4096;
+
+const FONT_SUFFIX = '.woff2';
 /** Paths may start with /api, in case the service ends up mounted under it. */
 const PREFIX = '/api';
 
@@ -87,6 +96,15 @@ export interface Service {
 export function errorCode(error: unknown): string {
   const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
   return typeof code === 'string' ? code : 'unknown';
+}
+
+/** One value from the request's query ("?campaign=3"), or null. */
+export function queryOf(url: string | undefined, name: string): string | null {
+  try {
+    return new URL(url ?? '/', 'http://localhost').searchParams.get(name);
+  } catch {
+    return null;
+  }
 }
 
 export function partsOf(url: string | undefined): string[] {
@@ -111,8 +129,15 @@ async function signedIn(context: Context, device: Device, req: IncomingMessage, 
     if (!Number.isSafeInteger(number)) throw new Refusal(BAD_REQUEST, 'bad id');
     return forgetDevice(context, device, number);
   }
-  if (what === 'lager' && id === undefined && method === 'GET') return readLager(context, sinceOf(req.url));
-  if (what === 'lager' && id === undefined && method === 'POST') return changeLager(context, device, body);
+  if (what === 'campaigns' && id === undefined && method === 'GET') return campaigns(context, device);
+  if (what === 'lager' && id === undefined && method === 'GET') {
+    const campaign = await campaignFor(context, device, campaignParam(queryOf(req.url, 'campaign')));
+    return readLager(context, campaign, sinceOf(req.url));
+  }
+  if (what === 'lager' && id === undefined && method === 'POST') {
+    const campaign = await campaignFor(context, device, campaignParam(body.campaign));
+    return changeLager(context, device, campaign, body);
+  }
   if (what !== 'characters') throw new Refusal(NOT_FOUND, 'not found');
   if (id === undefined && method === 'GET') return listCharacters(context, device);
   const character = characterId(id ?? '');
@@ -190,7 +215,8 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
     if (!db) return sendHtml(res, OK, adminPage(lang, noDatabaseView(lang)), ADMIN_HEADERS);
     await ready();
     await maybeForget(db, clock());
-    const view = await adminPost({ db, now: clock() }, form, addressOf(req), env.ADMIN_PASSWORD ?? '', lang);
+    const context = { db, now: clock() };
+    const view = await adminPost(context, form, addressOf(req), env.ADMIN_PASSWORD ?? '', lang, env.APP_URL);
     return sendHtml(res, OK, adminPage(lang, view), ADMIN_HEADERS);
   }
 
@@ -206,6 +232,12 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
         return sendJson(res, OK, health(env, process.uptime(), new Date(clock()), state, error, debug), cors);
       }
       if (parts[0] === 'admin' && parts.length === 1) return await admin(req, res);
+      if (parts[0] === 'admin' && parts[1] === 'fonts' && parts.length === 3 && req.method === 'GET') {
+        const file = parts[2] ?? '';
+        const font = file.endsWith(FONT_SUFFIX) ? adminFont(file.slice(0, -FONT_SUFFIX.length)) : null;
+        if (!font) throw new Refusal(NOT_FOUND, 'not found');
+        return sendFont(res, font);
+      }
       await ready();
       // `ready` rejects without a database, so it is there from here on.
       const context: Context = { db: db as Db, now: clock() };
@@ -214,6 +246,11 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
         // Anyone may call /login, so it reads no more than a sign-in needs.
         const body = await readJson(req, FORM_LIMIT);
         return sendJson(res, OK, await login(context, body, addressOf(req)), cors);
+      }
+      if (parts[0] === 'join' && parts.length === 1 && req.method === 'POST') {
+        // Anyone may call /join too: an invite link and a device name.
+        const body = await readJson(req, FORM_LIMIT);
+        return sendJson(res, OK, await join(context, body, addressOf(req)), cors);
       }
       const device = await deviceOf(context, bearer(req));
       const answer = await signedIn(context, device, req, parts);
