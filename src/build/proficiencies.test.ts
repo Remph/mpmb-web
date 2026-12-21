@@ -7,6 +7,7 @@ import { viewsOf } from '../worker/views.ts';
 import {
   freeLangToolRow,
   hasProficiencies,
+  MPMB_SKILL_NAMES,
   openLangToolPicks,
   openSkillPicks,
   readLangTools,
@@ -19,10 +20,14 @@ import {
   stillMpmbName,
 } from './proficiencies.ts';
 import type { SkillSource } from './proficiencies.ts';
-import { ui } from '../i18n.ts';
+import { ui } from '../texts/both.ts';
 import { SKILLS } from '../play/read.ts';
 
 describe("skill texts in the player's language", () => {
+  it("reads MPMB's skill names, which are the app's English ones", () => {
+    SKILLS.forEach(([key]) => expect(MPMB_SKILL_NAMES[key]).toBe(ui.en[`skill${key}`]));
+  });
+
   const source = (text: string, choose: number, skills: SkillSource['skills']): SkillSource => ({
     source: 'Paladin',
     text,

@@ -7,6 +7,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
+  import { signedText } from '../../signed.ts';
   import type { Texts } from '../../i18n.ts';
   import { damageSteps, damageTypable, firstEmptyRow, hitSteps, nameSteps } from '../../play/attack-edit.ts';
   import type { EditProblem } from '../../play/attack-edit.ts';
@@ -40,15 +41,13 @@
   const emptyRow = $derived(firstEmptyRow(fields));
 
   const isDc = (attack: Attack): boolean => attack.toHit.toUpperCase().startsWith('DC');
-  /** "+1" for a number the player sees as an extra, as it is for an ability ("Int", "Cha+1"). */
-  const signed = (bonus: string): string => (/^\d/.test(bonus) ? `+${bonus}` : bonus);
 
   /** "Worked out by MPMB, with your extra: +1 to hit, +2 damage", from the blue boxes. */
   function lineOf(attack: Attack): string {
     const { hit, damage, dc } = readBonuses(fields, attack.row);
     const extras = [
-      hit ? fill(dc ? t.attackEditExtraDc : t.attackEditExtraHit, { n: signed(hit) }) : '',
-      damage ? fill(t.attackEditExtraDamage, { n: signed(damage) }) : '',
+      hit ? fill(dc ? t.attackEditExtraDc : t.attackEditExtraHit, { n: signedText(hit) }) : '',
+      damage ? fill(t.attackEditExtraDamage, { n: signedText(damage) }) : '',
     ].filter(Boolean);
     return extras.length ? fill(t.attackEditExtra, { extra: extras.join(', ') }) : t.attackEditMpmb;
   }

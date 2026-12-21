@@ -2,14 +2,37 @@
 // own fields. MPMB says in a tooltip what each class, species or background gives ("Paladin: Choose 2:
 // Athletics, Insight, …"), keeps languages and tools in eight rows each with the source in their tooltip,
 // and the armour and weapon training in check boxes. The player's changes go into the same fields.
-import { counted, fill, ui } from '../i18n.ts';
+import { counted, fill } from '../i18n.ts';
 import type { Texts } from '../i18n.ts';
 import { ABILITIES, OPTIONAL_ABILITY, SKILLS, isOn, isShown, valueOf } from '../play/read.ts';
 import type { AbilityKey, SkillKey } from '../play/read.ts';
 import type { FieldViews } from '../worker/views.ts';
 
-/** The skills by their English name, as MPMB writes them in its texts. */
-const SKILL_NAMES: [SkillKey, string][] = SKILLS.map(([key]) => [key, ui.en[`skill${key}`]]);
+/**
+ * The skills by their English name, as MPMB writes them in its texts. MPMB's words, so they don't come from the app's
+ * English texts, which a German player never loads (proficiencies.test.ts checks the two agree).
+ */
+export const MPMB_SKILL_NAMES: Record<SkillKey, string> = {
+  Acr: 'Acrobatics',
+  Ani: 'Animal Handling',
+  Arc: 'Arcana',
+  Ath: 'Athletics',
+  Dec: 'Deception',
+  His: 'History',
+  Ins: 'Insight',
+  Inti: 'Intimidation',
+  Inv: 'Investigation',
+  Med: 'Medicine',
+  Nat: 'Nature',
+  Perc: 'Perception',
+  Perf: 'Performance',
+  Pers: 'Persuasion',
+  Rel: 'Religion',
+  Sle: 'Sleight of Hand',
+  Ste: 'Stealth',
+  Sur: 'Survival',
+};
+const SKILL_NAMES: [SkillKey, string][] = SKILLS.map(([key]) => [key, MPMB_SKILL_NAMES[key]]);
 
 /** MPMB writes some names in mathematical bold letters ("𝐏𝐚𝐥𝐚𝐝𝐢𝐧"); NFKC makes them plain letters. */
 const plain = (text: string): string => text.normalize('NFKC');
@@ -141,7 +164,7 @@ const FILLER = /\bchoose\b|\bany\b|\bskills?\b|\bfrom\b|\band\b|\bor\b|\b(\d+|on
  * to show after the line; a text without skills (expertise) stays MPMB's.
  */
 export function skillText(source: SkillSource, t: Texts): { text: string; rest: string | null } {
-  if (t.locale === ui.en.locale || source.skills.length === 0) return { text: source.text, rest: null };
+  if (t.locale === 'en' || source.skills.length === 0) return { text: source.text, rest: null };
   const names = source.skills.map((key) => t[`skill${key}`]);
   const named = SKILL_NAMES.some(([, name]) => new RegExp(`\\b${name}\\b`, 'i').test(source.text));
   const text =

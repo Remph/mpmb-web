@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { DialogDescription, DialogElement } from '../engine/host.ts';
-import { ui } from '../i18n.ts';
+import { ui } from '../texts/both.ts';
 import { frameDialog, mpmbText, plainDigits, takeReminders } from './frame.ts';
 import { acrobatLabel } from './labels.ts';
 

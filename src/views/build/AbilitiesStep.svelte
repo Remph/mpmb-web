@@ -43,6 +43,7 @@
   import type { BuilderInfo } from '../../engine/builder.ts';
   import type { ScoreChange, ScoreColumn } from '../../engine/scores.ts';
   import { counted, fill } from '../../i18n.ts';
+  import { signed } from '../../signed.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
 
@@ -131,7 +132,8 @@
 
   const names = $derived([t.abilityStr, t.abilityDex, t.abilityCon, t.abilityInt, t.abilityWis, t.abilityCha]);
   const shorts = $derived([t.shortStr, t.shortDex, t.shortCon, t.shortInt, t.shortWis, t.shortCha]);
-  const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+  // 0 is "no change" here, as in the boost columns, so it shows without a sign.
+  const signedOrZero = (n: number): string => signed(n, { zero: '0' });
 
   function write(next: ScoreColumn[]) {
     pending = next;
@@ -234,7 +236,7 @@
       <div class="tile">
         <span class="abbr">{short}</span>
         <b>{totals[i]}</b>
-        <span class="mod">{signed(modifierOf(totals[i] ?? 0))}</span>
+        <span class="mod">{signedOrZero(modifierOf(totals[i] ?? 0))}</span>
       </div>
     {/each}
   </div>
@@ -339,7 +341,7 @@
               </button>
             {/each}
           {:else if backgroundCol?.[i]}
-            <span class="fixed">{signed(backgroundCol[i] ?? 0)}</span>
+            <span class="fixed">{signedOrZero(backgroundCol[i] ?? 0)}</span>
           {:else}
             <span class="dash">–</span>
           {/if}
@@ -354,7 +356,7 @@
             >
               −
             </button>
-            <b>{signed(bonus[i] ?? 0)}</b>
+            <b>{signedOrZero(bonus[i] ?? 0)}</b>
             <button
               type="button"
               aria-label={fill(t.buildScoreUp, { ability: `${name} (${t.buildColBonus})` })}

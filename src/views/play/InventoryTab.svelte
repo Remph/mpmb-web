@@ -8,6 +8,7 @@
   import type { Texts, UiKey } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
   import { goldTotal, readInventory, valueOf } from '../../play/read.ts';
+  import { lifestyleText } from '../../play/labels.ts';
   import type { GearItem, GearList, MagicItem, Rarity } from '../../play/read.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -545,27 +546,26 @@
 
 <section class="panel" aria-labelledby="coins-title">
   <h2 id="coins-title">{t.coins}</h2>
-  <div class="coins">
-    {#each inventory.coins as coin (coin.key)}
-      <label class="coin {coin.key}">
-        <input
-          type="text"
-          inputmode="numeric"
-          value={coin.amount}
-          {disabled}
-          onchange={(event) => setCoins(coin.field, event)}
-        />
-        <span><b>{t[COIN_NAMES[coin.key][0]]}</b> {t[COIN_NAMES[coin.key][1]]}</span>
-      </label>
-    {/each}
+  <div class="coin-row">
+    <div class="coins">
+      {#each inventory.coins as coin (coin.key)}
+        <label class="coin {coin.key}">
+          <input
+            type="text"
+            inputmode="numeric"
+            value={coin.amount}
+            {disabled}
+            onchange={(event) => setCoins(coin.field, event)}
+          />
+          <span><b>{t[COIN_NAMES[coin.key][0]]}</b> {t[COIN_NAMES[coin.key][1]]}</span>
+        </label>
+      {/each}
+    </div>
   </div>
   {#if inventory.lifestyle || total !== null}
     <div class="purse">
       <span>
-        {#if inventory.lifestyle}{fill(inventory.lifestyleCost ? t.lifestyleCost : t.lifestyle, {
-            name: inventory.lifestyle,
-            cost: inventory.lifestyleCost,
-          })}{/if}
+        {#if inventory.lifestyle}{lifestyleText(inventory.lifestyle, inventory.lifestyleCost, t)}{/if}
       </span>
       {#if total !== null}<span>{fill(t.goldTotal, { total: number.format(total) })}</span>{/if}
     </div>
@@ -891,9 +891,14 @@
   }
 
   /* One line of text is as tall as the 44 px buttons beside it: 0.625rem + 1.375em + 0.625rem. */
+  /*
+   * The row shares the .item rule of the magic item buttons, whose 15 px text the name would inherit: a text box under
+   * 16 px makes phones zoom in when it is tapped, and they stay zoomed.
+   */
   .item .name {
     flex: 1 1 10rem;
     padding-block: 0.625rem;
+    font-size: 1rem;
     line-height: 1.375;
     overflow: hidden;
     resize: none;
@@ -1100,10 +1105,24 @@
     font-weight: 700;
   }
 
+  .coin-row {
+    container-type: inline-size;
+  }
+
   .coins {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 0.375rem;
+  }
+
+  /*
+   * A box needs about 4.25rem for four digits and 44 px to tap. Five of those and their gaps take 22.75rem; in a
+   * narrower card (a 320 px phone) the coins go in two rows of three and two.
+   */
+  @container (width < 22.75rem) {
+    .coins {
+      grid-template-columns: repeat(3, 1fr);
+    }
   }
 
   /* The coin's metal on its rim and name; the number keeps the ink colour so it reads in both themes. */

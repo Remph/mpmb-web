@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { ALERT_ANSWER, ALERT_BUTTONS } from '../engine/host.ts';
-import { ui } from '../i18n.ts';
+import { ui } from '../texts/both.ts';
 import { alertButtons } from './alert-buttons.ts';
 
 const main = (buttons: number, message: string) =>

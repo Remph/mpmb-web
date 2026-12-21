@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
+  import { signed } from '../../signed.ts';
   import type { Texts } from '../../i18n.ts';
   import { formulaText, natural } from '../../dice/dice.ts';
   import type { RollMode } from '../../dice/dice.ts';
@@ -37,8 +38,8 @@
 
   const title = $derived(titleOf(shown, t));
   const total = $derived(totalOf(shown));
-  /** "+ 8", "- 1", or nothing for a bonus of 0. */
-  const signed = (n: number): string => (n < 0 ? `− ${Math.abs(n)}` : `+ ${n}`);
+  /** "+ 8", "− 1": the sign of src/signed.ts, spaced like the formula's other parts ("d20 + 8"). */
+  const spaced = (n: number): string => signed(n).replace(/^[+−]/, '$& ');
   const bonus = $derived.by(() => {
     if (shown.kind === 'd20') return shown.ask.bonus;
     return shown.roll ? shown.roll.formula.bonus : 0;
@@ -61,7 +62,7 @@
         .join(' · ');
     }
     const word = MODE_WORD[shown.roll.mode];
-    const formula = shown.ask.bonus ? `d20 ${signed(shown.ask.bonus)}` : 'd20';
+    const formula = shown.ask.bonus ? `d20 ${spaced(shown.ask.bonus)}` : 'd20';
     return word ? `${formula} · ${fill(t.diceWith, { mode: t[word] })}` : formula;
   });
   const nat = $derived(shown.kind === 'd20' ? natural(shown.roll) : null);
@@ -168,7 +169,7 @@
               {#each group.dice as die, i (i)}<span class="die">{die}</span>{/each}
             {/each}
           {/if}
-          {#if bonus && (shown.kind !== 'heal' || shown.roll)}<span>{signed(bonus)}</span>{/if}
+          {#if bonus && (shown.kind !== 'heal' || shown.roll)}<span>{spaced(bonus)}</span>{/if}
         </span>
         <span class="line">
           {line}{#if nat}
