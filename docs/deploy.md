@@ -18,6 +18,8 @@ deploy never touches them.
   the page as before: the app may be unprotected (no CSP) or broken (no isolation, no pop-ups). Look at the host's Apache
   and nginx settings for the domain first. (The scripts and styles come from nginx without these headers, which is
   fine: only the page's count.)
+- A red browser test stops the run before the upload. Its error files (what the page showed when each test
+  failed) are on the run's page on GitHub, under Artifacts, as `browser-test-results`, for 7 days.
 - The folder needs Apache with `mod_headers`: `public/.htaccess` sends the two cross-origin isolation
   headers the pop-ups depend on, keeps `index.html` fresh and caches the hashed build files.
 - Setup, once: an FTP user whose base folder is the app's folder (so it can't reach the rest of the
