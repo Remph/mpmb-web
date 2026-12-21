@@ -719,13 +719,24 @@ const ACTIONS: Record<string, Act> = {
   saveCampaign: async ({ db }, form, t) => {
     const id = idOf(form.get('saveCampaign'));
     const [campaign] = id
-      ? await db.rows<{ group_id: number }>('SELECT group_id FROM campaigns WHERE id = ?', [id])
+      ? await db.rows<{ group_id: number; gm_player_id: number | null; gm_plays: number }>(
+          `SELECT c.group_id, c.gm_player_id, EXISTS (SELECT 1 FROM campaign_players cp
+             WHERE cp.campaign_id = c.id AND cp.player_id = c.gm_player_id) AS gm_plays
+           FROM campaigns c WHERE c.id = ?`,
+          [id],
+        )
       : [];
     if (!id || !campaign) return {};
     const name = cleanName(form.get(`name-${id}`), '');
     if (!name) return { message: t.noName };
     const [gm] = await inGroup(db, campaign.group_id, [idOf(form.get(`gm-${id}`)) ?? 0].filter(Boolean));
-    const players = await inGroup(db, campaign.group_id, idsOf(form, `players-${id}`));
+    const ticked = idsOf(form, `players-${id}`);
+    // The page draws no seat for the game master, so the form says nothing about them. Without this, a new game
+    // master dropped the old one out of the campaign (and its Lager), and any save dropped a game master who also
+    // played in it. Replaced, they keep a seat (the admin can untick it next); kept, their place stays as it was.
+    const old = campaign.gm_player_id;
+    if (old !== null && (old !== (gm ?? null) || Number(campaign.gm_plays))) ticked.push(old);
+    const players = await inGroup(db, campaign.group_id, [...new Set(ticked)]);
     await db.transaction(async (tx) => {
       await tx.change('UPDATE campaigns SET name = ?, gm_player_id = ? WHERE id = ?', [name, gm ?? null, id]);
       await tx.change('DELETE FROM campaign_players WHERE campaign_id = ?', [id]);
