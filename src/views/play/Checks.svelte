@@ -119,9 +119,9 @@
             >
               <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
               ></span>{a.save}
-              {#if e}<span class="edge {e}" aria-hidden="true"
-                  >{arrowOf(e, doubled(`${a.key} ST`, e))}<span class="word">{short(e)}</span></span
-                >{/if}
+              {#if e}<span class="edge {e}" aria-hidden="true">
+                  {arrowOf(e, doubled(`${a.key} ST`, e))}<span class="word">{short(e)}</span>
+                </span>{/if}
             </button>
           </td>
         </tr>
@@ -147,10 +147,13 @@
           <span>
             <span class="prof" class:no={!s.proficient} class:exp={s.expertise}></span>{t[`skill${s.key}`]}
             <span class="ability">{t[`short${s.ability}`]}</span>
-            {#if e}<span class="edge {e}"
-                ><span aria-hidden="true">{arrowOf(e, doubled(s.key, e))}<span class="word">{short(e)}</span></span
-                ><span class="sr-only">, {edgeWord(t, e, doubled(s.key, e))}</span></span
-              >{/if}
+            {#if e}<span class="edge {e}">
+                <span aria-hidden="true">{arrowOf(e, doubled(s.key, e))}<span class="word">{short(e)}</span></span><span
+                  class="sr-only"
+                >
+                  , {edgeWord(t, e, doubled(s.key, e))}
+                </span>
+              </span>{/if}
           </span>
           <b>{s.bonus}</b>
         </button>
@@ -177,10 +180,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {
@@ -316,7 +315,7 @@
     align-items: center;
     justify-content: flex-end;
     width: calc(100% + 0.5rem);
-    min-height: 44px;
+    min-height: var(--tap);
     margin: 0 -0.25rem;
     padding: 0 0.25rem;
     border: 0;
@@ -346,7 +345,7 @@
     justify-content: space-between;
     gap: 0.25rem;
     width: calc(100% + 0.75rem);
-    min-height: 44px;
+    min-height: var(--tap);
     margin: 0 -0.375rem;
     padding: 0 0.375rem;
     border: 0;

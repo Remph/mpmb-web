@@ -24,6 +24,7 @@ const START = Date.parse('2026-11-15T12:00:00Z');
 const ONE_MS = 1;
 const FIRST = 1;
 const SECOND = 2;
+const THIRD = 3;
 /** The schema's newest version (db.ts STEPS): the sync tables, the Lager, then its items' rarity. */
 const LATEST = 3;
 const ID = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
@@ -306,6 +307,30 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     expect(full.body).toEqual({ error: 'too many devices', max: CAPS.devices });
     // A right code that hit the cap still clears the address's wrong tries.
     expect(await db.rows('SELECT * FROM attempts')).toEqual([]);
+  });
+
+  it('keeps each player under the cap for megabytes', async () => {
+    const token = await signIn(await addPlayer('Aria'), 'Laptop');
+    const kept = CAPS.megabytes;
+    // A cap of one megabyte, so the test doesn't move hundreds of them.
+    CAPS.megabytes = 1;
+    try {
+      const kib = (n: number): string => 'x'.repeat(n * 1024);
+      expect((await save(token, 0, kib(600), 'other')).status).toBe(OK);
+      const refused = await save(token, 0, kib(500));
+      expect(refused.status).toBe(FORBIDDEN);
+      expect(refused.body).toEqual({ error: 'too much data', max: 1 });
+      expect((await save(token, 0, kib(300))).body.version).toBe(FIRST);
+      // A save counts in place of the character's old one, not on top of it.
+      expect((await save(token, FIRST, kib(400))).body.version).toBe(SECOND);
+      // Bytes, not letters: 200 Ki euro signs of three bytes each are 600 KiB.
+      expect((await save(token, SECOND, '€'.repeat(200 * 1024))).status).toBe(FORBIDDEN);
+      // A deleted character keeps no save, so it makes room.
+      expect((await call('DELETE', '/characters/other', { version: FIRST }, token)).status).toBe(OK);
+      expect((await save(token, SECOND, kib(900))).body.version).toBe(THIRD);
+    } finally {
+      CAPS.megabytes = kept;
+    }
   });
 
   it('names, with DB_DEBUG=1, who the database sees the service as', async () => {

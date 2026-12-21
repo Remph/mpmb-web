@@ -191,11 +191,11 @@
             {:else if row.newer}
               <span class="tag">{t.addOnsNewer}</span>
             {/if}
-            <small
-              >{row.newer
+            <small>
+              {row.newer
                 ? `${row.newer.name} · ${fill(t.addOnsPicked, { size: sizeOf(row.newer.text) })}`
-                : subtitle(row)}</small
-            >
+                : subtitle(row)}
+            </small>
             <span class="adds">
               {#each addsOf(row.newer?.text ?? row.text) as line (line)}<span>{line}</span>{/each}
             </span>
@@ -207,8 +207,10 @@
                 onclick={() => {
                   row.removed = false;
                   row.newer = null;
-                }}>{t.addOnsUndo}</button
+                }}
               >
+                {t.addOnsUndo}
+              </button>
             {:else}
               <label class="button">
                 <input type="file" disabled={busy} onchange={(event) => newerVersion(row, event)} />
@@ -286,8 +288,9 @@
               <button
                 type="button"
                 onclick={() => take({ name: fill(t.addOnsFrom, { name: other.owner }), text: other.text })}
-                >{t.addOnsAddHere}</button
               >
+                {t.addOnsAddHere}
+              </button>
             </div>
           </li>
         {/each}
@@ -445,7 +448,7 @@
     position: relative;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 1rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -491,7 +494,7 @@
   .external {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--accent);
     font-weight: 600;
   }

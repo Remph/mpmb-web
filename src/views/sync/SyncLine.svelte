@@ -114,9 +114,9 @@
   </div>
   {#if sync.on}
     <div class="auto">
-      <span class="auto-text" id="sync-auto"
-        ><b>{t.syncAutoTitle}</b><small>{sync.auto ? t.syncAutoOnLine : t.syncAutoOffLine}</small></span
-      >
+      <span class="auto-text" id="sync-auto">
+        <b>{t.syncAutoTitle}</b><small>{sync.auto ? t.syncAutoOnLine : t.syncAutoOffLine}</small>
+      </span>
       <!-- A switch, as in Homebrew rules: it acts at once (back on, after the window's question). -->
       <button
         type="button"
@@ -125,8 +125,9 @@
         aria-checked={sync.auto}
         aria-labelledby="sync-auto"
         onclick={toggle}
-        ><span class="track"><span class="knob"></span></span>{sync.auto ? t.switchOn : t.switchOff}</button
       >
+        <span class="track"><span class="knob"></span></span>{sync.auto ? t.switchOn : t.switchOff}
+      </button>
     </div>
   {/if}
 </section>

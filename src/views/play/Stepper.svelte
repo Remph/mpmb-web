@@ -44,8 +44,10 @@
       class="pick"
       aria-label={pickLabel}
       disabled={disabled || (!canLess && !pickAlways)}
-      onclick={onpick}><b aria-live="polite">{text}</b></button
+      onclick={onpick}
     >
+      <b aria-live="polite">{text}</b>
+    </button>
   {:else}
     <b aria-live="polite">{text}</b>
   {/if}

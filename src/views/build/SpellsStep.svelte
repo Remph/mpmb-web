@@ -9,6 +9,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
+  import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { isOwnSpellKey, ownInfo, ownSpellKey } from '../../build/own-spells.ts';
   import type { OwnSpell } from '../../build/own-spells.ts';
   import { unsentFor, unsentSpells } from '../../build/spell-drafts.svelte.ts';
@@ -84,12 +85,12 @@
   const SHEET = '#sheet';
 
   /** Wide enough for the add list next to the chosen spells (the laptops, the iPad across). */
-  const wide = new MediaQuery('min-width: 1100px');
+  const wide = new MediaQuery(`min-width: ${BREAKPOINTS.threeColumns}px`);
   /**
    * Phones: the line that says whether the sheet is up to date sits above the sources, so
    * the sticky bar keeps only its two buttons, side by side, instead of a fifth of the screen.
    */
-  const phone = new MediaQuery('max-width: 699px');
+  const phone = new MediaQuery(below(BREAKPOINTS.phone));
 
   /**
    * `keep`: the picks to carry over a save the step made itself (an own spell written), which would
@@ -336,17 +337,19 @@
         aria-label={fill(t.spellsRemoveLabel, { name })}
         title={fill(t.spellsRemoveLabel, { name })}
         disabled={disabled || busy}
-        onclick={() => toggle(part, key)}>✕</button
+        onclick={() => toggle(part, key)}
       >
+        ✕
+      </button>
     {/if}
   </li>
 {/snippet}
 
 {#snippet more(open: number, start: AddFilter)}
   {#if open > 0 && !wide.current}
-    <button type="button" class="more" disabled={disabled || busy} onclick={() => (adding = { start })}
-      >{counted(t.spellsMoreToChooseOne, t.spellsMoreToChoose, open)}</button
-    >
+    <button type="button" class="more" disabled={disabled || busy} onclick={() => (adding = { start })}>
+      {counted(t.spellsMoreToChooseOne, t.spellsMoreToChoose, open)}
+    </button>
   {:else if open > 0}
     <p class="more">{counted(t.spellsMoreToChooseOne, t.spellsMoreToChoose, open)}</p>
   {/if}
@@ -375,8 +378,10 @@
         class="change"
         aria-label={fill(t.spellsBonusChangeLabel, { name: tag })}
         disabled={disabled || busy}
-        onclick={() => (bonusPicking = index)}>{t.spellsChange}</button
+        onclick={() => (bonusPicking = index)}
       >
+        {t.spellsChange}
+      </button>
     {/if}
   </li>
 {/snippet}
@@ -401,11 +406,9 @@
             >
               <b>{name}</b>
               <span class="tag own">{t.ownSpellTag}</span>
-              <small
-                >{[spell.level ? levelName(spell.level) : t.ownSpellCantrip, line(spell)]
-                  .filter(Boolean)
-                  .join(' · ')}</small
-              >
+              <small>
+                {[spell.level ? levelName(spell.level) : t.ownSpellCantrip, line(spell)].filter(Boolean).join(' · ')}
+              </small>
             </button>
           {:else}
             <span class="name"><b>{name}</b></span>
@@ -417,8 +420,10 @@
               aria-label={fill(t.ownSpellEditLabel, { name })}
               title={fill(t.ownSpellEditLabel, { name })}
               disabled={disabled || busy}
-              onclick={() => (editing = { spell: own })}>✎</button
+              onclick={() => (editing = { spell: own })}
             >
+              ✎
+            </button>
           {/if}
           <button
             type="button"
@@ -426,8 +431,10 @@
             aria-label={fill(t.spellsRemoveLabel, { name })}
             title={fill(t.spellsRemoveLabel, { name })}
             disabled={disabled || busy}
-            onclick={() => toggleOwn(key)}>✕</button
+            onclick={() => toggleOwn(key)}
           >
+            ✕
+          </button>
         </li>
       {/each}
     </ul>
@@ -441,25 +448,27 @@
           class="chip-add"
           aria-label={fill(t.ownSpellReuseLabel, { name: other.name })}
           disabled={disabled || busy}
-          onclick={() => toggleOwn(ownSpellKey(other.name))}>+ {other.name}</button
+          onclick={() => toggleOwn(ownSpellKey(other.name))}
         >
+          + {other.name}
+        </button>
       {/each}
     </p>
   {/if}
-  <button type="button" class="more own-add" disabled={disabled || busy} onclick={() => (editing = { spell: null })}
-    >{t.ownSpellAdd}</button
-  >
+  <button type="button" class="more own-add" disabled={disabled || busy} onclick={() => (editing = { spell: null })}>
+    {t.ownSpellAdd}
+  </button>
 {/snippet}
 
 {#snippet addHead(s: SpellSource, heading = true)}
   {#if s.prepared && draft && preparing(s, draft) && pickable(s)}
     <div class="seg" role="group" aria-label={t.spellsAddTitle}>
-      <button type="button" aria-pressed={mode === 'pick'} onclick={() => (addMode = 'pick')}
-        >{s.type === 'book' ? t.spellsBook : t.spellsKnown}</button
-      >
-      <button type="button" aria-pressed={mode === 'prepare'} onclick={() => (addMode = 'prepare')}
-        >{t.spellsPrepareShort}</button
-      >
+      <button type="button" aria-pressed={mode === 'pick'} onclick={() => (addMode = 'pick')}>
+        {s.type === 'book' ? t.spellsBook : t.spellsKnown}
+      </button>
+      <button type="button" aria-pressed={mode === 'prepare'} onclick={() => (addMode = 'prepare')}>
+        {t.spellsPrepareShort}
+      </button>
     </div>
   {:else if heading}
     <h3>{mode === 'prepare' ? t.spellsPrepareTitle : t.spellsAddTitle}</h3>
@@ -484,23 +493,29 @@
             aria-label={fill(t.spellsUpLabel, { name: nameOf(key) })}
             title={fill(t.spellsUpLabel, { name: nameOf(key) })}
             disabled={disabled || busy || i === 0}
-            onclick={() => (sheetDraft = { ...sheet, included: moved(sheet.included, key, -1) })}>↑</button
+            onclick={() => (sheetDraft = { ...sheet, included: moved(sheet.included, key, -1) })}
           >
+            ↑
+          </button>
           <button
             type="button"
             class="quiet icon"
             aria-label={fill(t.spellsDownLabel, { name: nameOf(key) })}
             title={fill(t.spellsDownLabel, { name: nameOf(key) })}
             disabled={disabled || busy || i === sheet.included.length - 1}
-            onclick={() => (sheetDraft = { ...sheet, included: moved(sheet.included, key, 1) })}>↓</button
+            onclick={() => (sheetDraft = { ...sheet, included: moved(sheet.included, key, 1) })}
           >
+            ↓
+          </button>
           <button
             type="button"
             class="change"
             aria-label={fill(t.spellsLeaveOffLabel, { name: nameOf(key) })}
             disabled={disabled || busy}
-            onclick={() => (sheetDraft = switched(sheet, key))}>{t.spellsLeaveOff}</button
+            onclick={() => (sheetDraft = switched(sheet, key))}
           >
+            {t.spellsLeaveOff}
+          </button>
         </li>
       {/each}
     </ol>
@@ -515,8 +530,10 @@
               class="change"
               aria-label={fill(t.spellsPutBackLabel, { name: nameOf(key) })}
               disabled={disabled || busy}
-              onclick={() => (sheetDraft = switched(sheet, key))}>{t.spellsPutBack}</button
+              onclick={() => (sheetDraft = switched(sheet, key))}
             >
+              {t.spellsPutBack}
+            </button>
           </li>
         {/each}
       </ul>
@@ -609,9 +626,9 @@
             {@const state = fillState(draft.cantrips.length, source.cantrips.count)}
             <h3>
               {t.cantrips}
-              <span class="chip {state}"
-                >{fill(t.spellsOf, { n: draft.cantrips.length, max: source.cantrips.count })}</span
-              >
+              <span class="chip {state}">
+                {fill(t.spellsOf, { n: draft.cantrips.length, max: source.cantrips.count })}
+              </span>
             </h3>
             <ul>
               {#each byLevel(draft.cantrips, info.spells).flatMap((g) => g.keys) as key (key)}
@@ -632,11 +649,11 @@
             {@const state = fillState(draft.spells.length, source.spells.count)}
             <h3>
               {book ? t.spellsBook : t.spellsKnown}
-              <span class="chip {book ? 'book' : state}"
-                >{book
+              <span class="chip {book ? 'book' : state}">
+                {book
                   ? counted(t.spellsBookCountOne, t.spellsBookCount, draft.spells.length)
-                  : fill(t.spellsOf, { n: draft.spells.length, max: source.spells.count })}</span
-              >
+                  : fill(t.spellsOf, { n: draft.spells.length, max: source.spells.count })}
+              </span>
             </h3>
             <p class="muted">{book ? t.spellsBookLine : fill(t.spellsKnownLine, { level: source.maxLevel })}</p>
             {#each byLevel(draft.spells, info.spells) as group (group.level)}
@@ -657,9 +674,9 @@
             {@const state = fillState(draft.prepared.length, source.prepared.count)}
             <h3>
               {t.spellsPreparedTitle}
-              <span class="chip {state}"
-                >{fill(t.spellsOf, { n: draft.prepared.length, max: source.prepared.count })}</span
-              >
+              <span class="chip {state}">
+                {fill(t.spellsOf, { n: draft.prepared.length, max: source.prepared.count })}
+              </span>
             </h3>
             <p class="muted">{fill(t.spellsPreparedLine, { name: source.name, count: source.prepared.count })}</p>
             {#each byLevel(draft.prepared, info.spells) as group (group.level)}
@@ -679,12 +696,9 @@
                   addMode = 'prepare';
                   adding = { start: null };
                 }}
-                >{counted(
-                  t.spellsMoreToChooseOne,
-                  t.spellsMoreToChoose,
-                  source.prepared.count - draft.prepared.length,
-                )}</button
               >
+                {counted(t.spellsMoreToChooseOne, t.spellsMoreToChoose, source.prepared.count - draft.prepared.length)}
+              </button>
             {:else if state === 'open'}
               <p class="more">
                 {counted(t.spellsMoreToChooseOne, t.spellsMoreToChoose, source.prepared.count - draft.prepared.length)}
@@ -717,8 +731,10 @@
                       type="button"
                       class="more pick"
                       disabled={disabled || busy}
-                      onclick={() => (bonusPicking = i)}>{fill(t.spellsBonusPick, { name: bonus.name })}</button
+                      onclick={() => (bonusPicking = i)}
                     >
+                      {fill(t.spellsBonusPick, { name: bonus.name })}
+                    </button>
                   </li>
                 {/if}
               {/each}
@@ -771,13 +787,13 @@
       {#if !phone.current}{@render status()}{/if}
       <div class="acts">
         {#if !wide.current && addable}
-          <button type="button" class="add" disabled={disabled || busy} onclick={() => (adding = { start: null })}
-            >{t.spellsAddOpen}</button
-          >
+          <button type="button" class="add" disabled={disabled || busy} onclick={() => (adding = { start: null })}>
+            {t.spellsAddOpen}
+          </button>
         {/if}
-        <button type="button" class="primary" disabled={disabled || busy || !changes} onclick={update}
-          >{busy ? t.spellsUpdating : t.spellsUpdate}</button
-        >
+        <button type="button" class="primary" disabled={disabled || busy || !changes} onclick={update}>
+          {busy ? t.spellsUpdating : t.spellsUpdate}
+        </button>
       </div>
     </footer>
   {/if}
@@ -847,8 +863,10 @@
             aria-pressed={on}
             disabled={disabled || busy}
             aria-label={fill(on ? t.spellsPickedLabel : t.spellsPickLabel, { name: spell?.name ?? key })}
-            onclick={() => setBonus(index, key)}>{on ? t.spellsPicked : t.spellsPick}</button
+            onclick={() => setBonus(index, key)}
           >
+            {on ? t.spellsPicked : t.spellsPick}
+          </button>
         </li>
       {/each}
     </ul>
@@ -1144,7 +1162,7 @@
   }
 
   .chip-add {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border-radius: 22px;
     color: var(--accent);
@@ -1153,8 +1171,8 @@
 
   .icon {
     flex: none;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0;
   }
 
@@ -1195,7 +1213,7 @@
   /* The page's size, not the browser's smaller one for selects: a phone zooms into a box under 16 px. */
   .show select {
     max-width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     font: inherit;
     font-size: 1rem;
     font-weight: 400;

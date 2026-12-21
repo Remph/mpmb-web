@@ -45,8 +45,10 @@
         type="button"
         class="x"
         aria-label={fill(d.takeOff, { name: nameOf(condition.key) })}
-        onclick={() => onremove(condition.key)}>×</button
+        onclick={() => onremove(condition.key)}
       >
+        ×
+      </button>
     </span>
   {/each}
   {#if adding}
@@ -139,7 +141,7 @@
 
   select,
   input {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

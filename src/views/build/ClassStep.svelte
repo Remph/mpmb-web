@@ -201,9 +201,9 @@
       <div class="sub">
         <span class="lbl">{t.buildSubclass}</span>
         <button type="button" class="pick" {disabled} onclick={() => (picking = { kind: 'subclass', index: i })}>
-          <span
-            >{classInfo(row.key)?.subclasses.filter((s) => s.key === row.subclass)[0]?.name ?? t.buildNoSubclass}</span
-          >
+          <span>
+            {classInfo(row.key)?.subclasses.filter((s) => s.key === row.subclass)[0]?.name ?? t.buildNoSubclass}
+          </span>
         </button>
       </div>
       <div class="lvl">
@@ -213,8 +213,10 @@
             type="button"
             aria-label={t.buildLevelDown}
             disabled={disabled || row.level <= 1}
-            onclick={() => write(setLevel(rows, i, row.level - 1))}>−</button
+            onclick={() => write(setLevel(rows, i, row.level - 1))}
           >
+            −
+          </button>
           <!-- Typed too, to go from 1 to 8 in one go; − and + stay for one level at a time. -->
           <input
             type="text"
@@ -230,8 +232,10 @@
             type="button"
             aria-label={t.buildLevelUp}
             disabled={disabled || level >= MAX_LEVEL}
-            onclick={() => write(setLevel(rows, i, row.level + 1))}>+</button
+            onclick={() => write(setLevel(rows, i, row.level + 1))}
           >
+            +
+          </button>
         </div>
       </div>
       <button
@@ -240,8 +244,10 @@
         aria-label={fill(t.buildRemoveClass, { name: classInfo(row.key)?.name ?? row.key })}
         title={fill(t.buildRemoveClass, { name: classInfo(row.key)?.name ?? row.key })}
         {disabled}
-        onclick={() => remove(i)}>✕</button
+        onclick={() => remove(i)}
       >
+        ✕
+      </button>
       {#if note(row, i)}<p class="note">{note(row, i)}</p>{/if}
     </div>
   {/each}
@@ -275,9 +281,9 @@
       <div class="line">
         <p>
           {fill(t.buildXp, { xp: xp.toLocaleString(t.locale) })}
-          {#if nextXp !== null}<br /><small
-              >{fill(t.buildNextLevelAt, { level: level + 1, xp: nextXp.toLocaleString(t.locale) })}</small
-            >{/if}
+          {#if nextXp !== null}<br /><small>
+              {fill(t.buildNextLevelAt, { level: level + 1, xp: nextXp.toLocaleString(t.locale) })}
+            </small>{/if}
         </p>
         <button type="button" {disabled} onclick={() => (addingXp = true)}>{t.buildAddXp}</button>
       </div>
@@ -365,7 +371,7 @@
 
   input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -377,7 +383,7 @@
 
   .row {
     display: grid;
-    grid-template-columns: minmax(9rem, 1.1fr) minmax(10rem, 1.4fr) auto 44px;
+    grid-template-columns: minmax(9rem, 1.1fr) minmax(10rem, 1.4fr) auto var(--tap);
     gap: 0.5rem 0.75rem;
     align-items: end;
     padding: 0.75rem 0;
@@ -432,7 +438,7 @@
 
   .stepper input {
     width: 3.25rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0;
     border: 1px solid var(--line);
     border-radius: 0.375rem;
@@ -498,7 +504,7 @@
    */
   @container (max-width: 42rem) {
     .row {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--tap);
     }
 
     .lvl {
@@ -523,7 +529,7 @@
    */
   @container (max-width: 32rem) {
     .row {
-      grid-template-columns: minmax(0, 1fr) 44px;
+      grid-template-columns: minmax(0, 1fr) var(--tap);
     }
 
     .cls {

@@ -95,7 +95,7 @@
   /* Text boxes rather than inputs: a second kind of movement is a second line in MPMB's field. */
   textarea {
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

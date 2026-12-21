@@ -63,9 +63,9 @@
       aria-label={t.skillsOtherName}
       placeholder={kind === 'Language' ? t.skillsTypeLanguage : t.skillsTypeTool}
     />
-    <button type="submit" class="primary" disabled={!typed.trim()}
-      >{fill(t.skillsTake, { name: typed.trim() || '…' })}</button
-    >
+    <button type="submit" class="primary" disabled={!typed.trim()}>
+      {fill(t.skillsTake, { name: typed.trim() || '…' })}
+    </button>
   </form>
 </Modal>
 
@@ -99,7 +99,7 @@
   input {
     flex: 1 1 14rem;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

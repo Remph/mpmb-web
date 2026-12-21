@@ -64,9 +64,9 @@
               onclick={() => select(item.value)}
             >
               <span class="text">
-                <b
-                  >{item.label}{#if item.current}<span class="mark" aria-hidden="true"> ✓</span>{/if}</b
-                >
+                <b>
+                  {item.label}{#if item.current}<span class="mark" aria-hidden="true">✓</span>{/if}
+                </b>
                 {#if item.line}<small>{item.line}</small>{/if}
               </span>
               <span class="source">{item.source}</span>
@@ -112,7 +112,7 @@
 
   .search {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-bottom: 0.5rem;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
@@ -157,7 +157,9 @@
     font-size: 0.875rem;
   }
 
+  /* A margin, not a space: the space before the mark went missing and the tick touched the name. */
   .mark {
+    margin-inline-start: 0.375em;
     color: var(--accent);
   }
 
@@ -238,7 +240,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     border-radius: 0.5rem;
     background: var(--accent-soft);
     color: var(--accent);

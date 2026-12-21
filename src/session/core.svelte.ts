@@ -1,0 +1,227 @@
+// The base of the session (session.svelte.ts): what the page shows (the list, its notes, the open character), the
+// storage, the engine's worker, the locks and the sync, and the few steps every other layer needs: a note, a save.
+import { mergeKinds } from '../engine/guided.ts';
+import type { ChangeKind } from '../engine/guided.ts';
+import type { Texts } from '../i18n.ts';
+import { fill } from '../i18n.ts';
+import { PopUpStack } from '../popups/popups.svelte.ts';
+import { errorText, failureText } from '../session-texts.ts';
+import { CharacterStore, keepStorage } from '../store/characters.ts';
+import { TabLock, browserLocks } from '../store/tab-lock.ts';
+import type { Locks } from '../store/tab-lock.ts';
+import { Sync } from '../sync/sync.svelte.ts';
+import type { Clash } from '../sync/sync.svelte.ts';
+import { SyncApi } from '../sync/api.ts';
+import type { Fetch, Lease } from '../sync/api.ts';
+import { LagerStore } from '../lager/lager.svelte.ts';
+import type { KeyValues } from '../sync/account.ts';
+import type { CharacterMeta, StoredCharacter } from '../store/characters.ts';
+import { EngineClient } from '../worker/client.ts';
+import type { WorkerLike } from '../worker/client.ts';
+import { newEngineWorker } from '../worker/start.ts';
+import type { FieldViews } from '../worker/views.ts';
+import type { Note, OpenCharacter } from './types.ts';
+
+/**
+ * Resolves when the work is over, also when it failed: what waits for it (leaving a character) goes
+ * on. The work reports its own errors.
+ */
+export async function settled(work: Promise<void>): Promise<void> {
+  try {
+    await work;
+  } catch {
+    // Reported by the work itself.
+  }
+}
+
+export abstract class SessionCore {
+  readonly popUps = new PopUpStack();
+  readonly client: EngineClient;
+  characters: CharacterMeta[] = $state([]);
+  notes: Note[] = $state([]);
+  /** The character on screen, or null for the list. */
+  current: OpenCharacter | null = $state(null);
+  /** The storage could not be opened (e.g. a private window that forbids it). */
+  storageError = $state('');
+  /** The sheet menu's "Level up": the Build screen opens with the level-up question. */
+  levelUpNext = $state(false);
+  /**
+   * With the guide for new players on: the parts of MPMB's Changes reminders the worker closed in the player's place
+   * (hit points, skills …) since the Build screen last cleared them. The guide says them in one line under the step.
+   */
+  filled: ChangeKind[] = $state([]);
+  protected store: CharacterStore | null = null;
+  private nextNote = 1;
+  /** Whether the open sheet changed since it was saved. */
+  protected dirty = false;
+  /**
+   * The work on the one engine worker: an import batch, or the last action on the open sheet with its
+   * saving. Leaving and opening a character wait for it, and a new import batch starts after it.
+   */
+  protected running: Promise<void> = Promise.resolve();
+  /** Field values the play view set that the worker hasn't made yet, by field, with their change. */
+  protected readonly waiting = new Map<string, { value: string | string[]; change: number }>();
+  /** Whether the browser was asked to keep the data during this visit. */
+  private askedToKeep = false;
+  /** This tab's hold on the open character, so another tab can't overwrite it. */
+  protected readonly tabLock: TabLock;
+  /** The sync with the player's other devices; off until the player types their code. */
+  readonly sync: Sync;
+  /** The group's Lager: needs the sync code, read and changed at the same service. */
+  readonly lager: LagerStore;
+
+  constructor(
+    private readonly texts: () => Texts,
+    /** Starts an engine worker: newEngineWorker in the app, a stand-in in tests. */
+    protected readonly newWorker: () => WorkerLike = newEngineWorker,
+    /** The browser's locks across tabs; a stand-in in tests. */
+    locks: Locks | undefined = browserLocks(),
+    /** The sync service and where the device's account is kept: stand-ins in tests. */
+    syncWith: { fetcher?: Fetch; storage?: KeyValues | null; base?: string } = {},
+  ) {
+    this.tabLock = new TabLock(locks, (id) => this.lostToOtherTab(id));
+    this.sync = new Sync(
+      {
+        store: () => this.store,
+        open: () => {
+          const open = this.current;
+          if (!open) return null;
+          return { id: open.meta.id, editing: !['readonly', 'elsewhere', 'error'].includes(open.status) };
+        },
+        changed: () => this.refresh(),
+        replaced: (id) => this.showNewer(id),
+        removed: (id) => this.removedElsewhere(id),
+        lost: (id, lease) => this.lostToOtherDevice(id, lease),
+        note: (kind, text) => void this.note(kind, text),
+        pick: (clash) => this.pickCopy(clash),
+      },
+      texts,
+      syncWith.fetcher,
+      syncWith.storage,
+      syncWith.base,
+    );
+    this.lager = new LagerStore(
+      new SyncApi(() => this.sync.account?.token ?? null, syncWith.base, syncWith.fetcher),
+      () => this.sync.account?.player ?? null,
+    );
+    this.client = new EngineClient(this.popUps, newWorker);
+    this.client.onFields = () => {
+      this.dirty = true;
+      if (this.current) this.current.fields = this.shownFields();
+    };
+    this.client.onMenu = (menu) => {
+      if (this.current) this.current.menu = menu;
+    };
+    this.client.onFilled = (kinds) => {
+      this.filled = mergeKinds(this.filled, kinds);
+    };
+    this.popUps.linkQuestion = () => ({
+      title: this.t.linkTitle,
+      message: this.t.linkMessage,
+      open: this.t.openLink,
+      cancel: this.t.cancel,
+    });
+  }
+
+  protected get t(): Texts {
+    return this.texts();
+  }
+
+  /**
+   * Opens the storage and lists the characters. The list and its buttons show at once, so a restore, an
+   * import or a new character can come before the storage is open: they wait for `started` (a restore
+   * right after the page opened found no storage and saved nothing).
+   */
+  start(): Promise<void> {
+    this.started = this.openStore();
+    return this.started;
+  }
+
+  /** What `start` is doing; done (also when it failed) before saving or listing is any use. */
+  protected started: Promise<void> = Promise.resolve();
+
+  private async openStore(): Promise<void> {
+    try {
+      let waiting: number | undefined;
+      this.store = await CharacterStore.open(indexedDB, undefined, {
+        blocked: () => {
+          waiting = this.note('info', this.t.dbBlocked, undefined, { keep: true });
+        },
+        replaced: () => this.replacedByNewerTab(),
+      });
+      if (waiting) this.notes = this.notes.filter((n) => n.id !== waiting);
+      await this.refresh();
+      this.sync.start();
+    } catch (err) {
+      this.storageError = errorText(err);
+    }
+  }
+
+  /**
+   * A tab of a newer release upgraded the database: this tab closed it so the upgrade could go on, and
+   * can't save any more. The open character stops taking changes; a reload loads the new release.
+   */
+  private replacedByNewerTab(): void {
+    this.store = null;
+    this.sync.stop();
+    if (this.current) this.current.status = 'elsewhere';
+    this.note('error', this.t.dbReplaced, undefined, {
+      keep: true,
+      action: { label: this.t.reload, run: () => location.reload() },
+    });
+  }
+
+  protected async refresh(): Promise<void> {
+    this.characters = (await this.store?.list()) ?? [];
+  }
+
+  protected note(
+    kind: Note['kind'],
+    text: string,
+    replacing?: number,
+    extra: Pick<Note, 'action' | 'keep'> = {},
+  ): number {
+    const id = replacing ?? this.nextNote++;
+    const note = { id, kind, text, ...extra };
+    this.notes = replacing ? this.notes.map((n) => (n.id === id ? note : n)) : [...this.notes, note];
+    return id;
+  }
+
+  /** Clears the notes of finished work; an import still running keeps its line, and so does a kept one. */
+  clearNotes(): void {
+    this.notes = this.notes.filter((n) => n.kind === 'busy' || n.keep);
+  }
+
+  /**
+   * An error nothing else caught (a crash in a part of the page outside the session): shown as a note,
+   * so it isn't lost in the browser's console.
+   */
+  reportError(err: unknown): void {
+    this.note('error', fill(this.t.unexpectedError, { reason: errorText(err) }));
+  }
+
+  protected explain(err: unknown): string {
+    return failureText(err, this.t);
+  }
+
+  protected async save(...characters: StoredCharacter[]): Promise<void> {
+    if (!this.store) throw new Error(this.storageError || 'no storage');
+    await this.store.put(...characters);
+    this.sync.changed();
+    // Once per visit, after the first save, ask the browser to keep the data. Firefox asks the player;
+    // asking on every save would bring its question back after each action when it was dismissed.
+    if (!this.askedToKeep) {
+      this.askedToKeep = true;
+      void keepStorage();
+    }
+  }
+
+  // What the browser's locks and the sync report about the open character, and the fields to show: the layers above
+  // answer these.
+  protected abstract shownFields(): FieldViews;
+  protected abstract showNewer(id: string): Promise<void>;
+  protected abstract removedElsewhere(id: string): void;
+  protected abstract lostToOtherDevice(id: string, lease: Lease): void;
+  protected abstract lostToOtherTab(id: string): void;
+  protected abstract pickCopy(clash: Clash): Promise<'here' | 'there' | 'later'>;
+}

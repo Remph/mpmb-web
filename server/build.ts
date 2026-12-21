@@ -49,8 +49,9 @@ const result = await build({
   bundle: true,
   platform: 'node',
   format: 'cjs',
-  // Plesk offers several Node versions; this keeps the bundle loadable on old ones too.
-  target: 'node18',
+  // Plesk offers several Node versions; this keeps the bundle loadable on the oldest one still supported
+  // (docs/self-hosting.md says Node 22 or newer).
+  target: 'node22',
   legalComments: 'eof',
   metafile: true,
   logLevel: 'info',

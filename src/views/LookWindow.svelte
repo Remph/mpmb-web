@@ -71,8 +71,10 @@
               type="button"
               aria-pressed={oneMode ? mode === 'dark' : look.current.mode === mode}
               disabled={oneMode}
-              onclick={() => look.set({ mode })}>{modeText(mode)}</button
+              onclick={() => look.set({ mode })}
             >
+              {modeText(mode)}
+            </button>
           {/each}
         </span>
       </div>
@@ -86,19 +88,20 @@
           aria-checked={sheetOn}
           aria-labelledby="look-sheet"
           onclick={() => look.set({ sheetColors: !sheetOn })}
-          ><span class="track"><span class="knob"></span></span>{sheetOn ? t.switchOn : t.switchOff}</button
         >
+          <span class="track"><span class="knob"></span></span>{sheetOn ? t.switchOn : t.switchOff}
+        </button>
         {#if color}
           <!-- A row under both, so "Change" stays out of the switch's name. -->
           <div class="current">
-            <span class="now" id="look-sheet-now"
-              ><span class="dot" style:--dot={`var(--sheet-${color})`} aria-hidden="true"></span>{fill(t.lookSheetNow, {
+            <span class="now" id="look-sheet-now">
+              <span class="dot" style:--dot={`var(--sheet-${color})`} aria-hidden="true"></span>{fill(t.lookSheetNow, {
                 color: sheetColorName(t, color),
-              })}</span
-            >
-            <button type="button" class="change" aria-describedby="look-sheet-now" onclick={() => (colors = true)}
-              >{t.buildChange}</button
-            >
+              })}
+            </span>
+            <button type="button" class="change" aria-describedby="look-sheet-now" onclick={() => (colors = true)}>
+              {t.buildChange}
+            </button>
           </div>
         {/if}
       </div>

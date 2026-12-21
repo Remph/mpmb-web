@@ -140,9 +140,9 @@
       <h2 id="armour-title">{t.gearArmourTitle}</h2>
       <p class="line">{trainedText(prof.armour)}</p>
     </div>
-    <span class="ac" aria-label={fill(t.gearArmourLine, { ac: shown(fields, 'AC') })}
-      ><small>{t.gearAcShort}</small>{shown(fields, 'AC')}</span
-    >
+    <span class="ac" aria-label={fill(t.gearArmourLine, { ac: shown(fields, 'AC') })}>
+      <small>{t.gearAcShort}</small>{shown(fields, 'AC')}
+    </span>
   </header>
 
   <div class="field">
@@ -159,8 +159,10 @@
           aria-label={t.gearRemoveArmour}
           title={t.gearRemoveArmour}
           {disabled}
-          onclick={() => change([{ edit: ARMOUR_FIELD, text: '' }])}>✕</button
+          onclick={() => change([{ edit: ARMOUR_FIELD, text: '' }])}
         >
+          ✕
+        </button>
       {/if}
     </div>
   </div>
@@ -172,12 +174,12 @@
     {:else}
       <div class="inline">
         <div class="seg" role="group" aria-labelledby="shield-label">
-          <button type="button" aria-pressed={!shield.on} {disabled} onclick={() => setShield(false, 0)}
-            >{t.gearNoShield}</button
-          >
-          <button type="button" aria-pressed={shield.on} {disabled} onclick={() => setShield(true, shield.bonus)}
-            >{t.gearShield}</button
-          >
+          <button type="button" aria-pressed={!shield.on} {disabled} onclick={() => setShield(false, 0)}>
+            {t.gearNoShield}
+          </button>
+          <button type="button" aria-pressed={shield.on} {disabled} onclick={() => setShield(true, shield.bonus)}>
+            {t.gearShield}
+          </button>
         </div>
         {#if shield.on}
           <span class="bonus">
@@ -187,16 +189,20 @@
               class="icon"
               aria-label={t.gearLessBonus}
               disabled={disabled || shield.bonus <= 0}
-              onclick={() => setShield(true, shield.bonus - 1)}>−</button
+              onclick={() => setShield(true, shield.bonus - 1)}
             >
+              −
+            </button>
             <b class="n">+{shield.bonus}</b>
             <button
               type="button"
               class="icon"
               aria-label={t.gearMoreBonus}
               disabled={disabled || shield.bonus >= MAX_MAGIC}
-              onclick={() => setShield(true, shield.bonus + 1)}>+</button
+              onclick={() => setShield(true, shield.bonus + 1)}
             >
+              +
+            </button>
           </span>
         {/if}
       </div>
@@ -218,37 +224,41 @@
       <li class="weapon" class:empty={!attack.name}>
         <span class="n" aria-hidden="true">{row}</span>
         {#if attack.name}
-          <span class="name"
-            ><b>{attack.name}</b><small>{attack.line}</small><span class="setup"
-              ><AttackSetup {row} name={attack.name} {fields} {disabled} onset={onsetup} {change} {t} /></span
-            ></span
-          >
+          <span class="name">
+            <b>{attack.name}</b><small>{attack.line}</small><span class="setup">
+              <AttackSetup {row} name={attack.name} {fields} {disabled} onset={onsetup} {change} {t} />
+            </span>
+          </span>
           <span class="nums">
             {#if attack.toHit}<span class="hit" title={t.gearToHit}>{attack.toHit}</span>{/if}
-            {#if attack.damage}<span class="dmg" title={t.gearDamage}
-                >{attack.damage}<small>{attack.damageType}</small></span
-              >{/if}
+            {#if attack.damage}<span class="dmg" title={t.gearDamage}>
+                {attack.damage}<small>{attack.damageType}</small>
+              </span>{/if}
           </span>
           <span class="acts">
             <button
               type="button"
               aria-label={fill(t.gearChangeWeapon, { name: attack.name })}
               {disabled}
-              onclick={() => (picking = { kind: 'weapon', row })}>{t.gearChange}</button
+              onclick={() => (picking = { kind: 'weapon', row })}
             >
+              {t.gearChange}
+            </button>
             <button
               type="button"
               class="quiet icon"
               aria-label={fill(t.gearRemoveWeapon, { name: attack.name })}
               title={fill(t.gearRemoveWeapon, { name: attack.name })}
               {disabled}
-              onclick={() => change([{ edit: weaponField(row), text: '' }])}>✕</button
+              onclick={() => change([{ edit: weaponField(row), text: '' }])}
             >
+              ✕
+            </button>
           </span>
         {:else}
-          <button type="button" class="add" {disabled} onclick={() => (picking = { kind: 'weapon', row })}
-            >+ {t.gearAddWeapon}</button
-          >
+          <button type="button" class="add" {disabled} onclick={() => (picking = { kind: 'weapon', row })}>
+            + {t.gearAddWeapon}
+          </button>
         {/if}
       </li>
     {/each}
@@ -408,8 +418,8 @@
   }
 
   .icon {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0;
   }
 
@@ -501,7 +511,7 @@
 
   .add {
     justify-self: start;
-    min-height: 44px;
+    min-height: var(--tap);
     border-style: dashed;
     color: var(--accent);
   }

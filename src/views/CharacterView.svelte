@@ -5,11 +5,11 @@
   Every tap goes through MPMB's own fields (session.change), so rules and saving stay MPMB's.
 -->
 <script lang="ts">
+  import { BREAKPOINTS } from '../breakpoints.ts';
   import type { Edge } from '../play/edge.ts';
-  import { fill } from '../i18n.ts';
+  import { readWeaponMarks } from '../play/edge.ts';
   import type { Texts } from '../i18n.ts';
   import { dawn, dawnFeatures, longRest, pactSlots, shortRest } from '../play/rules.ts';
-  import type { RestEdits } from '../play/rules.ts';
   import { readOnly } from '../session.svelte.ts';
   import type { OpenCharacter, Session, Step } from '../session.svelte.ts';
   import Notes from './Notes.svelte';
@@ -35,41 +35,16 @@
   import AddCompanionWindow from './play/AddCompanionWindow.svelte';
   import AddFormWindow from './play/AddFormWindow.svelte';
   import FormPanel from './play/FormPanel.svelte';
-  import {
-    ADD_FIRST_WILD_SHAPE_PAGE,
-    addFormAnswer,
-    changeSteps,
-    currentForm,
-    formAsCompanion,
-    formKey,
-    formLimits,
-    formMenu,
-    readInForm,
-    readWildShapeRules,
-    readWildShapes,
-    removeFormStep,
-    wildShapePrefixes,
-    wildShapeUses,
-  } from '../play/wild-shapes.ts';
-  import type { Beast, WildShapeForm } from '../play/wild-shapes.ts';
-  import {
-    ADD_COMPANION_PAGE,
-    ADD_FIRST_COMPANION_PAGE,
-    addedPage,
-    companionMenu,
-    goneSpell,
-    isEmptyCompanion,
-    PAGES_LAYOUT_BOOKMARK,
-    readCompanions,
-    stillShown,
-    summonEdits,
-  } from '../play/companions.ts';
+  import { formKey, formLimits, formMenu } from '../play/wild-shapes.ts';
+  import { FormPages } from '../play/form-pages.svelte.ts';
+  import { CompanionPages } from '../play/companion-pages.svelte.ts';
+  import { isEmptyCompanion } from '../play/companions.ts';
   import type { Companion } from '../play/companions.ts';
-  import type { CompanionCreature, CompanionTemplate } from '../engine/companion-options.ts';
+  import { restSteps } from '../play/write.ts';
   import { homebrew } from '../homebrew/switches.svelte.ts';
   import { readUlt } from '../homebrew/ult.ts';
   import { readEffects } from '../play/effects.ts';
-  import { readHitPoints, readLimitedFeatures, readSpellSlots, valueOf } from '../play/read.ts';
+  import { valueOf } from '../play/read.ts';
   import { flushSync, onDestroy, tick, untrack } from 'svelte';
   import { motionOn } from '../motion.ts';
   import { tabInk } from './tab-ink.ts';
@@ -97,16 +72,14 @@
   let tab = $state<Tab>('combat');
   let menuOpen = $state(false);
   let width = $state(0);
-  /** From this width the checks have their own column; below it they are a tab. Matches the CSS. */
-  const THREE_COLUMNS = 1100;
-  const wide = $derived(width >= THREE_COLUMNS);
+  /** From this width the checks have their own column; below it they are a tab. */
+  const wide = $derived(width >= BREAKPOINTS.threeColumns);
   /**
    * Below this width the phone layout: a one-row top bar,
    * the hit points as a strip that stays on every tab, the tabs at the bottom, the rarer places under "More".
-   * Matches the CSS's 699 px. 0 before the first measurement: the laptop layout, as before.
+   * 0 before the first measurement: the laptop layout, as before.
    */
-  const PHONE_BELOW = 700;
-  const phone = $derived(width > 0 && width < PHONE_BELOW);
+  const phone = $derived(width > 0 && width < BREAKPOINTS.phone);
   /** The bottom bar's places; Features, Profile and Notes sit behind More. */
   const MORE_TABS: readonly Tab[] = ['features', 'profile', 'notes'];
   let moreOpen = $state(false);
@@ -148,21 +121,20 @@
 
   const phoneTabs = $derived(tabs.filter(([key]) => !MORE_TABS.includes(key)));
 
-  // Companion pages: the bar under the top bar switches all three columns to a
-  // companion. Which one is shown belongs to this view and this character; it isn't saved.
-  const companions = $derived(readCompanions(open.fields));
-  let showing = $state<{ id: string; prefix: string } | null>(null);
-  const shownPrefix = $derived(
-    showing?.id === open.meta.id
-      ? stillShown(
-          companions.map((c) => c.prefix),
-          showing.prefix,
-        )
-      : null,
+  // The bar under the top bar switches all three columns to a companion or a Wild Shape form.
+  const companions = new CompanionPages(
+    () => session,
+    () => open,
   );
-  const companion = $derived(companions.find((c) => c.prefix === shownPrefix) ?? null);
-  /** MPMB starts every sheet with an empty companion page: the bar lists empty pages only while one is shown. */
-  const listed = $derived(companions.filter((c) => !isEmptyCompanion(c) || c.prefix === shownPrefix));
+  const forms = new FormPages(
+    () => session,
+    () => open,
+    companions,
+    () => t,
+  );
+  const companion = $derived(companions.shown);
+  const shownForm = $derived(forms.shown);
+  const formShape = $derived(forms.shape);
   type CompanionTabKey = 'combat' | 'checks' | 'notes';
   let companionTab = $state<CompanionTabKey>('combat');
   const companionTabs = $derived(
@@ -177,35 +149,17 @@
   const shownCompanionTab = $derived(wide && companionTab === 'checks' ? 'combat' : companionTab);
 
   function showCompanion(prefix: string | null) {
-    showing = prefix === null ? null : { id: open.meta.id, prefix };
-    // The character, picked by hand: no longer the form by default (see shownFormKey).
-    if (prefix === null) formShowing = { id: open.meta.id, key: null };
+    if (prefix !== null) return companions.show(prefix);
+    companions.hide();
+    forms.showCharacter();
     window.scrollTo({ top: 0 });
   }
 
-  // Wild Shape forms: MPMB's Wild Shape pages, in the same bar; a form's page shows
-  // the beast with the character's own hit points. The form the character is in is kept next to the character
-  // (the sheet has no box for it); which page is shown belongs to this view, like a companion's.
-  const forms = $derived(readWildShapes(open.fields));
-  const formRules = $derived(readWildShapeRules(open.fields));
-  const limitedFeatures = $derived(readLimitedFeatures(open.fields));
-  const uses = $derived(wildShapeUses(limitedFeatures));
-  /** The bar's Wild Shape row: with the feature (its uses), or with forms on the sheet. */
-  const hasWildShape = $derived(uses !== null || forms.length > 0);
-  const inForm = $derived(currentForm(forms, readInForm(open.meta.homebrew?.wildShape)));
-  /** key null: the character, chosen by hand. Without a choice, a character in a form shows the form. */
-  let formShowing = $state<{ id: string; key: string | null } | null>(null);
-  const shownFormKey = $derived.by(() => {
-    if (shownPrefix !== null) return null;
-    const key = formShowing?.id === open.meta.id ? formShowing.key : inForm && formKey(inForm);
-    return key && forms.some((f) => formKey(f) === key) ? key : null;
-  });
-  const shownForm = $derived(forms.find((f) => formKey(f) === shownFormKey) ?? null);
   // The roll card belongs to the place it was rolled from: another tab, page or character closes it, so its
   // Mark never reaches a pop-up that is no longer there.
   // A string, so a save that hands in a new `open` object (same character) doesn't count as a new place.
   // A companion's or form's own tabs count too: their saves and skills roll from the Checks tab.
-  const rollPlace = $derived(`${open.meta.id}|${shownTab}|${shownPrefix}|${shownFormKey}|${companionTab}`);
+  const rollPlace = $derived(`${open.meta.id}|${shownTab}|${companions.shownPrefix}|${forms.shownKey}|${companionTab}`);
   $effect(() => {
     void rollPlace;
     dice.close();
@@ -214,146 +168,15 @@
   /** The roll card's height: the page gets that much room at the bottom, so its last rows scroll out from behind. */
   let cardHeight = $state(0);
   const cardRoom = $derived(cardHeight ? `${cardHeight}px` : undefined);
-  const formShape = $derived(shownForm && formAsCompanion(shownForm, t.formKind));
 
-  function showForm(key: string) {
-    showing = null;
-    formShowing = { id: open.meta.id, key };
-    window.scrollTo({ top: 0 });
-  }
-
-  /** Spends a use, gives the Temp HP, and remembers the form (2024 rules: you keep your own hit points). */
-  async function changeInto(form: WildShapeForm) {
-    const used = limitedFeatures.find((f) => f.row === uses?.row)?.used ?? 0;
-    const steps = changeSteps(uses, used, Number(formRules?.tempHp) || null, readHitPoints(open.fields).temp);
-    if (steps.length) await session.change(steps);
-    await session.setInForm({ key: formKey(form), name: form.name });
-    showForm(formKey(form));
-  }
-
-  async function leaveForm() {
-    await session.setInForm(null);
-    formShowing = { id: open.meta.id, key: null };
-  }
-
-  async function removeForm(form: WildShapeForm) {
-    const answer = await session.popUps.choose({
-      title: t.formRemoveTitle,
-      message: fill(t.formRemoveText, { name: form.name }),
-      buttons: [
-        { value: 'cancel', label: t.cancel },
-        { value: 'remove', label: fill(t.formRemove, { name: form.name }), primary: true },
-      ],
-      cancel: 'cancel',
-    });
-    if (answer !== 'remove') return;
-    if (inForm && formKey(inForm) === formKey(form)) await session.setInForm(null);
-    formShowing = { id: open.meta.id, key: null };
-    await session.change([removeFormStep(form)]);
-  }
-
-  // "+ Form": the beasts MPMB's menu offers, read again each time the window opens (an add-on may bring more).
-  let formWindow = $state(false);
-  let beasts = $state<{ id: string; list: Beast[] } | null>(null);
-  let addingForm = $state<string | null>(null);
-  const beastList = $derived(beasts?.id === open.meta.id ? beasts.list : null);
-
-  async function openFormWindow() {
+  function openFormWindow() {
     menuOpen = false;
-    formWindow = true;
-    beasts = null;
-    const id = open.meta.id;
-    const loaded = await session.wildShapeOptions();
-    if (open.meta.id === id) beasts = { id, list: loaded ?? [] };
+    void forms.openWindow();
   }
-
-  /** Through MPMB's own "Add Wild Shape" menu; the first page comes from its pages layout menu, like a companion's. */
-  async function addForm(beast: Beast) {
-    addingForm = beast.name;
-    try {
-      if (!wildShapePrefixes(open.fields).length) {
-        await session.pickBookmark(PAGES_LAYOUT_BOOKMARK, ADD_FIRST_WILD_SHAPE_PAGE);
-      }
-      const [prefix] = wildShapePrefixes(open.fields);
-      if (prefix) await session.pick(formMenu(prefix), addFormAnswer(beast));
-    } finally {
-      addingForm = null;
-    }
-  }
-
-  /**
-   * A page for a new companion: an empty one if the sheet has one (MPMB makes one with every new sheet), else
-   * MPMB's "Add extra companion page" on the last page's menu (or MPMB's pages layout menu, with no page left).
-   */
-  async function addPage(): Promise<string | null> {
-    const empty = companions.find(isEmptyCompanion);
-    if (empty) return empty.prefix;
-    const before = companions.map((c) => c.prefix);
-    const last = before[before.length - 1];
-    await (last
-      ? session.pick(companionMenu(last), ADD_COMPANION_PAGE)
-      : session.pickBookmark(PAGES_LAYOUT_BOOKMARK, ADD_FIRST_COMPANION_PAGE));
-    return addedPage(
-      before,
-      readCompanions(open.fields).map((c) => c.prefix),
-    );
-  }
-
-  // "+ Companion" and "Cast … again" open one window. What it offers comes from the sheet's
-  // lists, so it is read again each time it opens: an add-on script added since may bring new creatures. The
-  // templates also tell which companions come from a spell, and so are gone at 0 HP.
-  let companionOptions = $state<{ id: string; templates: CompanionTemplate[] } | null>(null);
-  let companionWindow = $state<{ page: Companion | null } | null>(null);
-  let loadingOptions = false;
-  const templates = $derived(companionOptions?.id === open.meta.id ? companionOptions.templates : null);
-  const spells = $derived(
-    new Map((templates ?? []).flatMap((tpl) => (tpl.spell === null ? [] : [[tpl.key, tpl.spell] as const]))),
-  );
-  const gone = $derived(companions.filter((c) => goneSpell(c, spells) !== null).map((c) => c.prefix));
-  const highestSlot = $derived(Math.max(0, ...readSpellSlots(open.fields).map((slots) => slots.level)));
-
-  async function loadCompanionOptions() {
-    const id = open.meta.id;
-    loadingOptions = true;
-    try {
-      const loaded = await session.companionOptions();
-      if (open.meta.id === id) companionOptions = { id, templates: loaded ?? [] };
-    } finally {
-      loadingOptions = false;
-    }
-  }
-
-  // A page made from a template needs them to show whether it is gone, before any window opens.
-  $effect(() => {
-    if (open.status === 'opening' || templates !== null || loadingOptions) return;
-    if (companions.some((c) => c.template !== '')) void loadCompanionOptions();
-  });
 
   function openCompanionWindow(page: Companion | null) {
     menuOpen = false;
-    companionWindow = { page };
-    void loadCompanionOptions();
-  }
-
-  async function addEmptyPage() {
-    companionWindow = null;
-    const prefix = await addPage();
-    if (prefix) showCompanion(prefix);
-  }
-
-  /**
-   * The window's pick through MPMB's own Companion Options menu, as the player would pick it there; casting
-   * again first empties the page (see summonEdits). MPMB then asks what it asks, like the creature type.
-   */
-  async function summon(creature: CompanionCreature, level: number | null) {
-    const page = companionWindow?.page ?? null;
-    companionWindow = null;
-    const prefix = page?.prefix ?? (await addPage());
-    if (!prefix) return;
-    showCompanion(prefix);
-    const edits = summonEdits(prefix, level, page !== null && !isEmptyCompanion(page));
-    if (edits.length) await session.change(edits);
-    await session.pick(companionMenu(prefix), creature.answer);
+    companions.openWindow(page);
   }
 
   const fields = $derived(open.fields);
@@ -375,11 +198,6 @@
    */
   const noClass = $derived(open.status !== 'opening' && valueOf(fields, 'Class and Levels').trim() === '');
   const buildHref = $derived(`#/character/${encodeURIComponent(open.meta.id)}/build`);
-
-  const restSteps = (edits: RestEdits): Step[] => [
-    ...Object.entries(edits.values).map(([edit, text]) => ({ edit, text })),
-    ...edits.untick.map((click) => ({ click })),
-  ];
 
   /** What a short rest gives back: Pact Magic slots for a warlock, half the hit points with the house rule. */
   const shortRestText = (): string =>
@@ -516,10 +334,11 @@
     type="button"
     class="switcher"
     aria-haspopup="dialog"
-    aria-label={hasWildShape ? t.barListForms : t.companionsList}
+    aria-label={forms.any ? t.barListForms : t.companionsList}
     onclick={() => (switcherOpen = true)}
-    ><span aria-hidden="true">+{listed.length + forms.length || ''} ▾</span></button
   >
+    <span aria-hidden="true">+{companions.listed.length + forms.all.length || ''} ▾</span>
+  </button>
 {/snippet}
 
 <div class="screen-only" class:tab-moved={tabMoved}>
@@ -532,7 +351,7 @@
       sync={session.syncMark(open)}
       asking={session.popUps.asking}
       onfold={canFold && !phone ? () => setFolded(true) : undefined}
-      afterName={phone && (listed.length || hasWildShape) && !elsewhereOnly ? switcher : undefined}
+      afterName={phone && (companions.listed.length || forms.any) && !elsewhereOnly ? switcher : undefined}
     >
       {#if phone}
         <!-- Rests and Dawn live in More on a phone; the bar keeps only the menu. -->
@@ -550,22 +369,22 @@
     </TopBar>
   {/if}
 
-  {#if (listed.length || hasWildShape) && !elsewhereOnly}
+  {#if (companions.listed.length || forms.any) && !elsewhereOnly}
     <CompanionBar
       character={open.meta.name || t.unnamed}
-      companions={listed}
-      shown={shownPrefix}
+      companions={companions.listed}
+      shown={companions.shownPrefix}
       {disabled}
-      {gone}
+      gone={companions.gone}
       onshow={showCompanion}
       onadd={() => openCompanionWindow(null)}
-      wildShape={hasWildShape}
-      {forms}
-      {uses}
-      shownForm={shownFormKey}
-      {inForm}
-      onshowform={showForm}
-      onaddform={() => void openFormWindow()}
+      wildShape={forms.any}
+      forms={forms.all}
+      uses={forms.uses}
+      shownForm={forms.shownKey}
+      inForm={forms.current}
+      onshowform={(key) => forms.show(key)}
+      onaddform={openFormWindow}
       {phone}
       sheetOpen={switcherOpen}
       onclosesheet={() => (switcherOpen = false)}
@@ -602,7 +421,7 @@
     {#if companion}
       <div
         class="play"
-        class:gone={gone.includes(companion.prefix)}
+        class:gone={companions.gone.includes(companion.prefix)}
         class:rolling={!!dice.shown}
         style:--card-room={cardRoom}
       >
@@ -611,7 +430,7 @@
             {companion}
             {disabled}
             {change}
-            gone={goneSpell(companion, spells)}
+            gone={companions.goneSpell(companion)}
             oncastagain={() => companion && openCompanionWindow(companion)}
             {t}
           />
@@ -628,8 +447,10 @@
                     id={`tab-${key}`}
                     aria-selected={shownCompanionTab === key}
                     aria-controls="tab-panel"
-                    onclick={() => (companionTab = key)}>{label}</button
+                    onclick={() => (companionTab = key)}
                   >
+                    {label}
+                  </button>
                 {/each}
               </div>
               {#if barFolded}
@@ -661,15 +482,16 @@
         <div class="side left">
           <FormPanel
             form={shownForm}
-            inThis={inForm !== null && formKey(inForm) === formKey(shownForm)}
-            {uses}
-            rules={formRules}
+            inThis={forms.current !== null && formKey(forms.current) === formKey(shownForm)}
+            uses={forms.uses}
+            rules={forms.rules}
             {disabled}
-            onchange={() => shownForm && void changeInto(shownForm)}
-            onleave={() => void leaveForm()}
+            onchange={() => shownForm && void forms.changeInto(shownForm)}
+            onleave={() => void forms.leave()}
             onuses={(used) =>
-              uses && change([{ edit: `Limited Feature Used ${uses.row}`, text: used ? String(used) : '' }])}
-            onremove={() => shownForm && void removeForm(shownForm)}
+              forms.uses &&
+              change([{ edit: `Limited Feature Used ${forms.uses.row}`, text: used ? String(used) : '' }])}
+            onremove={() => shownForm && void forms.remove(shownForm)}
             onoptions={() => shownForm && change([{ click: formMenu(shownForm.prefix), menuTitle: t.formOptions }])}
             {t}
           />
@@ -680,7 +502,7 @@
               {disabled}
               {change}
               {effects}
-              oneffects={(list) => void session.setEffects(list)}
+              oneffects={(list, edge) => void session.setEffects(list, edge)}
               {acEdge}
               onacedge={(edge) => void session.setAcEdge(edge)}
               {doubles}
@@ -700,8 +522,10 @@
                   id={`tab-${key}`}
                   aria-selected={shownFormTab === key}
                   aria-controls="tab-panel"
-                  onclick={() => (companionTab = key)}>{label}</button
+                  onclick={() => (companionTab = key)}
                 >
+                  {label}
+                </button>
               {/each}
             </div>
             {#if barFolded}
@@ -744,7 +568,7 @@
               {ult}
               onult={(u) => void session.setUlt(u)}
               {effects}
-              oneffects={(list) => void session.setEffects(list)}
+              oneffects={(list, edge) => void session.setEffects(list, edge)}
               {acEdge}
               onacedge={(edge) => void session.setAcEdge(edge)}
               {doubles}
@@ -767,8 +591,10 @@
                     id={`tab-${key}`}
                     aria-selected={shownTab === key}
                     aria-controls="tab-panel"
-                    onclick={() => (tab = key)}>{label}</button
+                    onclick={() => (tab = key)}
                   >
+                    {label}
+                  </button>
                 {/each}
               </div>
               {#if barFolded}
@@ -798,6 +624,8 @@
                 onmove={(from, to) => session.moveAttack(from, to)}
                 {doubles}
                 {ondouble}
+                weaponMarks={readWeaponMarks(open.meta.homebrew?.weaponEdges)}
+                onweaponmark={(weapon, mark) => void session.setWeaponEdge(weapon, mark)}
                 {t}
               />
             {:else if shownTab === 'spells'}
@@ -846,8 +674,9 @@
               aria-current={shownTab === key ? 'page' : undefined}
               class:lit={!moreOpen && shownTab === key}
               onclick={() => pickTab(key)}
-              ><svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS[key]}</svg>{label}</button
             >
+              <svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS[key]}</svg>{label}
+            </button>
           {/each}
           <button
             type="button"
@@ -856,8 +685,9 @@
             class:lit={moreOpen || MORE_TABS.includes(shownTab)}
             bind:this={moreButton}
             onclick={() => (moreOpen = true)}
-            ><svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS.more}</svg>{t.more}</button
           >
+            <svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS.more}</svg>{t.more}
+          </button>
         </nav>
       {/if}
     {/if}
@@ -886,16 +716,20 @@
               onclick={() => {
                 moreOpen = false;
                 void rest('short');
-              }}>{t.shortRest}</button
+              }}
             >
+              {t.shortRest}
+            </button>
             <button
               type="button"
               {disabled}
               onclick={() => {
                 moreOpen = false;
                 void rest('long');
-              }}>{t.longRest}</button
+              }}
             >
+              {t.longRest}
+            </button>
           {/if}
           {#if dawnList.length}
             <button
@@ -904,43 +738,45 @@
               onclick={() => {
                 moreOpen = false;
                 dawnOpen = true;
-              }}>{t.dawn}</button
+              }}
             >
+              {t.dawn}
+            </button>
           {/if}
         </div>
       {/if}
       <div class="places">
         {#each tabs.filter(([key]) => MORE_TABS.includes(key)) as [key, label] (key)}
-          <button type="button" aria-current={shownTab === key ? 'page' : undefined} onclick={() => pickTab(key)}
-            >{label}<span aria-hidden="true">›</span></button
-          >
+          <button type="button" aria-current={shownTab === key ? 'page' : undefined} onclick={() => pickTab(key)}>
+            {label}<span aria-hidden="true">›</span>
+          </button>
         {/each}
       </div>
     </Modal>
   {/if}
 
-  {#if companionWindow}
+  {#if companions.window}
     <AddCompanionWindow
-      {templates}
-      page={companionWindow.page}
-      {highestSlot}
-      onsummon={(creature, level) => void summon(creature, level)}
-      onempty={() => void addEmptyPage()}
-      onclose={() => (companionWindow = null)}
+      templates={companions.templates}
+      page={companions.window.page}
+      highestSlot={companions.highestSlot}
+      onsummon={(creature, level) => void companions.summon(creature, level)}
+      onempty={() => void companions.addEmptyPage()}
+      onclose={() => (companions.window = null)}
       {t}
     />
   {/if}
 
-  {#if formWindow}
+  {#if forms.windowOpen}
     <AddFormWindow
-      beasts={beastList}
-      known={forms.map((f) => f.name)}
-      limits={formLimits(formRules)}
-      limitsText={formRules?.limitations ?? ''}
-      adding={addingForm}
+      beasts={forms.beasts}
+      known={forms.all.map((f) => f.name)}
+      limits={formLimits(forms.rules)}
+      limitsText={forms.rules?.limitations ?? ''}
+      adding={forms.adding}
       {disabled}
-      onadd={(beast) => void addForm(beast)}
-      onclose={() => (formWindow = false)}
+      onadd={(beast) => void forms.add(beast)}
+      onclose={() => (forms.windowOpen = false)}
       {t}
     />
   {/if}
@@ -1024,7 +860,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 1rem;
     border-radius: 0.5rem;
     background: var(--accent);
@@ -1265,7 +1101,7 @@
   /* The companions' switcher after the name: a small pill inside a 44 px target. */
   .switcher {
     flex: none;
-    min-width: 44px;
+    min-width: var(--tap);
     padding: 0;
     border-color: transparent;
     background: none;
@@ -1283,7 +1119,7 @@
   }
 
   .menu-icon {
-    width: 44px;
+    width: var(--tap);
     padding: 0;
     border-color: transparent;
     background: none;

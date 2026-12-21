@@ -163,14 +163,18 @@
               <button
                 type="button"
                 aria-label={fill(d.fewer, { name: monster.name })}
-                onclick={() => setCount(monster.id, count - 1)}>−</button
+                onclick={() => setCount(monster.id, count - 1)}
               >
+                −
+              </button>
               <b aria-live="polite">{count}</b>
               <button
                 type="button"
                 aria-label={fill(d.more, { name: monster.name })}
-                onclick={() => setCount(monster.id, count + 1)}>+</button
+                onclick={() => setCount(monster.id, count + 1)}
               >
+                +
+              </button>
             </div>
           </li>
         {/each}
@@ -223,9 +227,11 @@
                 spellcheck="false"
                 onchange={(event) => setNpc(npc.id, { name: event.currentTarget.value.trim() || monster?.name || '' })}
               />
-              {#if monster}<span class="sub"
-                  >{monster.name} · {monster.hp ?? '–'} {d.hpUnit} · {d.acShort} {monster.ac ?? '–'}</span
-                >{/if}
+              {#if monster}<span class="sub">
+                  {monster.name} · {monster.hp ?? '–'}
+                  {d.hpUnit} · {d.acShort}
+                  {monster.ac ?? '–'}
+                </span>{/if}
             </div>
             <select
               aria-label={fill(d.roleOf, { name: npc.name })}
@@ -239,8 +245,10 @@
               type="button"
               class="x"
               aria-label={fill(d.removeNamed, { name: npc.name })}
-              onclick={() => removeNpc(npc.id)}>×</button
+              onclick={() => removeNpc(npc.id)}
             >
+              ×
+            </button>
           </li>
         {/each}
       </ul>
@@ -300,8 +308,10 @@
               type="button"
               class="x"
               aria-label={fill(d.removeNamed, { name: row.name })}
-              onclick={() => removeTreasure(row.id)}>×</button
+              onclick={() => removeTreasure(row.id)}
             >
+              ×
+            </button>
           </li>
         {/each}
       </ul>
@@ -377,10 +387,6 @@
 
   .panel {
     min-width: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {
@@ -445,7 +451,7 @@
   textarea {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -509,7 +515,7 @@
   .who a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: inherit;
     font-weight: 700;
     text-decoration: none;
@@ -562,7 +568,7 @@
   }
 
   .npcs input {
-    min-height: 44px;
+    min-height: var(--tap);
     font-weight: 700;
   }
 
@@ -572,7 +578,7 @@
   }
 
   select {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

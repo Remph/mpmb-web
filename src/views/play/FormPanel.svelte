@@ -58,9 +58,9 @@
   {#if inThis}
     <button type="button" class="main" {disabled} onclick={onleave}>{t.formLeave}</button>
   {:else}
-    <button type="button" class="main primary" disabled={disabled || noUses} onclick={onchange}
-      >{fill(t.formChange, { name: form.name })}</button
-    >
+    <button type="button" class="main primary" disabled={disabled || noUses} onclick={onchange}>
+      {fill(t.formChange, { name: form.name })}
+    </button>
     <p class="note">
       {noUses ? t.formNoUses : note}
       {#if rules?.duration && !noUses}{fill(t.formDuration, { duration: rules.duration })}{/if}
@@ -75,10 +75,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   /* In this form: the panel carries the accent, like the form's button in the bar. */

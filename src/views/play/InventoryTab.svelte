@@ -8,6 +8,7 @@
   import type { Texts, UiKey } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
   import { goldTotal, readInventory, valueOf } from '../../play/read.ts';
+  import { lifestyleText } from '../../play/labels.ts';
   import type { GearItem, GearList, MagicItem, Rarity } from '../../play/read.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -266,9 +267,9 @@
   <div class="head">
     <h2 id="magic-title">{t.magicItems}</h2>
     {#if attuned}<span class="muted">{attuned} {t.attuned}</span>{/if}
-    <button type="button" class="change" aria-label={t.magicItemsChangeLabel} onclick={() => (changingMagic = true)}
-      >{t.magicItemsChange}</button
-    >
+    <button type="button" class="change" aria-label={t.magicItemsChangeLabel} onclick={() => (changingMagic = true)}>
+      {t.magicItemsChange}
+    </button>
   </div>
   <!-- Tiles like the Actions card, in one quiet tint: the kind colours mean actions there. -->
   {#if inventory.magicItems.length}
@@ -281,12 +282,13 @@
             aria-expanded={itemOpen === item.row}
             aria-controls="magic-text"
             onclick={() => (itemOpen = itemOpen === item.row ? null : item.row)}
-            >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</button
           >
+            {item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}
+          </button>
         {:else}
-          <span class="item"
-            >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</span
-          >
+          <span class="item">
+            {item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}
+          </span>
         {/if}
       {/each}
       {#if openItem}
@@ -305,8 +307,9 @@
               aria-label={fill(t.potionDrinkLabel, { name })}
               {disabled}
               onclick={(ev) => openDrink(name, itemPotion, ev.currentTarget)}
-              >{@render flask()}<span>{t.potionDrink}</span></button
             >
+              {@render flask()}<span>{t.potionDrink}</span>
+            </button>
           {/if}
           <!-- MPMB's own attunement box: ticking it applies the item's features, unticking removes them
                  (playtest 2026-11-07). The rules allow three; MPMB doesn't stop a fourth, so neither do we. -->
@@ -319,11 +322,12 @@
                 aria-pressed={openItem.attuned}
                 {disabled}
                 onclick={() => change([{ click: `Extra.Magic Item Attuned ${openItem.row}` }])}
-                ><span class="dot" aria-hidden="true"></span>{t.attuneSwitch}</button
               >
-              {#if !openItem.attuned && attuned >= 3}<span class="muted"
-                  >{fill(t.attuneFull, { n: String(attuned) })}</span
-                >{/if}
+                <span class="dot" aria-hidden="true"></span>{t.attuneSwitch}
+              </button>
+              {#if !openItem.attuned && attuned >= 3}<span class="muted">
+                  {fill(t.attuneFull, { n: String(attuned) })}
+                </span>{/if}
             </div>
           {/if}
         </div>
@@ -337,18 +341,18 @@
 <section class="panel" aria-labelledby="gear-title">
   <div class="head">
     <h2 id="gear-title">{t.gear}</h2>
-    {#if inventory.carried}<span class="muted"
-        >{inventory.capacity
+    {#if inventory.carried}<span class="muted">
+        {inventory.capacity
           ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
-          : inventory.carried}</span
-      >{/if}
+          : inventory.carried}
+      </span>{/if}
   </div>
   {#if hasExtra}
     <div class="lists" role="group" aria-label={t.gear}>
       {#each LISTS as [key, label] (key)}
-        <button type="button" aria-pressed={list === key} onclick={() => (list = key)}
-          >{t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span></button
-        >
+        <button type="button" aria-pressed={list === key} onclick={() => (list = key)}>
+          {t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span>
+        </button>
       {/each}
     </div>
   {/if}
@@ -376,8 +380,9 @@
                 aria-label={fill(t.potionDrinkLabel, { name: item.name })}
                 disabled={disabled || item.amount === 0}
                 onclick={(ev) => openDrink(item.name, potion, ev.currentTarget, item)}
-                >{@render flask()}<span class="word">{t.potionDrink}</span></button
               >
+                {@render flask()}<span class="word">{t.potionDrink}</span>
+              </button>
             {/if}
             {#if item.amount !== null}
               <Stepper
@@ -399,17 +404,20 @@
               aria-label={fill(t.itemDetailsOf, { name: item.name })}
               {disabled}
               onclick={() => (detailsOf = item.nameField)}
-              >{#if item.weight}{item.amount !== null
-                  ? fill(t.weightEach, { weight: item.weight })
-                  : item.weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}</button
             >
+              {#if item.weight}{item.amount !== null
+                  ? fill(t.weightEach, { weight: item.weight })
+                  : item.weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}
+            </button>
             <button
               type="button"
               class="more"
               aria-label={fill(t.itemMenu, { name: item.name })}
               {disabled}
-              onclick={() => change([{ click: item.button, menuTitle: item.name }])}>···</button
+              onclick={() => change([{ click: item.button, menuTitle: item.name }])}
             >
+              ···
+            </button>
           </span>
         </li>
       {/each}
@@ -437,8 +445,10 @@
               click: `${list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear'} Button ${free}`,
               menuTitle: t.addFromLists,
             },
-          ])}>···</button
+          ])}
       >
+        ···
+      </button>
     </div>
   {/if}
   {#if list === 'gear'}
@@ -446,22 +456,24 @@
       type="button"
       class="lists-menu"
       {disabled}
-      onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}>{t.addPack}</button
+      onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}
     >
+      {t.addPack}
+    </button>
   {/if}
 </section>
 
 {#snippet flask()}
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
-    ><path
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <path
       d="M9 3h6M10 3v5.5L5.5 17a3 3 0 0 0 2.7 4h7.6a3 3 0 0 0 2.7-4L14 8.5V3"
       fill="none"
       stroke="currentColor"
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
-    /><path d="M7.5 14h9" stroke="currentColor" stroke-width="2" /></svg
-  >
+    /><path d="M7.5 14h9" stroke="currentColor" stroke-width="2" />
+  </svg>
 {/snippet}
 
 {#if drinking}
@@ -486,13 +498,13 @@
       <button type="button" class="choice" {disabled} onclick={() => drink('bonus')}>
         <span class="k">{formula}</span>
         <b>{t.potionBonus}</b>
-        <small
-          >{fill(t.potionBonusLine, {
+        <small>
+          {fill(t.potionBonusLine, {
             formula,
             least: leastValue(potion.formula),
             full: fullValue(potion.formula),
-          })}</small
-        >
+          })}
+        </small>
       </button>
     </div>
     {#if drinking.amountField}<p class="hint">{t.potionCountHint}</p>{/if}
@@ -534,28 +546,27 @@
 
 <section class="panel" aria-labelledby="coins-title">
   <h2 id="coins-title">{t.coins}</h2>
-  <div class="coins">
-    {#each inventory.coins as coin (coin.key)}
-      <label class="coin {coin.key}">
-        <input
-          type="text"
-          inputmode="numeric"
-          value={coin.amount}
-          {disabled}
-          onchange={(event) => setCoins(coin.field, event)}
-        />
-        <span><b>{t[COIN_NAMES[coin.key][0]]}</b> {t[COIN_NAMES[coin.key][1]]}</span>
-      </label>
-    {/each}
+  <div class="coin-row">
+    <div class="coins">
+      {#each inventory.coins as coin (coin.key)}
+        <label class="coin {coin.key}">
+          <input
+            type="text"
+            inputmode="numeric"
+            value={coin.amount}
+            {disabled}
+            onchange={(event) => setCoins(coin.field, event)}
+          />
+          <span><b>{t[COIN_NAMES[coin.key][0]]}</b> {t[COIN_NAMES[coin.key][1]]}</span>
+        </label>
+      {/each}
+    </div>
   </div>
   {#if inventory.lifestyle || total !== null}
     <div class="purse">
-      <span
-        >{#if inventory.lifestyle}{fill(inventory.lifestyleCost ? t.lifestyleCost : t.lifestyle, {
-            name: inventory.lifestyle,
-            cost: inventory.lifestyleCost,
-          })}{/if}</span
-      >
+      <span>
+        {#if inventory.lifestyle}{lifestyleText(inventory.lifestyle, inventory.lifestyleCost, t)}{/if}
+      </span>
       {#if total !== null}<span>{fill(t.goldTotal, { total: number.format(total) })}</span>{/if}
     </div>
   {/if}
@@ -583,10 +594,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {
@@ -644,7 +651,7 @@
   /* As the Profile tab's boxes: a soft field that turns white while typing. */
   .holdings textarea {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;
@@ -680,7 +687,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .items {
@@ -696,7 +703,7 @@
     align-content: center;
     align-items: baseline;
     gap: 0.125rem 0.375rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.375rem 0.625rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;
@@ -760,7 +767,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 44px;
+    min-height: var(--tap);
     border-radius: 22px;
     font-weight: 500;
   }
@@ -802,7 +809,7 @@
   }
 
   .lists button {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.875rem;
     border: 0;
     border-radius: 0;
@@ -850,7 +857,7 @@
   .name {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.375rem;
     margin-left: -0.375rem;
     border: 1px solid transparent;
@@ -884,9 +891,14 @@
   }
 
   /* One line of text is as tall as the 44 px buttons beside it: 0.625rem + 1.375em + 0.625rem. */
+  /*
+   * The row shares the .item rule of the magic item buttons, whose 15 px text the name would inherit: a text box under
+   * 16 px makes phones zoom in when it is tapped, and they stay zoomed.
+   */
   .item .name {
     flex: 1 1 10rem;
     padding-block: 0.625rem;
+    font-size: 1rem;
     line-height: 1.375;
     overflow: hidden;
     resize: none;
@@ -906,7 +918,7 @@
     flex: 0 0 auto;
     /* Wide enough for "0.25 kg each" with the padding, so the steppers line up row by row. */
     min-width: 7rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.375rem;
     border: 0;
     border-radius: 0.5rem;
@@ -939,7 +951,7 @@
   }
 
   .detail input {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -962,8 +974,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--accent);
     border-radius: 0.5rem;
@@ -1054,8 +1066,8 @@
 
   .more {
     flex: 0 0 auto;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     border: 0;
     border-radius: 0.5rem;
     background: transparent;
@@ -1074,7 +1086,7 @@
   }
 
   .lists-menu {
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 0.5rem;
     padding: 0 0.875rem;
     border: 1px dashed var(--line);
@@ -1093,10 +1105,24 @@
     font-weight: 700;
   }
 
+  .coin-row {
+    container-type: inline-size;
+  }
+
   .coins {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 0.375rem;
+  }
+
+  /*
+   * A box needs about 4.25rem for four digits and 44 px to tap. Five of those and their gaps take 22.75rem; in a
+   * narrower card (a 320 px phone) the coins go in two rows of three and two.
+   */
+  @container (width < 22.75rem) {
+    .coins {
+      grid-template-columns: repeat(3, 1fr);
+    }
   }
 
   /* The coin's metal on its rim and name; the number keeps the ink colour so it reads in both themes. */
@@ -1165,7 +1191,7 @@
 
   .coin input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 0;
     border-radius: 0.375rem;
     background: transparent;

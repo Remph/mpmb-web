@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { fill, pickLanguage, ui, type Lang } from './i18n';
+  import { untrack } from 'svelte';
+  import { fill, loadTexts, storeLanguage, type Lang, type Texts } from './i18n.ts';
   import { MPMB_PATREON } from './mpmb-links.ts';
   import { privacyUrl } from './privacy.ts';
   import PopUpLayer from './popups/PopUpLayer.svelte';
@@ -16,19 +17,11 @@
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
   import { dmPlace, type DmPlace } from './dm/route.ts';
 
-  const storageKey = 'mpmb-web.lang';
-
-  // Storage can be blocked (private mode, strict settings); the page must still work without it.
-  function readStored(): string | null {
-    try {
-      return localStorage.getItem(storageKey);
-    } catch {
-      return null;
-    }
-  }
-
-  let lang: Lang = $state(pickLanguage(navigator.languages, readStored()));
-  const t = $derived(ui[lang]);
+  // main.ts picks the language and loads its texts before the app starts; a switch loads the other one.
+  const { startLang, startTexts }: { startLang: Lang; startTexts: Texts } = $props();
+  // Read once: from here on the switch below decides.
+  let lang: Lang = $state(untrack(() => startLang));
+  let t: Texts = $state.raw(untrack(() => startTexts));
   const session = new Session(() => t);
   // A character the guide for new players is on for opens with MPMB's Changes reminders answered (engine/guided.ts).
   session.guidedFor = (id) => guide.of(id) !== null;
@@ -61,13 +54,24 @@
         : t.title;
   });
 
-  function toggleLanguage() {
-    lang = lang === 'de' ? 'en' : 'de';
+  /** The tap that asked last: two quick taps on the switch end on the language of the second, whichever loads first. */
+  let switching = 0;
+
+  async function toggleLanguage() {
+    const next: Lang = lang === 'de' ? 'en' : 'de';
+    const tap = ++switching;
+    let texts: Texts;
     try {
-      localStorage.setItem(storageKey, lang);
-    } catch {
-      // Not remembered, but the switch still works for this visit.
+      texts = await loadTexts(next);
+    } catch (error) {
+      // Offline before the service worker kept the other language: the page stays in this one.
+      console.warn('The texts for this language did not load:', error);
+      return;
     }
+    if (tap !== switching) return;
+    t = texts;
+    lang = next;
+    storeLanguage(lang);
   }
 
   // The address says what is on screen, so a reload opens the same screen: "#/character/<id>", its
@@ -271,7 +275,7 @@
   }
 
   .load-failed button {
-    min-height: 44px;
+    min-height: var(--tap);
     margin-inline-start: 0.5rem;
   }
 
@@ -323,7 +327,7 @@
   .brand {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     font-family: var(--font-display, var(--font));
     font-variation-settings: 'CASL' 0.6;
     font-weight: 600;
@@ -382,7 +386,7 @@
   .links .link {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--accent);
   }
 

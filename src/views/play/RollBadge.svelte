@@ -18,16 +18,16 @@
   let { label, text, small = '', damage = false, onroll }: Props = $props();
 </script>
 
-<button type="button" class="badge" class:damage aria-label={label} onclick={(ev) => onroll(ev.currentTarget)}
-  >{text}{#if small}{' '}<small>{small}</small>{/if}</button
->
+<button type="button" class="badge" class:damage aria-label={label} onclick={(ev) => onroll(ev.currentTarget)}>
+  {text}{#if small}{' '}<small>{small}</small>{/if}
+</button>
 
 <style>
   .badge {
     display: inline-grid;
     place-items: center;
     min-width: 3.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 0;
     border-radius: 0.5rem;

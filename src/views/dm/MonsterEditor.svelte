@@ -100,9 +100,9 @@
     <h2>{id ? d.changeMonster : d.newMonster}</h2>
     <div class="seg" role="group" aria-label={d.modeLabel}>
       {#each modes as choice (choice.value)}
-        <button type="button" aria-pressed={mode === choice.value} onclick={() => pick(choice.value)}
-          >{d[choice.label]}</button
-        >
+        <button type="button" aria-pressed={mode === choice.value} onclick={() => pick(choice.value)}>
+          {d[choice.label]}
+        </button>
       {/each}
     </div>
 
@@ -212,8 +212,10 @@
               type="button"
               class="quiet remove"
               aria-label={fill(d.removeLine, { number: i + 1 })}
-              onclick={() => removeLine(i)}>✕</button
+              onclick={() => removeLine(i)}
             >
+              ✕
+            </button>
             <label class="field text">
               <span>{d.entryText}</span>
               <!-- As high as its lines (a die table's rows), so nothing typed hides behind a scroll bar. -->
@@ -263,10 +265,6 @@
 
   .panel {
     min-width: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .work {
@@ -325,7 +323,7 @@
   textarea {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -469,7 +467,7 @@
   .cancel {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     color: var(--accent);
     font-weight: 600;

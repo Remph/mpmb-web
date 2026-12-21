@@ -13,6 +13,7 @@ const NO_CONTENT = 204;
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
+const MEGABYTE = 1024 * 1024;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
 const LOCKED = 423;
@@ -85,7 +86,8 @@ export class FakeSync {
   readonly players: { id: number; name: string; code: string }[] = [];
   readonly devices: FakeDevice[] = [];
   /** Caps per player as the service has them (server/sync.ts CAPS); none unless a test sets them. */
-  caps = { characters: Infinity, devices: Infinity };
+  /** As server/sync.ts CAPS; `megabytes` counts the saves' bytes like the service (in megabytes of 1,048,576). */
+  caps = { characters: Infinity, devices: Infinity, megabytes: Infinity };
   /** By player, then character id. */
   readonly characters = new Map<number, Map<string, FakeCharacter>>();
   /** Every request, for tests that count them ("PUT /characters/abc"). */
@@ -227,6 +229,13 @@ export class FakeSync {
     if (method === 'PUT') {
       const live = [...mine.values()].filter((other) => !other.deleted && other.id !== id).length;
       if (live >= this.caps.characters) return refuse(FORBIDDEN, 'too many characters', { max: this.caps.characters });
+      const bytes = (text: string): number => new TextEncoder().encode(text).length;
+      const size = (meta: unknown, data: string): number => bytes(JSON.stringify(meta)) + bytes(data);
+      const others = [...mine.values()].filter((other) => other.id !== id);
+      const total = others.reduce((sum, other) => sum + size(other.meta, other.data), 0);
+      if (total + size(input.meta, String(input.data)) > this.caps.megabytes * MEGABYTE) {
+        return refuse(FORBIDDEN, 'too much data', { max: this.caps.megabytes });
+      }
       if (version === 0) {
         if (c) return this.refusal(c, device);
         mine.set(id, {

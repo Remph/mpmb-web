@@ -24,9 +24,12 @@ const ID_MAX = 64;
  * quota and stop sync and the Lager for everyone. Far above what a group
  * uses (a handful of characters and devices each, 2026-11-21). `characters`: ones not deleted; `rows`: with the
  * marks deleted ones leave (each keeps its list entry), so deleting and adding again can't grow without end.
+ * `megabytes`: the saves of all its characters together (a save may be up to 12 MiB, so the counts alone would let
+ * one code keep over a gigabyte; a character with a portrait is a few megabytes).
  * Over a cap the service answers 403 with `max`, and the app says so (src/sync/sync.svelte.ts).
  */
-export const CAPS = { characters: 100, rows: 1000, devices: 30 };
+export const CAPS = { characters: 100, rows: 1000, devices: 30, megabytes: 200 };
+const MEGABYTE = 1024 * 1024;
 
 export interface Device {
   id: number;
@@ -218,25 +221,35 @@ export async function saveCharacter(
   if (!isVersion(version) || !isRecord(meta) || typeof data !== 'string') throw new Refusal(BAD_REQUEST, 'bad body');
   const metaText = JSON.stringify(meta);
   if (metaText.length > META_LIMIT) throw new Refusal(BAD_REQUEST, 'meta too large');
-  await checkCaps(db, device, id, version);
+  await checkCaps(db, device, id, version, Buffer.byteLength(metaText) + Buffer.byteLength(data));
   return write(db, device, id, now, version, { deleted: 0, meta: metaText, data });
 }
 
 /**
  * Refuses a save that would take the player over CAPS: one more character that isn't deleted (a new one, or one
- * brought back), or a new row past `rows`. Saving a character that is already there and not deleted always works.
+ * brought back), a new row past `rows`, or more bytes than `megabytes` with this save in place of the character's
+ * old one. Saving a character that is already there and not deleted works unless it grew past the bytes cap.
  * Two new characters saved at the same moment can both pass at the cap and end one over it; a cap, not a count.
  */
-async function checkCaps(db: Db, device: Device, id: string, from: number): Promise<void> {
-  // SUM of a comparison comes back as a DECIMAL, which mysql2 hands over as a string: hence Number().
-  const [row] = await db.rows<{ live: number | string | null; total: number | string }>(
-    'SELECT SUM(deleted = 0 AND id <> ?) AS live, COUNT(*) AS total FROM characters WHERE player_id = ?',
-    [id, device.playerId],
+async function checkCaps(db: Db, device: Device, id: string, from: number, bytes: number): Promise<void> {
+  // SUM comes back as a DECIMAL, which mysql2 hands over as a string: hence Number(). LENGTH counts bytes.
+  const [row] = await db.rows<{
+    live: number | string | null;
+    total: number | string;
+    others: number | string | null;
+  }>(
+    `SELECT SUM(deleted = 0 AND id <> ?) AS live, COUNT(*) AS total,
+       SUM(IF(id <> ?, LENGTH(meta) + LENGTH(data), 0)) AS others
+     FROM characters WHERE player_id = ?`,
+    [id, id, device.playerId],
   );
   const live = Number(row?.live ?? 0);
   const total = Number(row?.total ?? 0);
   if (live >= CAPS.characters || (from === 0 && total >= CAPS.rows)) {
     throw new Refusal(FORBIDDEN, 'too many characters', { max: CAPS.characters });
+  }
+  if (Number(row?.others ?? 0) + bytes > CAPS.megabytes * MEGABYTE) {
+    throw new Refusal(FORBIDDEN, 'too much data', { max: CAPS.megabytes });
   }
 }
 

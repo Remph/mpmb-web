@@ -67,6 +67,6 @@
     gap: 0.5rem;
   }
   .close {
-    min-width: 44px;
+    min-width: var(--tap);
   }
 </style>

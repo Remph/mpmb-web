@@ -8,8 +8,10 @@
 // each kind its dice.
 import { parseFormula } from '../dice/dice.ts';
 import type { Formula } from '../dice/dice.ts';
-import { applyHealing, maxNow, tickedDeathSaves } from './rules.ts';
-import { isOn, numberOf, readHitPoints, valueOf } from './read.ts';
+import { applyHealing } from './rules.ts';
+import { isOn, numberOf, valueOf } from './read.ts';
+import { characterHp, healSteps } from './write.ts';
+import type { Edit } from './write.ts';
 import type { FieldViews } from '../worker/views.ts';
 
 export interface Potion {
@@ -72,45 +74,34 @@ export const leastValue = (formula: Formula): number =>
     formula.groups.reduce((sum, g) => sum + g.sign * g.count, formula.bonus),
   );
 
-/** A field written back as it was, for Undo. */
-export interface HealEdit {
-  edit: string;
-  text: string;
-}
-
 export interface Healing {
   /** Hit points after drinking. */
   current: number;
   /** The fields to write, and to click: death saves start over above 0 hit points. */
-  edits: HealEdit[];
+  edits: Edit[];
   clicks: string[];
   /** What Undo writes and clicks to put it all back (a death save box ticks again on a second click). */
-  undo: { edits: HealEdit[]; clicks: string[] };
+  undo: { edits: Edit[]; clicks: string[] };
   /** The "HP Current" field as drinking leaves it: a number, or null for the empty field of full health. */
   after: number | null;
 }
 
 /**
- * What healing `amount` hit points writes into the character's fields, the same arithmetic as the Heal window:
- * never above the (lowered) maximum, temporary hit points left alone, an empty field for full health.
+ * What healing `amount` hit points writes into the character's fields: the Heal window's steps (write.ts), with the
+ * way back.
  */
 export function healing(fields: FieldViews, amount: number): Healing {
-  const hp = readHitPoints(fields);
-  const top = maxNow(hp);
-  const before = hp.current ?? top ?? 0;
-  const next = applyHealing(hp, amount);
-  // Under a raised maximum an empty field would mean full at the raised one: write the number.
-  const text = next.current === hp.max && hp.raised === null ? '' : String(next.current);
-  const old = valueOf(fields, 'HP Current');
-  const changed = text !== old && !(text === '' && hp.current === null);
-  const edits = changed ? [{ edit: 'HP Current', text }] : [];
-  const clicks = before === 0 && next.current > 0 ? tickedDeathSaves(fields) : [];
+  const place = characterHp(fields);
+  const steps = healSteps(place, amount);
+  const edits = steps.filter((step) => 'edit' in step);
+  const clicks = steps.filter((step) => 'click' in step).map((step) => step.click);
+  const written = edits.find((step) => step.edit === place.current)?.text;
   return {
-    current: next.current,
+    current: applyHealing(place.hp, amount).current,
     edits,
     clicks,
-    undo: { edits: changed ? [{ edit: 'HP Current', text: old }] : [], clicks },
-    after: changed ? (text === '' ? null : next.current) : hp.current,
+    undo: { edits: edits.map(({ edit }) => ({ edit, text: valueOf(fields, edit) })), clicks },
+    after: written === undefined ? place.hp.current : written === '' ? null : Number(written),
   };
 }
 

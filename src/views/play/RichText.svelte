@@ -33,15 +33,23 @@
       {#each line.runs as run, j (j)}
         {#if run.role === 'usage' && paper && pointsToChooseFeature(run.text)}{:else if run.role === 'usage' && choose && pointsToChooseFeature(run.text)}<a
             class="usage choose"
-            href={choose.href(feature)}>{choose.label}</a
-          >{:else if run.role === 'name'}<b class="name">{run.text}</b>{:else if run.role === 'usage'}<span
-            class="usage">{run.text}</span
-          >{:else if run.role === 'source'}<span class="source">{run.text}</span>{:else if run.bold}<b>{run.text}</b
-          >{:else if run.italic}<i>{run.text}</i
-          >{:else if choose}{#each splitAtChooseButton(run.text) as part, k (k)}{#if k % 2}<a
+            href={choose.href(feature)}
+          >
+            {choose.label}
+          </a>{:else if run.role === 'name'}<b class="name">{run.text}</b>{:else if run.role === 'usage'}<span
+            class="usage"
+          >
+            {run.text}
+          </span>{:else if run.role === 'source'}<span class="source">{run.text}</span>{:else if run.bold}<b>
+            {run.text}
+          </b>{:else if run.italic}<i>
+            {run.text}
+          </i>{:else if choose}{#each splitAtChooseButton(run.text) as part, k (k)}{#if k % 2}<a
                 class="inline"
-                href={choose.href(feature)}>{choose.label}</a
-              >{:else}{part}{/if}{/each}{:else}{run.text}{/if}
+                href={choose.href(feature)}
+              >
+                {choose.label}
+              </a>{:else}{part}{/if}{/each}{:else}{run.text}{/if}
       {/each}
     </p>
   {/if}
@@ -55,10 +63,11 @@
         {#each block.rows as row, r (r)}
           <tr>
             {#each row as cell, c (c)}
-              <td
-                >{#each cell as run, k (k)}{#if run.bold}<b>{run.text}</b>{:else if run.italic}<i>{run.text}</i
-                    >{:else}{run.text}{/if}{/each}</td
-              >
+              <td>
+                {#each cell as run, k (k)}{#if run.bold}<b>{run.text}</b>{:else if run.italic}<i>
+                      {run.text}
+                    </i>{:else}{run.text}{/if}{/each}
+              </td>
             {/each}
           </tr>
         {/each}

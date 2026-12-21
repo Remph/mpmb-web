@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FakeSync } from '../../test/fake-sync.ts';
 import { CHARACTER_FORMAT, FORMAT_VERSION } from '../engine/sheet-data.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
-import { ui } from '../i18n.ts';
+import { ui } from '../texts/both.ts';
 import { CharacterStore, describeCharacter } from '../store/characters.ts';
 import type { StoredCharacter } from '../store/characters.ts';
 import type { Lease } from './api.ts';
@@ -178,6 +178,23 @@ describe('the character cap', () => {
     await laptop.sync.round(true);
     expect(laptop.notes).toHaveLength(1);
     service.caps.characters = 2;
+    await laptop.sync.round(true);
+    expect(service.characters.get(1)?.get('a')?.version).toBe(1);
+  });
+});
+
+describe('the megabytes cap', () => {
+  test('a character over it stays here and says why', async () => {
+    // One byte, under any save; the stand-in counts the save's bytes as the service does.
+    service.caps.megabytes = 0.000001;
+    const laptop = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    expect(service.characters.get(1)?.has('a')).toBe(false);
+    expect(laptop.notes).toEqual([
+      `Anna stays on this device only for now: the characters of your code already take up nearly 0.000001 MB together, the most there can be. Delete one you no longer need or take out big pictures, and it goes out with the next sync.`,
+    ]);
+    service.caps.megabytes = Infinity;
     await laptop.sync.round(true);
     expect(service.characters.get(1)?.get('a')?.version).toBe(1);
   });

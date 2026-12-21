@@ -70,9 +70,9 @@
     <div class="head">
       <h2 id="ammo-title">{t.ammo}</h2>
       {#if free}
-        <button type="button" class="quiet add" {disabled} onclick={() => (open = { kind: 'pick', side: free })}
-          >+ {t.ammoAdd}</button
-        >
+        <button type="button" class="quiet add" {disabled} onclick={() => (open = { kind: 'pick', side: free })}>
+          + {t.ammoAdd}
+        </button>
       {/if}
     </div>
     {#each ammo as a (a.side)}
@@ -83,15 +83,17 @@
             class="name"
             aria-label={fill(t.ammoChange, { name: a.name })}
             {disabled}
-            onclick={() => (open = { kind: 'pick', side: a.side })}>{a.name}</button
+            onclick={() => (open = { kind: 'pick', side: a.side })}
           >
+            {a.name}
+          </button>
           {#if a.used > 0}<small>{fill(t.ammoUsed, { count: a.used })}</small>{/if}
         </span>
         <span class="count">
           {#if a.used > 0}
-            <button type="button" class="collect" {disabled} onclick={() => (open = { kind: 'collect', side: a.side })}
-              >{t.ammoCollect}</button
-            >
+            <button type="button" class="collect" {disabled} onclick={() => (open = { kind: 'collect', side: a.side })}>
+              {t.ammoCollect}
+            </button>
           {/if}
           <Stepper
             text={String(a.amount)}
@@ -111,9 +113,9 @@
     {/each}
   </section>
 {:else}
-  <button type="button" class="chip-add" {disabled} onclick={() => (open = { kind: 'pick', side: 'Left' })}
-    >+ {t.ammoAdd}</button
-  >
+  <button type="button" class="chip-add" {disabled} onclick={() => (open = { kind: 'pick', side: 'Left' })}>
+    + {t.ammoAdd}
+  </button>
 {/if}
 
 {#if open?.kind === 'pick'}
@@ -139,12 +141,12 @@
   <Modal title={fill(t.ammoCollectTitle, { name: a.name })} onescape={() => (open = null)} closeLabel={t.close}>
     <p class="hint">{fill(t.ammoCollectText, { count: a.used })}</p>
     <div class="choices">
-      <button type="button" class="primary" {disabled} onclick={() => collect(half(a.used))}
-        >{fill(t.ammoCollectHalf, { count: half(a.used) })}</button
-      >
-      <button type="button" {disabled} onclick={() => collect(a.used)}
-        >{fill(t.ammoCollectAll, { count: a.used })}</button
-      >
+      <button type="button" class="primary" {disabled} onclick={() => collect(half(a.used))}>
+        {fill(t.ammoCollectHalf, { count: half(a.used) })}
+      </button>
+      <button type="button" {disabled} onclick={() => collect(a.used)}>
+        {fill(t.ammoCollectAll, { count: a.used })}
+      </button>
       <button type="button" {disabled} onclick={() => collect(0)}>{t.ammoCollectNone}</button>
     </div>
     <p class="hint">{t.ammoCollectRule}</p>
@@ -154,10 +156,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {

@@ -7,8 +7,19 @@
 import { SyncOffline, type SyncApi } from '../sync/api.ts';
 import { applyOps, isLager, withRarities, type Lager, type Op } from './lager.ts';
 
-/** How often an open Lager asks for changes: a change shows on the other devices within about this long. */
-export const LAGER_POLL_MS = 5_000;
+const DEFAULT_POLL_MS = 5_000;
+
+/** The wait between two reads: `setting` in milliseconds, or the normal pace when it is missing or no positive number. */
+export function pollMs(setting: string | undefined): number {
+  const ms = Number(setting);
+  return ms > 0 && Number.isFinite(ms) ? ms : DEFAULT_POLL_MS;
+}
+
+/**
+ * How often an open Lager asks for changes: a change shows on the other devices within about this long. The browser
+ * tests' build sets `VITE_LAGER_POLL_MS` (playwright.config.ts), so they don't sit out the wait. Never set for the site.
+ */
+export const LAGER_POLL_MS = pollMs(import.meta.env.VITE_LAGER_POLL_MS as string | undefined);
 
 /** off: no sync code on this device. offline: no answer (shows the last copy, read only). */
 export type LagerStatus = 'off' | 'loading' | 'ready' | 'offline' | 'error';

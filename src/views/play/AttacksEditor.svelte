@@ -7,6 +7,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
+  import { signedText } from '../../signed.ts';
   import type { Texts } from '../../i18n.ts';
   import { damageSteps, damageTypable, firstEmptyRow, hitSteps, nameSteps } from '../../play/attack-edit.ts';
   import type { EditProblem } from '../../play/attack-edit.ts';
@@ -40,15 +41,13 @@
   const emptyRow = $derived(firstEmptyRow(fields));
 
   const isDc = (attack: Attack): boolean => attack.toHit.toUpperCase().startsWith('DC');
-  /** "+1" for a number the player sees as an extra, as it is for an ability ("Int", "Cha+1"). */
-  const signed = (bonus: string): string => (/^\d/.test(bonus) ? `+${bonus}` : bonus);
 
   /** "Worked out by MPMB, with your extra: +1 to hit, +2 damage", from the blue boxes. */
   function lineOf(attack: Attack): string {
     const { hit, damage, dc } = readBonuses(fields, attack.row);
     const extras = [
-      hit ? fill(dc ? t.attackEditExtraDc : t.attackEditExtraHit, { n: signed(hit) }) : '',
-      damage ? fill(t.attackEditExtraDamage, { n: signed(damage) }) : '',
+      hit ? fill(dc ? t.attackEditExtraDc : t.attackEditExtraHit, { n: signedText(hit) }) : '',
+      damage ? fill(t.attackEditExtraDamage, { n: signedText(damage) }) : '',
     ].filter(Boolean);
     return extras.length ? fill(t.attackEditExtra, { extra: extras.join(', ') }) : t.attackEditMpmb;
   }
@@ -119,43 +118,47 @@
           aria-label={fill(t.attackEditUp, { name: attack.name })}
           title={fill(t.attackEditUp, { name: attack.name })}
           disabled={disabled || moving || i === 0}
-          onclick={() => void move(i, -1, 'up')}>↑</button
+          onclick={() => void move(i, -1, 'up')}
         >
+          ↑
+        </button>
         <button
           type="button"
           class="down"
           aria-label={fill(t.attackEditDown, { name: attack.name })}
           title={fill(t.attackEditDown, { name: attack.name })}
           disabled={disabled || moving || i === attacks.length - 1}
-          onclick={() => void move(i, 1, 'down')}>↓</button
+          onclick={() => void move(i, 1, 'down')}
         >
+          ↓
+        </button>
       </div>
       <div class="boxes">
-        <label class="box name-box"
-          >{t.attackEditName}<input
+        <label class="box name-box">
+          {t.attackEditName}<input
             class="name"
             value={attack.name}
             {disabled}
             onchange={(ev) => apply(attack.row, 'name', ev.currentTarget, attack.name)}
-          /></label
-        >
-        <label class="box"
-          >{isDc(attack) ? t.attackSetupDcBonus : t.attackSetupHitBonus}{#if attack.toHit}<input
+          />
+        </label>
+        <label class="box">
+          {isDc(attack) ? t.attackSetupDcBonus : t.attackSetupHitBonus}{#if attack.toHit}<input
               inputmode="text"
               value={attack.toHit}
               aria-invalid={hitProblem ? 'true' : undefined}
               {disabled}
               onchange={(ev) => apply(attack.row, 'hit', ev.currentTarget, attack.toHit)}
-            />{:else}<span class="plain">—</span>{/if}</label
-        >
-        <label class="box"
-          >{t.attackSetupDamageBonus}{#if damageTypable(fields, attack.row)}<input
+            />{:else}<span class="plain">—</span>{/if}
+        </label>
+        <label class="box">
+          {t.attackSetupDamageBonus}{#if damageTypable(fields, attack.row)}<input
               value={attack.damage}
               aria-invalid={damageProblem ? 'true' : undefined}
               {disabled}
               onchange={(ev) => apply(attack.row, 'damage', ev.currentTarget, attack.damage)}
-            />{:else}<span class="plain" title={t.attackEditWords}>{attack.damage}</span>{/if}</label
-        >
+            />{:else}<span class="plain" title={t.attackEditWords}>{attack.damage}</span>{/if}
+        </label>
       </div>
       <p class="line">
         <span>{lineOf(attack)}</span>
@@ -208,8 +211,8 @@
   }
 
   .arrows button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0;
     font-size: 1.125rem;
   }
@@ -234,7 +237,7 @@
   .box input {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -252,7 +255,7 @@
   .plain {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--ink);
     font-size: 1rem;
     font-weight: 700;
@@ -286,7 +289,7 @@
   }
 
   .foot button {
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   /* Phones: the name gets a line of its own, to hit and damage share the next. */

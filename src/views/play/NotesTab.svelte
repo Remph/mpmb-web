@@ -113,9 +113,9 @@
         <button type="button" class="primary" onclick={() => (editing = false)}>{t.notesDone}</button>
       {:else}
         <button type="button" {disabled} onclick={() => (editing = true)}>{t.notesEdit}</button>
-        <button type="button" class="quiet danger" {disabled} onclick={() => removePage(page)}
-          >{t.notesRemovePage}</button
-        >
+        <button type="button" class="quiet danger" {disabled} onclick={() => removePage(page)}>
+          {t.notesRemovePage}
+        </button>
       {/if}
     </header>
     {#if editing}
@@ -198,7 +198,7 @@
   }
 
   .pagetabs button {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.875rem;
     border-radius: 999px;
     font-weight: 600;
@@ -217,10 +217,6 @@
 
   .panel {
     container-type: inline-size;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   header {
@@ -272,7 +268,7 @@
   }
 
   input {
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   textarea {

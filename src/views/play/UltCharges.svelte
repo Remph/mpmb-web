@@ -83,29 +83,36 @@
       aria-label={fill(t.ultTypeLabel, { charges: ult.charges, max: ult.max })}
       {disabled}
       onclick={() => (typing = true)}
-      ><b aria-live="polite">{ult.charges}</b><span class="max">/ {ult.max}</span></button
     >
+      <b aria-live="polite">{ult.charges}</b><span class="max">/ {ult.max}</span>
+    </button>
     <span class="buttons">
       <button
         type="button"
         aria-label={t.ultLess}
         disabled={disabled || ult.charges <= 0}
-        onclick={() => onchange(withCharges(ult, ult.charges - 1))}>−</button
+        onclick={() => onchange(withCharges(ult, ult.charges - 1))}
       >
+        −
+      </button>
       {#if full}
         <button
           type="button"
           class="primary"
           disabled={disabled || !armed}
-          onclick={() => onchange(withCharges(ult, 0))}>{t.ultUse}</button
+          onclick={() => onchange(withCharges(ult, 0))}
         >
+          {t.ultUse}
+        </button>
       {:else}
         <button
           type="button"
           class="primary"
           disabled={disabled || !armed}
-          onclick={() => onchange(withCharges(ult, ult.charges + 1))}>{t.ultMore}</button
+          onclick={() => onchange(withCharges(ult, ult.charges + 1))}
         >
+          {t.ultMore}
+        </button>
       {/if}
     </span>
   </div>
@@ -136,14 +143,14 @@
         save();
       }}
     >
-      <label
-        >{t.ultName}
-        <input type="text" maxlength="60" placeholder={t.ultNameHint} bind:value={name} /></label
-      >
-      <label
-        >{t.ultMax}
-        <input type="number" inputmode="numeric" min="1" max="99" required bind:value={max} /></label
-      >
+      <label>
+        {t.ultName}
+        <input type="text" maxlength="60" placeholder={t.ultNameHint} bind:value={name} />
+      </label>
+      <label>
+        {t.ultMax}
+        <input type="number" inputmode="numeric" min="1" max="99" required bind:value={max} />
+      </label>
       <fieldset>
         <legend>{t.ultShowAs}</legend>
         <div class="kinds">
@@ -154,8 +161,9 @@
       </fieldset>
       <!-- Folded: most edits change the name or the charges, and a long rule would push those out of sight. -->
       <details class="text">
-        <summary><span class="label">{t.ultText}</span><span class="preview">{preview || t.ultTextEmpty}</span></summary
-        >
+        <summary>
+          <span class="label">{t.ultText}</span><span class="preview">{preview || t.ultTextEmpty}</span>
+        </summary>
         <textarea aria-label={t.ultText} rows="8" maxlength={MAX_TEXT} bind:value={text}></textarea>
       </details>
       <p class="hint">{t.ultTextHint} {t.ultEditHint}</p>
@@ -340,7 +348,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     cursor: pointer;
     list-style: none;
@@ -396,7 +404,7 @@
   }
 
   input {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

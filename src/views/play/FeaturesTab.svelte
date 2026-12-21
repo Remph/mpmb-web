@@ -32,19 +32,15 @@
       { label: t.profMore, items: moreProficiencies(profs) },
     ].filter((row) => row.items.length),
   );
-  /** Senses, resistances, MPMB's labelled lines (immunities …), then the rest: one card each. */
+  /**
+   * Senses, then MPMB's other saving throw notes: one card each. Resistances, immunities and advantage against
+   * sit in the play view's Defences card under AC (Defences.svelte), so they don't show twice.
+   */
   const cards = $derived(
     [
-      { title: t.senses, items: defenses.senses, resistance: false, sentences: false },
-      { title: t.resistances, items: defenses.resistances, resistance: true, sentences: false },
-      ...defenses.labelled.map((card) => ({
-        title: card.title === 'Immunities' ? t.immunities : t.advantageAgainst,
-        items: card.items,
-        resistance: false,
-        sentences: false,
-      })),
+      { title: t.senses, items: defenses.senses, sentences: false },
       // MPMB's other entries are sentences with its marks ("**Dex Save for Half**. *Failure:* …").
-      { title: t.savesOther, items: defenses.other, resistance: false, sentences: true },
+      { title: t.savesOther, items: defenses.other, sentences: true },
     ].filter((card) => card.items.length),
   );
 </script>
@@ -63,7 +59,7 @@
                 {/each}
               </li>
             {:else}
-              <li class:resistance={card.resistance}>{item}</li>
+              <li>{item}</li>
             {/if}
           {/each}
         </ul>
@@ -96,10 +92,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
     font-size: 0.9375rem;
   }
 
@@ -109,7 +101,7 @@
     font-weight: 800;
   }
 
-  /* Senses, resistances and immunities side by side, as many per row as fit. */
+  /* Senses and the other saving throw notes side by side, as many per row as fit. */
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
@@ -137,10 +129,6 @@
     border-radius: 1rem;
     background: var(--accent-soft);
     font-weight: 700;
-  }
-
-  .card li.resistance {
-    background: var(--hp-soft);
   }
 
   .profs h2 {

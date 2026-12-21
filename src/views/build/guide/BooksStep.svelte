@@ -93,10 +93,9 @@
       <ul>
         {#each mine as file (file.key)}
           <li>
-            <span class="name"
-              ><b>{title(file.text, file.key)}</b><small>{fill(t.guideBooksSize, { size: sizeOf(file.text) })}</small
-              ></span
-            >
+            <span class="name">
+              <b>{title(file.text, file.key)}</b><small>{fill(t.guideBooksSize, { size: sizeOf(file.text) })}</small>
+            </span>
             <span class="added">✓ {t.guideBooksAdded}</span>
           </li>
         {/each}
@@ -107,17 +106,19 @@
       <ul>
         {#each offered as other (other.key + other.owner)}
           <li>
-            <span class="name"
-              ><b>{title(other.text, other.key)}</b><small
-                >{fill(t.guideBooksIn, { name: other.owner, size: sizeOf(other.text) })}</small
-              ></span
-            >
+            <span class="name">
+              <b>{title(other.text, other.key)}</b><small>
+                {fill(t.guideBooksIn, { name: other.owner, size: sizeOf(other.text) })}
+              </small>
+            </span>
             <button
               type="button"
               disabled={busy}
               aria-label={fill(t.guideBooksAddLabel, { name: title(other.text, other.key) })}
-              onclick={() => void add([other.text])}>{t.guideBooksAdd}</button
+              onclick={() => void add([other.text])}
             >
+              {t.guideBooksAdd}
+            </button>
           </li>
         {/each}
       </ul>
@@ -136,9 +137,6 @@
 <style>
   .panel {
     padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   h2 {

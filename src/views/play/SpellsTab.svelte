@@ -284,8 +284,10 @@
       aria-label={markLabel(spell)}
       title={markLabel(spell)}
       {disabled}
-      onclick={() => tap(spell)}>{spell.mark.freeUsed ? t.spellFreeUsed : t.spellFree}</button
+      onclick={() => tap(spell)}
     >
+      {spell.mark.freeUsed ? t.spellFreeUsed : t.spellFree}
+    </button>
   {/if}
 {/snippet}
 
@@ -310,13 +312,13 @@
         </span>
       {/if}
       {#if source.prepareMax !== null}
-        <span class="stat" class:over={preparedCount(source) > source.prepareMax}
-          >{fill(t.spellsPrepared, {
+        <span class="stat" class:over={preparedCount(source) > source.prepareMax}>
+          {fill(t.spellsPrepared, {
             source: shortTitle(source),
             count: preparedCount(source),
             max: source.prepareMax,
-          })}</span
-        >
+          })}
+        </span>
       {/if}
     {/each}
   </div>
@@ -377,8 +379,10 @@
         aria-haspopup="menu"
         aria-label={fill(t.spellsAddRowLabel, { level: levelName(block.level) })}
         {disabled}
-        onclick={() => change(addRow)}>{t.spellsAddRowHere}</button
+        onclick={() => change(addRow)}
       >
+        {t.spellsAddRowHere}
+      </button>
     {/if}
   </section>
 {:else}
@@ -395,8 +399,10 @@
       type="button"
       aria-haspopup="menu"
       disabled={disabled || !freeBox}
-      onclick={() => freeBox && rowMenu(freeBox, t.spellsRows)}>{t.spellsAddRow}</button
+      onclick={() => freeBox && rowMenu(freeBox, t.spellsRows)}
     >
+      {t.spellsAddRow}
+    </button>
   </section>
 {/if}
 
@@ -408,8 +414,10 @@
       aria-haspopup="menu"
       aria-describedby="spell-row-hint"
       {disabled}
-      onclick={() => editRow(spell)}>{t.spellRowOptions}</button
+      onclick={() => editRow(spell)}
     >
+      {t.spellRowOptions}
+    </button>
   {/if}
 {/snippet}
 
@@ -470,10 +478,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
     container-type: inline-size;
   }
 
@@ -551,7 +555,7 @@
   .change {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-left: auto;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
@@ -581,7 +585,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     border-bottom: 2px solid var(--line);
   }
 
@@ -615,9 +619,9 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
+    width: var(--tap);
+    min-width: var(--tap);
+    height: var(--tap);
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -654,7 +658,7 @@
     overflow-wrap: anywhere;
     flex: 1;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.375rem 0.5rem 0.375rem 0.25rem;
     /* No edge to see: the row reads as a list line, the whole of it is the button. */
     border: 0 solid transparent;

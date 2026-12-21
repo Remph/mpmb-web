@@ -91,9 +91,9 @@
 </script>
 
 {#snippet chip(pressed: boolean, label: string, pick: () => void, aria?: string)}
-  <button type="button" class="choice" aria-pressed={pressed} aria-label={aria} disabled={busy} onclick={pick}
-    >{label}</button
-  >
+  <button type="button" class="choice" aria-pressed={pressed} aria-label={aria} disabled={busy} onclick={pick}>
+    {label}
+  </button>
 {/snippet}
 
 {#snippet actions()}
@@ -101,15 +101,15 @@
     {#if deleting}
       <button type="button" class="danger" disabled={busy} onclick={ondelete}>{t.ownSpellDeleteSure}</button>
     {:else}
-      <button type="button" class="quiet delete" disabled={busy} onclick={() => (deleting = true)}
-        >{t.ownSpellDelete}</button
-      >
+      <button type="button" class="quiet delete" disabled={busy} onclick={() => (deleting = true)}>
+        {t.ownSpellDelete}
+      </button>
     {/if}
   {/if}
   <button type="button" disabled={busy} onclick={oncancel}>{t.cancel}</button>
-  <button type="button" class="primary" disabled={busy} onclick={save}
-    >{busy ? t.ownSpellSaving : initial ? t.ownSpellSaveEdit : fill(t.ownSpellSaveNew, { name: sourceName })}</button
-  >
+  <button type="button" class="primary" disabled={busy} onclick={save}>
+    {busy ? t.ownSpellSaving : initial ? t.ownSpellSaveEdit : fill(t.ownSpellSaveNew, { name: sourceName })}
+  </button>
 {/snippet}
 
 <Modal
@@ -270,9 +270,9 @@
       />
       <span class="note" id="own-line-hint">{t.ownSpellLineHint}</span>
       {#if ownLine !== null}
-        <button type="button" class="quiet again" disabled={busy} onclick={() => (ownLine = null)}
-          >{t.ownSpellLineAgain}</button
-        >
+        <button type="button" class="quiet again" disabled={busy} onclick={() => (ownLine = null)}>
+          {t.ownSpellLineAgain}
+        </button>
       {/if}
     </div>
 
@@ -330,8 +330,8 @@
   }
 
   .choice {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border-radius: 22px;
   }
@@ -349,7 +349,7 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -382,7 +382,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .check input {

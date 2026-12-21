@@ -5,7 +5,7 @@
 // is asked and told.
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { ui } from './i18n.ts';
+import { ui } from './texts/both.ts';
 import { CHARACTER_FORMAT, FORMAT_VERSION } from './engine/sheet-data.ts';
 import type { CharacterData } from './engine/sheet-data.ts';
 import { SHEET_ID } from './engine/sheet-id.ts';

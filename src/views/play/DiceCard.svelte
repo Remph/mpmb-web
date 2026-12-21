@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
+  import { signed } from '../../signed.ts';
   import type { Texts } from '../../i18n.ts';
   import { formulaText, natural } from '../../dice/dice.ts';
   import type { RollMode } from '../../dice/dice.ts';
@@ -37,8 +38,8 @@
 
   const title = $derived(titleOf(shown, t));
   const total = $derived(totalOf(shown));
-  /** "+ 8", "- 1", or nothing for a bonus of 0. */
-  const signed = (n: number): string => (n < 0 ? `− ${Math.abs(n)}` : `+ ${n}`);
+  /** "+ 8", "− 1": the sign of src/signed.ts, spaced like the formula's other parts ("d20 + 8"). */
+  const spaced = (n: number): string => signed(n).replace(/^[+−]/, '$& ');
   const bonus = $derived.by(() => {
     if (shown.kind === 'd20') return shown.ask.bonus;
     return shown.roll ? shown.roll.formula.bonus : 0;
@@ -61,7 +62,7 @@
         .join(' · ');
     }
     const word = MODE_WORD[shown.roll.mode];
-    const formula = shown.ask.bonus ? `d20 ${signed(shown.ask.bonus)}` : 'd20';
+    const formula = shown.ask.bonus ? `d20 ${spaced(shown.ask.bonus)}` : 'd20';
     return word ? `${formula} · ${fill(t.diceWith, { mode: t[word] })}` : formula;
   });
   const nat = $derived(shown.kind === 'd20' ? natural(shown.roll) : null);
@@ -129,21 +130,23 @@
         class="link"
         aria-haspopup="dialog"
         aria-label={fill(t.diceMarkLabel, { title })}
-        onclick={shown.ask.mark}>{t.diceMark}</button
+        onclick={shown.ask.mark}
       >
+        {t.diceMark}
+      </button>
     {/if}
     <button type="button" class="x" aria-label={t.close} onclick={close}>
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
-        ><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg
-      >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
     </button>
   </div>
 
   {#key dice.count}
     <div class="result">
-      <span class="total" class:heal={shown.kind === 'heal'}
-        ><Tumble {total} prefix={shown.kind === 'heal' ? '+' : ''} /></span
-      >
+      <span class="total" class:heal={shown.kind === 'heal'}>
+        <Tumble {total} prefix={shown.kind === 'heal' ? '+' : ''} />
+      </span>
       <span class="what">
         <span class="dice">
           {#if shown.kind === 'd20'}
@@ -154,32 +157,33 @@
                 class:drop={!kept}
                 class:nat20={kept && nat === 'nat20'}
                 class:nat1={kept && nat === 'nat1'}
-                >{die}{#if !kept}<span class="sr"> ({t.diceDropped})</span>{/if}</span
               >
+                {die}{#if !kept}<span class="sr"> ({t.diceDropped})</span>{/if}
+              </span>
             {/each}
           {:else if shown.roll}
             {#each shown.roll.rolls as group, g (g)}
-              {#if group.group.sign < 0}<span aria-hidden="true">−</span>{:else if g > 0}<span aria-hidden="true"
-                  >+</span
-                >{/if}
+              {#if group.group.sign < 0}<span aria-hidden="true">−</span>{:else if g > 0}<span aria-hidden="true">
+                  +
+                </span>{/if}
               {#each group.dice as die, i (i)}<span class="die">{die}</span>{/each}
             {/each}
           {/if}
-          {#if bonus && (shown.kind !== 'heal' || shown.roll)}<span>{signed(bonus)}</span>{/if}
+          {#if bonus && (shown.kind !== 'heal' || shown.roll)}<span>{spaced(bonus)}</span>{/if}
         </span>
-        <span class="line"
-          >{line}{#if nat}
-            · <b class={nat}>{nat === 'nat20' ? t.diceNat20 : t.diceNat1}</b>{/if}</span
-        >
+        <span class="line">
+          {line}{#if nat}
+            · <b class={nat}>{nat === 'nat20' ? t.diceNat20 : t.diceNat1}</b>{/if}
+        </span>
       </span>
     </div>
   {/key}
 
   <div class="acts">
     {#if damage}
-      <button type="button" class="main" onclick={() => dice.damage(damage, { crit })}
-        >{fill(crit ? t.diceCritDamage : t.diceDamage, { formula: damageText(damage, crit, dice.slot) })}</button
-      >
+      <button type="button" class="main" onclick={() => dice.damage(damage, { crit })}>
+        {fill(crit ? t.diceCritDamage : t.diceDamage, { formula: damageText(damage, crit, dice.slot) })}
+      </button>
     {/if}
     {#if shown.kind === 'd20'}
       {#if !damage}
@@ -187,12 +191,12 @@
       {/if}
       <!-- One pair: in German they share the row under the damage button rather than split over two rows. -->
       <span class="again">
-        <button type="button" aria-label={t.diceAgainAdvLabel} onclick={() => again('advantage')}
-          >{t.diceAgainAdv}</button
-        >
-        <button type="button" aria-label={t.diceAgainDisLabel} onclick={() => again('disadvantage')}
-          >{t.diceAgainDis}</button
-        >
+        <button type="button" aria-label={t.diceAgainAdvLabel} onclick={() => again('advantage')}>
+          {t.diceAgainAdv}
+        </button>
+        <button type="button" aria-label={t.diceAgainDisLabel} onclick={() => again('disadvantage')}>
+          {t.diceAgainDis}
+        </button>
       </span>
     {:else if shown.kind === 'heal'}
       {@const heal = shown}
@@ -200,16 +204,16 @@
            points or the count changed otherwise (damage, a second drink): writing the old values back would undo
            that too. -->
       {#if heal.canUndo()}
-        <button type="button" aria-label={fill(t.diceUndoLabel, { name: title })} onclick={() => undo(heal)}
-          >{t.diceUndo}</button
-        >
+        <button type="button" aria-label={fill(t.diceUndoLabel, { name: title })} onclick={() => undo(heal)}>
+          {t.diceUndo}
+        </button>
       {/if}
     {:else if restepped}
-      <button type="button" class="main" onclick={() => again()}
-        >{fill(shown.crit ? t.diceCritDamage : t.diceDamage, {
+      <button type="button" class="main" onclick={() => again()}>
+        {fill(shown.crit ? t.diceCritDamage : t.diceDamage, {
           formula: damageText(shown.ask, shown.crit, dice.slot),
-        })}</button
-      >
+        })}
+      </button>
     {:else}
       <button type="button" aria-label={t.diceAgainLabel} onclick={() => again()}>{t.diceAgain}</button>
     {/if}
@@ -268,7 +272,7 @@
   }
 
   .link {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 0;
     background: none;
@@ -280,8 +284,8 @@
   .x {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: var(--tap);
+    height: var(--tap);
     padding: 0;
     border: 0;
     border-radius: 0.5rem;
@@ -406,7 +410,7 @@
 
   .acts button {
     flex: 1 1 auto;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.625rem;

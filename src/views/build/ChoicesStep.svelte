@@ -145,8 +145,10 @@
             type="button"
             class:primary={choice.id === firstOpen}
             aria-pressed={choice.id === selected?.id}
-            onclick={() => show(choice)}>{choice.open ? t.buildChoose : t.buildChange}</button
+            onclick={() => show(choice)}
           >
+            {choice.open ? t.buildChoose : t.buildChange}
+          </button>
         </div>
       {/each}
     {:else}
@@ -212,15 +214,17 @@
                   aria-controls={`full-${s}-${o}`}
                   aria-label={fill(t.buildOptionText, { name: option.label })}
                   onclick={() => selected && toggleText(selected, option)}
-                  ><span class="chevron" aria-hidden="true"></span></button
                 >
+                  <span class="chevron" aria-hidden="true"></span>
+                </button>
               {/if}
               {#if open}
                 <div class="full" id={`full-${s}-${o}`} lang="en">
                   {#each option.full as runs, r (r)}
                     <p>
-                      {#each runs as run, k (k)}{#if run.bold}<b>{run.text}</b>{:else if run.italic}<i>{run.text}</i
-                          >{:else}{run.text}{/if}{/each}
+                      {#each runs as run, k (k)}{#if run.bold}<b>{run.text}</b>{:else if run.italic}<i>
+                            {run.text}
+                          </i>{:else}{run.text}{/if}{/each}
                     </p>
                   {/each}
                 </div>
@@ -343,7 +347,7 @@
 
   .search {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-top: 0.75rem;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
@@ -447,7 +451,7 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 44px;
+    width: var(--tap);
     padding: 0;
   }
 

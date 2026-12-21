@@ -109,8 +109,10 @@
           <button
             type="button"
             aria-pressed={dmSettings.current.units === choice.value}
-            onclick={() => dmSettings.set({ units: choice.value })}>{d[choice.label]}</button
+            onclick={() => dmSettings.set({ units: choice.value })}
           >
+            {d[choice.label]}
+          </button>
         {/each}
       </div>
     </div>
@@ -122,8 +124,10 @@
           <button
             type="button"
             aria-pressed={dmSettings.current.blocks === choice}
-            onclick={() => dmSettings.set({ blocks: choice })}>{choice === 'one' ? d.blocksOne : d.blocksAll}</button
+            onclick={() => dmSettings.set({ blocks: choice })}
           >
+            {choice === 'one' ? d.blocksOne : d.blocksAll}
+          </button>
         {/each}
       </div>
     </div>
@@ -179,7 +183,7 @@
   .back {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--on-bar-link, var(--accent));
     font-weight: 500;
     text-decoration: none;
@@ -212,7 +216,7 @@
   .tabs a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.875rem;
     border-radius: 0.5rem;
     color: var(--on-bar, var(--ink));
@@ -300,7 +304,7 @@
   .missing a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     color: var(--accent);
   }
 

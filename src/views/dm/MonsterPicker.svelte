@@ -53,9 +53,9 @@
             {#if count}<em>· {fill(d.added, { count })}</em>{/if}
           </span>
         </div>
-        <button type="button" aria-label={fill(label, { name: monster.name })} onclick={() => onadd(monster.id)}
-          >+</button
-        >
+        <button type="button" aria-label={fill(label, { name: monster.name })} onclick={() => onadd(monster.id)}>
+          +
+        </button>
       </li>
     {:else}
       <li class="none">{d.noneFound}</li>
@@ -80,7 +80,7 @@
 
   input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

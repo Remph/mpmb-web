@@ -5,8 +5,8 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { arrowOf, edgeOf, edgeWord, isAttackRoll, isDouble } from '../../play/edge.ts';
-  import type { DoubleMarks, Edge } from '../../play/edge.ts';
+  import { arrowOf, edgeOf, edgeWord, isAttackRoll, isDouble, weaponMarkOf } from '../../play/edge.ts';
+  import type { DoubleMarks, Edge, WeaponMark, WeaponMarks } from '../../play/edge.ts';
   import { gearHref } from '../../build/choose-link.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
@@ -55,6 +55,9 @@
     /** Rolls marked double (house rule, src/play/edge.ts) and how to change that. */
     doubles?: DoubleMarks;
     ondouble?: (boxes: string, edge: Edge, double: boolean) => void;
+    /** Attack marks for one weapon only (app only) and how to change one. */
+    weaponMarks?: WeaponMarks;
+    onweaponmark?: (weapon: string, mark: WeaponMark | null) => void;
     t: Texts;
   }
 
@@ -68,6 +71,8 @@
     onmove,
     doubles = {},
     ondouble,
+    weaponMarks = {},
+    onweaponmark,
     t,
   }: Props = $props();
 
@@ -91,13 +96,21 @@
   /** MPMB's pair of boxes for every attack roll. */
   const ATTACK_BOXES = 'Att';
   const attackDouble = $derived(homebrew.switches.doubleEdge && isDouble(doubles, ATTACK_BOXES, attackEdge));
-  const edgeLabel = (e: 'adv' | 'dis'): string => edgeWord(t, e, attackDouble);
+  /** What a weapon rolls with: its own mark if it has one (it wins), else the one for all attacks. */
+  function markOf(attack: Attack): { edge: Edge; double: boolean } {
+    const own = weaponMarkOf(weaponMarks, attack.name);
+    if (!own) return { edge: attackEdge, double: attackDouble };
+    return { edge: own.edge, double: homebrew.switches.doubleEdge && own.double === true };
+  }
 
   /** The to-hit button that opened the advantage pop-up: focus goes back there when it closes. */
   let markFrom: HTMLButtonElement | null = $state(null);
+  /** The weapon whose roll opened the pop-up: it can be marked on its own. */
+  let markWeapon = $state('');
   let marking = $state(false);
-  function openMark(button: HTMLButtonElement) {
+  function openMark(button: HTMLButtonElement, weapon: string) {
     markFrom = button;
+    markWeapon = weapon;
     marking = true;
   }
   /** An attack's damage as the dice card rolls it, or undefined when the field holds no formula ("Special"). */
@@ -109,13 +122,14 @@
   /** A tap on the to-hit rolls it with the attack mark; damage comes next from the card. */
   function rollAttack(attack: Attack, button: HTMLButtonElement) {
     const bonus = bonusOf(attack.toHit);
-    if (bonus === null) return openMark(button);
+    if (bonus === null) return openMark(button, attack.name);
+    const { edge, double } = markOf(attack);
     dice.d20(
       {
         title: fill(t.attackRollsOf, { name: attack.name }),
         bonus,
-        mode: modeOf(attackEdge, attackDouble),
-        mark: () => openMark(button),
+        mode: modeOf(edge, double),
+        mark: () => openMark(button, attack.name),
         damage: damageOf(attack),
       },
       { from: button },
@@ -220,8 +234,10 @@
             bind:this={editButton}
             aria-label={t.attackEditLabel}
             {disabled}
-            onclick={() => (editing = true)}>✎ {t.attackEdit}</button
+            onclick={() => (editing = true)}
           >
+            ✎ {t.attackEdit}
+          </button>
         {/if}
         <a class="change" href={gearHref(characterId)}>{t.combatChangeWeapons}</a>
       </span>
@@ -232,22 +248,25 @@
   {:else}
     {#each attacks as attack (attack.row)}
       <div class="attack">
-        <span class="title"
-          ><span class="name">{attack.name}</span>
-          <AttackSetup row={attack.row} name={attack.name} {fields} {disabled} onset={onsetup} {change} {t} /></span
-        >
+        <span class="title">
+          <span class="name">{attack.name}</span>
+          <AttackSetup row={attack.row} name={attack.name} {fields} {disabled} onset={onsetup} {change} {t} />
+        </span>
         <span class="hit">
           {#if isAttackRoll(attack.toHit)}
+            {@const mark = markOf(attack)}
             <button
               type="button"
               class="badge"
-              aria-label={`${fill(t.attackRollsOf, { name: attack.name })} ${attack.toHit}${attackEdge ? `, ${edgeLabel(attackEdge)}` : ''}`}
+              aria-label={`${fill(t.attackRollsOf, { name: attack.name })} ${attack.toHit}${mark.edge ? `, ${edgeWord(t, mark.edge, mark.double)}` : ''}`}
               onclick={(ev) => rollAttack(attack, ev.currentTarget)}
-              >{attack.toHit}
-              {#if attackEdge}<small class="edge {attackEdge}" aria-hidden="true"
-                  >{arrowOf(attackEdge, attackDouble)} {edgeLabel(attackEdge)}</small
-                >{/if}</button
             >
+              {attack.toHit}
+              {#if mark.edge}<small class="edge {mark.edge}" aria-hidden="true">
+                  {arrowOf(mark.edge, mark.double)}
+                  {edgeWord(t, mark.edge, mark.double)}
+                </small>{/if}
+            </button>
           {:else if attack.toHit}
             <!-- A saving throw DC ("DC 14"): no attack roll, so no advantage mark and no pop-up. -->
             <span class="badge">{attack.toHit}</span>
@@ -260,8 +279,9 @@
                 class="badge damage"
                 aria-label={`${fill(t.diceDamageTitle, { name: attack.name })} ${attack.damage} ${attack.damageType}`}
                 onclick={(ev) => dice.damage(damage, { from: ev.currentTarget })}
-                >{attack.damage} <small>{attack.damageType}</small></button
               >
+                {attack.damage} <small>{attack.damageType}</small>
+              </button>
             {:else}
               <span class="badge damage">{attack.damage} <small>{attack.damageType}</small></span>
             {/if}
@@ -284,6 +304,9 @@
     double={attackDouble}
     ondouble={ondouble && ((edge, double) => ondouble(ATTACK_BOXES, edge, double))}
     note={t.attackRollsNote}
+    weapon={markWeapon}
+    weaponMark={weaponMarkOf(weaponMarks, markWeapon)}
+    onweaponmark={onweaponmark && ((mark) => onweaponmark(markWeapon, mark))}
     {disabled}
     {change}
     onclose={() => void closeMark()}
@@ -301,10 +324,10 @@
     <h2 id="slots-title">{t.spellSlots}</h2>
     {#each slots as level (level.level)}
       <div class="uses">
-        <span class="name"
-          >{fill(t.slotLevel, { count: level.level })}
-          <small>{fill(t.slotsLeft, { left: level.total - level.used, total: level.total })}</small></span
-        >
+        <span class="name">
+          {fill(t.slotLevel, { count: level.level })}
+          <small>{fill(t.slotsLeft, { left: level.total - level.used, total: level.total })}</small>
+        </span>
         <Dots
           total={Math.min(level.total, level.boxes.length)}
           used={level.used}
@@ -335,8 +358,9 @@
             aria-controls={`feature-rule-${feature.row}`}
             aria-label={fill(t.actionRuleOf, { name: feature.name })}
             onclick={() => (featureOpen = featureOpen === feature.row ? null : feature.row)}
-            >{feature.name}{' '}<small>{usesLine(feature)}</small></button
           >
+            {feature.name}{' '}<small>{usesLine(feature)}</small>
+          </button>
         {:else}
           <span class="name">{feature.name}{' '}<small>{usesLine(feature)}</small></span>
         {/if}
@@ -368,9 +392,9 @@
       </div>
       {#if rule && featureOpen === feature.row}
         <div class="rule feature-rule" id={`feature-rule-${feature.row}`}>
-          <b
-            >{rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}</b
-          >
+          <b>
+            {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
+          </b>
           {#each rule.lines as line, i (i)}{@render ruleLine(line)}{/each}
         </div>
       {/if}
@@ -415,30 +439,31 @@
                   name: item.note && !isUlt ? `${item.name} (${item.note})` : item.name,
                 })}
                 onclick={() => (ruleOpen = ruleOpen === ruleKey(group, i) ? null : ruleKey(group, i))}
-                >{item.name}{#if item.note}<small>{item.note}</small>{/if}</button
               >
+                {item.name}{#if item.note}<small>{item.note}</small>{/if}
+              </button>
             {:else}
-              <span class="chip" class:ult={isUlt} class:ready={isUlt && ultTile?.full}
-                >{item.name}{#if item.note}<small>{item.note}</small>{/if}</span
-              >
+              <span class="chip" class:ult={isUlt} class:ready={isUlt && ultTile?.full}>
+                {item.name}{#if item.note}<small>{item.note}</small>{/if}
+              </span>
             {/if}
           {/each}
           {#if group.kind === 'action' && group.basic.length}
             {#if basicOpen}
               {#each group.basic as name (name)}<span class="chip basic">{name}</span>{/each}
             {/if}
-            <button type="button" class="chip more" aria-expanded={basicOpen} onclick={() => (basicOpen = !basicOpen)}
-              >{basicOpen ? t.basicActionsHide : fill(t.basicActionsShow, { count: group.basic.length })}</button
-            >
+            <button type="button" class="chip more" aria-expanded={basicOpen} onclick={() => (basicOpen = !basicOpen)}>
+              {basicOpen ? t.basicActionsHide : fill(t.basicActionsShow, { count: group.basic.length })}
+            </button>
           {:else}
             {#each group.basic as name (name)}<span class="chip basic">{name}</span>{/each}
           {/if}
         </div>
         {#if rule}
           <div class="rule" id={`rule-${group.kind}`}>
-            <b
-              >{rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}</b
-            >
+            <b>
+              {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
+            </b>
             {#each rule.lines as line, i (i)}{@render ruleLine(line)}{/each}
           </div>
         {/if}
@@ -450,19 +475,15 @@
 <!-- A line of rule text with MPMB's bold and italic, as the Features tab shows it. -->
 {#snippet ruleLine(line: string)}
   <p>
-    {#each textRuns(line) as run, k (k)}{#if run.bold && run.italic}<b><i>{run.text}</i></b>{:else if run.bold}<b
-          >{run.text}</b
-        >{:else if run.italic}<i>{run.text}</i>{:else}{run.text}{/if}{/each}
+    {#each textRuns(line) as run, k (k)}{#if run.bold && run.italic}<b><i>{run.text}</i></b>{:else if run.bold}<b>
+          {run.text}
+        </b>{:else if run.italic}<i>{run.text}</i>{:else}{run.text}{/if}{/each}
   </p>
 {/snippet}
 
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .head {
@@ -477,7 +498,7 @@
   .change {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-left: auto;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
@@ -565,7 +586,7 @@
     display: inline-grid;
     place-items: center;
     min-width: 3.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border-radius: 0.5rem;
     background: var(--accent-soft);
@@ -668,7 +689,7 @@
 
   /* A name that opens its text: still a plain row, only a ▸ says it opens (no tile). */
   button.name.read {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.25rem 0;
     border: 0;
     background: none;
@@ -787,7 +808,7 @@
     align-content: center;
     align-items: baseline;
     gap: 0 0.25rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.375rem 0.625rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;

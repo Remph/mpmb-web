@@ -4,6 +4,7 @@
   bookmark open the same monster.
 -->
 <script lang="ts">
+  import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { fill } from '../../i18n.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { crValue, typeOf } from '../../dm/monster.ts';
@@ -59,7 +60,7 @@
    */
   const pickedId = $derived(current?.id ?? null);
   $effect(() => {
-    if (pickedId && blockPanel && matchMedia('(max-width: 699px)').matches) {
+    if (pickedId && blockPanel && matchMedia(below(BREAKPOINTS.phone)).matches) {
       blockPanel.scrollIntoView({ block: 'start' });
     }
   });
@@ -75,9 +76,9 @@
     <a class="new" href={dmHref({ place: 'new', from: null })}>{d.newButton}</a>
     <div class="list-head">
       <h2 id="monsters-title">{d.monsters}</h2>
-      <span class="count" aria-live="polite"
-        >{filtered ? fill(d.countShown, { count: shown.length, total: monsters.length }) : monsters.length}</span
-      >
+      <span class="count" aria-live="polite">
+        {filtered ? fill(d.countShown, { count: shown.length, total: monsters.length }) : monsters.length}
+      </span>
     </div>
     <label class="field">
       <span>{d.search}</span>
@@ -116,11 +117,13 @@
               aria-current={monster.id === picked ? 'true' : undefined}
             >
               <span class="name" lang={monster.source === 'srd' ? 'en' : undefined}>{monster.name}</span>
-              <span class="sub"
-                ><span lang={monster.source === 'srd' ? 'en' : undefined}>{monster.kind}</span
-                >{#if monster.source === 'own'}{monster.kind ? ' · ' : ''}<span class="yours">{d.yours}</span
-                  >{/if}</span
-              >
+              <span class="sub">
+                <span lang={monster.source === 'srd' ? 'en' : undefined}>
+                  {monster.kind}
+                </span>{#if monster.source === 'own'}{monster.kind ? ' · ' : ''}<span class="yours">
+                    {d.yours}
+                  </span>{/if}
+              </span>
               <span class="cr"><small>{d.crShort}</small> {monster.cr || '–'}</span>
             </a>
           </li>
@@ -184,10 +187,6 @@
 
   .panel {
     min-width: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   /*
@@ -237,7 +236,7 @@
   select {
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -325,7 +324,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     margin-bottom: 0.625rem;
     border-radius: 0.5rem;
     background: var(--accent);
@@ -363,7 +362,7 @@
   .act {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 1rem;
     border: 1px solid var(--accent);
     border-radius: 0.5rem;

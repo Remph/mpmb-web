@@ -86,7 +86,7 @@
       parts.push(`height: ${num('height')}px`);
     // A one-line text with a height stands next to inputs in MPMB's tables (a row label, a column's
     // value): it gets an input's height here too, so the rows line up.
-    if (num('height') && num('height') <= ONE_LINE && type === 'static_text') parts.push('min-height: 44px');
+    if (num('height') && num('height') <= ONE_LINE && type === 'static_text') parts.push('min-height: var(--tap)');
     return parts.join('; ');
   });
   /** Rows: MPMB lays out its tables as rows (align_row, align_distribute) of columns (views). */
@@ -211,9 +211,9 @@
       <span>{label}</span>
     </label>
   {:else if type === 'button'}
-    <button type="button" class:fill {disabled} onclick={() => (CLOSING_IDS.includes(id) ? onclose(id) : onevent(id))}
-      >{CLOSING_IDS.includes(id) && label ? closerLabel(String(element.name), t) : label || id}</button
-    >
+    <button type="button" class:fill {disabled} onclick={() => (CLOSING_IDS.includes(id) ? onclose(id) : onevent(id))}>
+      {CLOSING_IDS.includes(id) && label ? closerLabel(String(element.name), t) : label || id}
+    </button>
   {:else if type === 'popup' || type === 'list_box'}
     {@const entries = listEntries(state[id])}
     <select
@@ -245,8 +245,10 @@
                 class="leaf"
                 class:selected={entry.selected}
                 {disabled}
-                onclick={() => pick([...at, entry.label])}>{entry.label}</button
+                onclick={() => pick([...at, entry.label])}
               >
+                {entry.label}
+              </button>
             {/if}
           </li>
         {/each}
@@ -407,7 +409,7 @@
   input[type='password'],
   textarea,
   select {
-    min-height: 44px;
+    min-height: var(--tap);
     min-width: 3rem;
     max-width: 100%;
     padding: 0.375rem 0.5rem;
@@ -444,7 +446,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .check input {
@@ -479,7 +481,7 @@
 
   .leaf {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 0;
     text-align: left;
     background: none;

@@ -77,8 +77,10 @@
   aria-haspopup="dialog"
   aria-label={fill(t.attackSetupLabel, { name, state: label })}
   {disabled}
-  onclick={show}>{label}</button
+  onclick={show}
 >
+  {label}
+</button>
 
 {#if open}
   <Modal title={name} onescape={close} closeLabel={t.close}>
@@ -92,8 +94,10 @@
             class="choice"
             aria-pressed={setup.proficient === on}
             {disabled}
-            onclick={() => onset(row, { proficient: on })}>{on ? t.yes : t.no}</button
+            onclick={() => onset(row, { proficient: on })}
           >
+            {on ? t.yes : t.no}
+          </button>
         {/each}
       </div>
     </div>
@@ -106,16 +110,18 @@
             class="choice"
             aria-pressed={setup.ability === a}
             {disabled}
-            onclick={() => onset(row, { ability: a })}>{a ? t[`short${a}`] : t.attackSetupNone}</button
+            onclick={() => onset(row, { ability: a })}
           >
+            {a ? t[`short${a}`] : t.attackSetupNone}
+          </button>
         {/each}
       </div>
     </div>
     <div class="part">
       <span class="label">{t.attackSetupBonuses}</span>
       <div class="bonuses">
-        <label
-          >{bonuses.dc ? t.attackSetupDcBonus : t.attackSetupHitBonus}<input
+        <label>
+          {bonuses.dc ? t.attackSetupDcBonus : t.attackSetupHitBonus}<input
             type="text"
             maxlength="20"
             autocomplete="off"
@@ -125,10 +131,10 @@
             value={bonuses.hit}
             {disabled}
             onchange={(e) => change(bonusSteps(fields, row, { hit: e.currentTarget.value }))}
-          /></label
-        >
-        <label
-          >{t.attackSetupDamageBonus}<input
+          />
+        </label>
+        <label>
+          {t.attackSetupDamageBonus}<input
             type="text"
             maxlength="20"
             autocomplete="off"
@@ -138,17 +144,17 @@
             value={bonuses.damage}
             {disabled}
             onchange={(e) => change(bonusSteps(fields, row, { damage: e.currentTarget.value }))}
-          /></label
-        >
+          />
+        </label>
       </div>
       <p class="note">{t.attackSetupBonusHint}</p>
     </div>
     {#if numbers || before}
       <!-- Live: MPMB's numbers after each tap, with the ones from before when they changed. -->
       <p class="numbers" aria-live="polite">
-        {#if before && before !== numbers}<span class="was">{before}</span> →{' '}{/if}<b
-          >{numbers || t.attackSetupNoAbility}</b
-        >
+        {#if before && before !== numbers}<span class="was">{before}</span> →{' '}{/if}<b>
+          {numbers || t.attackSetupNoAbility}
+        </b>
       </p>
     {/if}
     <p class="hint">{t.attackSetupHint}</p>
@@ -197,8 +203,8 @@
   }
 
   .choice {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border-radius: 22px;
   }
@@ -227,7 +233,7 @@
 
   input {
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

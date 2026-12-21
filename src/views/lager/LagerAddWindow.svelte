@@ -149,8 +149,10 @@
               type="button"
               bind:this={anotherButton}
               disabled={reading || !mpmb.available}
-              onclick={() => void choose()}>{t.lagerChooseAnother}</button
+              onclick={() => void choose()}
             >
+              {t.lagerChooseAnother}
+            </button>
           </div>
           {#if fromMpmb.choices.length}
             <label class="field">
@@ -169,9 +171,9 @@
             </label>
           {/if}
         {:else}
-          <button type="button" class="choose" disabled={reading || !mpmb.available} onclick={() => void choose()}
-            >{t.lagerChooseMpmb}</button
-          >
+          <button type="button" class="choose" disabled={reading || !mpmb.available} onclick={() => void choose()}>
+            {t.lagerChooseMpmb}
+          </button>
           <small>{t.lagerChooseHint}</small>
         {/if}
         <!-- Kept in the page when empty, so the next text is read out. -->
@@ -231,9 +233,9 @@
 
   {#snippet actions()}
     <button type="button" onclick={oncancel}>{t.cancel}</button>
-    <button type="submit" form="lager-add" class="primary" disabled={!ready}
-      >{same ? fill(t.lagerAddToCount, { count: howMany, name: same.name }) : t.lagerAddIt}</button
-    >
+    <button type="submit" form="lager-add" class="primary" disabled={!ready}>
+      {same ? fill(t.lagerAddToCount, { count: howMany, name: same.name }) : t.lagerAddIt}
+    </button>
   {/snippet}
 </Modal>
 
@@ -295,7 +297,7 @@
   select,
   textarea {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -353,7 +355,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   .radio input {

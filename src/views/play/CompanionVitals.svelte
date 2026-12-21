@@ -8,9 +8,9 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
-  import { companionFields, companionLabel, companionMenu } from '../../play/companions.ts';
+  import { companionLabel, companionMenu } from '../../play/companions.ts';
   import type { Companion } from '../../play/companions.ts';
-  import { applyDamage, applyHealing } from '../../play/rules.ts';
+  import { companionHp, damageSteps, healSteps, tempSteps } from '../../play/write.ts';
   import NumberPad from './NumberPad.svelte';
   import { shownTiles, statColor, statSoft } from '../../play/stat-colors.ts';
   import type { StatKind } from '../../play/stat-colors.ts';
@@ -31,7 +31,6 @@
   const current = $derived(hp.current ?? hp.max ?? 0);
   const temp = $derived(hp.temp ?? 0);
   const percent = $derived(`${hp.max ? Math.min(100, (current / hp.max) * 100) : 0}%`);
-  const f = $derived(companionFields(companion.prefix));
   const empty = $derived(companion.creature === '' && companion.name === '');
   /** Who it is, under its name: "Sprite · Familiar · Tiny Fey". */
   const subtitle = $derived(
@@ -45,19 +44,13 @@
   );
 
   let pad: 'damage' | 'heal' | 'temp' | null = $state(null);
-  /** An empty field stays empty at full health, as MPMB leaves a fresh companion page. */
-  const hpText = (n: number): string => (n === hp.max ? '' : String(n));
-  const tempText = (n: number): string => (n > 0 ? String(n) : '');
 
   function applyPad(amount: number) {
     const kind = pad;
     pad = null;
-    if (kind === 'temp') return change([{ edit: f.hpTemp, text: tempText(amount) }]);
-    const next = kind === 'damage' ? applyDamage(hp, amount) : applyHealing(hp, amount);
-    const steps: Step[] = [];
-    if (next.current !== current) steps.push({ edit: f.hpCurrent, text: hpText(next.current) });
-    if (next.temp !== temp) steps.push({ edit: f.hpTemp, text: tempText(next.temp) });
-    change(steps);
+    const place = companionHp(companion);
+    if (kind === 'temp') return change(tempSteps(place, amount));
+    change(kind === 'damage' ? damageSteps(place, amount) : healSteps(place, amount));
   }
 
   const options = () => change([{ click: companionMenu(companion.prefix), menuTitle: t.companionMenuTitle }]);
@@ -92,9 +85,9 @@
     <h2 id="companion-hp-title">{t.hpTitle}</h2>
     <p class="numbers"><span class="now">0</span> <span class="max">/ {hp.max}</span></p>
     <p class="gone-text">{fill(t.companionGoneText, { spell: gone })}</p>
-    <button type="button" class="primary again" {disabled} onclick={oncastagain}
-      >{fill(t.companionCastAgain, { spell: gone })}</button
-    >
+    <button type="button" class="primary again" {disabled} onclick={oncastagain}>
+      {fill(t.companionCastAgain, { spell: gone })}
+    </button>
   </section>
 {:else if hp.max !== null}
   <section class="hp" aria-labelledby="companion-hp-title">
@@ -160,13 +153,6 @@
   .tiles,
   .tile.line {
     margin-bottom: 0.625rem;
-  }
-
-  .panel {
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   .who h2 {

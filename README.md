@@ -28,7 +28,7 @@ tablets best.
 
 ## Develop
 
-Node 22 and pnpm 10: `pnpm install`, then `pnpm dev`. Commands and where things are:
+Node 26 and pnpm 10: `pnpm install`, then `pnpm dev`. Commands and where things are:
 [docs/development.md](docs/development.md). How it goes live: [docs/deploy.md](docs/deploy.md).
 
 ## Host it yourself

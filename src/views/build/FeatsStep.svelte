@@ -102,11 +102,11 @@
       <div class="text">
         <b>{line.name}</b>
         {#if line.feat}
-          <small
-            >{[typeName(line.feat.type), line.feat.prerequisite && fill(t.buildNeeds, { what: line.feat.prerequisite })]
+          <small>
+            {[typeName(line.feat.type), line.feat.prerequisite && fill(t.buildNeeds, { what: line.feat.prerequisite })]
               .filter(Boolean)
-              .join(' · ')} · {line.feat.source}</small
-          >
+              .join(' · ')} · {line.feat.source}
+          </small>
         {:else}
           <small class="warn">{t.buildUnknownFeat}</small>
         {/if}
@@ -118,8 +118,10 @@
         aria-label={fill(t.buildRemoveFeat, { name: line.name })}
         title={fill(t.buildRemoveFeat, { name: line.name })}
         {disabled}
-        onclick={() => change([{ edit: `Feat Name ${line.n}`, text: '' }])}>✕</button
+        onclick={() => change([{ edit: `Feat Name ${line.n}`, text: '' }])}
       >
+        ✕
+      </button>
     </div>
   {:else}
     <p class="none">{t.buildNoFeats}</p>
@@ -177,7 +179,7 @@
 
   .feat {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr) var(--tap);
     gap: 0.75rem;
     align-items: start;
     padding: 0.75rem 0;

@@ -6,7 +6,7 @@ group's Lager) is optional and runs apart from the app.
 
 ## 1. Build
 
-Needs Node 22 and pnpm 10.
+Needs Node 26 and pnpm 10.
 
 ```sh
 git clone https://github.com/Remph/mpmb-web.git
@@ -80,7 +80,7 @@ Without it, everything works on one device per browser; players move characters 
 players' characters follow them to every device and the group shares a Lager. A build without `VITE_SYNC_URL`
 (step 1 below) has no sync: the start page says sync isn't set up, and the Lager stays closed.
 
-It needs Node 22 and MySQL or MariaDB, on its own (sub)domain with HTTPS:
+It needs Node 22 or newer and MySQL or MariaDB, on its own (sub)domain with HTTPS:
 
 1. Point the app at it when you build: `VITE_SYNC_URL=https://sync.example.org pnpm build`, and put that address
    into the policy's `connect-src` (section 3).

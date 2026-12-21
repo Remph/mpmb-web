@@ -16,3 +16,40 @@ export function recoveryText(recovery: string, t: Texts): string {
 /** A spell level's heading: "Cantrips" for 0, "Level 3" (or "3. Grad") for the others. */
 export const spellLevelName = (level: number, t: Texts): string =>
   level === 0 ? t.cantrips : fill(t.slotLevel, { count: level });
+
+/** MPMB's lifestyles ("comfortable", or "Comfortable" from its list) and the text key of each. */
+const LIFESTYLES = {
+  wretched: 'lifestyleWretched',
+  squalid: 'lifestyleSqualid',
+  poor: 'lifestylePoor',
+  modest: 'lifestyleModest',
+  comfortable: 'lifestyleComfortable',
+  wealthy: 'lifestyleWealthy',
+  aristocratic: 'lifestyleAristocratic',
+} as const satisfies Record<string, keyof Texts>;
+
+/** MPMB's coin abbreviations in a cost ("2 gp", "10 gp min.") and the page's own ("2 GM"). */
+const COIN_SHORTS = {
+  pp: 'coinPpShort',
+  gp: 'coinGpShort',
+  ep: 'coinEpShort',
+  sp: 'coinSpShort',
+  cp: 'coinCpShort',
+} as const satisfies Record<string, keyof Texts>;
+
+/**
+ * A coin abbreviation as a word of its own: the "gp" in "2 gp" and "10 gp min.", not the one in "gpx".
+ * Try it: https://regex101.com/?regex=%5Cb(pp%7Cgp%7Cep%7Csp%7Ccp)%5Cb&flags=gi&testString=10%20gp%20min.
+ */
+const COIN_SHORT = /\b(pp|gp|ep|sp|cp)\b/gi;
+
+/**
+ * The Coins card's lifestyle line in the page's language: MPMB's lifestyles and coin names translated
+ * ("Lebensstil: bequem (2 GM pro Tag)"), anything else the player typed as it is.
+ */
+export function lifestyleText(name: string, cost: string, t: Texts): string {
+  const key = LIFESTYLES[name.trim().toLowerCase() as keyof typeof LIFESTYLES];
+  const shown = key ? t[key] : name;
+  const costShown = cost.replace(COIN_SHORT, (coin) => t[COIN_SHORTS[coin.toLowerCase() as keyof typeof COIN_SHORTS]]);
+  return cost ? fill(t.lifestyleCost, { name: shown, cost: costShown }) : fill(t.lifestyle, { name: shown });
+}

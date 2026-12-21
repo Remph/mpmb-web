@@ -94,15 +94,15 @@
           <input type="radio" name="level-up-class" value={`new:${other.key}`} bind:group={choice} />
           <span>
             <b>{other.name} 1</b>
-            <small
-              >{[
+            <small>
+              {[
                 other.prereqs &&
                   `${fill(t.buildNeeds, { what: other.prereqs })}${met === false ? ` ${t.buildNotMet}` : ''}`,
                 brings(other.firstFeatures),
               ]
                 .filter(Boolean)
-                .join(' · ')}</small
-            >
+                .join(' · ')}
+            </small>
           </span>
         </label>
       {/each}

@@ -46,9 +46,10 @@
                 class="roll"
                 aria-label={fill(t.diceRollLabel, { title, bonus: a.save })}
                 onclick={(ev) => roll(title, a.save, ev.currentTarget)}
-                ><span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
-                ></span>{a.save}</button
               >
+                <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
+                ></span>{a.save}
+              </button>
             {/if}
           </td>
         </tr>
@@ -83,10 +84,6 @@
 <style>
   .panel {
     margin-bottom: 0.625rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   h2 {
@@ -182,7 +179,7 @@
 
   /* The numbers roll: plain text to look at, a 44 px target to tap, like the character's saves and skills. */
   .roll {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.375rem;
     border: 0;
     border-radius: 0.375rem;

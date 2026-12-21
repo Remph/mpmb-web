@@ -172,6 +172,13 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
     await expect(place).toHaveAttribute('aria-current', 'page');
     await checkPhoneView(page, `play tab ${name}`);
   });
+  // A new character has no gear, so the Inventory above had no item name box to measure: add one.
+  await places.getByRole('button', { name: 'Inventory' }).click();
+  const addItem = page.getByRole('textbox', { name: 'Add an item …' });
+  await addItem.fill('Rope');
+  await addItem.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Item name' })).toHaveCount(1);
+  await checkPhoneView(page, 'play tab Inventory with an item');
   // Closed without a pick, More gives the focus back to its button.
   await more.click();
   await page.keyboard.press('Escape');

@@ -136,7 +136,7 @@
 
   .search {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     /* At least 16 px: phones zoom in on smaller text boxes and stay zoomed. */
     font-size: 1rem;
   }
@@ -145,7 +145,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 44px;
+    min-height: var(--tap);
   }
 
   h3 {
@@ -161,7 +161,7 @@
   }
 
   .beast {
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
   }
 

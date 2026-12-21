@@ -256,8 +256,10 @@
     <p class="muted sync" role="status">
       {#if store.sending}{t.lagerSaving}{:else if store.sentAt !== null && !store.failed}<svg
           viewBox="0 0 24 24"
-          aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
-        >{fill(t.lagerSynced, { when: changedWhen(store.sentAt, clock.now, t) })}{/if}
+          aria-hidden="true"
+        >
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>{fill(t.lagerSynced, { when: changedWhen(store.sentAt, clock.now, t) })}{/if}
     </p>
   </div>
   <div class="status" role="status">
@@ -317,8 +319,10 @@
               onclick={() => {
                 query = '';
                 searchInput?.focus();
-              }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button
+              }}
             >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
           {/if}
         </span>
         <!-- Filter and "Change several" stay together: on a phone they drop under the search as one row. -->
@@ -333,11 +337,12 @@
                 aria-expanded={filterOpen}
                 aria-controls="lager-filter"
                 onclick={() => (filterOpen = !filterOpen)}
-                ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>{t.lagerFilter}
-                {#if filtering}<span class="badge" aria-hidden="true">{filterSize(filter)}</span><span class="sr-only"
-                    >{fill(t.lagerFilterOn, { count: filterSize(filter) })}</span
-                  >{/if}</button
               >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>{t.lagerFilter}
+                {#if filtering}<span class="badge" aria-hidden="true">{filterSize(filter)}</span><span class="sr-only">
+                    {fill(t.lagerFilterOn, { count: filterSize(filter) })}
+                  </span>{/if}
+              </button>
             {/if}
             {#if hasCounts}
               <button
@@ -345,8 +350,10 @@
                 type="button"
                 class="several"
                 disabled={readonly}
-                onclick={() => void startSeveral()}>{t.lagerSeveral}</button
+                onclick={() => void startSeveral()}
               >
+                {t.lagerSeveral}
+              </button>
             {/if}
           </span>
         {/if}
@@ -358,9 +365,13 @@
             <legend>{t.lagerPlace}</legend>
             <div class="chips">
               {#each PLACES as [kind, word] (kind)}
-                <button type="button" aria-pressed={filter.places.includes(kind)} onclick={() => toggle('places', kind)}
-                  >{t[word]} <span class="count">{counts.places[kind]}</span></button
+                <button
+                  type="button"
+                  aria-pressed={filter.places.includes(kind)}
+                  onclick={() => toggle('places', kind)}
                 >
+                  {t[word]} <span class="count">{counts.places[kind]}</span>
+                </button>
               {/each}
             </div>
           </fieldset>
@@ -369,9 +380,9 @@
               <legend>{t.lagerFilterWho}</legend>
               <div class="chips">
                 {#each counts.who as [name, count] (name)}
-                  <button type="button" aria-pressed={filter.who.includes(name)} onclick={() => toggle('who', name)}
-                    >{name} <span class="count">{count}</span></button
-                  >
+                  <button type="button" aria-pressed={filter.who.includes(name)} onclick={() => toggle('who', name)}>
+                    {name} <span class="count">{count}</span>
+                  </button>
                 {/each}
               </div>
             </fieldset>
@@ -385,8 +396,9 @@
                   class="rarity {rarity ? rarity.replace(' ', '-') : 'none'}"
                   aria-pressed={filter.rarities.includes(rarity)}
                   onclick={() => toggle('rarities', rarity)}
-                  >{rarityWord(rarity, t)} <span class="count">{counts.rarities[rarity]}</span></button
                 >
+                  {rarityWord(rarity, t)} <span class="count">{counts.rarities[rarity]}</span>
+                </button>
               {/each}
             </div>
           </fieldset>
@@ -400,8 +412,10 @@
                   void focusAfter(
                     () => (filter = NO_FILTER),
                     () => doneButton,
-                  )}>{t.lagerFilterClear}</button
+                  )}
               >
+                {t.lagerFilterClear}
+              </button>
             {/if}
             <button
               bind:this={doneButton}
@@ -410,8 +424,10 @@
                 void focusAfter(
                   () => (filterOpen = false),
                   () => filterButton,
-                )}>{t.done}</button
+                )}
             >
+              {t.done}
+            </button>
           </div>
         </div>
       {:else if filtering && !several}
@@ -421,8 +437,9 @@
               type="button"
               aria-label={fill(t.lagerFilterRemove, { name: chip.text })}
               onclick={() => void focusAfter(chip.off, () => filterButton)}
-              >{chip.text}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button
             >
+              {chip.text}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+            </button>
           {/each}
           <button
             type="button"
@@ -431,8 +448,10 @@
               void focusAfter(
                 () => (filter = NO_FILTER),
                 () => filterButton,
-              )}>{t.lagerFilterClear}</button
+              )}
           >
+            {t.lagerFilterClear}
+          </button>
         </div>
       {/if}
       {#if (query || filtering) && !found}<p class="muted">{t.lagerNothing}</p>{/if}
@@ -452,30 +471,32 @@
                   aria-expanded={open}
                   disabled={finding}
                   onclick={() => (folded = toggleFolded(folded, group.id, storage))}
-                  ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-                  {group.name} <small>{total}</small></button
                 >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                  {group.name} <small>{total}</small>
+                </button>
               </h3>
               <button
                 type="button"
                 class="more"
                 aria-label={fill(t.lagerGroupOptions, { name: group.name })}
                 disabled={readonly}
-                onclick={() => (groupOpen = group.id)}>···</button
+                onclick={() => (groupOpen = group.id)}
               >
+                ···
+              </button>
             </div>
             {#if open}
               <ul>
                 {#each items as item (item.id)}
                   {@const end = draftEnd(item, draft)}
                   <li class="row" class:picked={several && end !== item.count}>
-                    <button type="button" class="name" onclick={() => (itemOpen = item.id)}
-                      ><span
-                        >{item.name}{#if item.rarity}
-                          <em class="rarity {item.rarity.replace(' ', '-')}">{rarityWord(item.rarity, t)}</em
-                          >{/if}</span
-                      >{#if item.note}<small>{noteLine(item, query)}</small>{/if}</button
-                    >
+                    <button type="button" class="name" onclick={() => (itemOpen = item.id)}>
+                      <span>
+                        {item.name}{#if item.rarity}
+                          <em class="rarity {item.rarity.replace(' ', '-')}">{rarityWord(item.rarity, t)}</em>{/if}
+                      </span>{#if item.note}<small>{noteLine(item, query)}</small>{/if}
+                    </button>
                     {#if group.kind === 'place'}
                       {#if item.count !== 1}<span class="times">{item.count}×</span>{/if}
                       <button
@@ -483,8 +504,10 @@
                         class="place {placeKind(item.place)}"
                         aria-label={fill(t.lagerPlaceOf, { name: item.name })}
                         disabled={readonly}
-                        onclick={() => (placeOf = item.id)}>{item.place || IN_LAGER}</button
+                        onclick={() => (placeOf = item.id)}
                       >
+                        {item.place || IN_LAGER}
+                      </button>
                     {:else}
                       <Stepper
                         text={end !== item.count ? `${item.count} → ${end}` : String(item.count)}
@@ -560,12 +583,13 @@
         class="primary apply"
         disabled={readonly || !draftCount}
         onclick={() => void endSeveral(true)}
-        >{draftCount ? fill(t.lagerApplyChanges, { count: draftCount }) : t.apply}</button
       >
+        {draftCount ? fill(t.lagerApplyChanges, { count: draftCount }) : t.apply}
+      </button>
     {:else}
-      <button type="button" class="primary" disabled={readonly || !lager} onclick={() => (adding = { group: null })}
-        >{t.lagerAdd}</button
-      >
+      <button type="button" class="primary" disabled={readonly || !lager} onclick={() => (adding = { group: null })}>
+        {t.lagerAdd}
+      </button>
     {/if}
   {/snippet}
 </Modal>
@@ -710,7 +734,7 @@
 
   .coin input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 0;
     background: transparent;
     color: var(--ink);
@@ -734,7 +758,7 @@
   input[type='text'],
   input[type='search'] {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
@@ -786,8 +810,8 @@
     right: 0;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: var(--tap);
+    height: var(--tap);
     padding: 0;
     border-color: transparent;
     background: none;

@@ -87,11 +87,11 @@
                 onclick={() => ontake(option.name, option.magic ? bonus : 0)}
               >
                 <b>{magic && option.magic && bonus ? `+${bonus} ` : ''}{option.name}</b>
-                <small
-                  >{option.line}{#if option.untrained}{option.line ? ' · ' : ''}<span class="warn"
-                      >{t.gearUntrained}</span
-                    >{/if}</small
-                >
+                <small>
+                  {option.line}{#if option.untrained}{option.line ? ' · ' : ''}<span class="warn">
+                      {t.gearUntrained}
+                    </span>{/if}
+                </small>
               </button>
             </li>
           {/each}
@@ -104,9 +104,9 @@
   <h3>{t.gearOtherName}</h3>
   <form class="own" onsubmit={submit}>
     <input type="text" bind:value={typed} aria-label={t.gearOtherName} {placeholder} />
-    <button type="submit" class="primary" disabled={!typed.trim()}
-      >{fill(t.gearTake, { name: typed.trim() || '…' })}</button
-    >
+    <button type="submit" class="primary" disabled={!typed.trim()}>
+      {fill(t.gearTake, { name: typed.trim() || '…' })}
+    </button>
   </form>
 </Modal>
 
@@ -143,7 +143,7 @@
   }
 
   .seg button {
-    min-width: 44px;
+    min-width: var(--tap);
     border: 0;
     border-radius: 0;
     color: var(--ink-muted);
@@ -162,7 +162,7 @@
   .own input {
     flex: 1 1 14rem;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

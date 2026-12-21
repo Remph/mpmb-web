@@ -138,10 +138,10 @@
               checked={picked === id}
               onchange={() => choose(tpl, c, level)}
             />
-            <span class="name"
-              ><b>{c.name}</b>{#if page && c.name.toLowerCase() === page.creature.toLowerCase()}
-                <span class="tag">{t.companionNow}</span>{/if}</span
-            >
+            <span class="name">
+              <b>{c.name}</b>{#if page && c.name.toLowerCase() === page.creature.toLowerCase()}
+                <span class="tag">{t.companionNow}</span>{/if}
+            </span>
             <small>{line(c)}</small>
             {#if c.note}<small class="note">{c.note}</small>{/if}
           </label>
@@ -150,9 +150,9 @@
               <span class="levels-title" id="slot-level">{t.companionSlotLevel}</span>
               <div class="seg" role="radiogroup" aria-labelledby="slot-level">
                 {#each levels as l (l.level)}
-                  <button type="button" role="radio" aria-checked={level === l.level} onclick={() => (level = l.level)}
-                    >{l.level}</button
-                  >
+                  <button type="button" role="radio" aria-checked={level === l.level} onclick={() => (level = l.level)}>
+                    {l.level}
+                  </button>
                 {/each}
               </div>
               {#if stats}
@@ -219,7 +219,7 @@
     position: relative;
     display: grid;
     gap: 0.125rem;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--line);
     border-radius: 0.625rem;
@@ -283,8 +283,8 @@
   }
 
   .seg button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     font-weight: 700;
   }
 
@@ -302,7 +302,7 @@
 
   .more {
     justify-self: start;
-    min-height: 44px;
+    min-height: var(--tap);
     border: 0;
     background: none;
     color: var(--accent);

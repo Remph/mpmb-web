@@ -163,9 +163,9 @@
     {#if !readonly}
       {#if sure}
         <button type="button" onclick={() => (sure = false)}>{t.cancel}</button>
-        <button type="button" class="danger" onclick={() => onsave([{ op: 'remove', id: start.id }])}
-          >{t.lagerRemoveSure}</button
-        >
+        <button type="button" class="danger" onclick={() => onsave([{ op: 'remove', id: start.id }])}>
+          {t.lagerRemoveSure}
+        </button>
       {:else}
         <button type="button" class="quiet danger remove" onclick={() => (sure = true)}>{t.lagerRemove}</button>
         <button bind:this={saveButton} type="submit" form="lager-item" class="primary">{t.lagerSave}</button>
@@ -214,7 +214,7 @@
   select,
   textarea {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

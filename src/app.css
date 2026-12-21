@@ -18,6 +18,8 @@
    * apart that a score's name and its number are hard to read together.
    */
   --page-max: 105rem;
+  /* The least a finger needs: the height and width of everything to tap. */
+  --tap: 44px;
   /* Phones: the play view's tab bar at the bottom (its places, without the border and the home bar). */
   --tab-bar-height: 3.75rem;
   --font: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -34,7 +36,7 @@
   --on-accent: #ffffff;
   --hover: #efedf5;
   --danger: #b3261e;
-  --ok: #1e7b3a;
+  --ok: #17692f;
   --hp: #a3243b;
   --hp-soft: #f8e5e8;
   --on-hp: #ffffff;
@@ -141,7 +143,7 @@
   --on-accent: #ffffff;
   --hover: #f6ecf1;
   --danger: #b3261e;
-  --ok: #1e7b3a;
+  --ok: #17692f;
   --hp: #b0213f;
   --hp-soft: #fbe2e5;
   --on-hp: #ffffff;
@@ -469,10 +471,18 @@ body {
   }
 }
 
+/* A card: the play, build and DM views' boxes. Its place and what is inside belong to the component. */
+.panel {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
 /* Buttons everywhere: 44 px touch targets; one primary (filled) button per place. */
 button {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: var(--tap);
+  min-width: var(--tap);
   padding: 0 1rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;

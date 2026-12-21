@@ -59,11 +59,9 @@
     {#if src}
       <img {src} alt={label} />
     {:else}
-      <svg viewBox="0 0 24 24" aria-hidden="true"
-        ><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path
-          d="M21 16l-5-5-8 8"
-        /></svg
-      >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-8 8" />
+      </svg>
       <span>{empty}</span>
     {/if}
   </label>
@@ -171,7 +169,7 @@
     flex: 1 1 auto;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.5rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

@@ -6,7 +6,7 @@ import { fieldValues, sheetChanges } from '../src/engine/sheet-changes.ts';
 import type { FieldValues } from '../src/engine/sheet-changes.ts';
 import { blankSheet } from '../src/engine/sheet.ts';
 import { SHEET_ID } from '../src/engine/sheet-id.ts';
-import { ui } from '../src/i18n.ts';
+import { ui } from '../src/texts/both.ts';
 import { changeLabel } from '../src/views/update/labels.ts';
 import { updatedSheet } from './characters.ts';
 import type { ReferenceCharacter } from './characters.ts';

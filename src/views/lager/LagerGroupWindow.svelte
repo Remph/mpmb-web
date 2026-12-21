@@ -68,12 +68,12 @@
     </label>
     <div class="move" role="group" aria-labelledby="lager-group-place">
       <span id="lager-group-place">{t.lagerGroupPlace}</span>
-      <button type="button" bind:this={upButton} disabled={readonly || !up} onclick={() => move(up, -1)}
-        >{t.lagerMoveUp}</button
-      >
-      <button type="button" bind:this={downButton} disabled={readonly || !down} onclick={() => move(down, 1)}
-        >{t.lagerMoveDown}</button
-      >
+      <button type="button" bind:this={upButton} disabled={readonly || !up} onclick={() => move(up, -1)}>
+        {t.lagerMoveUp}
+      </button>
+      <button type="button" bind:this={downButton} disabled={readonly || !down} onclick={() => move(down, 1)}>
+        {t.lagerMoveDown}
+      </button>
     </div>
     {#if sure}
       <p class="ask" role="alert">{fill(t.lagerGroupRemoveAsk, { name: start.name, count })}</p>
@@ -83,9 +83,9 @@
   {#snippet actions()}
     {#if sure}
       <button type="button" onclick={() => (sure = false)}>{t.cancel}</button>
-      <button type="button" class="danger" onclick={() => onsave([{ op: 'removeGroup', id: start.id }])}
-        >{t.lagerRemoveSure}</button
-      >
+      <button type="button" class="danger" onclick={() => onsave([{ op: 'removeGroup', id: start.id }])}>
+        {t.lagerRemoveSure}
+      </button>
     {:else}
       <button type="button" class="quiet danger remove" onclick={() => (sure = true)}>{t.lagerGroupRemove}</button>
       <button type="submit" form="lager-group" class="primary">{t.lagerSave}</button>
@@ -107,7 +107,7 @@
 
   input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap);
     padding: 0 0.625rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
