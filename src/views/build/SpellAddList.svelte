@@ -64,8 +64,10 @@
         onclick={() => {
           chosenFilter = key(f);
           query = '';
-        }}>{label(f)}</button
+        }}
       >
+        {label(f)}
+      </button>
     {/each}
   </div>
   <ul>
@@ -92,8 +94,10 @@
             aria-pressed={on}
             disabled={disabled || (!on && full)}
             aria-label={fill(on ? t.spellsAddedLabel : t.spellsAddLabel, { name: spell.name })}
-            onclick={() => ontoggle(entry.part, entry.key)}>{on ? t.spellsAdded : t.spellsAdd}</button
+            onclick={() => ontoggle(entry.part, entry.key)}
           >
+            {on ? t.spellsAdded : t.spellsAdd}
+          </button>
         </li>
       {/if}
     {:else}

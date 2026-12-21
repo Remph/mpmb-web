@@ -46,13 +46,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # The pnpm version comes from package.json ("packageManager"); naming one here as well fails when they differ.
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-        with:
-          version: 10
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version-file: .node-version
           cache: pnpm
 
       # minimumReleaseAge (pnpm-workspace.yaml) keeps versions out that are less than a day old.
@@ -88,6 +87,17 @@ jobs:
 
       - name: Browser tests
         run: pnpm e2e
+
+      # A red browser test stops the upload. Its error files (what the page showed, for each failed test) say why;
+      # the log alone names only the line that waited. Open them from the run's page on GitHub.
+      - name: Keep the failed browser tests' error files
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
       # The build names its commit on the start page and links to that source (src/version.ts).
       - name: Build
@@ -134,11 +144,11 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
         run: bash scripts/deploy.sh dist
 
-      # Node 22 for tools/live-headers.ts (it runs TypeScript directly); no packages are installed.
+      # Node for tools/live-headers.ts (it runs TypeScript directly); no packages are installed.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         with:
-          node-version: 22
+          node-version-file: .node-version
 
       # The live page must send the headers public/.htaccess sets (CSP, COOP, COEP), and a script of the build be there:
       # a red step here means the upload went through but the app is unprotected or broken (docs/deploy.md).

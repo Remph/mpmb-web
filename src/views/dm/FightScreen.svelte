@@ -184,9 +184,9 @@
         <div class="eyebrow">
           <p>{eyebrow}</p>
           {#if looking && shown.key !== current.key}
-            <button type="button" class="link" onclick={() => (looking = null)}
-              >{fill(d.backTo, { name: current.name })}</button
-            >
+            <button type="button" class="link" onclick={() => (looking = null)}>
+              {fill(d.backTo, { name: current.name })}
+            </button>
           {/if}
         </div>
         {#if shown.kind !== 'player' && shown.monsterId && find(shown.monsterId)}

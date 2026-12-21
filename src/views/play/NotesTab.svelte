@@ -113,9 +113,9 @@
         <button type="button" class="primary" onclick={() => (editing = false)}>{t.notesDone}</button>
       {:else}
         <button type="button" {disabled} onclick={() => (editing = true)}>{t.notesEdit}</button>
-        <button type="button" class="quiet danger" {disabled} onclick={() => removePage(page)}
-          >{t.notesRemovePage}</button
-        >
+        <button type="button" class="quiet danger" {disabled} onclick={() => removePage(page)}>
+          {t.notesRemovePage}
+        </button>
       {/if}
     </header>
     {#if editing}

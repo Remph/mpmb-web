@@ -53,9 +53,9 @@
     {#if BUILD.commit}
       <!-- Which version is online, linked to its exact source (GPL); also handy in bug reports. -->
       <li>
-        <a href={sourceUrl(BUILD.commit)} target="_blank" rel="noopener"
-          >{fill(t.version, { commit: BUILD.commit.slice(0, 7), date: builtOn })}</a
-        >
+        <a href={sourceUrl(BUILD.commit)} target="_blank" rel="noopener">
+          {fill(t.version, { commit: BUILD.commit.slice(0, 7), date: builtOn })}
+        </a>
       </li>
     {/if}
   </ul>

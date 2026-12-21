@@ -160,17 +160,17 @@
         disabled={busy || level === 0 || level >= MAX_LEVEL}
         onclick={() => build(true)}
       >
-        <b>{t.levelUp}</b><small
-          >{level >= MAX_LEVEL ? t.menuLevelMax : level ? fill(t.menuLevelNow, { level }) : t.menuLevelNone}</small
-        >
+        <b>{t.levelUp}</b><small>
+          {level >= MAX_LEVEL ? t.menuLevelMax : level ? fill(t.menuLevelNow, { level }) : t.menuLevelNone}
+        </small>
       </button>
       <button type="button" class="tile" disabled={busy} onclick={() => (scripts = true)}>
         <b>{t.addOnsTitle}</b>
-        <small class="names"
-          >{addOnNames.length
+        <small class="names">
+          {addOnNames.length
             ? `${counted(t.addOnCountOne, t.addOnCount, addOnNames.length)}: ${addOnNames.join(', ')}`
-            : t.menuAddOnsNone}</small
-        >
+            : t.menuAddOnsNone}
+        </small>
       </button>
       <button type="button" class="tile" disabled={busy} onclick={() => run([MENU_ROOT, 'Source Material'])}>
         <b>{t.menuSources}</b><small>{t.menuSourcesLine}</small>
@@ -194,9 +194,9 @@
         <!-- After an undo the update waits here too; the line under the top bar can be closed. -->
         {@const update = open.meta.sheetUpdate}
         <button type="button" class="tile" disabled={busy} onclick={updateSheet}>
-          <b>{fill(t.menuUpdateSheet, { to: update.to })}</b><small
-            >{fill(t.menuUpdateSheetLine, { from: update.from })}</small
-          >
+          <b>{fill(t.menuUpdateSheet, { to: update.to })}</b><small>
+            {fill(t.menuUpdateSheetLine, { from: update.from })}
+          </small>
         </button>
       {/if}
     </div>
@@ -206,12 +206,17 @@
       <div class="setting">
         <span id="units-label">{t.menuUnits}<small>{t.menuUnitsLine}</small></span>
         <span class="seg" role="group" aria-labelledby="units-label">
-          <button type="button" aria-pressed={units === 'imperial'} disabled={busy} onclick={() => setUnits('imperial')}
-            >{t.menuImperial}</button
+          <button
+            type="button"
+            aria-pressed={units === 'imperial'}
+            disabled={busy}
+            onclick={() => setUnits('imperial')}
           >
-          <button type="button" aria-pressed={units === 'metric'} disabled={busy} onclick={() => setUnits('metric')}
-            >{t.menuMetric}</button
-          >
+            {t.menuImperial}
+          </button>
+          <button type="button" aria-pressed={units === 'metric'} disabled={busy} onclick={() => setUnits('metric')}>
+            {t.menuMetric}
+          </button>
         </span>
       </div>
       <div class="setting">
@@ -220,23 +225,20 @@
       </div>
       <div class="setting">
         <span>{t.menuSpells}<small>{t.menuSpellsLine}</small></span>
-        <button type="button" disabled={busy} onclick={() => run([MENU_ROOT, 'Spells Options'], t.menuSpells)}
-          >{t.buildChange}</button
-        >
+        <button type="button" disabled={busy} onclick={() => run([MENU_ROOT, 'Spells Options'], t.menuSpells)}>
+          {t.buildChange}
+        </button>
       </div>
       <div class="setting">
-        <span id="sheet-color-label"
-          >{t.sheetColorTitle}<small>{t.sheetColorLine}</small>
-          <small class="now"
-            ><span class="dot" style:--dot={`var(--sheet-${color})`} aria-hidden="true"></span>{sheetColorName(
-              t,
-              color,
-            )}</small
-          ></span
-        >
-        <button type="button" aria-describedby="sheet-color-label" disabled={busy} onclick={() => (colors = true)}
-          >{t.buildChange}</button
-        >
+        <span id="sheet-color-label">
+          {t.sheetColorTitle}<small>{t.sheetColorLine}</small>
+          <small class="now">
+            <span class="dot" style:--dot={`var(--sheet-${color})`} aria-hidden="true"></span>{sheetColorName(t, color)}
+          </small>
+        </span>
+        <button type="button" aria-describedby="sheet-color-label" disabled={busy} onclick={() => (colors = true)}>
+          {t.buildChange}
+        </button>
       </div>
     </div>
 

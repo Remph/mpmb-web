@@ -284,8 +284,10 @@
       aria-label={markLabel(spell)}
       title={markLabel(spell)}
       {disabled}
-      onclick={() => tap(spell)}>{spell.mark.freeUsed ? t.spellFreeUsed : t.spellFree}</button
+      onclick={() => tap(spell)}
     >
+      {spell.mark.freeUsed ? t.spellFreeUsed : t.spellFree}
+    </button>
   {/if}
 {/snippet}
 
@@ -310,13 +312,13 @@
         </span>
       {/if}
       {#if source.prepareMax !== null}
-        <span class="stat" class:over={preparedCount(source) > source.prepareMax}
-          >{fill(t.spellsPrepared, {
+        <span class="stat" class:over={preparedCount(source) > source.prepareMax}>
+          {fill(t.spellsPrepared, {
             source: shortTitle(source),
             count: preparedCount(source),
             max: source.prepareMax,
-          })}</span
-        >
+          })}
+        </span>
       {/if}
     {/each}
   </div>
@@ -377,8 +379,10 @@
         aria-haspopup="menu"
         aria-label={fill(t.spellsAddRowLabel, { level: levelName(block.level) })}
         {disabled}
-        onclick={() => change(addRow)}>{t.spellsAddRowHere}</button
+        onclick={() => change(addRow)}
       >
+        {t.spellsAddRowHere}
+      </button>
     {/if}
   </section>
 {:else}
@@ -395,8 +399,10 @@
       type="button"
       aria-haspopup="menu"
       disabled={disabled || !freeBox}
-      onclick={() => freeBox && rowMenu(freeBox, t.spellsRows)}>{t.spellsAddRow}</button
+      onclick={() => freeBox && rowMenu(freeBox, t.spellsRows)}
     >
+      {t.spellsAddRow}
+    </button>
   </section>
 {/if}
 
@@ -408,8 +414,10 @@
       aria-haspopup="menu"
       aria-describedby="spell-row-hint"
       {disabled}
-      onclick={() => editRow(spell)}>{t.spellRowOptions}</button
+      onclick={() => editRow(spell)}
     >
+      {t.spellRowOptions}
+    </button>
   {/if}
 {/snippet}
 

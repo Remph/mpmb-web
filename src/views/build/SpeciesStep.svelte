@@ -78,9 +78,9 @@
         <p class="lbl" id="variant-label">{t.buildVariant}</p>
         <div class="chips" role="group" aria-labelledby="variant-label">
           {#each species.variants as v (v.key)}
-            <button type="button" aria-pressed={v.key === shownVariant?.key} onclick={() => (variant = v.key)}
-              >{v.label}</button
-            >
+            <button type="button" aria-pressed={v.key === shownVariant?.key} onclick={() => (variant = v.key)}>
+              {v.label}
+            </button>
           {/each}
         </div>
       {/if}

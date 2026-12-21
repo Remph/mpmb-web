@@ -61,9 +61,10 @@
       </p>{/if}
   {/if}
   {#if notes.length}
-    <button type="button" class="disclose" aria-expanded={mpmbOpen} onclick={() => (mpmbOpen = !mpmbOpen)}
-      >{mpmbOpen ? '▾' : '▸'} {t.updMpmbNotes}</button
-    >
+    <button type="button" class="disclose" aria-expanded={mpmbOpen} onclick={() => (mpmbOpen = !mpmbOpen)}>
+      {mpmbOpen ? '▾' : '▸'}
+      {t.updMpmbNotes}
+    </button>
     {#if mpmbOpen}
       <div class="mpmb" lang="en">
         {#each notes as note, i (i)}

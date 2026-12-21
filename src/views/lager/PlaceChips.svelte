@@ -38,24 +38,28 @@
 </script>
 
 <div class="chips" role="group" aria-label={t.lagerPlace}>
-  <button type="button" class="lager" aria-pressed={kind === 'lager'} {disabled} onclick={() => pick(IN_LAGER)}
-    >{t.lagerPlaceLager}</button
-  >
+  <button type="button" class="lager" aria-pressed={kind === 'lager'} {disabled} onclick={() => pick(IN_LAGER)}>
+    {t.lagerPlaceLager}
+  </button>
   {#each characters as name (name)}
     <button
       type="button"
       aria-pressed={kind === 'character' && value.trim() === name}
       {disabled}
-      onclick={() => pick(name)}>{name}</button
+      onclick={() => pick(name)}
     >
+      {name}
+    </button>
   {/each}
   <button
     type="button"
     class="gone"
     aria-pressed={kind === 'gone'}
     {disabled}
-    onclick={() => pick(kind === 'gone' ? value : t.lagerPlaceGone)}>{t.lagerPlaceGone}</button
+    onclick={() => pick(kind === 'gone' ? value : t.lagerPlaceGone)}
   >
+    {t.lagerPlaceGone}
+  </button>
 </div>
 <label class="other">
   <span>{t.lagerPlaceOtherName}</span>

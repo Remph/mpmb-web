@@ -533,9 +533,9 @@
           onclick={() => void goGuide(key)}
         >
           <span class="n" class:ticked={done}>{done ? '✓' : i + 1}</span>
-          <span class="t"
-            ><b>{guideTitles[key]}</b>{#if guideSummaries[key]}<small>{guideSummaries[key]}</small>{/if}</span
-          >
+          <span class="t">
+            <b>{guideTitles[key]}</b>{#if guideSummaries[key]}<small>{guideSummaries[key]}</small>{/if}
+          </span>
         </button>
       </li>
     {/each}
@@ -559,8 +559,10 @@
       class="arrow"
       disabled={!pickPrev}
       aria-label={pickPrev ? fill(t.buildStepPrev, { step: pickPrev }) : t.buildStepFirst}
-      onclick={() => pickGo(-1)}><span aria-hidden="true">‹</span></button
+      onclick={() => pickGo(-1)}
     >
+      <span aria-hidden="true">‹</span>
+    </button>
     <button type="button" class="current" aria-haspopup="dialog" onclick={() => (stepsOpen = true)}>
       <span class="lines">
         <b>{pickTitle}</b>
@@ -581,8 +583,10 @@
       class="arrow"
       disabled={!pickNext}
       aria-label={pickNext ? fill(t.buildStepNext, { step: pickNext }) : t.buildStepLast}
-      onclick={() => pickGo(1)}><span aria-hidden="true">›</span></button
+      onclick={() => pickGo(1)}
     >
+      <span aria-hidden="true">›</span>
+    </button>
     <!-- Where you are among the steps; a step with open picks shows red. -->
     <ol class="progress" aria-hidden="true">
       {#each pickSegments as segment (segment.key)}
@@ -728,9 +732,9 @@
       <div class="way">
         {#if next}
           <a class="quiet-link" href={playHref}>{t.buildToPlay}</a>
-          <button type="button" class="next" onclick={() => next && go(next)}
-            >{fill(t.buildNext, { step: stepTitles[next] })} ›</button
-          >
+          <button type="button" class="next" onclick={() => next && go(next)}>
+            {fill(t.buildNext, { step: stepTitles[next] })} ›
+          </button>
         {:else}
           <a class="done" href={playHref}>{t.buildDone}</a>
         {/if}
@@ -740,9 +744,9 @@
 </div>
 
 {#snippet suggestButton()}
-  <button type="button" class="suggest" disabled={disabled || open.status === 'working'} onclick={() => void suggest()}
-    >{suggestLabel}</button
-  >
+  <button type="button" class="suggest" disabled={disabled || open.status === 'working'} onclick={() => void suggest()}>
+    {suggestLabel}
+  </button>
 {/snippet}
 
 {#if stepsOpen}

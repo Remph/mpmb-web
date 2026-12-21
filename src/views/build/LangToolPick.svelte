@@ -63,9 +63,9 @@
       aria-label={t.skillsOtherName}
       placeholder={kind === 'Language' ? t.skillsTypeLanguage : t.skillsTypeTool}
     />
-    <button type="submit" class="primary" disabled={!typed.trim()}
-      >{fill(t.skillsTake, { name: typed.trim() || '…' })}</button
-    >
+    <button type="submit" class="primary" disabled={!typed.trim()}>
+      {fill(t.skillsTake, { name: typed.trim() || '…' })}
+    </button>
   </form>
 </Modal>
 

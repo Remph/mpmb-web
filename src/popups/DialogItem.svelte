@@ -211,9 +211,9 @@
       <span>{label}</span>
     </label>
   {:else if type === 'button'}
-    <button type="button" class:fill {disabled} onclick={() => (CLOSING_IDS.includes(id) ? onclose(id) : onevent(id))}
-      >{CLOSING_IDS.includes(id) && label ? closerLabel(String(element.name), t) : label || id}</button
-    >
+    <button type="button" class:fill {disabled} onclick={() => (CLOSING_IDS.includes(id) ? onclose(id) : onevent(id))}>
+      {CLOSING_IDS.includes(id) && label ? closerLabel(String(element.name), t) : label || id}
+    </button>
   {:else if type === 'popup' || type === 'list_box'}
     {@const entries = listEntries(state[id])}
     <select
@@ -245,8 +245,10 @@
                 class="leaf"
                 class:selected={entry.selected}
                 {disabled}
-                onclick={() => pick([...at, entry.label])}>{entry.label}</button
+                onclick={() => pick([...at, entry.label])}
               >
+                {entry.label}
+              </button>
             {/if}
           </li>
         {/each}

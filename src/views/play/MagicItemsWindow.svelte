@@ -55,23 +55,27 @@
   <ul>
     {#each items as item (item.row)}
       <li>
-        <span class="name"
-          >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</span
-        >
+        <span class="name">
+          {item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}
+        </span>
         <span class="buttons">
           <button
             type="button"
             disabled={disabled || !info}
             aria-label={fill(t.magicItemSwapOf, { name: item.name })}
-            onclick={() => (picking = { row: item.row, current: item.name })}>{t.magicItemSwap}</button
+            onclick={() => (picking = { row: item.row, current: item.name })}
           >
+            {t.magicItemSwap}
+          </button>
           <button
             type="button"
             class="danger"
             {disabled}
             aria-label={fill(t.magicItemRemoveOf, { name: item.name })}
-            onclick={() => change([{ edit: magicItemField(item.row), text: '' }])}>{t.magicItemRemove}</button
+            onclick={() => change([{ edit: magicItemField(item.row), text: '' }])}
           >
+            {t.magicItemRemove}
+          </button>
         </span>
       </li>
     {:else}
@@ -89,8 +93,10 @@
       type="button"
       class="primary"
       disabled={disabled || !info || free === null}
-      onclick={() => (picking = { row: null, current: '' })}>{t.magicItemAdd}</button
+      onclick={() => (picking = { row: null, current: '' })}
     >
+      {t.magicItemAdd}
+    </button>
   {/snippet}
 </Modal>
 

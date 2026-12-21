@@ -129,9 +129,9 @@
         onclick={() => change([{ click: save.field }])}
       >
         <span class="dot" aria-hidden="true"></span>
-        <span class="name"
-          ><b>{t[`ability${save.key}`]}</b>{#if line}<small>{line}</small>{/if}</span
-        >
+        <span class="name">
+          <b>{t[`ability${save.key}`]}</b>{#if line}<small>{line}</small>{/if}
+        </span>
       </button>
     {/each}
   </div>
@@ -144,8 +144,9 @@
       <p class="line">{t.skillsLine}</p>
     </div>
     <div class="seg" role="group" aria-label={t.skillsMode}>
-      <button type="button" aria-pressed={mode === 'Prof'} onclick={() => (mode = 'Prof')}>{t.skillsProficiency}</button
-      >
+      <button type="button" aria-pressed={mode === 'Prof'} onclick={() => (mode = 'Prof')}>
+        {t.skillsProficiency}
+      </button>
       <button type="button" aria-pressed={mode === 'Exp'} onclick={() => (mode = 'Exp')}>{t.skillsExpertise}</button>
     </div>
   </header>
@@ -156,13 +157,13 @@
         {@const text = skillText(source, t)}
         <li>
           <b>{source.source}</b>
-          <span class="text" lang={text.text === source.text ? 'en' : undefined}
-            >{text.text}{#if text.rest}<small lang="en">{text.rest}</small>{/if}</span
-          >
+          <span class="text" lang={text.text === source.text ? 'en' : undefined}>
+            {text.text}{#if text.rest}<small lang="en">{text.rest}</small>{/if}
+          </span>
           {#if choice}
-            <span class="count" class:done={choice.chosen >= choice.choose}
-              >{fill(t.skillsChosen, { n: String(choice.chosen), of: String(choice.choose) })}</span
-            >
+            <span class="count" class:done={choice.chosen >= choice.choose}>
+              {fill(t.skillsChosen, { n: String(choice.chosen), of: String(choice.choose) })}
+            </span>
           {/if}
         </li>
       {/each}
@@ -184,9 +185,9 @@
         onclick={() => change([{ click: `${key} ${mode}` }])}
       >
         <span class="dot" aria-hidden="true"></span>
-        <span class="name"
-          ><b>{t[`skill${key}`]}</b>{#if line}<small>{line}</small>{/if}</span
-        >
+        <span class="name">
+          <b>{t[`skill${key}`]}</b>{#if line}<small>{line}</small>{/if}
+        </span>
         {#if isOn(fields, `${key} Exp`)}<span class="sr">{t.skillsExpertise}</span>{/if}
       </button>
     {/each}
@@ -207,16 +208,20 @@
                 class="quiet pick"
                 aria-label={pickLabel(row, kind)}
                 {disabled}
-                onclick={() => (picking = { kind, row: row.field })}>{t.skillsPick}</button
+                onclick={() => (picking = { kind, row: row.field })}
               >
+                {t.skillsPick}
+              </button>
             {:else if row.choice}
               <button
                 type="button"
                 class="quiet icon"
                 aria-label={fill(t.skillsChange, { name: row.name })}
                 {disabled}
-                onclick={() => (picking = { kind, row: row.field })}>✎</button
+                onclick={() => (picking = { kind, row: row.field })}
               >
+                ✎
+              </button>
             {/if}
             <!-- A choice slot may go too: a species changed late may offer a choice the player already
                  made by hand (a language "added by you" before). -->
@@ -226,8 +231,10 @@
                 class="quiet icon"
                 aria-label={fill(t.skillsRemove, { name: row.name })}
                 {disabled}
-                onclick={() => change([{ edit: row.field, text: '' }])}>✕</button
+                onclick={() => change([{ edit: row.field, text: '' }])}
               >
+                ✕
+              </button>
             {/if}
           </li>
         {/each}
@@ -236,8 +243,10 @@
             type="button"
             class="add"
             disabled={disabled || freeLangToolRow(fields, kind) === null}
-            onclick={() => (picking = { kind, row: null })}>+ {add}</button
+            onclick={() => (picking = { kind, row: null })}
           >
+            + {add}
+          </button>
         </li>
       </ul>
       {#if kind === 'Tool' && valueOf(fields, 'Too Text')}
@@ -260,8 +269,10 @@
             class="chip"
             aria-pressed={isOn(fields, field)}
             {disabled}
-            onclick={() => change([{ click: field }])}>{t[`prof_${key}`]}</button
+            onclick={() => change([{ click: field }])}
           >
+            {t[`prof_${key}`]}
+          </button>
         {/each}
         <input
           class="other"

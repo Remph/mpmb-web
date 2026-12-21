@@ -54,8 +54,10 @@
         aria-pressed={shown === color}
         disabled={locked}
         style:--dot={`var(--sheet-${color})`}
-        onclick={() => choose(color)}><span class="dot" aria-hidden="true"></span>{sheetColorName(t, color)}</button
+        onclick={() => choose(color)}
       >
+        <span class="dot" aria-hidden="true"></span>{sheetColorName(t, color)}
+      </button>
     {/each}
   </div>
   {#if !look.current.sheetColors}

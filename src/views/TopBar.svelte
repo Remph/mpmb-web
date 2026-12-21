@@ -67,8 +67,10 @@
       class="status"
       class:busy={open.status !== 'saved' && open.status !== 'readonly'}
       class:synced={open.status === 'saved' && sync === 'synced'}
-      aria-live="polite">{statusText}</span
+      aria-live="polite"
     >
+      {statusText}
+    </span>
   {/if}
   <div class="actions">
     {@render children()}

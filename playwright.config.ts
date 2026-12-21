@@ -6,7 +6,8 @@ import { NO_GUIDE, PORT } from './e2e/no-guide.ts';
 
 export default defineConfig({
   testDir: 'e2e',
-  // One character at a time: the engine is slow to start, and the test reads like a walkthrough.
+  // One character at a time: every open character keeps a processor busy while its engine starts, and on a busy
+  // machine a few tests meet races they otherwise don't (`pnpm e2e:slow` looks for those, with two at once).
   workers: 1,
   timeout: 180_000,
   expect: { timeout: 30_000 },
@@ -31,9 +32,14 @@ export default defineConfig({
     command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: false,
-    // The test build also offers the current sheet as this older version (src/sheet-versions.ts), so the
-    // update of a character saved on an older sheet can be tested before MPMB releases a new one.
-    env: { VITE_TEST_OLD_VERSION: '24.1.0' },
+    env: {
+      // The test build also offers the current sheet as this older version (src/sheet-versions.ts), so the
+      // update of a character saved on an older sheet can be tested before MPMB releases a new one.
+      VITE_TEST_OLD_VERSION: '24.1.0',
+      // And an open Lager asks for changes every half second, not every 5 (src/lager/lager.svelte.ts): the tests
+      // wait for such a read many times.
+      VITE_LAGER_POLL_MS: '500',
+    },
     timeout: 180_000,
   },
 });

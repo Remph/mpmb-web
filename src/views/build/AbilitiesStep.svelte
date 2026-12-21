@@ -213,18 +213,18 @@
     <div>
       <h2>{t.buildAbilities}</h2>
       <p>
-        {t.buildScoresLine}{#if method === 'points' && used !== null}{' · '}<span class:over={used > POINT_BUDGET}
-            >{used > POINT_BUDGET
+        {t.buildScoresLine}{#if method === 'points' && used !== null}{' · '}<span class:over={used > POINT_BUDGET}>
+            {used > POINT_BUDGET
               ? fill(t.buildPointsOver, { over: used - POINT_BUDGET })
-              : fill(t.buildPointsLeft, { left: POINT_BUDGET - used, budget: POINT_BUDGET })}</span
-          >{/if}
+              : fill(t.buildPointsLeft, { left: POINT_BUDGET - used, budget: POINT_BUDGET })}
+          </span>{/if}
       </p>
     </div>
     <div class="seg" role="group" aria-label={t.buildMethod}>
       {#each [['array', t.buildMethodArray], ['points', t.buildMethodPoints], ['typed', t.buildMethodTyped]] as [key, label] (key)}
-        <button type="button" aria-pressed={method === key} {disabled} onclick={() => setMethod(key as Method)}
-          >{label}</button
-        >
+        <button type="button" aria-pressed={method === key} {disabled} onclick={() => setMethod(key as Method)}>
+          {label}
+        </button>
       {/each}
     </div>
   </header>
@@ -259,9 +259,9 @@
     </div>
     {#each names as name, i (name)}
       <div class="row" role="row">
-        <span role="rowheader" class="name"
-          ><span class="long">{name}</span><span class="short" aria-hidden="true">{shorts[i]}</span></span
-        >
+        <span role="rowheader" class="name">
+          <span class="long">{name}</span><span class="short" aria-hidden="true">{shorts[i]}</span>
+        </span>
         <span role="cell" class="c base">
           {#if method === 'array'}
             <select
@@ -272,11 +272,11 @@
             >
               {#if !STANDARD_ARRAY.includes(base[i] ?? 0)}<option value={base[i]}>{base[i]}</option>{/if}
               {#each STANDARD_ARRAY as value (value)}
-                <option {value}
-                  >{holderOf(value, i) === -1
+                <option {value}>
+                  {holderOf(value, i) === -1
                     ? value
-                    : fill(t.buildArrayHeld, { value, ability: shorts[holderOf(value, i)] ?? '' })}</option
-                >
+                    : fill(t.buildArrayHeld, { value, ability: shorts[holderOf(value, i)] ?? '' })}
+                </option>
               {/each}
             </select>
           {:else if method === 'points'}
@@ -285,15 +285,19 @@
                 type="button"
                 aria-label={fill(t.buildScoreDown, { ability: name })}
                 disabled={disabled || (base[i] ?? 0) <= POINT_MIN}
-                onclick={() => writeBase(withScore(base, i, (base[i] ?? 0) - 1))}>−</button
+                onclick={() => writeBase(withScore(base, i, (base[i] ?? 0) - 1))}
               >
+                −
+              </button>
               <b>{base[i]}</b>
               <button
                 type="button"
                 aria-label={fill(t.buildScoreUp, { ability: name })}
                 disabled={disabled || !canRaise(base, i)}
-                onclick={() => writeBase(withScore(base, i, (base[i] ?? 0) + 1))}>+</button
+                onclick={() => writeBase(withScore(base, i, (base[i] ?? 0) + 1))}
               >
+                +
+              </button>
             </span>
           {:else}
             <input
@@ -317,8 +321,10 @@
               aria-pressed={backgroundCol[i] === 1}
               aria-label={fill(t.buildBgBonus, { ability: name, n: 1 })}
               disabled={disabled || !freeCanPick(backgroundCol, i)}
-              onclick={() => tapOne(i)}>+1</button
+              onclick={() => tapOne(i)}
             >
+              +1
+            </button>
           {:else if bgBonus && background && allowed.includes(i)}
             {#each [2, 1] as amount (amount)}
               <button
@@ -327,8 +333,10 @@
                 aria-pressed={bgBonus.allThree ? amount === 1 : (amount === 2 ? bgBonus.plus2 : bgBonus.plus1) === i}
                 aria-label={fill(t.buildBgBonus, { ability: name, n: amount })}
                 {disabled}
-                onclick={() => tapBg(i, amount as 1 | 2)}>+{amount}</button
+                onclick={() => tapBg(i, amount as 1 | 2)}
               >
+                +{amount}
+              </button>
             {/each}
           {:else if backgroundCol?.[i]}
             <span class="fixed">{signed(backgroundCol[i] ?? 0)}</span>
@@ -342,19 +350,24 @@
               type="button"
               aria-label={fill(t.buildScoreDown, { ability: `${name} (${t.buildColBonus})` })}
               disabled={disabled || !canLower(columns, i)}
-              onclick={() => write(stepBonus(columns, i, -1))}>−</button
+              onclick={() => write(stepBonus(columns, i, -1))}
             >
+              −
+            </button>
             <b>{signed(bonus[i] ?? 0)}</b>
             <button
               type="button"
               aria-label={fill(t.buildScoreUp, { ability: `${name} (${t.buildColBonus})` })}
               {disabled}
-              onclick={() => write(stepBonus(columns, i, 1))}>+</button
+              onclick={() => write(stepBonus(columns, i, 1))}
             >
+              +
+            </button>
           </span>
         </span>
-        <span role="cell" class="magic" class:none={!info.scores.magic[i]} lang="en">{info.scores.magic[i] || '–'}</span
-        >
+        <span role="cell" class="magic" class:none={!info.scores.magic[i]} lang="en">
+          {info.scores.magic[i] || '–'}
+        </span>
         <span role="cell" class="r total">{totals[i]}</span>
       </div>
     {/each}
@@ -378,8 +391,10 @@
                 type="button"
                 aria-pressed={freeMode === key}
                 {disabled}
-                onclick={() => setFreeMode(key as FreeMode)}>{label}</button
+                onclick={() => setFreeMode(key as FreeMode)}
               >
+                {label}
+              </button>
             {/each}
           </div>
         </div>
@@ -398,9 +413,9 @@
     {/each}
     <div class="more">
       <span>{t.buildScoresMore}</span>
-      <button type="button" {disabled} onclick={() => change([{ click: 'Ability Scores Button' }])}
-        >{t.buildOpenScores}</button
-      >
+      <button type="button" {disabled} onclick={() => change([{ click: 'Ability Scores Button' }])}>
+        {t.buildOpenScores}
+      </button>
     </div>
   </div>
 </section>

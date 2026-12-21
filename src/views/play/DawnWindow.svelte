@@ -45,13 +45,13 @@
   <div class="rows">
     {#each features as f (f.row)}
       <div class="row">
-        <span class="name"
-          >{plainName(f.name)}
-          <small
-            >{fill(t.dawnLeft, { left: f.max - f.used, total: f.max }) +
-              (f.dice ? ` · ${fill(t.dawnRegains, { dice: diceText(f.dice) })}` : '')}</small
-          ></span
-        >
+        <span class="name">
+          {plainName(f.name)}
+          <small>
+            {fill(t.dawnLeft, { left: f.max - f.used, total: f.max }) +
+              (f.dice ? ` · ${fill(t.dawnRegains, { dice: diceText(f.dice) })}` : '')}
+          </small>
+        </span>
         {#if f.used === 0}
           <span class="muted">{t.dawnFull}</span>
         {:else if f.dice}
@@ -86,9 +86,9 @@
   {/if}
   {#snippet actions()}
     <button type="button" onclick={onclose}>{t.cancel}</button>
-    <button type="button" class="primary" disabled={!anyUsed} onclick={() => onapply($state.snapshot(regained))}
-      >{t.dawnApply}</button
-    >
+    <button type="button" class="primary" disabled={!anyUsed} onclick={() => onapply($state.snapshot(regained))}>
+      {t.dawnApply}
+    </button>
   {/snippet}
 </Modal>
 

@@ -85,9 +85,9 @@
     <div class="detail" bind:this={detail}>
       {#if feat}
         <!-- Svelte trims the space inside the span: it stands on its own. -->
-        <button type="button" class="quiet back" onclick={back}
-          ><span aria-hidden="true">‹</span>{' '}{t.buildFeatBack}</button
-        >
+        <button type="button" class="quiet back" onclick={back}>
+          <span aria-hidden="true">‹</span>{' '}{t.buildFeatBack}
+        </button>
         <h3 tabindex="-1" bind:this={heading}>{feat.label}</h3>
         <p class="meta">{[feat.line, feat.source].filter(Boolean).join(' · ')}</p>
         {#if feat.text}

@@ -59,8 +59,10 @@
               type="button"
               class="quiet"
               aria-label={fill(t.syncForgetOneLabel, { device: device.name })}
-              onclick={() => forget(device.id)}>{t.syncForgetOne}</button
+              onclick={() => forget(device.id)}
             >
+              {t.syncForgetOne}
+            </button>
           {/if}
         </li>
       {/each}

@@ -4,7 +4,7 @@ How to work on MPMB Web: commands, where things are, sheet data. Deploy: [deploy
 
 ## Commands
 
-Needs Node 22 and pnpm 10.
+Needs Node 26 (`.node-version`) and pnpm 10 (the exact version is in `package.json`, "packageManager").
 
 ```sh
 pnpm install
@@ -91,7 +91,7 @@ only the engine's answer or the opened store shows, never for a fixed time.
 
 ## Sheet data
 
-Sheet data from a PDF (Node 22 runs the TypeScript directly):
+Sheet data from a PDF (Node runs the TypeScript directly):
 
 ```sh
 node tools/extract-sheet.ts <blank Colorful A4.pdf>            # src/engine/data/colorful-a4.json

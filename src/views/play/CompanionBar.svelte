@@ -175,18 +175,18 @@
     <div class="inner">
       <div class="line">
         {#if current}
-          <button type="button" class="back" onclick={() => onshow(null)}
-            >← {fill(t.companionBack, { name: character })}</button
-          >
+          <button type="button" class="back" onclick={() => onshow(null)}>
+            ← {fill(t.companionBack, { name: character })}
+          </button>
           <span class="now"><b>{nameOf(current)}</b> <small>{hpText(current)}</small></span>
         {:else if currentForm}
-          <button type="button" class="back" onclick={() => onshow(null)}
-            >← {fill(t.companionBack, { name: character })}</button
-          >
-          <span class="now"
-            ><b>{currentForm.name}</b>
-            <small>{formKey(currentForm) === inFormKey ? t.formNow : t.formKind}</small></span
-          >
+          <button type="button" class="back" onclick={() => onshow(null)}>
+            ← {fill(t.companionBack, { name: character })}
+          </button>
+          <span class="now">
+            <b>{currentForm.name}</b>
+            <small>{formKey(currentForm) === inFormKey ? t.formNow : t.formKind}</small>
+          </span>
         {:else if inForm}
           <span class="now"><b>{fill(t.characterAs, { name: character, form: inForm.name })}</b></span>
         {:else}

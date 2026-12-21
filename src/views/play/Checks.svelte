@@ -119,9 +119,9 @@
             >
               <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
               ></span>{a.save}
-              {#if e}<span class="edge {e}" aria-hidden="true"
-                  >{arrowOf(e, doubled(`${a.key} ST`, e))}<span class="word">{short(e)}</span></span
-                >{/if}
+              {#if e}<span class="edge {e}" aria-hidden="true">
+                  {arrowOf(e, doubled(`${a.key} ST`, e))}<span class="word">{short(e)}</span>
+                </span>{/if}
             </button>
           </td>
         </tr>
@@ -147,10 +147,13 @@
           <span>
             <span class="prof" class:no={!s.proficient} class:exp={s.expertise}></span>{t[`skill${s.key}`]}
             <span class="ability">{t[`short${s.ability}`]}</span>
-            {#if e}<span class="edge {e}"
-                ><span aria-hidden="true">{arrowOf(e, doubled(s.key, e))}<span class="word">{short(e)}</span></span
-                ><span class="sr-only">, {edgeWord(t, e, doubled(s.key, e))}</span></span
-              >{/if}
+            {#if e}<span class="edge {e}">
+                <span aria-hidden="true">{arrowOf(e, doubled(s.key, e))}<span class="word">{short(e)}</span></span><span
+                  class="sr-only"
+                >
+                  , {edgeWord(t, e, doubled(s.key, e))}
+                </span>
+              </span>{/if}
           </span>
           <b>{s.bonus}</b>
         </button>

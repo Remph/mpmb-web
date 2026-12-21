@@ -63,9 +63,9 @@
     {:else}
       <div class="tile hp">
         <span>{d.hitPoints}</span>
-        <b
-          >{monster.hp ?? '–'}{#if monster.hpDice}<small>{monster.hpDice}</small>{/if}</b
-        >
+        <b>
+          {monster.hp ?? '–'}{#if monster.hpDice}<small>{monster.hpDice}</small>{/if}
+        </b>
       </div>
     {/if}
     <div class="tile ac"><span>{d.acShort}</span><b>{monster.ac ?? '–'}</b></div>
@@ -98,9 +98,9 @@
 
   {#if defences.length}
     <p class="defences">
-      {#each defences as { key, text }, i (key)}{#if i}{' · '}{/if}<span
-          ><b>{d[key]}</b>{' '}<span lang={textLang}>{text}</span></span
-        >{/each}
+      {#each defences as { key, text }, i (key)}{#if i}{' · '}{/if}<span>
+          <b>{d[key]}</b>{' '}<span lang={textLang}>{text}</span>
+        </span>{/each}
     </p>
   {/if}
 
