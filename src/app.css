@@ -375,6 +375,37 @@
   --rarity-artifact-soft: #401c1e;
 }
 
+/* The Lager's tags and filter chips name their rarity by class; the components paint with --rarity and its ground. */
+.rarity.common {
+  --rarity: var(--rarity-common);
+  --rarity-soft: var(--rarity-common-soft);
+}
+
+.rarity.uncommon {
+  --rarity: var(--rarity-uncommon);
+  --rarity-soft: var(--rarity-uncommon-soft);
+}
+
+.rarity.rare {
+  --rarity: var(--rarity-rare);
+  --rarity-soft: var(--rarity-rare-soft);
+}
+
+.rarity.very-rare {
+  --rarity: var(--rarity-very-rare);
+  --rarity-soft: var(--rarity-very-rare-soft);
+}
+
+.rarity.legendary {
+  --rarity: var(--rarity-legendary);
+  --rarity-soft: var(--rarity-legendary-soft);
+}
+
+.rarity.artifact {
+  --rarity: var(--rarity-artifact);
+  --rarity-soft: var(--rarity-artifact-soft);
+}
+
 /*
  * On #app (the open character) or one card of the character list, below <html>: an accent set on an element
  * wins over the one it would inherit from any theme, whatever their selectors weigh. The top bar gets a stripe.
