@@ -8,6 +8,7 @@
   import { BREAKPOINTS } from '../breakpoints.ts';
   import type { Edge } from '../play/edge.ts';
   import { readWeaponMarks } from '../play/edge.ts';
+  import { readHidden } from '../play/action-edit.ts';
   import type { Texts } from '../i18n.ts';
   import { dawn, dawnFeatures, longRest, pactSlots, shortRest } from '../play/rules.ts';
   import { readOnly } from '../session.svelte.ts';
@@ -626,6 +627,8 @@
                 {ondouble}
                 weaponMarks={readWeaponMarks(open.meta.homebrew?.weaponEdges)}
                 onweaponmark={(weapon, mark) => void session.setWeaponEdge(weapon, mark)}
+                hiddenActions={readHidden(open.meta.homebrew?.hiddenActions)}
+                onhideaction={(kind, text, hide) => void session.setActionHidden(kind, text, hide)}
                 {t}
               />
             {:else if shownTab === 'spells'}
