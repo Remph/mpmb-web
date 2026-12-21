@@ -131,6 +131,33 @@ describe('connecting', () => {
     expect(await laptop.sync.connect(CODE, 'Laptop')).toBe('offline');
     expect(laptop.sync.on).toBe(false);
   });
+
+  test('a build without a service keeps a stored code but never uses it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const laptop = await Device.on(service);
+    await laptop.sync.connect(CODE, 'Laptop');
+    laptop.sync.stop();
+    service.log.length = 0;
+    const stored = [...laptop.values];
+
+    const none = new Sync(
+      { ...hostOf(laptop), store: () => laptop.store },
+      () => ui.en,
+      service.fetcher,
+      storageOf(laptop),
+      '',
+    );
+    expect(none.available).toBe(false);
+    expect(none.on).toBe(false);
+    expect(none.state).toBe('off');
+    none.start();
+    await vi.advanceTimersByTimeAsync(120_000);
+    none.stop();
+    expect(service.log).toEqual([]);
+    // Built again with the service, the device is still signed in.
+    expect([...laptop.values]).toEqual(stored);
+    expect(laptop.sync.available).toBe(true);
+  });
 });
 
 describe('the character cap', () => {

@@ -60,6 +60,11 @@ export class LagerStore {
     return this.player() !== null;
   }
 
+  /** Whether this copy of the app has a sync service, which keeps the Lager, at all. */
+  get available(): boolean {
+    return this.api.available;
+  }
+
   /** Reads the Lager, or only learns that it hasn't changed. */
   async refresh(): Promise<void> {
     if (!this.on) {

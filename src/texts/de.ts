@@ -46,6 +46,8 @@ export const de = {
   storedSynced: 'Deine Charaktere liegen in diesem Browser und beim Abgleich. Eine Sicherung ist eine Kopie für dich.',
   syncOffTitle: 'Zwischen deinen Geräten abgleichen',
   syncOffLine: 'Mit deinem Code aus vier Wörtern folgen dir deine Charaktere auf jedes Gerät.',
+  syncNoService:
+    'Für diese Ausgabe der App ist kein Sync eingerichtet. Charaktere bringst du per Sicherungsdatei auf andere Geräte.',
   syncConnect: 'Code eingeben',
   syncOnTitle: 'Abgeglichen mit deinem Code',
   syncWaitingTitle: 'Änderungen gehen gleich raus',
@@ -877,6 +879,7 @@ export const de = {
   lagerLine: 'Das Lager der Gruppe: {items} im Lager, {gold} Gold.',
   lagerLineEmpty: 'Das Lager der Gruppe, für alle mit einem Sync-Code.',
   lagerLineOff: 'Das Lager der Gruppe braucht deinen Sync-Code (auf der Startseite).',
+  lagerLineNoService: 'Das Lager der Gruppe braucht Sync, und der ist für diese Ausgabe der App nicht eingerichtet.',
   lagerOpen: 'Lager öffnen',
   lagerChanged: 'Zuletzt geändert von {who}, {when}',
   lagerLoading: 'Das Lager wird geladen …',

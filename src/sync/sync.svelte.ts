@@ -161,10 +161,12 @@ export class Sync {
     private readonly storage?: KeyValues | null,
     base?: string,
   ) {
-    this.account = readAccount(storage);
+    this.api = new SyncApi(() => this.account?.token ?? null, base, fetcher);
+    // Without a service (a build without VITE_SYNC_URL) a code stored earlier stays stored but unused: no round
+    // could reach anything, and the start page says sync isn't set up instead.
+    this.account = this.api.available ? readAccount(storage) : null;
     // With an account the page starts with a round (start()), unless auto sync is off.
     this.state = !this.account ? 'off' : this.account.auto ? 'syncing' : 'manual';
-    this.api = new SyncApi(() => this.account?.token ?? null, base, fetcher);
     // The switch turned in another tab of this browser: follow it, or a tab left open would go on sending the
     // try-outs (both tabs share the characters) after the player turned auto sync off.
     if (typeof window !== 'undefined') {
@@ -176,6 +178,11 @@ export class Sync {
 
   get on(): boolean {
     return this.account !== null;
+  }
+
+  /** Whether this copy of the app has a sync service at all; without one the start page offers no code. */
+  get available(): boolean {
+    return this.api.available;
   }
 
   /** Whether this device syncs by itself (true without an account: nothing to switch off). */

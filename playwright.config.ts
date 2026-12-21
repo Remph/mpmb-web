@@ -39,6 +39,9 @@ export default defineConfig({
       // And an open Lager asks for changes every half second, not every 5 (src/lager/lager.svelte.ts): the tests
       // wait for such a read many times.
       VITE_LAGER_POLL_MS: '500',
+      // The sync and Lager tests answer in place of a service at this address (e2e/fake-service.ts); it is the one
+      // the Content-Security-Policy that preview sends (public/.htaccess) lets the page call.
+      VITE_SYNC_URL: 'https://sync.remph.de',
     },
     timeout: 180_000,
   },

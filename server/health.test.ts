@@ -108,7 +108,7 @@ describe('requests', () => {
   });
 
   it('sends its own HTTPS-only header on every answer, errors too', async () => {
-    // remph.de's Strict-Transport-Security leaves out its subdomains.
+    // The main site's Strict-Transport-Security may leave out its subdomains.
     const { handle } = service({}, null);
     const server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));
@@ -121,12 +121,20 @@ describe('requests', () => {
     }
   });
 
-  it('allow the app’s origin and the extra ones, nothing else', () => {
-    const allowed = allowedOrigins({ ALLOWED_ORIGINS: 'http://localhost:5173, ' });
-    expect(corsHeaders('https://remph.de', allowed)['Access-Control-Allow-Origin']).toBe('https://remph.de');
+  it('allow the origins in ALLOWED_ORIGINS, nothing else', () => {
+    const allowed = allowedOrigins({ ALLOWED_ORIGINS: 'https://app.example.org, http://localhost:5173, ' });
+    expect(corsHeaders('https://app.example.org', allowed)['Access-Control-Allow-Origin']).toBe(
+      'https://app.example.org',
+    );
     expect(corsHeaders('http://localhost:5173', allowed)['Access-Control-Allow-Origin']).toBe('http://localhost:5173');
     expect(corsHeaders('https://example.com', allowed)).toEqual({ Vary: 'Origin' });
     expect(corsHeaders(undefined, allowed)).toEqual({ Vary: 'Origin' });
+  });
+
+  it('allow no origin at all without ALLOWED_ORIGINS', () => {
+    const allowed = allowedOrigins({});
+    expect(allowed.size).toBe(0);
+    expect(corsHeaders('https://remph.de', allowed)).toEqual({ Vary: 'Origin' });
   });
 });
 
