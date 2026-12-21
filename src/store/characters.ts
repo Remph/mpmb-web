@@ -8,6 +8,8 @@ import type { SheetChange } from '../engine/sheet-changes.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
 import type { UltCharges } from '../homebrew/ult.ts';
 import type { SetupChoice } from '../play/attack-setup.ts';
+import { readHidden } from '../play/action-edit.ts';
+import type { HiddenAction } from '../play/action-edit.ts';
 import { readWeaponMarks } from '../play/edge.ts';
 import type { DoubleMarks, WeaponMarks } from '../play/edge.ts';
 import type { Effect } from '../play/effects.ts';
@@ -63,6 +65,8 @@ export interface CharacterHomebrew {
   doubleEdges?: DoubleMarks;
   /** Attack marks for one weapon only, by the weapon's name (src/play/edge.ts). */
   weaponEdges?: WeaponMarks;
+  /** Action rows MPMB filled that the player hid from the Actions card (src/play/action-edit.ts). */
+  hiddenActions?: HiddenAction[];
 }
 
 /** A character moved to a new release of MPMB's sheet with MPMB's own import. */
@@ -418,7 +422,7 @@ export function describeCharacter(
 
 /** A plain copy (the page's values can be reactive proxies, which IndexedDB can't store). */
 export function copyHomebrew(homebrew: CharacterHomebrew): CharacterHomebrew {
-  const { ult, effects, acEdge, attackChoices, wildShape, doubleEdges, weaponEdges } = homebrew;
+  const { ult, effects, acEdge, attackChoices, wildShape, doubleEdges, weaponEdges, hiddenActions } = homebrew;
   return {
     ...(ult ? { ult: { ...ult } } : {}),
     ...(effects ? { effects: effects.map(copyEffect) } : {}),
@@ -427,6 +431,7 @@ export function copyHomebrew(homebrew: CharacterHomebrew): CharacterHomebrew {
     ...(wildShape ? { wildShape: { ...wildShape } } : {}),
     ...(doubleEdges ? { doubleEdges: { ...doubleEdges } } : {}),
     ...(weaponEdges ? { weaponEdges: readWeaponMarks(weaponEdges) } : {}),
+    ...(hiddenActions ? { hiddenActions: readHidden(hiddenActions) } : {}),
   };
 }
 
