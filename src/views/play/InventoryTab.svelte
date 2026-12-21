@@ -9,6 +9,7 @@
   import type { MagicItemDetail } from '../../engine/magic-item-text.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
+  import type { LagerSheet } from '../../lager/take-store.ts';
   import type { Potion } from '../../play/potions.ts';
   import { readInventory, valueOf } from '../../play/read.ts';
   import type { GearItem } from '../../play/read.ts';
@@ -41,6 +42,22 @@
     item: (name) => magicItem(name),
   };
   const inventory = $derived(readInventory(fields));
+  /** The sheet as the Lager's Take and Store see it; a getter each, so they read the sheet as it is now. */
+  const sheet: LagerSheet = {
+    get name() {
+      return valueOf(fields, 'PC Name').trim();
+    },
+    get fields() {
+      return fields;
+    },
+    get inventory() {
+      return inventory;
+    },
+    get disabled() {
+      return disabled;
+    },
+    change: (steps) => change(steps),
+  };
 
   /** The healing potion whose Drink button was tapped: a gear row's, or a magic item's. */
   let drinking: Drinking | null = $state(null);
@@ -86,7 +103,7 @@
   </section>
 {/if}
 
-{#if lager}<LagerLine store={lager} {mpmb} {t} />{/if}
+{#if lager}<LagerLine store={lager} {mpmb} {sheet} {t} />{/if}
 
 <style>
   .panel {

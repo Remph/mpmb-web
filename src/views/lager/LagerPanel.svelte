@@ -40,16 +40,22 @@
   import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
   import LagerPlaceWindow from './LagerPlaceWindow.svelte';
   import LagerGroupWindow from './LagerGroupWindow.svelte';
+  import LagerStoreWindow from './LagerStoreWindow.svelte';
+  import type { LagerSheet } from '../../lager/take-store.ts';
+  import type { Step } from '../../session.svelte.ts';
 
   interface Props {
     store: LagerStore;
     /** MPMB's magic items, to fill in an item from. */
     mpmb: MpmbMagicItems;
+    /** The open character's sheet, for Take and Store. */
+    sheet?: LagerSheet;
     onclose: () => void;
     t: Texts;
   }
 
-  let { store, mpmb, onclose, t }: Props = $props();
+  let { store, mpmb, sheet, onclose, t }: Props = $props();
+  let storing = $state(false);
 
   // Fresh numbers while the panel is open, and a clock for "Last changed …, just now".
   $effect(() => store.watch());
@@ -134,6 +140,11 @@
 
   function send(ops: Op[]): void {
     void store.change(ops);
+  }
+
+  /** Take and Store: the Lager first; the sheet changes only once the service has the change. */
+  async function move(ops: Op[], steps: Step[]): Promise<void> {
+    if ((await store.change(ops)) && steps.length) sheet?.change(steps);
   }
 
   async function importFile(input: HTMLInputElement): Promise<void> {
@@ -251,6 +262,11 @@
         {draftCount ? fill(t.lagerApplyChanges, { count: draftCount }) : t.apply}
       </button>
     {:else}
+      {#if sheet?.name}
+        <button type="button" disabled={readonly || !lager || sheet.disabled} onclick={() => (storing = true)}>
+          {t.lagerStoreOpen}
+        </button>
+      {/if}
       <button type="button" class="primary" disabled={readonly || !lager} onclick={() => (adding = { group: null })}>
         {t.lagerAdd}
       </button>
@@ -286,8 +302,22 @@
     {t}
   />
 {/if}
+{#if storing && lager && sheet}
+  <LagerStoreWindow
+    {lager}
+    {sheet}
+    onstore={(ops, steps) => void move(ops, steps)}
+    onclose={() => (storing = false)}
+    {t}
+  />
+{/if}
 {#if byId(itemOpen) && lager}
   <LagerItemWindow
+    {sheet}
+    onmove={(ops, steps) => {
+      void move(ops, steps);
+      itemOpen = null;
+    }}
     item={byId(itemOpen) as LagerItem}
     {lager}
     {mpmb}
