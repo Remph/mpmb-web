@@ -639,8 +639,10 @@
             {:else if shownTab === 'inventory'}
               <InventoryTab
                 {fields}
+                characterId={open.meta.id}
                 {disabled}
                 {change}
+                changeOn={(id, steps) => session.changeOn(id, steps)}
                 load={() => session.builderInfo()}
                 magicItem={(name) => session.magicItem(name)}
                 lager={session.lager}

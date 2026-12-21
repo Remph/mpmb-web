@@ -22,8 +22,11 @@
 
   interface Props {
     fields: FieldViews;
+    characterId: string;
     disabled: boolean;
     change: (steps: Step[]) => void;
+    /** `change` for a character by id, after the Lager answered (session.changeOn). */
+    changeOn: LagerSheet['change'];
     /** MPMB's lists, for "Change magic items". */
     load: () => Promise<BuilderInfo | null>;
     /** One magic item's full entry from MPMB's list, for the Lager. */
@@ -33,7 +36,7 @@
     t: Texts;
   }
 
-  let { fields, disabled, change, load, magicItem, lager, t }: Props = $props();
+  let { fields, characterId, disabled, change, changeOn, load, magicItem, lager, t }: Props = $props();
   const mpmb: MpmbMagicItems = {
     get available() {
       return !disabled;
@@ -44,6 +47,9 @@
   const inventory = $derived(readInventory(fields));
   /** The sheet as the Lager's Take and Store see it; a getter each, so they read the sheet as it is now. */
   const sheet: LagerSheet = {
+    get id() {
+      return characterId;
+    },
     get name() {
       return valueOf(fields, 'PC Name').trim();
     },
@@ -56,7 +62,7 @@
     get disabled() {
       return disabled;
     },
-    change: (steps) => change(steps),
+    change: (id, steps) => changeOn(id, steps),
   };
 
   /** The healing potion whose Drink button was tapped: a gear row's, or a magic item's. */

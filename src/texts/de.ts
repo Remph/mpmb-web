@@ -968,8 +968,7 @@ export const de = {
   lagerElsewhere: 'Bei {place}',
   lagerInLager: 'Im Lager',
   lagerStoreBack: 'Ins Lager legen',
-  lagerTakeHint:
-    'Nehmen trägt ihn bei den magischen Gegenständen ein und setzt ihn hier zu {name}. Ins Lager legen, bei einem Gegenstand, den {name} trägt, nimmt ihn vom Bogen und zurück ins Lager.',
+  lagerNotOnSheet: 'Kein magischer Gegenstand auf dem Bogen von {name} heißt so: nur das Lager ändert sich.',
   lagerStoreOpen: 'Vom Bogen einlagern',
   lagerStoreTitle: 'Vom Bogen von {name} einlagern',
   lagerStoreButton: '{count} ins Lager legen',
@@ -977,7 +976,6 @@ export const de = {
   lagerStoreInto: 'nach {group}',
   lagerStoreNew: 'in eine neue Gruppe, {group}',
   lagerStoreBackTo: 'zurück ins Lager',
-  lagerStoreNoName: 'Gib dem Charakter erst einen Namen: das Lager führt, was er trägt, unter seinem Namen.',
   lagerGroupMagic: 'Magische Gegenstände',
   lagerGroupGear: 'Ausrüstung',
   lagerAdd: '+ Hinzufügen',

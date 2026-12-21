@@ -943,8 +943,7 @@ export const en = {
   lagerElsewhere: 'With {place}',
   lagerInLager: 'In the Lager',
   lagerStoreBack: 'Store in the Lager',
-  lagerTakeHint:
-    'Take puts it into Magic items and moves it to {name} here. Store, on an item {name} carries, takes it out of the sheet and back into the Lager.',
+  lagerNotOnSheet: 'No magic item on {name}’s sheet has this name: only the Lager changes.',
   lagerStoreOpen: 'Store from the sheet',
   lagerStoreTitle: 'Store from {name}’s sheet',
   lagerStoreButton: 'Store {count} in the Lager',
@@ -952,7 +951,6 @@ export const en = {
   lagerStoreInto: 'into {group}',
   lagerStoreNew: 'into a new group, {group}',
   lagerStoreBackTo: 'back to the Lager',
-  lagerStoreNoName: 'Give the character a name first: the Lager lists what it carries by name.',
   lagerGroupMagic: 'Magic items',
   lagerGroupGear: 'Gear',
   lagerAdd: '+ Add',

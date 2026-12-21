@@ -41,8 +41,7 @@
   import LagerPlaceWindow from './LagerPlaceWindow.svelte';
   import LagerGroupWindow from './LagerGroupWindow.svelte';
   import LagerStoreWindow from './LagerStoreWindow.svelte';
-  import type { LagerSheet } from '../../lager/take-store.ts';
-  import type { Step } from '../../session.svelte.ts';
+  import { afterTake, type LagerSheet, type Move } from '../../lager/take-store.ts';
 
   interface Props {
     store: LagerStore;
@@ -142,9 +141,25 @@
     void store.change(ops);
   }
 
-  /** Take and Store: the Lager first; the sheet changes only once the service has the change. */
-  async function move(ops: Op[], steps: Step[]): Promise<void> {
-    if ((await store.change(ops)) && steps.length) sheet?.change(steps);
+  /**
+   * Take and Store wait while a change is on its way: a Take would find the row still free that the one before it is
+   * about to fill, and an item just stored would still be on the sheet to store again.
+   */
+  const busy = $derived(!sheet || sheet.disabled || store.sending > 0);
+
+  /**
+   * Take and Store: the Lager first; the sheet changes only once the service has the change. All it needs is read
+   * before the wait: the player may close the panel or open another character meanwhile.
+   */
+  async function move({ ops, steps, taken }: Move): Promise<void> {
+    if (!sheet) return;
+    const lagerStore = store;
+    const { id, name, change } = sheet;
+    if (!(await lagerStore.change(ops)) || !steps.length) return;
+    const fields = await change(id, steps);
+    if (!taken || !fields || !lagerStore.lager) return;
+    const follow = afterTake(taken, fields, lagerStore.lager, name);
+    if (follow.length) await lagerStore.change(follow);
   }
 
   async function importFile(input: HTMLInputElement): Promise<void> {
@@ -263,7 +278,7 @@
       </button>
     {:else}
       {#if sheet?.name}
-        <button type="button" disabled={readonly || !lager || sheet.disabled} onclick={() => (storing = true)}>
+        <button type="button" disabled={readonly || !lager || busy} onclick={() => (storing = true)}>
           {t.lagerStoreOpen}
         </button>
       {/if}
@@ -306,7 +321,8 @@
   <LagerStoreWindow
     {lager}
     {sheet}
-    onstore={(ops, steps) => void move(ops, steps)}
+    {busy}
+    onstore={(stored) => void move(stored)}
     onclose={() => (storing = false)}
     {t}
   />
@@ -314,8 +330,9 @@
 {#if byId(itemOpen) && lager}
   <LagerItemWindow
     {sheet}
-    onmove={(ops, steps) => {
-      void move(ops, steps);
+    {busy}
+    onmove={(moved) => {
+      void move(moved);
       itemOpen = null;
     }}
     item={byId(itemOpen) as LagerItem}

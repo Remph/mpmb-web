@@ -4,7 +4,17 @@ import { describe, expect, test } from 'vitest';
 import type { GearItem, Inventory, MagicItem } from '../play/read.ts';
 import type { FieldView, FieldViews } from '../worker/views.ts';
 import { applyOps, EMPTY_LAGER, type Lager, type Op } from './lager.ts';
-import { carriedBy, landing, storable, storeItems, takeItem, type StorePick } from './take-store.ts';
+import {
+  afterTake,
+  carriedBy,
+  landing,
+  onSheet,
+  storable,
+  storeBack,
+  storeItems,
+  takeItem,
+  type StorePick,
+} from './take-store.ts';
 
 const NOW = Date.parse('2026-12-21T18:00:00Z');
 const NAMES = { magic: 'Magic items', gear: 'Gear' };
@@ -58,6 +68,7 @@ describe('take', () => {
     expect(takeItem(item('cloak'), fields, 'Anna')).toEqual({
       ops: [{ op: 'set', id: 'cloak', place: 'Anna' }],
       steps: [{ edit: 'Extra.Magic Item 2', text: 'Cloak of Protection', cancelable: true }],
+      taken: { item: item('cloak'), row: 2 },
     });
   });
 
@@ -70,7 +81,49 @@ describe('take', () => {
     expect(carriedBy(item('cloak'), 'Anna')).toBe(false);
     expect(carriedBy(item('cloak'), '')).toBe(false);
   });
+
+  test('a name longer than the Lager keeps places is still the same character', () => {
+    const long = 'Anna '.repeat(30);
+    const move = takeItem(item('cloak'), { 'Extra.Magic Item 1': view('') }, long)!;
+    expect(carriedBy(applyOps(STOCKED, move.ops, 'Anna', NOW).items[0]!, long)).toBe(true);
+  });
 });
+
+describe('after a take, the Lager follows the sheet', () => {
+  const wand = { ...item('wand'), place: 'Bram' };
+  const taken = { item: wand, row: 1 };
+
+  test('MPMB refused the item (the row is empty): back to where it was', () => {
+    const fields = { 'Extra.Magic Item 1': view('') };
+    expect(afterTake(taken, fields, STOCKED, 'Anna')).toEqual([{ op: 'set', id: 'wand', place: 'Bram' }]);
+    const stored = { item: { ...wand, place: '' }, row: 1 };
+    expect(afterTake(stored, fields, STOCKED, 'Anna')).toEqual([{ op: 'set', id: 'wand', place: 'Lager' }]);
+  });
+
+  test('MPMB named the item after the picked version: so does the Lager, and Store finds it again', () => {
+    const fields = { 'Extra.Magic Item 1': view('Wand of Magic Missiles (blue)') };
+    const ops = afterTake(taken, fields, STOCKED, 'Anna');
+    expect(ops).toEqual([{ op: 'set', id: 'wand', name: 'Wand of Magic Missiles (blue)' }]);
+    const after = applyOps(STOCKED, ops, 'Anna', NOW);
+    const inventory = { magicItems: [magic(1, 'Wand of Magic Missiles (blue)')] } as unknown as Inventory;
+    expect(onSheet(after.items[1]!, inventory)?.row).toBe(1);
+  });
+
+  test('nothing to follow: the same name, or the item went elsewhere meanwhile', () => {
+    const same = { 'Extra.Magic Item 1': view('wand of magic missiles') };
+    expect(afterTake(taken, same, STOCKED, 'Anna')).toEqual([]);
+    const moved = applyOps(STOCKED, [{ op: 'set', id: 'wand', place: 'Lager' }], 'Anna', NOW);
+    expect(afterTake(taken, { 'Extra.Magic Item 1': view('') }, moved, 'Anna')).toEqual([]);
+  });
+});
+
+/** The steps that leave a magic item row as MPMB's blank sheet has it. */
+const emptied = (row: number) => [
+  { edit: `Extra.Magic Item ${row}`, text: '' },
+  { edit: `Extra.Magic Item Description ${row}`, text: '' },
+  { edit: `Extra.Magic Item Note ${row}`, text: '' },
+  { edit: `Extra.Magic Item Weight ${row}`, text: '0' },
+];
 
 describe('store', () => {
   test('a magic item the Lager lists with the character goes back; a new one joins the magic items', () => {
@@ -93,10 +146,39 @@ describe('store', () => {
         rarity: 'uncommon',
       },
     ]);
-    expect(steps).toEqual([
-      { edit: 'Extra.Magic Item 1', text: '' },
-      { edit: 'Extra.Magic Item 2', text: '' },
+    expect(steps).toEqual([...emptied(1), ...emptied(2)]);
+  });
+
+  test('two of one name on the sheet, one in the Lager: the second is a new entry, not lost', () => {
+    const picks: StorePick[] = [
+      { kind: 'magic', item: magic(1, 'Wand of Magic Missiles') },
+      { kind: 'magic', item: magic(2, 'Wand of Magic Missiles') },
+    ];
+    const { ops } = storeItems(picks, STOCKED, 'Anna', NAMES, () => 'new');
+    const after = applyOps(STOCKED, ops, 'Anna', NOW);
+    const wands = after.items.filter((entry) => entry.name === 'Wand of Magic Missiles');
+    expect(wands.map((entry) => [entry.id, entry.place])).toEqual([
+      ['wand', 'Lager'],
+      ['new', 'Lager'],
     ]);
+  });
+
+  test('from the item itself: this entry goes back, and only its own row leaves the sheet', () => {
+    const inventory = {
+      magicItems: [magic(1, 'Bag of Holding'), { ...magic(2, 'wand of magic missiles '), attuned: true }],
+    } as unknown as Inventory;
+    expect(storeBack(item('wand'), inventory)).toEqual({
+      ops: [{ op: 'set', id: 'wand', place: 'Lager' }],
+      steps: [{ click: 'Extra.Magic Item Attuned 2' }, ...emptied(2)],
+    });
+    // Listed with the character by hand, under a name the sheet doesn't have: only the Lager changes.
+    expect(storeBack(item('cloak'), inventory).steps).toEqual([]);
+  });
+
+  test("a new entry's note has line breaks the Lager can show", () => {
+    const pick: StorePick = { kind: 'magic', item: { ...magic(1, 'Odd Lantern'), description: 'Glows.\rHums.' } };
+    const { ops } = storeItems([pick], STOCKED, 'Anna', NAMES, () => 'new');
+    expect(ops[0]).toMatchObject({ op: 'add', note: 'Glows.\nHums.' });
   });
 
   test('gear counts up a material of the same name, else is new; a row without a count is one', () => {
@@ -112,6 +194,16 @@ describe('store', () => {
     ]);
     expect(steps).toHaveLength(8);
     expect(steps[0]).toEqual({ edit: 'Adventuring Gear Row 1', text: '' });
+  });
+
+  test('two gear rows of one name become one material, in whole numbers', () => {
+    const picks: StorePick[] = [
+      { kind: 'gear', item: gear(1, 'Torch', 5) },
+      { kind: 'gear', item: gear(2, 'torch', 1.5) },
+    ];
+    const { ops } = storeItems(picks, STOCKED, 'Anna', NAMES, () => 'new');
+    const after = applyOps(STOCKED, ops, 'Anna', NOW);
+    expect(after.items.slice(STOCKED.items.length).map((entry) => [entry.name, entry.count])).toEqual([['Torch', 7]]);
   });
 
   test('an empty Lager gets one group of each kind it needs, made once', () => {
@@ -140,10 +232,10 @@ describe('store', () => {
     });
   });
 
-  test('only gear rows with a name are offered', () => {
+  test('only gear rows with a name and something left are offered', () => {
     const inventory = {
       magicItems: [magic(1, 'Bag of Holding')],
-      gear: [gear(1, 'Torch', 1), gear(2, '  ', null)],
+      gear: [gear(1, 'Torch', 1), gear(2, '  ', null), gear(3, 'Chalk', 0)],
       freeRow: { gear: 3, extra: null },
       coins: [],
     } as unknown as Inventory;

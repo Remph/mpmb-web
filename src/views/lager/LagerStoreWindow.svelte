@@ -5,21 +5,31 @@
 -->
 <script lang="ts">
   import { fill, type Texts } from '../../i18n.ts';
-  import type { Lager, Op } from '../../lager/lager.ts';
-  import { landing, storable, storeItems, type LagerSheet, type StorePick } from '../../lager/take-store.ts';
+  import type { Lager } from '../../lager/lager.ts';
+  import {
+    amountOf,
+    landing,
+    storable,
+    storeItems,
+    type Landing,
+    type LagerSheet,
+    type Move,
+    type StorePick,
+  } from '../../lager/take-store.ts';
   import Modal from '../../popups/Modal.svelte';
-  import type { Step } from '../../session.svelte.ts';
   import { rarityWord } from './rarity.ts';
 
   interface Props {
     lager: Lager;
     sheet: LagerSheet;
-    onstore: (ops: Op[], steps: Step[]) => void;
+    /** The sheet can't change now, or a change to the Lager is on its way. */
+    busy: boolean;
+    onstore: (move: Move) => void;
     onclose: () => void;
     t: Texts;
   }
 
-  let { lager, sheet, onstore, onclose, t }: Props = $props();
+  let { lager, sheet, busy, onstore, onclose, t }: Props = $props();
 
   const picks = $derived(storable(sheet.inventory));
   const keyOf = (pick: StorePick): string => (pick.kind === 'magic' ? `magic ${pick.item.row}` : pick.item.nameField);
@@ -32,14 +42,26 @@
     ].filter((section) => section.items.length),
   );
 
+  /** Where each row lands with what is ticked now, by keyOf. */
+  const landings = $derived.by(() => {
+    const back = new Set<string>();
+    return new Map(
+      picks.map((pick): [string, Landing] => {
+        const target = landing(pick, lager, sheet.name, back);
+        if ('item' in target && pick.kind === 'magic' && chosen.includes(keyOf(pick))) back.add(target.item.id);
+        return [keyOf(pick), target];
+      }),
+    );
+  });
+
   /** "Uncommon · back to the Lager", "3 · into Materials". */
   function line(pick: StorePick): string {
-    const target = landing(pick, lager, sheet.name);
-    const first = pick.kind === 'magic' ? rarityWord(pick.item.rarity, t) : String(pick.item.amount ?? 1);
+    const first = pick.kind === 'magic' ? rarityWord(pick.item.rarity, t) : String(amountOf(pick.item));
+    const target = landings.get(keyOf(pick)) ?? { group: null };
     return `${first} · ${destination(pick, target)}`;
   }
 
-  function destination(pick: StorePick, target: ReturnType<typeof landing>): string {
+  function destination(pick: StorePick, target: Landing): string {
     if ('item' in target && pick.kind === 'magic') return t.lagerStoreBackTo;
     const groupId = 'item' in target ? target.item.group : target.group;
     const group = lager.groups.find((entry) => entry.id === groupId);
@@ -54,8 +76,7 @@
 
   function store(): void {
     const names = { magic: t.lagerGroupMagic, gear: t.lagerGroupGear };
-    const { ops, steps } = storeItems(ticked, lager, sheet.name, names, () => crypto.randomUUID());
-    if (ops.length) onstore(ops, steps);
+    if (ticked.length) onstore(storeItems(ticked, lager, sheet.name, names, () => crypto.randomUUID()));
     onclose();
   }
 </script>
@@ -83,7 +104,7 @@
 
   {#snippet actions()}
     <button type="button" class="quiet" onclick={onclose}>{t.cancel}</button>
-    <button type="button" class="primary" disabled={!ticked.length || sheet.disabled} onclick={store}>
+    <button type="button" class="primary" disabled={!ticked.length || busy} onclick={store}>
       {fill(t.lagerStoreButton, { count: ticked.length })}
     </button>
   {/snippet}
