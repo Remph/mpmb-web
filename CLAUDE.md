@@ -85,7 +85,8 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
   ones and stay zoomed (`e2e/phone.spec.ts` checks the windows it opens).
 - Colours come only from the theme tokens in `src/app.css` (every theme, light and dark); components never
   ask for `prefers-color-scheme`. `test/theme-guard.test.ts` fails otherwise.
-- Every visible text in German and English (`src/i18n.ts`; a missing key is a type error).
+- Every visible text in German and English (`src/texts/en.ts` and `de.ts`; a missing key is a type error). The app loads
+  only the language on screen (`src/i18n.ts`, `loadTexts`); tests read both through `src/texts/both.ts`.
 - Comment non-obvious code; explain the "why", not the "what".
 - Comments say why the code is as it is, for any reader of this public repo. No project history in them: no
   dates of decisions, no names (who picked or asked), no "mock A", milestone (M14), PR, review, finding, playtest
