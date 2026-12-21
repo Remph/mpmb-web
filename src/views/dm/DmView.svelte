@@ -109,8 +109,10 @@
           <button
             type="button"
             aria-pressed={dmSettings.current.units === choice.value}
-            onclick={() => dmSettings.set({ units: choice.value })}>{d[choice.label]}</button
+            onclick={() => dmSettings.set({ units: choice.value })}
           >
+            {d[choice.label]}
+          </button>
         {/each}
       </div>
     </div>
@@ -122,8 +124,10 @@
           <button
             type="button"
             aria-pressed={dmSettings.current.blocks === choice}
-            onclick={() => dmSettings.set({ blocks: choice })}>{choice === 'one' ? d.blocksOne : d.blocksAll}</button
+            onclick={() => dmSettings.set({ blocks: choice })}
           >
+            {choice === 'one' ? d.blocksOne : d.blocksAll}
+          </button>
         {/each}
       </div>
     </div>

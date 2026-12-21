@@ -92,9 +92,9 @@
     <h2 id="companion-hp-title">{t.hpTitle}</h2>
     <p class="numbers"><span class="now">0</span> <span class="max">/ {hp.max}</span></p>
     <p class="gone-text">{fill(t.companionGoneText, { spell: gone })}</p>
-    <button type="button" class="primary again" {disabled} onclick={oncastagain}
-      >{fill(t.companionCastAgain, { spell: gone })}</button
-    >
+    <button type="button" class="primary again" {disabled} onclick={oncastagain}>
+      {fill(t.companionCastAgain, { spell: gone })}
+    </button>
   </section>
 {:else if hp.max !== null}
   <section class="hp" aria-labelledby="companion-hp-title">

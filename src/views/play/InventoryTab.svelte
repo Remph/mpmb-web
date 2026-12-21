@@ -266,9 +266,9 @@
   <div class="head">
     <h2 id="magic-title">{t.magicItems}</h2>
     {#if attuned}<span class="muted">{attuned} {t.attuned}</span>{/if}
-    <button type="button" class="change" aria-label={t.magicItemsChangeLabel} onclick={() => (changingMagic = true)}
-      >{t.magicItemsChange}</button
-    >
+    <button type="button" class="change" aria-label={t.magicItemsChangeLabel} onclick={() => (changingMagic = true)}>
+      {t.magicItemsChange}
+    </button>
   </div>
   <!-- Tiles like the Actions card, in one quiet tint: the kind colours mean actions there. -->
   {#if inventory.magicItems.length}
@@ -281,12 +281,13 @@
             aria-expanded={itemOpen === item.row}
             aria-controls="magic-text"
             onclick={() => (itemOpen = itemOpen === item.row ? null : item.row)}
-            >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</button
           >
+            {item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}
+          </button>
         {:else}
-          <span class="item"
-            >{item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}</span
-          >
+          <span class="item">
+            {item.name}{#if item.attuned}<span class="tag">{t.attuned}</span>{/if}
+          </span>
         {/if}
       {/each}
       {#if openItem}
@@ -305,8 +306,9 @@
               aria-label={fill(t.potionDrinkLabel, { name })}
               {disabled}
               onclick={(ev) => openDrink(name, itemPotion, ev.currentTarget)}
-              >{@render flask()}<span>{t.potionDrink}</span></button
             >
+              {@render flask()}<span>{t.potionDrink}</span>
+            </button>
           {/if}
           <!-- MPMB's own attunement box: ticking it applies the item's features, unticking removes them
                  (playtest 2026-11-07). The rules allow three; MPMB doesn't stop a fourth, so neither do we. -->
@@ -319,11 +321,12 @@
                 aria-pressed={openItem.attuned}
                 {disabled}
                 onclick={() => change([{ click: `Extra.Magic Item Attuned ${openItem.row}` }])}
-                ><span class="dot" aria-hidden="true"></span>{t.attuneSwitch}</button
               >
-              {#if !openItem.attuned && attuned >= 3}<span class="muted"
-                  >{fill(t.attuneFull, { n: String(attuned) })}</span
-                >{/if}
+                <span class="dot" aria-hidden="true"></span>{t.attuneSwitch}
+              </button>
+              {#if !openItem.attuned && attuned >= 3}<span class="muted">
+                  {fill(t.attuneFull, { n: String(attuned) })}
+                </span>{/if}
             </div>
           {/if}
         </div>
@@ -337,18 +340,18 @@
 <section class="panel" aria-labelledby="gear-title">
   <div class="head">
     <h2 id="gear-title">{t.gear}</h2>
-    {#if inventory.carried}<span class="muted"
-        >{inventory.capacity
+    {#if inventory.carried}<span class="muted">
+        {inventory.capacity
           ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
-          : inventory.carried}</span
-      >{/if}
+          : inventory.carried}
+      </span>{/if}
   </div>
   {#if hasExtra}
     <div class="lists" role="group" aria-label={t.gear}>
       {#each LISTS as [key, label] (key)}
-        <button type="button" aria-pressed={list === key} onclick={() => (list = key)}
-          >{t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span></button
-        >
+        <button type="button" aria-pressed={list === key} onclick={() => (list = key)}>
+          {t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span>
+        </button>
       {/each}
     </div>
   {/if}
@@ -376,8 +379,9 @@
                 aria-label={fill(t.potionDrinkLabel, { name: item.name })}
                 disabled={disabled || item.amount === 0}
                 onclick={(ev) => openDrink(item.name, potion, ev.currentTarget, item)}
-                >{@render flask()}<span class="word">{t.potionDrink}</span></button
               >
+                {@render flask()}<span class="word">{t.potionDrink}</span>
+              </button>
             {/if}
             {#if item.amount !== null}
               <Stepper
@@ -399,17 +403,20 @@
               aria-label={fill(t.itemDetailsOf, { name: item.name })}
               {disabled}
               onclick={() => (detailsOf = item.nameField)}
-              >{#if item.weight}{item.amount !== null
-                  ? fill(t.weightEach, { weight: item.weight })
-                  : item.weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}</button
             >
+              {#if item.weight}{item.amount !== null
+                  ? fill(t.weightEach, { weight: item.weight })
+                  : item.weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}
+            </button>
             <button
               type="button"
               class="more"
               aria-label={fill(t.itemMenu, { name: item.name })}
               {disabled}
-              onclick={() => change([{ click: item.button, menuTitle: item.name }])}>···</button
+              onclick={() => change([{ click: item.button, menuTitle: item.name }])}
             >
+              ···
+            </button>
           </span>
         </li>
       {/each}
@@ -437,8 +444,10 @@
               click: `${list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear'} Button ${free}`,
               menuTitle: t.addFromLists,
             },
-          ])}>···</button
+          ])}
       >
+        ···
+      </button>
     </div>
   {/if}
   {#if list === 'gear'}
@@ -446,22 +455,24 @@
       type="button"
       class="lists-menu"
       {disabled}
-      onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}>{t.addPack}</button
+      onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}
     >
+      {t.addPack}
+    </button>
   {/if}
 </section>
 
 {#snippet flask()}
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
-    ><path
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <path
       d="M9 3h6M10 3v5.5L5.5 17a3 3 0 0 0 2.7 4h7.6a3 3 0 0 0 2.7-4L14 8.5V3"
       fill="none"
       stroke="currentColor"
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
-    /><path d="M7.5 14h9" stroke="currentColor" stroke-width="2" /></svg
-  >
+    /><path d="M7.5 14h9" stroke="currentColor" stroke-width="2" />
+  </svg>
 {/snippet}
 
 {#if drinking}
@@ -486,13 +497,13 @@
       <button type="button" class="choice" {disabled} onclick={() => drink('bonus')}>
         <span class="k">{formula}</span>
         <b>{t.potionBonus}</b>
-        <small
-          >{fill(t.potionBonusLine, {
+        <small>
+          {fill(t.potionBonusLine, {
             formula,
             least: leastValue(potion.formula),
             full: fullValue(potion.formula),
-          })}</small
-        >
+          })}
+        </small>
       </button>
     </div>
     {#if drinking.amountField}<p class="hint">{t.potionCountHint}</p>{/if}
@@ -550,12 +561,12 @@
   </div>
   {#if inventory.lifestyle || total !== null}
     <div class="purse">
-      <span
-        >{#if inventory.lifestyle}{fill(inventory.lifestyleCost ? t.lifestyleCost : t.lifestyle, {
+      <span>
+        {#if inventory.lifestyle}{fill(inventory.lifestyleCost ? t.lifestyleCost : t.lifestyle, {
             name: inventory.lifestyle,
             cost: inventory.lifestyleCost,
-          })}{/if}</span
-      >
+          })}{/if}
+      </span>
       {#if total !== null}<span>{fill(t.goldTotal, { total: number.format(total) })}</span>{/if}
     </div>
   {/if}

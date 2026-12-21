@@ -41,8 +41,9 @@
           aria-checked={on}
           aria-labelledby={`homebrew-${key}`}
           onclick={() => homebrew.set(key, !on)}
-          ><span class="track"><span class="knob"></span></span>{on ? t.switchOn : t.switchOff}</button
         >
+          <span class="track"><span class="knob"></span></span>{on ? t.switchOn : t.switchOff}
+        </button>
       </li>
     {/each}
   </ul>

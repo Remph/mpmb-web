@@ -141,11 +141,12 @@
         aria-pressed={isCurrent(choice)}
         {disabled}
         onclick={() => mark(choice)}
-        >{#if choice.edge}<span aria-hidden="true">{arrowOf(choice.edge, choice.double)}</span>{/if}
-        <span class="words"
-          >{t[choice.text]}{#if choice.line}<small>{t[choice.line]}</small>{/if}</span
-        ></button
       >
+        {#if choice.edge}<span aria-hidden="true">{arrowOf(choice.edge, choice.double)}</span>{/if}
+        <span class="words">
+          {t[choice.text]}{#if choice.line}<small>{t[choice.line]}</small>{/if}
+        </span>
+      </button>
     {/each}
   </div>
   {#if onlyOne}

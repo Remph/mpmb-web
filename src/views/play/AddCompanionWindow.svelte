@@ -138,10 +138,10 @@
               checked={picked === id}
               onchange={() => choose(tpl, c, level)}
             />
-            <span class="name"
-              ><b>{c.name}</b>{#if page && c.name.toLowerCase() === page.creature.toLowerCase()}
-                <span class="tag">{t.companionNow}</span>{/if}</span
-            >
+            <span class="name">
+              <b>{c.name}</b>{#if page && c.name.toLowerCase() === page.creature.toLowerCase()}
+                <span class="tag">{t.companionNow}</span>{/if}
+            </span>
             <small>{line(c)}</small>
             {#if c.note}<small class="note">{c.note}</small>{/if}
           </label>
@@ -150,9 +150,9 @@
               <span class="levels-title" id="slot-level">{t.companionSlotLevel}</span>
               <div class="seg" role="radiogroup" aria-labelledby="slot-level">
                 {#each levels as l (l.level)}
-                  <button type="button" role="radio" aria-checked={level === l.level} onclick={() => (level = l.level)}
-                    >{l.level}</button
-                  >
+                  <button type="button" role="radio" aria-checked={level === l.level} onclick={() => (level = l.level)}>
+                    {l.level}
+                  </button>
                 {/each}
               </div>
               {#if stats}

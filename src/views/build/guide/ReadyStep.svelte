@@ -57,14 +57,14 @@
     <div class="attack">
       <small>{t.guideAttack}</small>
       <b>{attack.name}</b>
-      <span
-        >{[
+      <span>
+        {[
           attack.toHit && fill(t.guideAttackHit, { hit: attack.toHit }),
           [attack.damage, attack.damageType].filter(Boolean).join(' '),
         ]
           .filter(Boolean)
-          .join(' · ')}</span
-      >
+          .join(' · ')}
+      </span>
     </div>
   {/if}
   <p class="open">{open.length ? fill(t.guideOpenList, { list }) : t.guideNothingOpen}</p>

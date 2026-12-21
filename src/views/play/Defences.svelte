@@ -28,9 +28,9 @@
     {#each rows as row (row.kind)}
       <div class="row">
         <!-- The short label for the eye, the full one for screen readers ("Adv. vs" reads badly). -->
-        <span class="label"
-          ><span aria-hidden="true" title={row.long}>{row.label}</span><span class="sr">{row.long}</span></span
-        >
+        <span class="label">
+          <span aria-hidden="true" title={row.long}>{row.label}</span><span class="sr">{row.long}</span>
+        </span>
         <ul aria-label={row.long}>
           {#each row.items as item, j (j)}<li class={row.kind}>{item}</li>{/each}
         </ul>

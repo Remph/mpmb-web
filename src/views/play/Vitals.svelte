@@ -396,12 +396,12 @@
 
 {#snippet raised()}
   <div class="lowered raised">
-    <span
-      >{fill(t.hpMaxRaised, { count: raisedBy })}{' '}<small>· {fill(t.hpMaxNormal, { max: hp.max ?? 0 })}</small></span
-    >
-    <button type="button" {disabled} aria-label={fill(t.hpMaxEndLabel, { max: hp.max ?? 0 })} onclick={endRaised}
-      >{t.hpMaxEnd}</button
-    >
+    <span>
+      {fill(t.hpMaxRaised, { count: raisedBy })}{' '}<small>· {fill(t.hpMaxNormal, { max: hp.max ?? 0 })}</small>
+    </span>
+    <button type="button" {disabled} aria-label={fill(t.hpMaxEndLabel, { max: hp.max ?? 0 })} onclick={endRaised}>
+      {t.hpMaxEnd}
+    </button>
   </div>
 {/snippet}
 
@@ -427,9 +427,9 @@
 {#snippet lowered()}
   <div class="lowered">
     <span>{fill(t.hpMaxLowered, { count: lost })} <s>{hp.max}</s></span>
-    <button type="button" {disabled} aria-label={fill(t.hpMaxRestoreLabel, { max: hp.max ?? 0 })} onclick={restoreMax}
-      >{t.hpMaxRestore}</button
-    >
+    <button type="button" {disabled} aria-label={fill(t.hpMaxRestoreLabel, { max: hp.max ?? 0 })} onclick={restoreMax}>
+      {t.hpMaxRestore}
+    </button>
   </div>
 {/snippet}
 
@@ -442,9 +442,9 @@
       <span class="now">{hpOnScreen}</span>
       {@render maxText()}
       <!-- The number alone, in the temp colour: "+5 temporär" didn't fit beside the buttons. -->
-      {#if temp > 0}<span class="temp"
-          ><span aria-hidden="true">+{temp}</span><span class="sr">{fill(t.tempHp, { count: temp })}</span></span
-        >{/if}
+      {#if temp > 0}<span class="temp">
+          <span aria-hidden="true">+{temp}</span><span class="sr">{fill(t.tempHp, { count: temp })}</span>
+        </span>{/if}
     </p>
     <div class="strip-buttons">
       {#if acTile && !form}
@@ -458,12 +458,15 @@
           {disabled}
           bind:this={acButton}
           onclick={() => (markingAc = true)}
-          ><small>{acTile.short ?? acTile.label}</small><b
-            >{acTile.value}{#if acBadge}<span class="badge">{acBadge}</span>{/if}{#if acEdge}<span
-                class="edge against {acEdge}">{arrowOf(acEdge, acDouble)}</span
-              >{/if}</b
-          ></button
         >
+          <small>{acTile.short ?? acTile.label}</small><b>
+            {acTile.value}{#if acBadge}<span class="badge">{acBadge}</span>{/if}{#if acEdge}<span
+                class="edge against {acEdge}"
+              >
+                {arrowOf(acEdge, acDouble)}
+              </span>{/if}
+          </b>
+        </button>
       {/if}
       <button
         type="button"
@@ -472,11 +475,13 @@
         onclick={() => {
           lowersMax = false;
           pad = 'damage';
-        }}><b aria-hidden="true">−</b><small>{t.damage}</small></button
+        }}
       >
-      <button type="button" {disabled} onclick={() => openHeal()}
-        ><b aria-hidden="true">+</b><small>{t.heal}</small></button
-      >
+        <b aria-hidden="true">−</b><small>{t.damage}</small>
+      </button>
+      <button type="button" {disabled} onclick={() => openHeal()}>
+        <b aria-hidden="true">+</b><small>{t.heal}</small>
+      </button>
     </div>
     {@render bar()}
     {#if activeNow.length}
@@ -511,8 +516,10 @@
         onclick={() => {
           lowersMax = false;
           pad = 'damage';
-        }}>{t.damage}</button
+        }}
       >
+        {t.damage}
+      </button>
       <button type="button" {disabled} onclick={() => openHeal()}>{t.heal}</button>
       <button type="button" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
     </div>
@@ -553,12 +560,13 @@
             aria-label={`${tile.label} ${tile.value}${initiativeEdge ? `, ${wordOf(t, initiativeEdge, initiativeDouble)}` : ''}`}
             bind:this={initiativeTile}
             onclick={() => rollInitiative(tile.value)}
-            ><span class="k">{tile.label}</span><span class="v"
-              >{tile.value}{#if initiativeEdge}<span class="edge {initiativeEdge}" aria-hidden="true"
-                  >{arrowOf(initiativeEdge, initiativeDouble)}</span
-                >{/if}</span
-            ></button
           >
+            <span class="k">{tile.label}</span><span class="v">
+              {tile.value}{#if initiativeEdge}<span class="edge {initiativeEdge}" aria-hidden="true">
+                  {arrowOf(initiativeEdge, initiativeDouble)}
+                </span>{/if}
+            </span>
+          </button>
         {:else if tile.kind === 'ac'}
           <!-- Tapping AC marks how enemies roll against the character, like initiative's mark. -->
           <button
@@ -573,17 +581,20 @@
             {disabled}
             bind:this={acTileButton}
             onclick={() => (markingAc = true)}
-            ><span class="k" title={tile.short !== tile.label ? tile.label : undefined}
-              >{tile.short ?? tile.label}{#if acEdge}<small class="against {acEdge}"
-                  >{acEdge === 'adv' ? t.acEdgeShortAdv : t.acEdgeShortDis}</small
-                >{/if}</span
-            ><span class="v"
-              >{tile.value}{#if acBadge}<span class="badge" aria-hidden="true">{acBadge}</span>{/if}{#if acEdge}<span
-                  class="edge against {acEdge}"
-                  aria-hidden="true">{arrowOf(acEdge, acDouble)}</span
-                >{/if}</span
-            ></button
           >
+            <span class="k" title={tile.short !== tile.label ? tile.label : undefined}>
+              {tile.short ?? tile.label}{#if acEdge}<small class="against {acEdge}">
+                  {acEdge === 'adv' ? t.acEdgeShortAdv : t.acEdgeShortDis}
+                </small>{/if}
+            </span><span class="v">
+              {tile.value}{#if acBadge}<span class="badge" aria-hidden="true">{acBadge}</span>{/if}{#if acEdge}<span
+                  class="edge against {acEdge}"
+                  aria-hidden="true"
+                >
+                  {arrowOf(acEdge, acDouble)}
+                </span>{/if}
+            </span>
+          </button>
         {:else if tile.kind === 'speed'}
           <button
             type="button"
@@ -595,16 +606,16 @@
             {disabled}
             bind:this={speedTile}
             onclick={() => (editingSpeed = true)}
-            ><span class="k">{tile.label}</span><span class="v">{tile.value}</span></button
           >
+            <span class="k">{tile.label}</span><span class="v">{tile.value}</span>
+          </button>
         {:else}
           <div class="tile" style:--stat={statColor(tile.kind)} style:--stat-soft={statSoft(tile.kind)}>
             {#if tile.short && tile.short !== tile.label}
               <!-- The short name for the eye (with the full one as its tooltip), the full name for screen readers. -->
-              <span class="k"
-                ><span aria-hidden="true" title={tile.label}>{tile.short}</span><span class="sr">{tile.label}</span
-                ></span
-              >
+              <span class="k">
+                <span aria-hidden="true" title={tile.label}>{tile.short}</span><span class="sr">{tile.label}</span>
+              </span>
             {:else}
               <span class="k">{tile.label}</span>
             {/if}<span class="v">{tile.value}</span>
@@ -622,8 +633,10 @@
           aria-label={`${t.hitDice}: ${hp.hitDice.map((hd) => `${hd.total - hd.used}/${hd.total} ${hd.die}`).join(', ')}`}
           {disabled}
           bind:this={diceTile}
-          onclick={() => (diceOpen = true)}><span class="k">{t.hitDice}</span><span class="v">{diceLeft}</span></button
+          onclick={() => (diceOpen = true)}
         >
+          <span class="k">{t.hitDice}</span><span class="v">{diceLeft}</span>
+        </button>
       {/if}
     </div>
   {/if}
@@ -650,8 +663,10 @@
           aria-haspopup="dialog"
           {disabled}
           bind:this={effectsButton}
-          onclick={() => (editingEffects = true)}>{t.effectsChange}</button
+          onclick={() => (editingEffects = true)}
         >
+          {t.effectsChange}
+        </button>
       {/if}
     </div>
     <div class="chips">
@@ -663,8 +678,9 @@
           aria-pressed={effectOn(effect)}
           {disabled}
           onclick={() => toggleEffect(effect.id)}
-          ><span class="dot" aria-hidden="true"></span>{effectName(effect)}</button
         >
+          <span class="dot" aria-hidden="true"></span>{effectName(effect)}
+        </button>
       {/each}
       {#if !effects.length}
         <button
@@ -673,8 +689,10 @@
           aria-haspopup="dialog"
           {disabled}
           bind:this={effectsButton}
-          onclick={() => (editingEffects = true)}>+ {t.addEffect}</button
+          onclick={() => (editingEffects = true)}
         >
+          + {t.addEffect}
+        </button>
       {/if}
       {#each conditions.active as c (c)}
         <button
@@ -682,13 +700,16 @@
           class="chip cond"
           aria-label={fill(t.removeCondition, { name: conditionName(c) })}
           {disabled}
-          onclick={() => change([{ click: `Condition.${c}` }])}>{conditionName(c)} ✕</button
+          onclick={() => change([{ click: `Condition.${c}` }])}
         >
+          {conditionName(c)} ✕
+        </button>
       {/each}
       {#if conditions.exhaustion > 0}
-        <button type="button" class="chip cond" aria-haspopup="dialog" {disabled} onclick={() => (picking = true)}
-          >{t.exhaustion} {conditions.exhaustion}</button
-        >
+        <button type="button" class="chip cond" aria-haspopup="dialog" {disabled} onclick={() => (picking = true)}>
+          {t.exhaustion}
+          {conditions.exhaustion}
+        </button>
       {/if}
       <button
         type="button"
@@ -696,8 +717,10 @@
         aria-label={t.addCondition}
         aria-haspopup="dialog"
         {disabled}
-        onclick={() => (picking = true)}>+ {t.addConditionShort}</button
+        onclick={() => (picking = true)}
       >
+        + {t.addConditionShort}
+      </button>
       {#each effectsOn as effect (effect.id)}
         <p class="effect-on">{summary(effect)}</p>
       {/each}
@@ -835,8 +858,10 @@
           class:on={conditions.active.includes(c)}
           aria-pressed={conditions.active.includes(c)}
           {disabled}
-          onclick={() => change([{ click: `Condition.${c}` }])}>{conditionName(c)}</button
+          onclick={() => change([{ click: `Condition.${c}` }])}
         >
+          {conditionName(c)}
+        </button>
       {/each}
     </div>
     <div class="exhaustion">

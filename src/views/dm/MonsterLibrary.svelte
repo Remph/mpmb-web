@@ -75,9 +75,9 @@
     <a class="new" href={dmHref({ place: 'new', from: null })}>{d.newButton}</a>
     <div class="list-head">
       <h2 id="monsters-title">{d.monsters}</h2>
-      <span class="count" aria-live="polite"
-        >{filtered ? fill(d.countShown, { count: shown.length, total: monsters.length }) : monsters.length}</span
-      >
+      <span class="count" aria-live="polite">
+        {filtered ? fill(d.countShown, { count: shown.length, total: monsters.length }) : monsters.length}
+      </span>
     </div>
     <label class="field">
       <span>{d.search}</span>
@@ -116,11 +116,13 @@
               aria-current={monster.id === picked ? 'true' : undefined}
             >
               <span class="name" lang={monster.source === 'srd' ? 'en' : undefined}>{monster.name}</span>
-              <span class="sub"
-                ><span lang={monster.source === 'srd' ? 'en' : undefined}>{monster.kind}</span
-                >{#if monster.source === 'own'}{monster.kind ? ' · ' : ''}<span class="yours">{d.yours}</span
-                  >{/if}</span
-              >
+              <span class="sub">
+                <span lang={monster.source === 'srd' ? 'en' : undefined}>
+                  {monster.kind}
+                </span>{#if monster.source === 'own'}{monster.kind ? ' · ' : ''}<span class="yours">
+                    {d.yours}
+                  </span>{/if}
+              </span>
               <span class="cr"><small>{d.crShort}</small> {monster.cr || '–'}</span>
             </a>
           </li>

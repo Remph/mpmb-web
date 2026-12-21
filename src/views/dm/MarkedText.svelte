@@ -14,12 +14,15 @@
   const segments = $derived(marked(text));
 </script>
 
-{#each segments as segment, i (i)}{#if segment.kind === 'hit'}<span class="hit">{segment.text}</span
-    >{:else if segment.kind === 'damage'}<span class="dmg"
-      >{segment.text}{#if dice && segment.dice}<span class="dice">{' '}({segment.dice})</span>{/if}</span
-    >{:else if segment.kind === 'condition'}<span class="cond">{segment.text}</span>{:else if segment.kind === 'em'}<em
-      >{segment.text}</em
-    >{:else if segment.kind === 'strong'}<strong>{segment.text}</strong>{:else}{segment.text}{/if}{/each}
+{#each segments as segment, i (i)}{#if segment.kind === 'hit'}<span class="hit">
+      {segment.text}
+    </span>{:else if segment.kind === 'damage'}<span class="dmg">
+      {segment.text}{#if dice && segment.dice}<span class="dice">{' '}({segment.dice})</span>{/if}
+    </span>{:else if segment.kind === 'condition'}<span class="cond">
+      {segment.text}
+    </span>{:else if segment.kind === 'em'}<em>{segment.text}</em>{:else if segment.kind === 'strong'}<strong>
+      {segment.text}
+    </strong>{:else}{segment.text}{/if}{/each}
 
 <style>
   /* Three marks, one look each: nothing else in a text is coloured. */

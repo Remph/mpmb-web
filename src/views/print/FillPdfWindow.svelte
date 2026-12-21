@@ -89,9 +89,9 @@
       <button type="button" class="primary" onclick={onclose}>{t.close}</button>
     {:else}
       <button type="button" onclick={onclose}>{t.cancel}</button>
-      <button type="button" class="primary" disabled={phase.step === 'working'} onclick={() => input?.click()}
-        >{phase.step === 'failed' ? t.fillPdfOther : t.fillPdfChoose}</button
-      >
+      <button type="button" class="primary" disabled={phase.step === 'working'} onclick={() => input?.click()}>
+        {phase.step === 'failed' ? t.fillPdfOther : t.fillPdfChoose}
+      </button>
     {/if}
   {/snippet}
 </Modal>

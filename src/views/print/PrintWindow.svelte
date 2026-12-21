@@ -59,9 +59,9 @@
 
   {#snippet actions()}
     <button type="button" onclick={onclose}>{t.cancel}</button>
-    <button type="button" class="primary" disabled={!picked.length} onclick={() => onprint(picked, blank)}
-      >{t.printButton}</button
-    >
+    <button type="button" class="primary" disabled={!picked.length} onclick={() => onprint(picked, blank)}>
+      {t.printButton}
+    </button>
   {/snippet}
 </Modal>
 

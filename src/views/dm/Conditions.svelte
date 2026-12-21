@@ -45,8 +45,10 @@
         type="button"
         class="x"
         aria-label={fill(d.takeOff, { name: nameOf(condition.key) })}
-        onclick={() => onremove(condition.key)}>×</button
+        onclick={() => onremove(condition.key)}
       >
+        ×
+      </button>
     </span>
   {/each}
   {#if adding}

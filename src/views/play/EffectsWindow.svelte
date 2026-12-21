@@ -141,8 +141,9 @@
           class="choice mark {mark.edge}"
           aria-pressed={effect[key] === mark.edge}
           onclick={() => (effect[key] = mark.edge)}
-          >{#if mark.edge}<span aria-hidden="true">{ARROW[mark.edge]}</span>{' '}{/if}{t[mark.text]}</button
         >
+          {#if mark.edge}<span aria-hidden="true">{ARROW[mark.edge]}</span>{' '}{/if}{t[mark.text]}
+        </button>
       {/each}
     </div>
   </div>
@@ -156,13 +157,13 @@
       {@render number(effect, 'hit', t.effectHit, MAX_BONUS)}
       {@render number(effect, 'damage', t.effectDamage, MAX_BONUS)}
       {@render speed(effect)}
-      <label class="part"
-        ><span class="label">{t.effectSkill}</span>
+      <label class="part">
+        <span class="label">{t.effectSkill}</span>
         <select bind:value={effect.skill}>
           <option value="">{t.effectSkillNone}</option>
           {#each SKILLS as [key] (key)}<option value={key}>{t[`skill${key}`]}</option>{/each}
-        </select></label
-      >
+        </select>
+      </label>
       {@render marks(effect, 'against', t.effectAgainst)}
       {@render marks(effect, 'attackEdge', t.effectAttackEdge)}
     </div>
@@ -187,9 +188,9 @@
         {@render number(quick, 'acNumber', t.effectAc, MAX_AC_NUMBER)}
         {@render speed(quick)}
         {#if quickOn}<p class="note">{t.quickIsOn}</p>{/if}
-        <button type="button" class="quick-on" disabled={!quickSet || quickOn} onclick={switchQuickOn}
-          >{t.quickSwitchOn}</button
-        >
+        <button type="button" class="quick-on" disabled={!quickSet || quickOn} onclick={switchQuickOn}>
+          {t.quickSwitchOn}
+        </button>
       </div>
     </details>
     {#each list as effect, i (effect.id)}
@@ -197,14 +198,14 @@
       {@const rows = weaponRows(fields, effect.weaponAbility)}
       <fieldset class="effect" disabled={on}>
         <legend class="sr">{effect.name || t.addEffect}</legend>
-        <label class="name"
-          >{t.effectName}<input
+        <label class="name">
+          {t.effectName}<input
             type="text"
             maxlength={MAX_NAME}
             placeholder={t.effectNamePlaceholder}
             bind:value={effect.name}
-          /></label
-        >
+          />
+        </label>
         {#if on}<p class="note">{t.effectIsOn}</p>{/if}
         <div class="part">
           <span class="label" id={`ac-${effect.id}`}>{t.effectAc}</span>
@@ -215,8 +216,10 @@
                   type="button"
                   class="choice"
                   aria-pressed={effect.acAbility === a}
-                  onclick={() => (effect.acAbility = a)}>{abilityText(a, t.effectNone)}</button
+                  onclick={() => (effect.acAbility = a)}
                 >
+                  {abilityText(a, t.effectNone)}
+                </button>
               {/each}
             </div>
             <Stepper
@@ -239,8 +242,10 @@
                 type="button"
                 class="choice"
                 aria-pressed={effect.weaponAbility === a}
-                onclick={() => (effect.weaponAbility = a)}>{abilityText(a, t.effectSame)}</button
+                onclick={() => (effect.weaponAbility = a)}
               >
+                {abilityText(a, t.effectSame)}
+              </button>
             {/each}
           </div>
           {#if effect.weaponAbility && !on}
@@ -257,8 +262,10 @@
           type="button"
           class="remove"
           aria-label={fill(t.effectRemoveLabel, { name: effect.name || t.addEffect })}
-          onclick={() => list.splice(i, 1)}>{t.effectRemove}</button
+          onclick={() => list.splice(i, 1)}
         >
+          {t.effectRemove}
+        </button>
       </fieldset>
     {/each}
     {#if list.length < MAX_EFFECTS}

@@ -72,9 +72,9 @@
         <div class="chips" role="group" aria-labelledby="bg-variant-label">
           <button type="button" aria-pressed={!shownVariant} onclick={() => (variant = '')}>{background.name}</button>
           {#each background.variants as v (v.key)}
-            <button type="button" aria-pressed={v.key === shownVariant?.key} onclick={() => (variant = v.key)}
-              >{v.name}</button
-            >
+            <button type="button" aria-pressed={v.key === shownVariant?.key} onclick={() => (variant = v.key)}>
+              {v.name}
+            </button>
           {/each}
         </div>
       {/if}

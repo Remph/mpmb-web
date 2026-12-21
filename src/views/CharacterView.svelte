@@ -519,8 +519,9 @@
     aria-haspopup="dialog"
     aria-label={hasWildShape ? t.barListForms : t.companionsList}
     onclick={() => (switcherOpen = true)}
-    ><span aria-hidden="true">+{listed.length + forms.length || ''} ▾</span></button
   >
+    <span aria-hidden="true">+{listed.length + forms.length || ''} ▾</span>
+  </button>
 {/snippet}
 
 <div class="screen-only" class:tab-moved={tabMoved}>
@@ -629,8 +630,10 @@
                     id={`tab-${key}`}
                     aria-selected={shownCompanionTab === key}
                     aria-controls="tab-panel"
-                    onclick={() => (companionTab = key)}>{label}</button
+                    onclick={() => (companionTab = key)}
                   >
+                    {label}
+                  </button>
                 {/each}
               </div>
               {#if barFolded}
@@ -701,8 +704,10 @@
                   id={`tab-${key}`}
                   aria-selected={shownFormTab === key}
                   aria-controls="tab-panel"
-                  onclick={() => (companionTab = key)}>{label}</button
+                  onclick={() => (companionTab = key)}
                 >
+                  {label}
+                </button>
               {/each}
             </div>
             {#if barFolded}
@@ -768,8 +773,10 @@
                     id={`tab-${key}`}
                     aria-selected={shownTab === key}
                     aria-controls="tab-panel"
-                    onclick={() => (tab = key)}>{label}</button
+                    onclick={() => (tab = key)}
                   >
+                    {label}
+                  </button>
                 {/each}
               </div>
               {#if barFolded}
@@ -849,8 +856,9 @@
               aria-current={shownTab === key ? 'page' : undefined}
               class:lit={!moreOpen && shownTab === key}
               onclick={() => pickTab(key)}
-              ><svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS[key]}</svg>{label}</button
             >
+              <svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS[key]}</svg>{label}
+            </button>
           {/each}
           <button
             type="button"
@@ -859,8 +867,9 @@
             class:lit={moreOpen || MORE_TABS.includes(shownTab)}
             bind:this={moreButton}
             onclick={() => (moreOpen = true)}
-            ><svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS.more}</svg>{t.more}</button
           >
+            <svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS.more}</svg>{t.more}
+          </button>
         </nav>
       {/if}
     {/if}
@@ -889,16 +898,20 @@
               onclick={() => {
                 moreOpen = false;
                 void rest('short');
-              }}>{t.shortRest}</button
+              }}
             >
+              {t.shortRest}
+            </button>
             <button
               type="button"
               {disabled}
               onclick={() => {
                 moreOpen = false;
                 void rest('long');
-              }}>{t.longRest}</button
+              }}
             >
+              {t.longRest}
+            </button>
           {/if}
           {#if dawnList.length}
             <button
@@ -907,16 +920,18 @@
               onclick={() => {
                 moreOpen = false;
                 dawnOpen = true;
-              }}>{t.dawn}</button
+              }}
             >
+              {t.dawn}
+            </button>
           {/if}
         </div>
       {/if}
       <div class="places">
         {#each tabs.filter(([key]) => MORE_TABS.includes(key)) as [key, label] (key)}
-          <button type="button" aria-current={shownTab === key ? 'page' : undefined} onclick={() => pickTab(key)}
-            >{label}<span aria-hidden="true">›</span></button
-          >
+          <button type="button" aria-current={shownTab === key ? 'page' : undefined} onclick={() => pickTab(key)}>
+            {label}<span aria-hidden="true">›</span>
+          </button>
         {/each}
       </div>
     </Modal>

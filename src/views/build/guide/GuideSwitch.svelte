@@ -24,8 +24,9 @@
     aria-checked={on}
     aria-labelledby="guide-switch"
     onclick={() => onchange(!on)}
-    ><span class="track"><span class="knob"></span></span>{on ? t.switchOn : t.switchOff}</button
   >
+    <span class="track"><span class="knob"></span></span>{on ? t.switchOn : t.switchOff}
+  </button>
 </div>
 
 <style>

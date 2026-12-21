@@ -58,9 +58,9 @@
   {#if inThis}
     <button type="button" class="main" {disabled} onclick={onleave}>{t.formLeave}</button>
   {:else}
-    <button type="button" class="main primary" disabled={disabled || noUses} onclick={onchange}
-      >{fill(t.formChange, { name: form.name })}</button
-    >
+    <button type="button" class="main primary" disabled={disabled || noUses} onclick={onchange}>
+      {fill(t.formChange, { name: form.name })}
+    </button>
     <p class="note">
       {noUses ? t.formNoUses : note}
       {#if rules?.duration && !noUses}{fill(t.formDuration, { duration: rules.duration })}{/if}

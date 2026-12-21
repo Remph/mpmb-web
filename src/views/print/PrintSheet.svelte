@@ -175,20 +175,22 @@
 {#snippet spellRow(spell: Spell, level: number)}
   <tr>
     <td class="mark">
-      {#each spellMarks(spell.mark, blank) as paper, k (k)}{#if paper.kind === 'star'}<span class="always">★</span
-          >{:else}<span class={paper.kind} class:on={paper.on}></span>{/if}{/each}
+      {#each spellMarks(spell.mark, blank) as paper, k (k)}{#if paper.kind === 'star'}<span class="always">
+            ★
+          </span>{:else}<span class={paper.kind} class:on={paper.on}></span>{/if}{/each}
     </td>
     <td class="name">
       {spell.fullName || spell.name} <small>{flags(spell)}</small>
-      {#if spell.mark.free !== null}<small class="note"
-          >{fill(t.printFreeCast, { rest: t[REST[spell.mark.free]] })}</small
-        >{/if}
+      {#if spell.mark.free !== null}<small class="note">
+          {fill(t.printFreeCast, { rest: t[REST[spell.mark.free]] })}
+        </small>{/if}
       {#if spell.mark.atWill && level > 0}<small class="note">{t.spellAtWill}</small>{/if}
-      {#if spell.mark.charges !== null}<small class="note">{fill(t.spellCharges, { count: spell.mark.charges })}</small
-        >{/if}
-      {#if spell.options.length}<small class="note"
-          >{spell.options.map((option) => option.fullName || option.name).join(', ')}</small
-        >{/if}
+      {#if spell.mark.charges !== null}<small class="note">
+          {fill(t.spellCharges, { count: spell.mark.charges })}
+        </small>{/if}
+      {#if spell.options.length}<small class="note">
+          {spell.options.map((option) => option.fullName || option.name).join(', ')}
+        </small>{/if}
     </td>
     <td>{spell.time}</td>
     <td>{spell.range}</td>
@@ -294,9 +296,9 @@
               {#each defenses.other as entry, i (i)}
                 <div class="sentence">
                   <dd>
-                    {#each textRuns(entry) as run, k (k)}{#if run.bold}<b>{run.text}</b>{:else if run.italic}<i
-                          >{run.text}</i
-                        >{:else}{run.text}{/if}{/each}
+                    {#each textRuns(entry) as run, k (k)}{#if run.bold}<b>{run.text}</b>{:else if run.italic}<i>
+                          {run.text}
+                        </i>{:else}{run.text}{/if}{/each}
                   </dd>
                 </div>
               {/each}
@@ -337,21 +339,20 @@
               <div>
                 <span class="label">{t.hitDice}</span>
                 {#each hp.hitDice as dice (dice.row)}
-                  <span class="dice"
-                    >{dice.die}
-                    {#each circles(dice.total, dice.used) as on, i (i)}<span class="circle" class:on
-                      ></span>{/each}</span
-                  >
+                  <span class="dice">
+                    {dice.die}
+                    {#each circles(dice.total, dice.used) as on, i (i)}<span class="circle" class:on></span>{/each}
+                  </span>
                 {/each}
               </div>
               <div>
                 <span class="label">{t.deathSaves}</span>
-                <span class="dice"
-                  >✓ {#each deathSaveBoxes as i (i)}<span class="circle"></span>{/each}</span
-                >
-                <span class="dice"
-                  >✗ {#each deathSaveBoxes as i (i)}<span class="circle"></span>{/each}</span
-                >
+                <span class="dice">
+                  ✓ {#each deathSaveBoxes as i (i)}<span class="circle"></span>{/each}
+                </span>
+                <span class="dice">
+                  ✗ {#each deathSaveBoxes as i (i)}<span class="circle"></span>{/each}
+                </span>
               </div>
             </div>
           </div>
@@ -399,10 +400,10 @@
               {#if ult}
                 <!-- The ult as a count to write down, like a pool: its charges fill over a fight, too many for circles. -->
                 <li>
-                  <span class="name"
-                    >{ult.name || t.ultTitle}
-                    {#if ult.name}<small>{t.ultTitle}</small>{/if}</span
-                  >
+                  <span class="name">
+                    {ult.name || t.ultTitle}
+                    {#if ult.name}<small>{t.ultTitle}</small>{/if}
+                  </span>
                   <span class="pool"><span class="line">{blank ? '' : ult.charges}</span> / {ult.max}</span>
                 </li>
               {/if}
@@ -410,14 +411,14 @@
                 <li>
                   <span class="name">{feature.name} <small>{recoveryText(feature.recovery, t)}</small></span>
                   {#if feature.pool || feature.max === null || feature.max > MAX_DOTS}
-                    <span class="pool"
-                      ><span class="line">{poolLeft(feature.max, feature.used, blank)}</span> / {feature.maxText}</span
-                    >
+                    <span class="pool">
+                      <span class="line">{poolLeft(feature.max, feature.used, blank)}</span> / {feature.maxText}
+                    </span>
                   {:else}
-                    <span
-                      >{#each circles(feature.max, feature.used) as on, i (i)}<span class="circle" class:on
-                        ></span>{/each}</span
-                    >
+                    <span>
+                      {#each circles(feature.max, feature.used) as on, i (i)}<span class="circle" class:on
+                        ></span>{/each}
+                    </span>
                   {/if}
                 </li>
               {/each}
@@ -470,15 +471,15 @@
             {#if s === 0}<h2 class="part-title">{t.spells} <small>{name}</small></h2>{/if}
             <h3>
               {source.title}
-              <small
-                >{[
+              <small>
+                {[
                   source.dc && `${t.spellSaveDcShort} ${source.dc}`,
                   source.attack && `${t.spellAttackShort} ${source.attack}`,
                   source.prepareMax !== null && fill(t.printPrepareMax, { count: source.prepareMax }),
                 ]
                   .filter(Boolean)
-                  .join(' · ')}</small
-              >
+                  .join(' · ')}
+              </small>
             </h3>
             <table class="spell-table">
               {@render spellColumns(null)}

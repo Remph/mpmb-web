@@ -119,43 +119,47 @@
           aria-label={fill(t.attackEditUp, { name: attack.name })}
           title={fill(t.attackEditUp, { name: attack.name })}
           disabled={disabled || moving || i === 0}
-          onclick={() => void move(i, -1, 'up')}>↑</button
+          onclick={() => void move(i, -1, 'up')}
         >
+          ↑
+        </button>
         <button
           type="button"
           class="down"
           aria-label={fill(t.attackEditDown, { name: attack.name })}
           title={fill(t.attackEditDown, { name: attack.name })}
           disabled={disabled || moving || i === attacks.length - 1}
-          onclick={() => void move(i, 1, 'down')}>↓</button
+          onclick={() => void move(i, 1, 'down')}
         >
+          ↓
+        </button>
       </div>
       <div class="boxes">
-        <label class="box name-box"
-          >{t.attackEditName}<input
+        <label class="box name-box">
+          {t.attackEditName}<input
             class="name"
             value={attack.name}
             {disabled}
             onchange={(ev) => apply(attack.row, 'name', ev.currentTarget, attack.name)}
-          /></label
-        >
-        <label class="box"
-          >{isDc(attack) ? t.attackSetupDcBonus : t.attackSetupHitBonus}{#if attack.toHit}<input
+          />
+        </label>
+        <label class="box">
+          {isDc(attack) ? t.attackSetupDcBonus : t.attackSetupHitBonus}{#if attack.toHit}<input
               inputmode="text"
               value={attack.toHit}
               aria-invalid={hitProblem ? 'true' : undefined}
               {disabled}
               onchange={(ev) => apply(attack.row, 'hit', ev.currentTarget, attack.toHit)}
-            />{:else}<span class="plain">—</span>{/if}</label
-        >
-        <label class="box"
-          >{t.attackSetupDamageBonus}{#if damageTypable(fields, attack.row)}<input
+            />{:else}<span class="plain">—</span>{/if}
+        </label>
+        <label class="box">
+          {t.attackSetupDamageBonus}{#if damageTypable(fields, attack.row)}<input
               value={attack.damage}
               aria-invalid={damageProblem ? 'true' : undefined}
               {disabled}
               onchange={(ev) => apply(attack.row, 'damage', ev.currentTarget, attack.damage)}
-            />{:else}<span class="plain" title={t.attackEditWords}>{attack.damage}</span>{/if}</label
-        >
+            />{:else}<span class="plain" title={t.attackEditWords}>{attack.damage}</span>{/if}
+        </label>
       </div>
       <p class="line">
         <span>{lineOf(attack)}</span>

@@ -64,9 +64,9 @@
               onclick={() => select(item.value)}
             >
               <span class="text">
-                <b
-                  >{item.label}{#if item.current}<span class="mark" aria-hidden="true"> ✓</span>{/if}</b
-                >
+                <b>
+                  {item.label}{#if item.current}<span class="mark" aria-hidden="true"> ✓</span>{/if}
+                </b>
                 {#if item.line}<small>{item.line}</small>{/if}
               </span>
               <span class="source">{item.source}</span>

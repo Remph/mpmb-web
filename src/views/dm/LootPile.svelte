@@ -67,11 +67,11 @@
       {#each fight.loot as row (row.id)}
         <li>
           <div class="what">
-            <b
-              >{row.kind === 'coins'
+            <b>
+              {row.kind === 'coins'
                 ? `${row.count} ${d.gold}`
-                : row.name}{#if row.kind !== 'coins' && row.count > 1}{' '}× {row.count}{/if}</b
-            >
+                : row.name}{#if row.kind !== 'coins' && row.count > 1}{' '}× {row.count}{/if}
+            </b>
             <span>{kindText(row)} · {sourceText(row)}</span>
           </div>
           {#if row.sent}
