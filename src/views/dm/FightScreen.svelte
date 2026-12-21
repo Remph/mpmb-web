@@ -300,7 +300,7 @@
             <p class:problem={turnCampaign !== null && (turns.sent === 'offline' || turns.sent === 'refused')}>
               {turnLine}
             </p>
-            <button type="button" class="quiet" onclick={() => (casting = true)}>{d.castButton}</button>
+            <button type="button" onclick={() => (casting = true)}>{d.castButton}</button>
           </div>
         {/if}
         {#if npcs.length}

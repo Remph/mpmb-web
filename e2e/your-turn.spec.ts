@@ -57,9 +57,9 @@ test('each turn of the fight shows on the device of whoever plays it, and goes w
   await party.getByRole('button', { name: 'Who plays whom' }).click();
   const cast = mara.getByRole('dialog', { name: 'Your turn on players’ devices Who plays whom' });
   // A party name that is a player's name is that player already; the rest is picked.
-  await expect(cast.getByLabel('cora', { exact: true })).toHaveValue('Cora');
-  await expect(cast.getByLabel('Wren', { exact: true })).toHaveValue('');
-  await cast.getByLabel('Wren', { exact: true }).selectOption('Bram');
+  await expect(cast.getByRole('combobox', { name: 'cora', exact: true })).toHaveValue('Cora');
+  await expect(cast.getByRole('combobox', { name: 'Wren', exact: true })).toHaveValue('');
+  await cast.getByRole('combobox', { name: 'Wren', exact: true }).selectOption('Bram');
   await cast.getByRole('button', { name: 'Save' }).click();
   await expect(party).toContainText('Your turn goes to the devices in Ashfall.');
 
