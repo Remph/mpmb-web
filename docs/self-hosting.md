@@ -21,6 +21,11 @@ The start page and the About window link to your privacy policy if you name it w
 `VITE_PRIVACY_URL=https://example.org/privacy pnpm build`, plus `VITE_PRIVACY_URL_DE=…` if you have a German version
 (German pages then link to that one). Without `VITE_PRIVACY_URL` there is no privacy link.
 
+The app starts in its own Purple theme. To give your visitors another one, name it when you build:
+`VITE_DEFAULT_THEME=campfire pnpm build` (one of `purple`, `campfire`, `oled`). It shows to everyone who hasn't
+picked a theme in the Look window yet; a theme someone picked there stays theirs. A name the app doesn't know stops
+the build. Like the other settings, it can also go in a `.env` file next to `package.json`.
+
 ## 2. Upload
 
 Copy everything in `dist/` to your server, including the hidden `.htaccess`. Any folder works (the build uses
