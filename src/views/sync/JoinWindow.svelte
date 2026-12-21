@@ -147,6 +147,14 @@
     font-weight: 600;
   }
 
+  /* Campaign, game master and group names are typed on the admin page: a long one-word name must wrap, not widen
+     the window on a phone. */
+  .meta,
+  .campaigns li {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
   .campaigns {
     display: grid;
     gap: 0.5rem;
