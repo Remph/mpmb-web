@@ -79,3 +79,18 @@ test('a touch on the X closes the window as the finger lifts, and its late click
   await expect(window).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('a window holding the focus itself shows no ring around the whole window', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Homebrew rules' }).click();
+  const window = page.getByRole('dialog', { name: 'Homebrew rules' });
+  await expect(window).toBeVisible();
+  // After a key, a focus moved by script counts as visible: the case in which the browser would ring the window.
+  await page.keyboard.press('Tab');
+  const outline = await page.evaluate(`(() => {
+    const dialog = document.querySelector('dialog[open]');
+    dialog.focus();
+    return document.activeElement === dialog && dialog.matches(':focus-visible') ? getComputedStyle(dialog).outlineStyle : 'not focused';
+  })()`);
+  expect(outline).toBe('none');
+});

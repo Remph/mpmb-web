@@ -290,6 +290,15 @@
     }
   }
 
+  /*
+   * The window itself holds the focus on a touch screen when its first field is a search box (see first-focus.ts).
+   * Moved there from the search box, which always shows a ring, the browser rings the whole window too; the window
+   * is a resting place for the focus, not a control, so it has no ring.
+   */
+  dialog:focus-visible {
+    outline: none;
+  }
+
   dialog::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
