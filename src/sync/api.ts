@@ -52,7 +52,6 @@ export interface SyncDevice {
   current: boolean;
 }
 
-/** The service answered with an error status (the constants above). */
 /** A campaign the player plays in or runs, as the service lists it. */
 export interface Campaign {
   id: number;
@@ -67,6 +66,13 @@ export interface Campaign {
   players: string[];
 }
 
+/** What an invite link is for, asked before it is used: whose it is, their campaigns, and when it runs out (ms). */
+export interface InvitePreview {
+  player: string;
+  expires: number;
+  campaigns: Campaign[];
+}
+
 /** What an invite link gives this device: the player's new code (shown once), and the device's sign-in. */
 export interface JoinAnswer {
   code: string;
@@ -76,6 +82,7 @@ export interface JoinAnswer {
   campaigns: Campaign[];
 }
 
+/** The service answered with an error status (the constants above). */
 export class SyncRefused extends Error {
   constructor(
     readonly status: number,
@@ -158,6 +165,11 @@ export class SyncApi {
    */
   join(invite: string, device: string): Promise<JoinAnswer> {
     return this.call('POST', '/join', { invite, device });
+  }
+
+  /** What an invite link is for; uses nothing up. */
+  invite(invite: string): Promise<InvitePreview> {
+    return this.call('POST', '/invite', { invite });
   }
 
   /** The campaigns this player plays in or runs. */

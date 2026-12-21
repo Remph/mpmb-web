@@ -37,7 +37,9 @@
     <h2 id="lager-title">{t.lagerTitle}</h2>
     <p>{line}</p>
   </div>
-  <button type="button" disabled={!store.on || store.status === 'none'} onclick={() => (open = true)}>{t.lagerOpen}</button>
+  <button type="button" disabled={!store.on || store.status === 'none'} onclick={() => (open = true)}>
+    {t.lagerOpen}
+  </button>
 </section>
 
 {#if open}

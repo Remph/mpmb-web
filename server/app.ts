@@ -4,6 +4,7 @@
 // The routes, all JSON except the admin page:
 //   GET    /health                    how the service runs; no login
 //   POST   /login                     {code, device} -> {token, player, device}
+//   POST   /invite                    {invite} -> {player, expires, campaigns}: what a link is for; no login
 //   POST   /join                      {invite, device} -> {code, token, player, device, campaigns}; no login
 //   GET    /campaigns                 where the player plays or leads, with each campaign's players
 //   GET    /devices                   the player's devices
@@ -19,13 +20,13 @@
 //   GET    /admin, POST /admin        the admin page (groups, campaigns, players and their invite links)
 //   GET    /admin/fonts/:name.woff2   the admin page's letters
 // Without a campaign, /lager means the player's oldest campaign (apps from before campaigns).
-// Everything but /health, /login, /join and /admin needs "Authorization: Bearer <token>".
+// Everything but /health, /login, /invite, /join and /admin needs "Authorization: Bearer <token>".
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
 import { adminFont } from './admin-fonts.ts';
 import { forgetOldTries } from './attempts.ts';
-import { campaignFor, campaignParam, campaigns, join } from './campaigns.ts';
+import { campaignFor, campaignParam, campaigns, invitePreview, join } from './campaigns.ts';
 import { connect, migrate, type Db } from './db.ts';
 import { changeLager, readLager, sinceOf } from './lager.ts';
 import { databaseDebug, health, type ConnectedDebug, type DatabaseDebug, type DatabaseState } from './health.ts';
@@ -246,6 +247,11 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
         // Anyone may call /login, so it reads no more than a sign-in needs.
         const body = await readJson(req, FORM_LIMIT);
         return sendJson(res, OK, await login(context, body, addressOf(req)), cors);
+      }
+      if (parts[0] === 'invite' && parts.length === 1 && req.method === 'POST') {
+        // Anyone may ask what an invite link is for; the link itself is the secret.
+        const body = await readJson(req, FORM_LIMIT);
+        return sendJson(res, OK, await invitePreview(context, body, addressOf(req)), cors);
       }
       if (parts[0] === 'join' && parts.length === 1 && req.method === 'POST') {
         // Anyone may call /join too: an invite link and a device name.

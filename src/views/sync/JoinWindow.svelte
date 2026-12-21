@@ -9,6 +9,8 @@
   import Modal from '../../popups/Modal.svelte';
   import type { Session } from '../../session.svelte.ts';
   import { guessDeviceName } from '../../sync/account.ts';
+  import type { InvitePreview } from '../../sync/api.ts';
+  import { campaignLine } from './campaign-line.ts';
 
   interface Props {
     session: Session;
@@ -33,8 +35,28 @@
   /** After joining: the code and the player's name. */
   let joined = $state<{ code: string; player: string } | null>(null);
   let copied = $state(false);
+  /** What the link is for, once the service said; null until then or when it didn't answer. */
+  let preview = $state<InvitePreview | null>(null);
+  const only = $derived(preview?.campaigns.length === 1 ? preview.campaigns[0] : undefined);
+  const title = $derived(only ? fill(t.joinCampaign, { campaign: only.name }) : t.joinTitle);
+  const runsOut = $derived(
+    preview
+      ? fill(t.joinRunsOut, {
+          date: new Date(preview.expires).toLocaleDateString(t.locale, { day: 'numeric', month: 'long' }),
+        })
+      : t.joinOnce,
+  );
   /** Signed in already when the window opened (as someone, maybe someone else): joining would mix two players. */
   const signedIn = untrack(() => session.sync.account);
+
+  // Asked once: a used or run-out link says so before the player types anything; no answer leaves the plain window,
+  // and Join tries anyway.
+  if (!signedIn) {
+    void untrack(() => session.sync.preview(invite)).then((answer) => {
+      if (typeof answer === 'object') preview = answer;
+      else if (answer === 'used') problem = t.joinUsed;
+    });
+  }
 
   async function join(event: SubmitEvent) {
     event.preventDefault();
@@ -81,14 +103,28 @@
     {/snippet}
   </Modal>
 {:else}
-  <Modal title={t.joinTitle} onescape={onclose} closeLabel={t.close}>
+  <Modal
+    {title}
+    eyebrow={preview ? fill(t.joinEyebrow, { player: preview.player }) : undefined}
+    onescape={onclose}
+    closeLabel={t.close}
+  >
     <form id="sync-join" onsubmit={join}>
+      {#if only}
+        <p class="meta">{campaignLine(only, t)}</p>
+      {:else if preview?.campaigns.length}
+        <ul class="campaigns">
+          {#each preview.campaigns as campaign (campaign.id)}
+            <li><b>{campaign.name}</b><small>{campaignLine(campaign, t)}</small></li>
+          {/each}
+        </ul>
+      {/if}
       <p class="lead">{t.joinLead}</p>
       <label>
         <span>{t.syncNameLabel}</span>
         <input bind:value={name} maxlength="80" autocomplete="off" />
       </label>
-      <p class="hint">{t.joinOnce}</p>
+      <p class="hint">{runsOut}</p>
       {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     </form>
     {#snippet actions()}
@@ -104,6 +140,29 @@
   .lead {
     margin: 0 0 1rem;
     color: var(--ink-muted);
+  }
+
+  .meta {
+    margin: -0.25rem 0 0.75rem;
+    font-weight: 600;
+  }
+
+  .campaigns {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .campaigns li {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .campaigns small {
+    color: var(--ink-muted);
+    font-size: 0.875rem;
   }
 
   label {

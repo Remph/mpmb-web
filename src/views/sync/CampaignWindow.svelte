@@ -6,6 +6,7 @@
   import { fill, type Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import { readOnly, type Session } from '../../session.svelte.ts';
+  import { campaignLine } from './campaign-line.ts';
 
   interface Props {
     session: Session;
@@ -46,15 +47,7 @@
             disabled={locked}
             onchange={() => (picked = campaign.id)}
           />
-          <span
-            ><b>{campaign.name}</b><small
-              >{campaign.leads
-                ? fill(t.campaignYouLead, { group: campaign.group })
-                : campaign.gm
-                  ? fill(t.campaignGm, { gm: campaign.gm, group: campaign.group })
-                  : campaign.group}</small
-            ></span
-          >
+          <span><b>{campaign.name}</b><small>{campaignLine(campaign, t)}</small></span>
         </label>
       {/each}
       <label class="row">

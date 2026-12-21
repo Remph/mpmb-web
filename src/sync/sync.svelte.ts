@@ -29,7 +29,7 @@ import {
   SyncRefused,
   TOO_MANY_TRIES,
 } from './api.ts';
-import type { Campaign, Fetch, Lease, ServerCharacter, SyncDevice } from './api.ts';
+import type { Campaign, Fetch, InvitePreview, Lease, ServerCharacter, SyncDevice } from './api.ts';
 import { localMeta, packData, serverMeta, unpackData } from './pack.ts';
 import { changedHere, planSync, serverUpdated } from './plan.ts';
 import type { SyncRecord, SyncStep } from './plan.ts';
@@ -108,7 +108,8 @@ export interface Clash {
 export type SyncConnect = 'ok' | 'wrong' | 'wait' | 'offline' | { full: number };
 
 /** An invite link opened: the player's new code (shown once) and campaigns, or why it didn't work. */
-export type SyncJoin = { code: string; player: string; campaigns: Campaign[] } | 'used' | 'wait' | 'offline' | 'signedIn';
+export type SyncJoin =
+  { code: string; player: string; campaigns: Campaign[] } | 'used' | 'wait' | 'offline' | 'signedIn';
 
 /** The cap the service named in a 403 (0 when it didn't say). */
 const capOf = (err: SyncRefused): number => (typeof err.body.max === 'number' ? err.body.max : 0);
@@ -684,6 +685,16 @@ export class Sync {
     return 'ok';
   }
 
+  /** What an invite link is for (whose, which campaigns, until when), or why it won't work. Uses nothing up. */
+  async preview(invite: string): Promise<InvitePreview | 'used' | 'wait' | 'offline'> {
+    try {
+      return await this.api.invite(invite);
+    } catch (err) {
+      if (err instanceof SyncRefused) return err.status === TOO_MANY_TRIES ? 'wait' : 'used';
+      return 'offline';
+    }
+  }
+
   /**
    * Opens an invite link: the service makes the player's code and signs this device in with it, then the device
    * syncs. Only on a device without a code: the sync records here belong to the player signed in, and another
@@ -698,7 +709,14 @@ export class Sync {
       if (err instanceof SyncRefused) return err.status === TOO_MANY_TRIES ? 'wait' : 'used';
       return 'offline';
     }
-    this.account = { token: answer.token, player: answer.player, device: answer.device, name, auto: true, lastSync: null };
+    this.account = {
+      token: answer.token,
+      player: answer.player,
+      device: answer.device,
+      name,
+      auto: true,
+      lastSync: null,
+    };
     writeAccount(this.account, this.storage);
     this.state = 'waiting';
     void this.round(true);

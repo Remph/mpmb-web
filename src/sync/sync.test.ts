@@ -160,6 +160,56 @@ describe('connecting', () => {
   });
 });
 
+describe('an invite link', () => {
+  test('makes the code on this device, signs it in and syncs; the code works on the next device', async () => {
+    service.addCampaign('Ashfall', null, ['Anna']);
+    service.addInvite('Anna', 'k7Qm2x-V_9');
+    const laptop = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    const joined = await laptop.sync.join('k7Qm2x-V_9', 'Laptop');
+    if (typeof joined === 'string') throw new Error(joined);
+    expect(joined.player).toBe('Anna');
+    expect(joined.campaigns.map((c) => c.name)).toEqual(['Ashfall']);
+    expect(laptop.sync.account).toMatchObject({ player: 'Anna', name: 'Laptop', auto: true });
+    await vi.waitFor(() => expect(service.characters.get(1)?.get('a')?.version).toBe(1));
+
+    const ipad = await Device.on(service);
+    expect(await ipad.sync.connect(joined.code, 'iPad')).toBe('ok');
+  });
+
+  test('says whose it is and for which campaigns before it is used, and uses nothing up', async () => {
+    service.addPlayer('Mara', 'cedar-falcon-moss-tide');
+    service.addCampaign('Ashfall', 'Mara', ['Anna']);
+    service.addInvite('Anna', 'k7Qm2x-V_9');
+    const laptop = await Device.on(service);
+    expect(await laptop.sync.preview('k7Qm2x-V_9')).toMatchObject({
+      player: 'Anna',
+      campaigns: [{ name: 'Ashfall', gm: 'Mara', leads: false, players: ['Anna'] }],
+    });
+    expect(await laptop.sync.preview('wrong')).toBe('used');
+    expect(typeof (await laptop.sync.join('k7Qm2x-V_9', 'Laptop'))).toBe('object');
+    expect(await laptop.sync.preview('k7Qm2x-V_9')).toBe('used');
+  });
+
+  test('works once; a device that already has a code is not signed in again', async () => {
+    service.addInvite('Anna', 'k7Qm2x-V_9');
+    const laptop = await Device.on(service);
+    expect(typeof (await laptop.sync.join('k7Qm2x-V_9', 'Laptop'))).toBe('object');
+    expect(await (await Device.on(service)).sync.join('k7Qm2x-V_9', 'iPad')).toBe('used');
+    service.addInvite('Anna', 'second-link');
+    expect(await laptop.sync.join('second-link', 'Laptop')).toBe('signedIn');
+    expect(service.invites.has('second-link')).toBe(true);
+  });
+
+  test('offline it says so and nothing is remembered', async () => {
+    service.addInvite('Anna', 'k7Qm2x-V_9');
+    const laptop = await Device.on(service);
+    service.offline = true;
+    expect(await laptop.sync.join('k7Qm2x-V_9', 'Laptop')).toBe('offline');
+    expect(laptop.sync.on).toBe(false);
+  });
+});
+
 describe('the character cap', () => {
   test('a character over it stays here, unsent, says so once, and goes out once there is room', async () => {
     service.caps.characters = 1;

@@ -1,8 +1,8 @@
 // A campaign's Lager as the open page keeps it: read from the sync service, asked again every few seconds
 // while someone looks at it, and changed by small ops. Which campaign follows the open character's setting; a
 // character without one (and the game master's area) gets the player's first campaign, as the service picks it.
-// A change shows at once (applyOps) and is replaced by the
-// service's answer; one that doesn't get through is dropped again at the next read, and the panel says so.
+// A change shows at once (applyOps) and is replaced by the service's answer; one that doesn't get through is
+// dropped again at the next read, and the panel says so.
 //
 // The Lager needs the player's sync code (the token), but not auto sync: it is the group's, not a try-out on one
 // device, so it talks to the service even while this device's auto sync is off.

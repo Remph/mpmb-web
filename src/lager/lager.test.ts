@@ -36,7 +36,7 @@ import {
   type LagerItem,
   type Op,
 } from './lager.ts';
-import { LAGER_POLL_MS, LagerStore, pollMs } from './lager.svelte.ts';
+import { LAGER_POLL_MS, LagerStore, pollMs, type LagerCampaign } from './lager.svelte.ts';
 
 describe('how often an open Lager asks', () => {
   test('every 5 seconds in a build that sets nothing, like the site', () => {
@@ -635,5 +635,88 @@ describe('rarity', () => {
     expect(again.items.map((item) => item.rarity)).toEqual(sample().items.map((item) => item.rarity));
     const odd = { groups: [{ name: 'Magic', kind: 'place', items: [{ name: 'Orb', rarity: 'Mythic' }] }] };
     expect(importOps(odd, () => `id-${n++}`)?.[1]).not.toHaveProperty('rarity');
+  });
+});
+
+describe('a Lager per campaign', () => {
+  const ADD_GROUP: Op = { op: 'addGroup', id: 'g', name: 'Loot', kind: 'place' };
+
+  /** Anna plays in Ashfall and The Salt Road; Bram leads Ashfall only. */
+  function table() {
+    const service = new FakeSync();
+    service.addPlayer('Anna', CODE);
+    service.addPlayer('Bram', 'cedar-falcon-moss-tide');
+    const ashfall = service.addCampaign('Ashfall', 'Bram', ['Anna']);
+    const road = service.addCampaign('The Salt Road', null, ['Anna']);
+    return { service, ashfall, road };
+  }
+
+  async function annaOn(service: FakeSync, campaign: () => LagerCampaign) {
+    let token: string | null = null;
+    const api = new SyncApi(() => token, 'https://sync.test', service.fetcher);
+    const login = await api.login(CODE, 'Laptop');
+    token = login.token;
+    return new LagerStore(
+      api,
+      () => login.player,
+      () => service.now,
+      campaign,
+    );
+  }
+
+  test("a change goes to the open character's campaign, and the other one's Lager stays apart", async () => {
+    const { service, ashfall, road } = table();
+    let open: LagerCampaign = road;
+    const store = await annaOn(service, () => open);
+    await store.refresh();
+    expect(await store.change([ADD_GROUP])).toBe(true);
+    expect(service.lagerOf(road).groups).toHaveLength(1);
+    expect(service.lagerOf(ashfall).groups).toHaveLength(0);
+
+    open = ashfall;
+    await store.refresh();
+    expect(store.status).toBe('ready');
+    expect(store.lager?.groups).toEqual([]);
+    expect(service.log.at(-1)).toBe('GET /lager');
+  });
+
+  test('without a campaign set the service picks the first one; "none" asks nothing and changes nothing', async () => {
+    const { service, ashfall } = table();
+    let open: LagerCampaign = null;
+    const store = await annaOn(service, () => open);
+    await store.refresh();
+    await store.change([ADD_GROUP]);
+    expect(service.lagerOf(ashfall).groups).toHaveLength(1);
+
+    open = 'none';
+    const asked = service.log.length;
+    await store.refresh();
+    expect(store.status).toBe('none');
+    expect(store.lager).toBeNull();
+    expect(await store.change([ADD_GROUP])).toBe(false);
+    expect(service.log.length).toBe(asked);
+  });
+
+  test("an answer for the campaign left meanwhile doesn't show on the new one", async () => {
+    const { service, ashfall, road } = table();
+    let open: LagerCampaign = road;
+    const store = await annaOn(service, () => open);
+    await store.refresh();
+    const sent = store.change([ADD_GROUP]);
+    open = ashfall;
+    const read = store.refresh();
+    expect(await sent).toBe(true);
+    await read;
+    await store.refresh();
+    expect(store.lager?.groups).toEqual([]);
+    expect(service.lagerOf(road).groups).toHaveLength(1);
+  });
+
+  test('a campaign the player is not in is refused', async () => {
+    const { service } = table();
+    const other = service.addCampaign('Mirewood', 'Bram', []);
+    const store = await annaOn(service, () => other);
+    await store.refresh();
+    expect(store.status).toBe('error');
   });
 });
