@@ -1,0 +1,86 @@
+// "Your turn" in real browsers on the stand-in sync service (test/fake-sync.ts): the game master says who plays whom
+// once, then each turn of the fight shows on the players' devices as "Your turn" or "You're next", and the bars go
+// when the fight ends. Made-up names only.
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { NO_GUIDE } from './no-guide.ts';
+import { FakeSync } from '../test/fake-sync.ts';
+import { routeSync } from './fake-service.ts';
+
+const CODES = { Mara: 'cedar-falcon-moss-tide', Bram: 'amber-quill-stone-fern', Cora: 'lumen-harbor-twig-salt' };
+
+/** A device of one player, signed in with their code on the start page. */
+async function device(browser: Browser, service: FakeSync, name: keyof typeof CODES): Promise<Page> {
+  const context = await browser.newContext({ storageState: NO_GUIDE });
+  await routeSync(context, service);
+  const page = await context.newPage();
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Type your code' }).click();
+  const window = page.getByRole('dialog', { name: 'Sync with your code' });
+  await window.getByRole('textbox', { name: 'Your code' }).fill(CODES[name].replaceAll('-', ' '));
+  await window.getByRole('textbox', { name: 'This device’s name, shown to your other devices' }).fill('Laptop');
+  await window.getByRole('button', { name: 'Connect' }).click();
+  await expect(page.getByText(`Connected as ${name}: your characters are syncing.`)).toBeVisible();
+  return page;
+}
+
+test('each turn of the fight shows on the device of whoever plays it, and goes when the fight ends', async ({
+  browser,
+}) => {
+  const service = new FakeSync();
+  Object.entries(CODES).forEach(([name, code]) => service.addPlayer(name, code));
+  service.addCampaign('Ashfall', 'Mara', ['Bram', 'Cora']);
+  const mara = await device(browser, service, 'Mara');
+  const bram = await device(browser, service, 'Bram');
+  const cora = await device(browser, service, 'Cora');
+
+  await mara.goto('./#/dm/encounters');
+  await mara.getByRole('button', { name: '+ New' }).click();
+  await mara.getByRole('button', { name: '+ Add monsters' }).click();
+  const picker = mara.getByRole('dialog', { name: 'Add monsters' });
+  await picker.getByLabel('Search').fill('goblin warrior');
+  await picker.getByRole('button', { name: 'Add Goblin Warrior' }).click();
+  await picker.getByRole('button', { name: 'Done' }).click();
+  await mara.getByRole('button', { name: 'Change' }).click();
+  await mara.getByLabel('Players, separated by commas').fill('Wren, cora');
+  await mara.getByRole('button', { name: 'Done' }).click();
+  await mara.getByRole('button', { name: 'Start the fight' }).click();
+  const initiative = mara.getByRole('dialog', { name: 'Initiative' });
+  await initiative.getByLabel('Initiative of Wren').fill('18');
+  await initiative.getByLabel('Initiative of Goblin Warrior').fill('12');
+  await initiative.getByLabel('Initiative of cora').fill('9');
+  await initiative.getByRole('button', { name: 'Begin round 1' }).click();
+
+  // Off until the game master says who plays whom; nothing goes out before.
+  const party = mara.getByRole('complementary');
+  await expect(party).toContainText('Not shown on players’ devices.');
+  expect(service.turns.turns).toEqual([]);
+  await party.getByRole('button', { name: 'Who plays whom' }).click();
+  const cast = mara.getByRole('dialog', { name: 'Your turn on players’ devices Who plays whom' });
+  // A party name that is a player's name is that player already; the rest is picked.
+  await expect(cast.getByLabel('cora', { exact: true })).toHaveValue('Cora');
+  await expect(cast.getByLabel('Wren', { exact: true })).toHaveValue('');
+  await cast.getByLabel('Wren', { exact: true }).selectOption('Bram');
+  await cast.getByRole('button', { name: 'Save' }).click();
+  await expect(party).toContainText('Your turn goes to the devices in Ashfall.');
+
+  const bar = (page: Page) => page.getByRole('status').filter({ hasText: /Your turn|You’re next/ });
+  await expect(bar(bram)).toContainText('Your turn Wren · round 1');
+  await expect(bar(cora)).toHaveCount(0);
+
+  await mara.getByRole('button', { name: /^Next turn/ }).click();
+  await expect(bar(cora)).toContainText('You’re next after Goblin Warrior · round 1');
+  await expect(bar(bram)).toHaveCount(0);
+
+  // Hidden, it stays hidden until the turn moves on.
+  await bar(cora).getByRole('button', { name: 'Hide until the next turn' }).click();
+  await expect(bar(cora)).toHaveCount(0);
+  await mara.getByRole('button', { name: /^Next turn/ }).click();
+  await expect(bar(cora)).toContainText('Your turn cora · round 1');
+  await expect(bar(bram)).toContainText('You’re next after cora · round 1');
+
+  await mara.getByRole('button', { name: 'End the fight' }).click();
+  await mara.getByRole('button', { name: 'End it' }).click();
+  await expect(bar(bram)).toHaveCount(0);
+  await expect(bar(cora)).toHaveCount(0);
+  expect(service.turns.turns).toEqual([]);
+});

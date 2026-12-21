@@ -7,6 +7,7 @@
   and the loot pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
   import {
     combatantIn,
@@ -32,6 +33,9 @@
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
+  import type { TurnStore } from '../../turns/turns.svelte.ts';
+  import { turnToSend } from '../../turns/turns.ts';
+  import CastWindow from './CastWindow.svelte';
   import Conditions from './Conditions.svelte';
   import HitPoints from './HitPoints.svelte';
   import LootPile from './LootPile.svelte';
@@ -45,11 +49,13 @@
     /** Hand-outs to the players, for the loot pile; null where the app has none (tests). */
     offers?: OfferStore | null;
     campaigns?: CampaignList | null;
+    /** "Your turn" on the players' devices; null where the app has none (tests). */
+    turns?: TurnStore | null;
     d: DmTexts;
     locale: string;
   }
 
-  let { find, lager, offers = null, campaigns = null, d, locale }: Props = $props();
+  let { find, lager, offers = null, campaigns = null, turns = null, d, locale }: Props = $props();
 
   /** Someone tapped in the order to look at; null follows the turn. */
   let looking: string | null = $state(null);
@@ -90,6 +96,37 @@
     const ac = c.monsterId ? find(c.monsterId)?.ac : null;
     return `${d.roleEscorted} · ${d.acShort} ${ac ?? '–'}`;
   };
+
+  // "Your turn": after each turn (and when the fight opens), whose turn it is goes to the players' devices of the
+  // campaign picked under "Who plays whom". The store sends only a turn the service doesn't have yet.
+  const turnSettings = $derived(dmSettings.current.turns);
+  const turnCampaign = $derived(
+    turnSettings.on && turnSettings.campaign !== null && campaigns?.named(turnSettings.campaign)?.leads
+      ? turnSettings.campaign
+      : null,
+  );
+  /** The campaign the last turn went to: switched off or moved to another, its players' bars go. */
+  let sentTo: number | null = null;
+  $effect(() => {
+    if (turns && sentTo !== null && sentTo !== turnCampaign) void untrack(() => turns.end(sentTo!));
+    sentTo = turnCampaign;
+    if (!turns || !fight || turnCampaign === null) return;
+    const turn = turnToSend(fight, turnSettings.cast[String(turnCampaign)] ?? {});
+    const store = turns;
+    const campaign = turnCampaign;
+    void untrack(() => store.send(campaign, turn));
+  });
+  // The campaigns say which one this device leads; read once if no one has yet.
+  $effect(() => {
+    if (campaigns && turnSettings.on && campaigns.list === null) void untrack(() => campaigns.refresh());
+  });
+  let casting = $state(false);
+  const turnLine = $derived.by(() => {
+    if (turnCampaign === null) return d.turnsOff;
+    if (turns?.sent === 'offline') return d.turnsOffline;
+    if (turns?.sent === 'refused') return d.turnsRefused;
+    return fill(d.turnsOn, { campaign: campaigns?.named(turnCampaign)?.name ?? '' });
+  });
 
   const change = (next: Fight) => encounters.setFight(next);
   function next() {
@@ -258,6 +295,14 @@
         <h2 id="party-title">{d.withParty}</h2>
         <h3>{d.players}</h3>
         <p class="players">{players.join(', ') || d.partyNone}</p>
+        {#if turns && campaigns && turns.player() !== null}
+          <div class="turns">
+            <p class:problem={turnCampaign !== null && (turns.sent === 'offline' || turns.sent === 'refused')}>
+              {turnLine}
+            </p>
+            <button type="button" class="quiet" onclick={() => (casting = true)}>{d.castButton}</button>
+          </div>
+        {/if}
         {#if npcs.length}
           <ul class="npcs">
             {#each npcs as c (c.key)}
@@ -291,6 +336,9 @@
       <LootPile {fight} {lager} {offers} {campaigns} {d} />
     </aside>
   </div>
+  {#if casting && campaigns}
+    <CastWindow party={players} {campaigns} onclose={() => (casting = false)} {d} />
+  {/if}
 {/if}
 
 <style>
@@ -558,6 +606,31 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 800;
+  }
+
+  .turns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    margin: 0.5rem 0 0.75rem;
+  }
+
+  .turns p {
+    flex: 1 1 12rem;
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  .turns p.problem {
+    color: var(--danger);
+    font-weight: 700;
+  }
+
+  .turns button {
+    min-height: 44px;
   }
 
   .party h3 {

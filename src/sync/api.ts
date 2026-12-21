@@ -2,6 +2,7 @@
 // refusal comes as a SyncRefused with its status, a request that never got an answer (offline, the service down,
 // too slow) as SyncOffline, so the app can tell "try again later" from "the service said no".
 import type { Offer } from '../offers/protocol.ts';
+import type { TurnNews, TurnSend } from '../turns/protocol.ts';
 
 /**
  * Where the service runs, named when the app is built (VITE_SYNC_URL), usually its own subdomain, since many hosts
@@ -267,5 +268,20 @@ export class SyncApi {
   /** The winner put the item into a character (`place`, its name), by the name the sheet gave it. */
   takeOffer(id: number, place: string, name: string): Promise<Offer> {
     return this.call('POST', `/offers/${id}/taken`, { place, name });
+  }
+
+  /** Where this player has the turn or is next, in the game masters' fights. */
+  async turns(): Promise<TurnNews[]> {
+    return (await this.call<{ turns: TurnNews[] }>('GET', '/turns')).turns;
+  }
+
+  /** The game master's fight after a turn, for the players' "Your turn" bars. */
+  async sendTurn(campaign: number, turn: TurnSend): Promise<void> {
+    await this.call('PUT', `/turns/${campaign}`, turn);
+  }
+
+  /** The game master's fight ended: the players' bars go away. */
+  async endTurns(campaign: number): Promise<void> {
+    await this.call('DELETE', `/turns/${campaign}`, {});
   }
 }

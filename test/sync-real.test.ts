@@ -31,6 +31,7 @@ const settings = {
 };
 const ADMIN = 'admin secret';
 const TABLES = [
+  'turns',
   'offer_replies',
   'offers',
   'invites',
@@ -290,6 +291,26 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
       const rope = { campaign, name: 'Rope of Climbing', request: 'row-1' };
       const twice = [await api('Mara').offer(rope), await api('Mara').offer(rope)];
       seen.push(twice[0]?.id === twice[1]?.id, (await api('Mara').offers()).length);
+      // "Your turn": each player hears only their own news; a stranger's name is refused.
+      await api('Mara').sendTurn(campaign, {
+        round: 2,
+        now: 'Bram',
+        nowName: 'Wren',
+        next: 'Cora',
+        nextName: 'Ysolde',
+      });
+      const news = async (who: string) => (await api(who).turns()).map(({ updated: _updated, ...rest }) => rest);
+      seen.push(await news('Bram'), await news('Cora'), await news('Mara'));
+      seen.push(
+        await api('Mara')
+          .sendTurn(campaign, { round: 2, now: 'Eskil', nowName: 'Pip', next: null, nextName: '' })
+          .catch((error: { status?: number }) => error.status),
+        await api('Bram')
+          .endTurns(campaign)
+          .catch((error: { status?: number }) => error.status),
+      );
+      await api('Mara').endTurns(campaign);
+      seen.push(await news('Bram'));
       return seen;
     };
     // The real service: Mara leads campaign 1, Bram and Cora play in it.

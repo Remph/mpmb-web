@@ -7,6 +7,7 @@
 // campaigns.
 import { applyOps, EMPTY_LAGER, type Lager, type Op } from '../src/lager/lager.ts';
 import { FakeOffers } from './fake-offers.ts';
+import { FakeTurns } from './fake-turns.ts';
 
 const LEASE_MS = 120_000;
 /** An invite link runs out after seven days (server/campaigns.ts INVITE_DAYS). */
@@ -130,6 +131,12 @@ export class FakeSync {
       const campaign = this.campaigns.find((c) => c.id === id);
       if (campaign) campaign.lager = lager;
     },
+  });
+  /** "Your turn" (/turns), as server/turns.ts; tests read `turns.turns`. */
+  readonly turns = new FakeTurns({
+    clock: () => this.now,
+    nameOf: (player) => this.players.find((p) => p.id === player)?.name ?? '',
+    campaign: (id) => this.campaigns.find((c) => c.id === id) ?? null,
   });
   /** How many codes /join made, for the next one's words. */
   private joined = 0;
@@ -331,6 +338,7 @@ export class FakeSync {
     }
     if (path === '/lager') return this.lagerRoute(method, url, device, input);
     if (path === '/offers' || path.startsWith('/offers/')) return this.offers.route(method, path, device.player, input);
+    if (path === '/turns' || path.startsWith('/turns/')) return this.turns.route(method, path, device.player, input);
     if (method === 'GET' && path === '/characters') {
       const list = [...mine.values()].sort((a, b) => b.updated - a.updated).map((c) => this.summary(c));
       return answer(OK, { characters: list });

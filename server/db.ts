@@ -283,6 +283,22 @@ const STEPS: readonly (readonly string[])[] = [
       FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   ],
+  // Version 6: "Your turn" (turns.ts). One row per campaign: whose turn it is in the game master's fight and who is
+  // next, by player; the names are the fight screen's.
+  [
+    `CREATE TABLE IF NOT EXISTS turns (
+      campaign_id INT UNSIGNED NOT NULL PRIMARY KEY,
+      round INT UNSIGNED NOT NULL,
+      now_player_id INT UNSIGNED NULL,
+      now_name VARCHAR(80) NOT NULL,
+      next_player_id INT UNSIGNED NULL,
+      next_name VARCHAR(80) NOT NULL,
+      updated BIGINT NOT NULL,
+      FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE,
+      FOREIGN KEY (now_player_id) REFERENCES players (id) ON DELETE SET NULL,
+      FOREIGN KEY (next_player_id) REFERENCES players (id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  ],
 ];
 
 /** Brings the tables up to the newest schema; safe to run on every start. Returns the version it ended at. */

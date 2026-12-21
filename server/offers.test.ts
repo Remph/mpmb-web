@@ -1,11 +1,12 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- rolls, counts and offer ids are the test data */
-// Hand-outs against a real MySQL or MariaDB, when TEST_DB_HOST, TEST_DB_USER and TEST_DB_PASSWORD reach a server and
+// Hand-outs and "Your turn" against a real MySQL or MariaDB, when TEST_DB_HOST, TEST_DB_USER and TEST_DB_PASSWORD reach a server and
 // TEST_OFFERS_DB_NAME names an empty database it may wipe (server/README.md, "Tests"); skipped otherwise. Its own
 // database, because test files run side by side and each wipes its tables.
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OFFER_KEEP_MS, OFFER_LIMITS, type Offer } from '../src/offers/protocol.ts';
+import { TURN_KEEP_MS, type TurnNews } from '../src/turns/protocol.ts';
 import { service } from './app.ts';
 import { connect, type Db } from './db.ts';
 
@@ -25,6 +26,7 @@ const settings = {
 };
 const ADMIN = 'admin secret';
 const TABLES = [
+  'turns',
   'offer_replies',
   'offers',
   'invites',
@@ -358,5 +360,36 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
       ).join(', ')}`,
     );
     expect((await offer(anna, { name: 'One too many' })).status).toBe(CONFLICT);
+  });
+
+  it('tells each player only their own turn news, and refuses anyone but the game master', async () => {
+    const { anna, bram, cora, dana } = await table();
+    const turns = async (token: string) => (await call('GET', '/turns', undefined, token)).body.turns as TurnNews[];
+    const send = (token: string, body: Record<string, unknown>) => call('PUT', '/turns/1', body, token);
+    expect(await turns(bram)).toEqual([]);
+    const fight = { round: 3, now: 'Bram', nowName: 'Wren', next: 'Cora', nextName: 'Ysolde' };
+    expect((await send(anna, fight)).status).toBe(OK);
+    expect(await turns(bram)).toEqual([{ campaign: 1, round: 3, state: 'now', name: 'Wren', after: '', updated: now }]);
+    expect(await turns(cora)).toMatchObject([{ state: 'next', name: 'Ysolde', after: 'Wren' }]);
+    expect(await turns(dana)).toEqual([]);
+    // A monster's turn: nobody has it, Bram is next after it.
+    now += 1000;
+    await send(anna, { round: 3, now: null, nowName: 'Goblin Boss', next: 'Bram', nextName: 'Wren' });
+    expect(await turns(bram)).toMatchObject([{ state: 'next', after: 'Goblin Boss' }]);
+    expect(await turns(cora)).toEqual([]);
+    // Players can't send, nor name someone outside the campaign; an odd round is refused.
+    expect((await send(bram, fight)).status).toBe(FORBIDDEN);
+    expect((await call('PUT', '/turns/2', fight, anna)).status).toBe(FORBIDDEN);
+    expect((await send(anna, { ...fight, now: 'Eskil' })).status).toBe(BAD_REQUEST);
+    expect((await send(anna, { ...fight, round: 0 })).status).toBe(BAD_REQUEST);
+    expect((await send(anna, { ...fight, nowName: 'x'.repeat(81) })).status).toBe(BAD_REQUEST);
+    expect((await call('GET', '/turns/1', undefined, bram)).status).toBe(NOT_FOUND);
+    // Left open for hours, the bar goes; ended, it goes at once.
+    now += TURN_KEEP_MS + 1;
+    expect(await turns(bram)).toEqual([]);
+    await send(anna, fight);
+    expect((await call('DELETE', '/turns/1', undefined, bram)).status).toBe(FORBIDDEN);
+    expect((await call('DELETE', '/turns/1', undefined, anna)).status).toBe(OK);
+    expect(await turns(bram)).toEqual([]);
   });
 });
