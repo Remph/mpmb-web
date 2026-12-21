@@ -592,6 +592,38 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     ]);
   });
 
+  it('keeps the old game master in the campaign when another one takes over', async () => {
+    await player('Aria');
+    await player('Bren');
+    const ids = await db.rows<{ id: number; name: string }>('SELECT id, name FROM players ORDER BY name');
+    const [aria, bren] = ids.map((row) => String(row.id));
+    const save = (gm: string, seats: string[]) => {
+      const form = new URLSearchParams({ password: ADMIN, saveCampaign: '1', 'name-1': 'Campaign', 'gm-1': gm });
+      seats.forEach((seat) => form.append('players-1', seat));
+      return fetch(`${base}/admin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en' },
+        body: form.toString(),
+      });
+    };
+    const seated = async () =>
+      (
+        await db.rows<{ player_id: number }>(
+          'SELECT player_id FROM campaign_players WHERE campaign_id = 1 ORDER BY player_id',
+        )
+      ).map((row) => String(row.player_id));
+    // Aria leads and plays; the next save's form has no seat for her (the page draws none), and she stays in.
+    await save(aria ?? '', [aria ?? '', bren ?? '']);
+    await save(aria ?? '', [bren ?? '']);
+    expect(await seated()).toEqual([aria, bren]);
+    // Bren takes over: his seat isn't drawn either, Aria's place stays.
+    await save(bren ?? '', [bren ?? '']);
+    expect(await seated()).toEqual([aria, bren]);
+    // Nobody leads any more: Bren gets his seat back.
+    await save('', [aria ?? '']);
+    expect(await seated()).toEqual([aria, bren]);
+  });
+
   it('moves a database from before campaigns into one group and campaign, Lager and players included', async () => {
     const token = await player('Aria');
     await change(token, { op: 'addGroup', id: G1, name: 'Magic items', kind: 'place' }, { op: 'gold', to: GOLD });

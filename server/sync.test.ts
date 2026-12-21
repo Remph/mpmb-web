@@ -202,6 +202,17 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     expect(list).not.toContain(code);
   });
 
+  it('opens an invite link once, also when two devices open it at the same moment', async () => {
+    const token = await invite('Aria');
+    const answers = await Promise.all(
+      ['Laptop', 'Phone'].map((device) => call('POST', '/join', { invite: token, device })),
+    );
+    expect(answers.map((answer) => answer.status).sort()).toEqual([OK, UNAUTHORIZED]);
+    const [devices] = await db.rows<{ n: number }>('SELECT COUNT(*) AS n FROM devices');
+    expect(Number(devices?.n)).toBe(1);
+    expect((await call('POST', '/join', { invite: token, device: 'Later' })).status).toBe(UNAUTHORIZED);
+  });
+
   it('signs a device in with the code however it is typed, and refuses a wrong one', async () => {
     const code = await addPlayer('Aria');
     const typed = code.toUpperCase().replaceAll('-', '  ');
