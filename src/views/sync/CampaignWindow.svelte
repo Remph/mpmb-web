@@ -123,6 +123,10 @@
 
   .row span {
     display: grid;
+    /* Campaign names are typed on the admin page: a long one-word German name ran past the window at 320 px. */
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 
   .row small {
