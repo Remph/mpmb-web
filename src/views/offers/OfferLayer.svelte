@@ -57,9 +57,13 @@
     }
   });
 
-  /** The line under a name in the answers: Wants it, Passes, rolled 17, still rolling, out of the roll-off. */
+  /**
+   * The line beside a name in the answers: Wants it, Passes, not answered yet; in a roll-off their roll, still rolling,
+   * or out (lost a tie). Those who never wanted it keep their answer.
+   */
   function replyText(offer: Offer, reply: OfferReply): string {
-    if (offer.state === 'rolling' || reply.roll !== null) {
+    const rolled = offer.state === 'rolling' || reply.roll !== null;
+    if (rolled && reply.answer === 'want') {
       if (reply.roll !== null) return String(reply.roll);
       return reply.rolling ? t.offerRolling : t.offerOut;
     }
@@ -67,8 +71,11 @@
     if (reply.answer === 'pass') return t.offerPasses;
     return t.offerWaiting;
   }
-  const replyClass = (reply: OfferReply): string =>
-    reply.roll !== null ? 'roll' : reply.answer === 'want' ? 'want' : 'wait';
+  function replyClass(offer: Offer, reply: OfferReply): string {
+    if (reply.roll !== null) return 'roll';
+    const rolling = offer.state === 'rolling' && reply.answer === 'want';
+    return reply.answer === 'want' && !rolling ? 'want' : 'wait';
+  }
 
   // The won window: which character, and how the last try went.
   let picked = $state<string | null>(null);
@@ -142,7 +149,7 @@
     {#each offer.replies as reply (reply.player)}
       <li>
         <b>{reply.player === player ? t.offerYou : reply.player}</b>
-        <span class={replyClass(reply)}>{replyText(offer, reply)}</span>
+        <span class={replyClass(offer, reply)}>{replyText(offer, reply)}</span>
       </li>
     {/each}
   </ul>
