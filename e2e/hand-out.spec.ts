@@ -78,6 +78,8 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
 
   // Each player's device asks, over whatever is on screen.
   const ask = (page: Page) => page.getByRole('dialog', { name: 'Mara hands out Cloak of Protection' });
+  // The game master sends only the name; with no character open here, there is nothing to read it in.
+  await expect(ask(bram)).toContainText('Open one of your characters, and this window shows what the item does.');
   await ask(bram).getByRole('button', { name: 'Want' }).click();
   await expect(ask(bram)).toBeHidden();
   await expect(loot).toContainText('Handed out · 1 of 2 answered');
@@ -179,8 +181,18 @@ test('an offer that comes up while a player types is not answered by the keys', 
   const ask = bram.getByRole('dialog', { name: 'Mara hands out Wand of Web' });
   await expect(ask).toBeVisible();
   expect(service.offers.offers[0]?.replies[0]?.answer).toBeNull();
+  // What it does comes from MPMB's list in the character open here.
+  const rules = ask.getByRole('region', { name: 'What it does' });
+  await expect(rules).toContainText('This wand has 7 charges.', { timeout: STARTUP });
+  await expect(ask).toContainText('needs attunement');
   await ask.getByRole('button', { name: 'Want' }).click();
   await expect(ask).toBeHidden();
+
+  // An item the character's sources don't know: the player asks the game master.
+  service.handle('POST', 'https://sync.remph.de/offers', mara, { campaign: 1, name: 'Glimmerstone of Odd Luck' });
+  const odd = bram.getByRole('dialog', { name: 'Mara hands out Glimmerstone of Odd Luck' });
+  await expect(odd).toContainText("Your character's sources don't list this item. Ask Mara what it does.");
+  await expect(odd.getByRole('region', { name: 'What it does' })).toHaveCount(0);
 });
 
 test('a hand-out taken back leaves the loot row free, also after the service forgot it', async ({ browser }) => {

@@ -9,7 +9,8 @@
   import { answered, charactersFor, nextWindow, replyOf, wanting, type OfferWindow } from '../../offers/offers.ts';
   import type { Offer, OfferReply } from '../../offers/protocol.ts';
   import Modal from '../../popups/Modal.svelte';
-  import type { Session } from '../../session.svelte.ts';
+  import { offerItemText, type OfferItemText } from '../../offers/item-text.ts';
+  import { readOnly, type Session } from '../../session.svelte.ts';
   import { rarityWord } from '../lager/rarity.ts';
   import { putIn, type PutInResult } from './put-in.ts';
 
@@ -49,6 +50,32 @@
       followed: new Set(offers.followed),
     });
   });
+
+  // What the item does, before Want or Pass and once won: the game master sends only its name, so it is looked up in
+  // MPMB's list of the character open here (its sources, its imported scripts). An offer that carries its own note
+  // shows that instead.
+  const lookFor = $derived(
+    (shown?.kind === 'answer' || shown?.kind === 'won') && !shown.offer.note ? shown.offer.name : null,
+  );
+  const lookIn = $derived(session.current && !readOnly(session.current.status) ? session.current.meta.id : null);
+  let looked: { key: string; found: OfferItemText | null } | null = $state(null);
+  const lookKey = (name: string, id: string): string => `${id}\n${name}`;
+  $effect(() => {
+    const name = lookFor;
+    const id = lookIn;
+    if (name === null || id === null) return;
+    const key = lookKey(name, id);
+    let live = true;
+    void untrack(() => session.magicItem(name)).then((detail) => {
+      if (live) looked = { key, found: detail ? offerItemText(detail) : null };
+    });
+    return () => {
+      live = false;
+    };
+  });
+  /** The looked-up text for this offer: undefined while there is none to show yet (or nothing to look in). */
+  const lookup = (offer: Offer): OfferItemText | null | undefined =>
+    lookIn !== null && looked?.key === lookKey(offer.name, lookIn) ? looked.found : undefined;
 
   const later = (offer: Offer) => offers.close(offer);
 
@@ -141,6 +168,28 @@
   {#if offer.note}<p class="text">{offer.note}</p>{/if}
 {/snippet}
 
+{#snippet lookedUp(offer: Offer)}
+  {@const found = lookup(offer)}
+  {#if offer.note || offer.rarity}
+    {@render item(offer)}
+  {:else if lookIn === null}
+    <p class="hint first">{t.offerOpenToRead}</p>
+  {:else if found === null}
+    <p class="hint first">{fill(t.offerUnknownItem, { gm: gmOf(offer) })}</p>
+  {:else if found}
+    {#if found.rarity || found.attunement}
+      <p class="item">
+        {#if found.rarity}<em class="rarity {found.rarity.replace(' ', '-')}">{rarityWord(found.rarity, t)}</em>{/if}
+        {#if found.attunement}<span class="attune">{t.needsAttunement}</span>{/if}
+      </p>
+    {/if}
+    {#if found.text}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{found.text}</div>
+    {/if}
+  {/if}
+{/snippet}
+
 {#snippet replies(offer: Offer)}
   <ul class="answers">
     {#each offer.replies as reply (reply.player)}
@@ -165,7 +214,7 @@
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
-    {@render item(offer)}
+    {@render lookedUp(offer)}
     <p class="hint">{fill(t.offerHint, { gm: gmOf(offer) })}</p>
     {@render failed()}
     {#snippet actions()}
@@ -207,7 +256,7 @@
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
-    {@render item(offer)}
+    {@render lookedUp(offer)}
     {#if pendingName}
       <p class="hint">{fill(t.offerOnSheet, { name: pendingName })}</p>
     {:else if choice.list.length}
@@ -355,6 +404,26 @@
     font-weight: 700;
     line-height: 1.375rem;
     white-space: nowrap;
+  }
+
+  .attune {
+    margin-inline-start: 0.5rem;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  /* Rules text can run to several paragraphs and a table: it scrolls on its own, so Want and Pass stay in view. */
+  .rules {
+    max-height: min(16rem, 40dvh);
+    margin: 0 0 0.75rem;
+    overflow-y: auto;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .hint.first {
+    margin-top: 0;
   }
 
   .text {
