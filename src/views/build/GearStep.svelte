@@ -15,6 +15,7 @@
     readShield,
     shieldBonus,
     shieldEdits,
+    shieldNamed,
     takesMagic,
     trainedWith,
     weaponField,
@@ -160,13 +161,21 @@
     ].filter((g) => g.options.length);
   });
 
+  /** The ✕ goes away with what it takes off, so the focus moves to the box beside it first. */
+  function takeOff(event: MouseEvent & { currentTarget: HTMLElement }, steps: Step[]) {
+    const box = event.currentTarget.previousElementSibling;
+    if (box instanceof HTMLElement) box.focus();
+    change(steps);
+  }
+
   function take(name: string, bonus: number) {
     const open = picking;
     picking = null;
     if (open?.kind === 'armour') change([{ edit: ARMOUR_FIELD, text: name }]);
-    else if (open?.kind === 'shield')
-      change(shieldEdits(withMagic(name, bonus), gear.shields.find((s) => s.name === name) ?? null));
-    else if (open?.kind === 'weapon') change([{ edit: weaponField(open.row), text: withMagic(name, bonus) }]);
+    else if (open?.kind === 'shield') {
+      const text = withMagic(name, bonus);
+      change(shieldEdits(text, shieldNamed(gear, text)));
+    } else if (open?.kind === 'weapon') change([{ edit: weaponField(open.row), text: withMagic(name, bonus) }]);
   }
 </script>
 
@@ -195,7 +204,7 @@
           aria-label={t.gearRemoveArmour}
           title={t.gearRemoveArmour}
           {disabled}
-          onclick={() => change([{ edit: ARMOUR_FIELD, text: '' }])}
+          onclick={(event) => takeOff(event, [{ edit: ARMOUR_FIELD, text: '' }])}
         >
           ✕
         </button>
@@ -217,7 +226,7 @@
           aria-label={t.gearRemoveShield}
           title={t.gearRemoveShield}
           {disabled}
-          onclick={() => change(shieldEdits('', null))}
+          onclick={(event) => takeOff(event, shieldEdits('', null))}
         >
           ✕
         </button>

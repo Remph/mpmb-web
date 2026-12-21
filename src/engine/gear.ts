@@ -61,7 +61,7 @@ export interface ShieldEntry {
   item: string;
   /** What it adds to the AC, when the item says so itself; null: 2 and the "+N" in the name. */
   ac: number | null;
-  /** In the sheet's unit, null when the item doesn't say so itself (a shield's usual weight). */
+  /** In the sheet's unit; null when neither the shield nor its item has one (a shield's usual weight). */
   weight: number | null;
 }
 
@@ -177,10 +177,12 @@ export const GEAR_SCRIPT = `(function () {
     if (!add) continue;
     var parts = isArray(add) ? add : [add];
     if (!parts[0]) continue;
+    // Without a weight of its own the shield weighs what the item does, as MPMB reads it.
+    var pounds = parts[2] !== undefined && !isNaN(parts[2]) ? parts[2] : (add === worn.shieldAdd ? worn : version).weight;
     out.shields.push({
       name: String(parts[0]), item: String(What("Extra.Magic Item " + (s + 1))),
       ac: parts[1] !== undefined && !isNaN(parts[1]) ? Number(parts[1]) : null,
-      weight: parts[2] !== undefined && !isNaN(parts[2]) ? weight(Number(parts[2])) : null
+      weight: pounds !== undefined && !isNaN(pounds) ? weight(Number(pounds)) : null
     });
   }
 

@@ -110,6 +110,9 @@ function entryNamed<T extends { name: string }>(entries: T[], name: string): T |
 }
 
 export const armourNamed = (gear: GearInfo, name: string): ArmourEntry | null => entryNamed(gear.armour, name);
+/** An item's shield by its exact name: "+1 Sentinel Shield" is the player's own, without the item's numbers. */
+export const shieldNamed = (gear: GearInfo, name: string): ShieldEntry | null =>
+  gear.shields.find((e) => e.name.toLowerCase() === name.trim().toLowerCase()) ?? null;
 export const weaponNamed = (gear: GearInfo, name: string): WeaponEntry | null => entryNamed(gear.weapons, name);
 
 /** A cantrip's damage dice grow with the character's level ("C"); the list shows level 1's. */

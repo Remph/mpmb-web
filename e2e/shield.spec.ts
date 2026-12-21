@@ -58,6 +58,8 @@ test('a magic shield comes off, and a weaker one goes on', async ({ page }) => {
   await row(page).getByRole('button', { name: 'Take shield off' }).click();
   await expect(row(page).getByRole('button')).toHaveText([/No shield\s*Choose a shield/]);
   await expect(ac(page)).toContainText('18');
+  // The ✕ is gone; the focus stays in the row.
+  await expect(row(page).getByRole('button')).toBeFocused();
 
   await row(page).getByRole('button').first().click();
   const list = page.getByRole('dialog', { name: 'Choose a shield' });

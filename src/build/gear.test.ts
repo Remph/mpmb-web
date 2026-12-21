@@ -19,6 +19,7 @@ import {
   SHIELD_AC_FIELD,
   shieldBonus,
   shieldEdits,
+  shieldNamed,
   splitMagic,
   takesMagic,
   trainedWith,
@@ -220,7 +221,7 @@ describe("the magic items' shields", () => {
     const { shields } = gearOf(engine);
     expect(shields).toEqual([
       { name: '+2 Shield', item: 'Shield, +1, +2, or +3 (+2 Shield)', ac: null, weight: null },
-      { name: 'Spellguard Shield', item: 'Spellguard Shield', ac: null, weight: null },
+      { name: 'Spellguard Shield', item: 'Spellguard Shield', ac: null, weight: 6 },
     ]);
     expect(shields.map(shieldBonus)).toEqual([4, 2]);
     shieldEdits('Spellguard Shield', shields[1]!).forEach(({ edit, text }) => engine.edit(edit, text));
@@ -239,6 +240,24 @@ describe("the magic items' shields", () => {
     shieldEdits(cavalier!.name, cavalier!).forEach(({ edit, text }) => engine.edit(edit, text));
     expect(viewsOf(engine.doc)[SHIELD_AC_FIELD]?.value).toBe('4');
     expect(viewsOf(engine.doc)['AC']?.value).toBe('20');
+  });
+
+  it("weigh what their item weighs, in the sheet's unit", () => {
+    const engine = paladin();
+    engine.evaluate('MagicItemsList["spellguard shield"].weight = 2');
+    engine.edit(`${ITEM}5`, 'Spellguard Shield');
+    const [spellguard] = gearOf(engine).shields;
+    expect(spellguard).toMatchObject({ name: 'Spellguard Shield', weight: 1 });
+    shieldEdits(spellguard!.name, spellguard!).forEach(({ edit, text }) => engine.edit(edit, text));
+    expect(viewsOf(engine.doc)['AC Shield Weight']?.value).toBe('1');
+  });
+
+  it("lend their numbers to a name typed in small letters, but not to one with a bonus of the player's own", () => {
+    const engine = openSheet();
+    engine.edit(`${ITEM}1`, 'Shield of the Cavalier');
+    const gear = gearOf(engine);
+    expect(shieldNamed(gear, ' shield of the cavalier')?.ac).toBe(4);
+    expect(shieldNamed(gear, '+3 Shield of the Cavalier')).toBeNull();
   });
 
   it('come off with their item, also after the character was closed and opened again', () => {
