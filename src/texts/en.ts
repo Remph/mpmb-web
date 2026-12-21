@@ -69,6 +69,9 @@ export const en = {
   campaignEmpty: 'You aren’t in a campaign yet: the admin adds you to one.',
   lagerNone: 'This character plays in no campaign, so it has no Lager. Choose one under Campaign in the Sheet menu.',
   lagerLineNone: 'No campaign, so no Lager (Sheet menu, Campaign).',
+  lagerOutside:
+    'You don’t play in this character’s campaign, so there is no Lager here. Choose another under Campaign in the Sheet menu, or ask the admin to add you.',
+  lagerLineOutside: 'Not your campaign, so no Lager (Sheet menu, Campaign).',
   joinTitle: 'Join the group’s sync',
   joinLead:
     'This invite link makes your sync code on this device. Your characters and your campaign’s Lager then show on every device you add.',

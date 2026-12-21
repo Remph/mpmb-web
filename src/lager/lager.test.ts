@@ -712,11 +712,21 @@ describe('a Lager per campaign', () => {
     expect(service.lagerOf(road).groups).toHaveLength(1);
   });
 
-  test('a campaign the player is not in is refused', async () => {
+  test('a campaign the player is not in is refused, and says so instead of "try again"', async () => {
     const { service } = table();
     const other = service.addCampaign('Mirewood', 'Bram', []);
     const store = await annaOn(service, () => other);
     await store.refresh();
-    expect(store.status).toBe('error');
+    expect(store.status).toBe('outside');
+    expect(store.lager).toBeNull();
+  });
+
+  test('a player in no campaign yet gets "outside" for the first campaign too', async () => {
+    const service = new FakeSync();
+    service.addPlayer('Anna', CODE);
+    service.addCampaign('Ashfall', null, []);
+    const store = await annaOn(service, () => null);
+    await store.refresh();
+    expect(store.status).toBe('outside');
   });
 });

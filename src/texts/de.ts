@@ -76,6 +76,9 @@ export const de = {
   lagerNone:
     'Dieser Charakter spielt in keiner Kampagne und hat deshalb kein Lager. Wähl eine unter Kampagne im Bogenmenü.',
   lagerLineNone: 'Keine Kampagne, also kein Lager (Bogenmenü, Kampagne).',
+  lagerOutside:
+    'Du spielst nicht in der Kampagne dieses Charakters, deshalb gibt es hier kein Lager. Wähl eine andere unter Kampagne im Bogenmenü oder bitte den Admin, dich einzutragen.',
+  lagerLineOutside: 'Nicht deine Kampagne, also kein Lager (Bogenmenü, Kampagne).',
   joinTitle: 'Dem Sync der Gruppe beitreten',
   joinLead:
     'Dieser Einladungslink erzeugt deinen Sync-Code auf diesem Gerät. Deine Charaktere und das Lager deiner Kampagne erscheinen dann auf jedem Gerät, das du hinzufügst.',

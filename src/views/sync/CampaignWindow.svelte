@@ -3,6 +3,7 @@
   The campaigns come from the sync service (the admin keeps them); "None" means no Lager at all.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import { readOnly, type Session } from '../../session.svelte.ts';
@@ -24,9 +25,9 @@
   const shown = $derived(picked ?? open?.meta.campaign ?? campaigns.list?.[0]?.id ?? null);
   const locked = $derived(!open || readOnly(open.status));
 
-  $effect(() => {
-    void campaigns.refresh();
-  });
+  // Read once when the window opens. Not in an $effect: refresh() reads the list it then replaces, so an effect asked
+  // the service again after every answer, hundreds of times a second.
+  void untrack(() => session.campaigns.refresh());
 
   function save() {
     if (shown !== null) void session.setCampaign(shown);

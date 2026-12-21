@@ -27,6 +27,7 @@
     if (!store.available) return t.lagerLineNoService;
     if (!store.on) return t.lagerLineOff;
     if (store.status === 'none') return t.lagerLineNone;
+    if (store.status === 'outside') return t.lagerLineOutside;
     if (!lager?.groups.length) return t.lagerLineEmpty;
     return fill(t.lagerLine, { items: placeCounts(lager).lager, gold: goldText(lager.copper, t.locale) });
   });
@@ -37,7 +38,11 @@
     <h2 id="lager-title">{t.lagerTitle}</h2>
     <p>{line}</p>
   </div>
-  <button type="button" disabled={!store.on || store.status === 'none'} onclick={() => (open = true)}>
+  <button
+    type="button"
+    disabled={!store.on || store.status === 'none' || store.status === 'outside'}
+    onclick={() => (open = true)}
+  >
     {t.lagerOpen}
   </button>
 </section>

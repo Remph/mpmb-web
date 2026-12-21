@@ -5,6 +5,7 @@
   else. Opened from the top bar of the play view and the Build screen.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { MAX_LEVEL } from '../../build/classes.ts';
   import type { UnitSystem } from '../../engine/builder.ts';
   import { counted, fill } from '../../i18n.ts';
@@ -109,7 +110,9 @@
   let campaign = $state(false);
   const synced = $derived(session.sync.account !== null);
   $effect(() => {
-    if (synced) void session.campaigns.refresh();
+    // Only `synced` may start a read: refresh() reads the list it then replaces, and an effect tracking that read
+    // asked the service again after every answer, hundreds of times a second.
+    if (synced) untrack(() => void session.campaigns.refresh());
   });
   const campaignNow = $derived.by(() => {
     const chosen = open.meta.campaign;

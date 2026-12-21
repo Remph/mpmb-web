@@ -6,7 +6,7 @@
 //
 // The Lager needs the player's sync code (the token), but not auto sync: it is the group's, not a try-out on one
 // device, so it talks to the service even while this device's auto sync is off.
-import { SyncOffline, type SyncApi } from '../sync/api.ts';
+import { CAP_REACHED, SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
 import { applyOps, isLager, withRarities, type Lager, type Op } from './lager.ts';
 
 const DEFAULT_POLL_MS = 5_000;
@@ -24,10 +24,11 @@ export function pollMs(setting: string | undefined): number {
 export const LAGER_POLL_MS = pollMs(import.meta.env.VITE_LAGER_POLL_MS as string | undefined);
 
 /**
- * off: no sync code on this device. none: the open character plays in no campaign, so there is no Lager. offline:
- * no answer (shows the last copy, read only).
+ * off: no sync code on this device. none: the open character plays in no campaign, so there is no Lager. outside:
+ * the service says the player isn't in that campaign (taken out of it, or in no campaign yet). offline: no answer
+ * (shows the last copy, read only).
  */
-export type LagerStatus = 'off' | 'none' | 'loading' | 'ready' | 'offline' | 'error';
+export type LagerStatus = 'off' | 'none' | 'outside' | 'loading' | 'ready' | 'offline' | 'error';
 
 /** Whose Lager: a campaign's id, 'none' for no campaign, or null for the player's first one (the service picks). */
 export type LagerCampaign = number | 'none' | null;
@@ -109,7 +110,10 @@ export class LagerStore {
       }
       if (this.lager) this.status = 'ready';
     } catch (error) {
-      this.status = error instanceof SyncOffline ? 'offline' : 'error';
+      // 403 on a Lager read means "not in this campaign": that lasts until the admin or the player changes something,
+      // so "try again later" would send them round in circles.
+      if (error instanceof SyncRefused && error.status === CAP_REACHED) this.status = 'outside';
+      else this.status = error instanceof SyncOffline ? 'offline' : 'error';
     }
   }
 

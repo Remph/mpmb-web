@@ -91,6 +91,12 @@ test("a character's campaign: chosen in the Sheet menu, its Lager in the Invento
     .click({ timeout: STARTUP });
   await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
 
+  // The campaigns are read when the menu and the window open, not over and over while they stay open.
+  let asked = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/campaigns')) asked += 1;
+  });
+
   // Unset, the Lager is the first campaign's, as the service picks it.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
   let menu = page.getByRole('dialog', { name: 'Sheet menu' });
@@ -101,10 +107,23 @@ test("a character's campaign: chosen in the Sheet menu, its Lager in the Invento
   await expect(window.getByRole('radio', { name: /Ashfall/ })).toBeChecked();
   await expect(window).toContainText('Game master Mara · Thursday group');
   await window.getByRole('radio', { name: /The Salt Road/ }).check();
+  await page.waitForTimeout(1000);
+  expect(asked).toBeLessThanOrEqual(3);
   await window.getByRole('button', { name: 'Save' }).click();
   await expect(window).toBeHidden();
 
+  // A change to the sheet saves the character again (and syncs it), and the campaign stays.
+  const synced = () => [...service.characters.values()].flatMap((list) => [...list.values()])[0];
+  const campaignSynced = () => (synced()?.meta as { campaign?: unknown } | undefined)?.campaign;
+  await expect.poll(campaignSynced).toBe(road);
+  const version = synced()?.version ?? 0;
   await page.getByRole('tab', { name: 'Inventory' }).click();
+  const gold = page.getByRole('textbox', { name: 'Gold gp' });
+  await gold.fill('12');
+  await gold.press('Tab');
+  await expect.poll(() => synced()?.version ?? 0).toBeGreaterThan(version);
+  expect(campaignSynced()).toBe(road);
+
   const line = page.getByRole('region', { name: 'Lager' });
   await line.getByRole('button', { name: 'Open the Lager' }).click();
   const panel = page.getByRole('dialog', { name: 'Lager' });
