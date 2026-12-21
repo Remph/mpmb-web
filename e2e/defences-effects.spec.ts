@@ -137,8 +137,12 @@ test('"Only +2 Halberd" marks that weapon alone', async ({ page }) => {
   const window = page.getByRole('dialog', { name: 'All attack rolls' });
   await expect(window.getByRole('button', { name: 'All attacks' })).toHaveAttribute('aria-pressed', 'true');
   await window.getByRole('button', { name: 'Only +2 Halberd' }).click();
-  await window.getByRole('button', { name: 'Advantage', exact: true }).click();
-  await expect(window).toHaveCount(0);
+  // Marking one weapon, the window is named after it and says the mark is the app's, not the PDF's one box.
+  const only = page.getByRole('dialog', { name: '+2 Halberd attack roll' });
+  await expect(only.getByText('Counts for +2 Halberd only', { exact: false })).toBeVisible();
+  await expect(only.getByText('like the PDF’s single box', { exact: false })).toHaveCount(0);
+  await only.getByRole('button', { name: 'Advantage', exact: true }).click();
+  await expect(only).toHaveCount(0);
 
   await expect(halberd).toHaveAccessibleName('+2 Halberd attack roll +8, advantage');
   await expect(halberd.locator('.edge')).toHaveText('▲ advantage');

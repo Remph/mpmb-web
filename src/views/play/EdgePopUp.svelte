@@ -66,6 +66,7 @@
   const forWeapon = $derived(weapon !== '' && onweaponmark !== undefined);
   /** All attacks by default; a weapon with its own mark opens on it. */
   let only = $state(untrack(() => weaponMark !== null));
+  const onlyOne = $derived(forWeapon && only);
 
   interface Choice {
     edge: Edge;
@@ -119,7 +120,8 @@
   }
 </script>
 
-<Modal {title} onescape={onclose} closeLabel={t.close}>
+<!-- Marking one weapon, the window says so: the notes for all attacks speak of the PDF's one box. -->
+<Modal title={onlyOne ? fill(t.attackRollsOf, { name: weapon }) : title} onescape={onclose} closeLabel={t.close}>
   {#if roll}<p class="roll">{roll}</p>{/if}
   {#if forWeapon}
     <div class="scope">
@@ -146,8 +148,12 @@
       >
     {/each}
   </div>
-  {#if note}<p class="hint">{note}</p>{/if}
-  <p class="hint">{hint || t.edgeHint}</p>
+  {#if onlyOne}
+    <p class="hint">{fill(t.markOnlyNote, { weapon })}</p>
+  {:else}
+    {#if note}<p class="hint">{note}</p>{/if}
+    <p class="hint">{hint || t.edgeHint}</p>
+  {/if}
 </Modal>
 
 <style>

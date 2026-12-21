@@ -277,7 +277,11 @@
   const quickOn = $derived(effects.some((e) => e.quick));
   /** The quick change in the page's language, whatever language it was made in. */
   const effectName = (effect: Effect): string => (effect.quick ? t.quickChange : effect.name);
-  const plus = (n: number): string => (n > 0 ? `+${n}` : String(n));
+  /** "+2"; with a locale, a decimal comma in German ("+1,5"). */
+  const plus = (n: number, locale?: string): string => {
+    const shown = locale ? n.toLocaleString(locale) : String(n);
+    return n > 0 ? `+${shown}` : shown;
+  };
   /** "Rage: AC +2, weapon attacks use Str" for the effects that are on. */
   function summary(effect: Effect): string {
     // The AC bonus in the page's language ("+INT+1"), not MPMB's field text ("Int+1").
@@ -291,7 +295,9 @@
       effect.damage ? fill(t.effectDamagePart, { bonus: plus(effect.damage) }) : '',
       bonus ? fill(t.effectAcPart, { bonus }) : '',
       effect.weaponAbility ? fill(t.effectWeaponPart, { ability: t[`short${effect.weaponAbility}`] }) : '',
-      effect.speed ? fill(t.effectSpeedPart, { speed: `${plus(speedChange(effect.speed, unit))} ${unit}` }) : '',
+      effect.speed
+        ? fill(t.effectSpeedPart, { speed: `${plus(speedChange(effect.speed, unit), t.locale)} ${unit}` })
+        : '',
       effect.skill ? fill(t.effectSkillPart, { skill: t[`skill${effect.skill}`] }) : '',
       effect.against ? fill(t.effectAgainstPart, { edge: mark(effect.against) }) : '',
       effect.attackEdge ? fill(t.effectAttackEdgePart, { edge: mark(effect.attackEdge) }) : '',

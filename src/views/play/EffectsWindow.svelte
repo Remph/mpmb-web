@@ -66,6 +66,11 @@
   const CHOICES: ('' | EffectAbility)[] = ['', ...ABILITIES];
   const abilityText = (a: '' | EffectAbility, none: string): string => (a ? t[`short${a}`] : none);
   const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
+  /** "+1.5 m", with a decimal comma in German. */
+  const speedText = (steps: number): string => {
+    const n = speedChange(steps, unit);
+    return `${n > 0 ? '+' : ''}${n.toLocaleString(t.locale)} ${unit}`;
+  };
 
   function add() {
     list.push(newEffect(crypto.randomUUID(), ''));
@@ -113,7 +118,7 @@
   <div class="part step">
     <span class="label">{t.effectSpeed}</span>
     <Stepper
-      text={`${signed(speedChange(effect.speed, unit))} ${unit}`}
+      text={speedText(effect.speed)}
       name={t.effectSpeed}
       canLess={effect.speed > -MAX_SPEED_STEPS}
       canMore={effect.speed < MAX_SPEED_STEPS}

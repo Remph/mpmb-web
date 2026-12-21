@@ -739,6 +739,8 @@ export const ui = {
     markFor: 'Markieren für',
     markOnly: 'Nur {weapon}',
     markAll: 'Alle Angriffe',
+    markOnlyNote:
+      'Gilt nur für {weapon}, auch vor einer Markierung für alle Angriffe. Die App merkt sie sich, das PDF hat nur ein Kästchen für alle. Sie bleibt, bis du sie änderst.',
     defences: 'Abwehr',
     defResistant: 'Resistent',
     defImmune: 'Immun',
@@ -2580,6 +2582,8 @@ export const ui = {
     markFor: 'Mark for',
     markOnly: 'Only {weapon}',
     markAll: 'All attacks',
+    markOnlyNote:
+      'Counts for {weapon} only, also over a mark for all attacks. The app keeps it; the PDF has one box for all of them. It stays until you change it.',
     defences: 'Defences',
     defResistant: 'Resistant',
     defImmune: 'Immune',

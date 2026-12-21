@@ -4,6 +4,8 @@
 // mark; switching off puts back exactly what was there, also after quick taps and a bonus the player typed before.
 import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
+import { ScriptedHost } from '../../test/hosts.ts';
+import { movePresses } from './attack-edit.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { Step } from '../session.svelte.ts';
 import { viewsOf } from '../worker/views.ts';
@@ -86,6 +88,25 @@ describe('to hit and damage for weapon attacks', () => {
     const dagger = value(engine, 'BlueText.Attack.1.To Hit Bonus');
     tap();
     expect(value(engine, 'BlueText.Attack.1.To Hit Bonus')).toBe(dagger);
+  });
+
+  it('takes its bonus back out of a row that was moved while the effect was on', () => {
+    const host = new ScriptedHost({ menus: [['Move down']] });
+    const engine = openSheet(referenceSheet('wizard10-evoker'), host);
+    run(engine, [{ edit: 'Attack.2.Weapon Selection', text: 'Dagger' }]);
+    // The staff's own +2 is in its blue box already.
+    expect(value(engine, 'BlueText.Attack.1.To Hit Bonus')).toBe('2');
+    const { tap } = tapper(engine, [effect({ hit: 1 })]);
+    tap();
+    expect(value(engine, 'BlueText.Attack.1.To Hit Bonus')).toBe('2+1');
+    expect(value(engine, 'BlueText.Attack.2.To Hit Bonus')).toBe('1');
+    movePresses(1, 2).forEach((p) => engine.click(p.field));
+    expect(value(engine, 'Attack.1.Weapon Selection')).toBe('Dagger');
+    expect(value(engine, 'BlueText.Attack.2.To Hit Bonus')).toBe('2+1');
+    tap();
+    expect(value(engine, 'BlueText.Attack.1.To Hit Bonus')).toBe('0');
+    expect(value(engine, 'BlueText.Attack.2.To Hit Bonus')).toBe('2');
+    expect(engine.stats.errors).toEqual([]);
   });
 });
 

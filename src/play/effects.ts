@@ -395,14 +395,29 @@ function moreOn(fields: FieldViews, effect: Effect, others: readonly Effect[], a
 }
 
 /**
+ * The row a weapon is in now: moving a row in the attack list takes its blue boxes along, so a bonus written into
+ * row 1 can be in row 2 by the time the effect goes off. Its own row while the weapon is still there; otherwise
+ * the first row holding that weapon with the effect's text still in the box, or any row holding it.
+ */
+function rowNow(fields: FieldViews, row: number, weapon: string, kind: BonusKind, value: string): number | null {
+  const weaponIn = (r: number): boolean => valueOf(fields, `Attack.${r}.Weapon Selection`) === weapon;
+  if (weaponIn(row)) return row;
+  const rows = readAttacks(fields)
+    .map((a) => a.row)
+    .filter(weaponIn);
+  return rows.find((r) => valueOf(fields, bonusField(kind, r)) === value) ?? rows[0] ?? null;
+}
+
+/**
  * The "More changes" part of switching off: each change goes back as long as the sheet still shows it. A bonus
  * box the player typed more into since loses only this effect's number; a speed changed since (a new species)
  * loses only this effect's part.
  */
 function moreOff(fields: FieldViews, effect: Effect, applied: Applied): Step[] {
   const steps: Step[] = [];
-  (applied.bonuses ?? []).forEach(({ row, weapon, kind, before, value }) => {
-    if (valueOf(fields, `Attack.${row}.Weapon Selection`) !== weapon) return;
+  (applied.bonuses ?? []).forEach(({ row: was, weapon, kind, before, value }) => {
+    const row = rowNow(fields, was, weapon, kind, value);
+    if (row === null) return;
     const now = valueOf(fields, bonusField(kind, row));
     const n = kind === 'hit' ? effect.hit : effect.damage;
     const back = now === value ? before : n ? withoutTerm(now, term(n)) : null;
