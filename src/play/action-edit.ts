@@ -63,15 +63,19 @@ export function readActionRows(fields: FieldViews): KindRows[] {
   });
 }
 
-/** The steps that rename a typed row; an empty name removes it. */
+/** The steps that rename a typed row; an empty name is a removal (`clearPress`), so it gives none. */
 export function renameSteps(fields: FieldViews, field: string, typed: string): Step[] {
   const text = typed.trim();
-  return text === valueOf(fields, field) ? [] : [{ edit: field, text }];
+  return !text || text === valueOf(fields, field) ? [] : [{ edit: field, text }];
 }
 
-/** The steps that remove a typed row: its box emptied, as clearing it in the PDF does. */
-export function removeSteps(field: string): Step[] {
-  return [{ edit: field, text: '' }];
+/**
+ * The press that removes a typed row: "Clear item" in the menu of the row's button, as in the PDF. Emptying the box
+ * alone would leave the row's submitName behind, and a row typed over one MPMB filled still holds that action's name
+ * there: MPMB's AddAction would then take the empty row for the action it already has and never write it again.
+ */
+export function clearPress(field: string): { field: string; answer: string } {
+  return { field: `Button.${field}`, answer: 'action#clear' };
 }
 
 /** A hidden row, by kind and its text as MPMB wrote it ("Divine Sense (Channel Divinity)"). */

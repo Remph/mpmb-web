@@ -64,6 +64,8 @@
     /** Action rows MPMB filled that the player hid from the Actions card, and how to change that (app only). */
     hiddenActions?: HiddenAction[];
     onhideaction?: (kind: ActionKind, text: string, hide: boolean) => void;
+    /** Picks an item of the menu that a button of MPMB's shows (an action row's "Clear item"). */
+    pick?: (field: string, answer: string) => Promise<void>;
     t: Texts;
   }
 
@@ -81,6 +83,7 @@
     onweaponmark,
     hiddenActions = [],
     onhideaction,
+    pick,
     t,
   }: Props = $props();
 
@@ -225,7 +228,8 @@
           ...(ultTile?.kind === kind ? [ultTile.entry] : []),
           ...items
             .map((item, i) => ({ item, rule: ruleFor(rules, item), key: String(i) }))
-            .filter(({ item }) => !isHidden(hiddenActions, kind, item)),
+            // Only a row MPMB filled can be hidden: a typed row of the same name stays, as the Edit mode lists it with Remove.
+            .filter(({ item }) => !(item.from.length && isHidden(hiddenActions, kind, item))),
         ],
         basic: [...basic],
       }))
@@ -440,7 +444,7 @@
         <span class="editing">{t.actionEditLabel}</span>
       {:else}
         {#if anyRule}<span class="muted">{t.actionsTapToRead}</span>{/if}
-        {#if onhideaction}
+        {#if onhideaction && pick}
           <span class="actions">
             <button
               type="button"
@@ -456,12 +460,13 @@
         {/if}
       {/if}
     </div>
-    {#if editingActions && onhideaction}
+    {#if editingActions && onhideaction && pick}
       <ActionsEditor
         {fields}
         hidden={hiddenActions}
         {disabled}
         {change}
+        {pick}
         onhide={onhideaction}
         ondone={() => void stopEditingActions()}
         {t}

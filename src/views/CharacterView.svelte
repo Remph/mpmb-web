@@ -629,6 +629,7 @@
                 onweaponmark={(weapon, mark) => void session.setWeaponEdge(weapon, mark)}
                 hiddenActions={readHidden(open.meta.homebrew?.hiddenActions)}
                 onhideaction={(kind, text, hide) => void session.setActionHidden(kind, text, hide)}
+                pick={(field, answer) => session.pick(field, answer)}
                 {t}
               />
             {:else if shownTab === 'spells'}

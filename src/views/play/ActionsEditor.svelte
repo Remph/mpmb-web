@@ -7,7 +7,7 @@
   import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
-  import { isHidden, readActionRows, removeSteps, renameSteps } from '../../play/action-edit.ts';
+  import { clearPress, isHidden, readActionRows, renameSteps } from '../../play/action-edit.ts';
   import type { ActionKind, ActionRow, HiddenAction } from '../../play/action-edit.ts';
   import { actionItem } from '../../play/actions.ts';
   import type { Step } from '../../session.svelte.ts';
@@ -18,12 +18,14 @@
     hidden: HiddenAction[];
     disabled: boolean;
     change: (steps: Step[]) => void;
+    /** Picks an item of the menu that a button of MPMB's shows (CharacterView: session.pick). */
+    pick: (field: string, answer: string) => Promise<void>;
     onhide: (kind: ActionKind, text: string, hide: boolean) => void;
     ondone: () => void;
     t: Texts;
   }
 
-  let { fields, hidden, disabled, change, onhide, ondone, t }: Props = $props();
+  let { fields, hidden, disabled, change, pick, onhide, ondone, t }: Props = $props();
 
   let list: HTMLElement | undefined = $state();
   const kinds = $derived(readActionRows(fields));
@@ -42,8 +44,14 @@
 
   /** A name box the player left: an empty one removes the row, as emptying it in the PDF does. */
   function rename(row: ActionRow, input: HTMLInputElement) {
+    if (!input.value.trim()) return remove(row);
     const steps = renameSteps(fields, row.field, input.value);
     if (steps.length) change(steps);
+  }
+
+  function remove(row: ActionRow) {
+    const press = clearPress(row.field);
+    void pick(press.field, press.answer);
   }
 
   /** "+ Own": a name in the kind's first empty row, selected so typing replaces it. */
@@ -96,7 +104,7 @@
                 type="button"
                 aria-label={fill(t.actionEditRemoveOf, { name: row.text })}
                 {disabled}
-                onclick={() => change(removeSteps(row.field))}
+                onclick={() => remove(row)}
               >
                 {t.actionEditRemove}
               </button>

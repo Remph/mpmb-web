@@ -3,9 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
 import { withValues } from '../../test/fields.ts';
+import { ScriptedHost } from '../../test/hosts.ts';
+import type { MenuItem } from '../engine/host.ts';
 import type { Step } from '../session.svelte.ts';
 import { viewsOf } from '../worker/views.ts';
-import { isHidden, readActionRows, readHidden, removeSteps, renameSteps, withHidden } from './action-edit.ts';
+import { clearPress, isHidden, readActionRows, readHidden, renameSteps, withHidden } from './action-edit.ts';
 import { actionItem, readActionList } from './actions.ts';
 
 const paladin = viewsOf(openSheet(referenceSheet('paladin8-warlock2')).doc);
@@ -42,18 +44,46 @@ describe('rename and remove', () => {
     return viewsOf(engine.doc);
   };
 
-  it('removes a typed row from the sheet, and the card with it', () => {
-    const after = run(removeSteps('Reaction 3'));
+  /** A host that answers the row button's menu with the item whose answer is `clearPress`'s. */
+  class ClearHost extends ScriptedHost {
+    override popUpMenu(items: MenuItem[]): string | null {
+      const answer = clearPress('Reaction 1').answer;
+      return items.some((item) => item.cReturn === answer) ? answer : null;
+    }
+  }
+  const removed = (field: string, typedOver?: string) => {
+    const engine = openSheet(referenceSheet('paladin8-warlock2'), new ClearHost());
+    engine.edit('Reaction 3', 'Hellish Rebuke');
+    if (typedOver) engine.edit(field, typedOver);
+    engine.click(clearPress(field).field);
+    return engine;
+  };
+
+  it("removes a typed row from the sheet with MPMB's Clear item, and the card with it", () => {
+    const after = viewsOf(removed('Reaction 3').doc);
     expect(after['Reaction 3']?.value ?? '').toBe('');
     expect(readActionList(after).reaction).toEqual([]);
   });
 
-  it('renames a typed row; an unchanged name changes nothing and an empty one removes it', () => {
+  it('a row typed over one MPMB filled, once removed, takes the action again when MPMB adds it again', () => {
+    const field = readActionRows(paladin)[1]?.rows[0]?.field ?? '';
+    const [action = '', source] = (paladin[field]?.submitName ?? '').split('#!#');
+    expect(action).toBe('Lay on Hands');
+    const engine = removed(field, 'Healing Touch');
+    expect(viewsOf(engine.doc)[field]?.submitName ?? '').toBe('');
+    // What MPMB runs when it applies the feature again (a level-up): emptying the box alone left the old submitName,
+    // and AddAction took the empty row for the action it already had.
+    const global = engine.tools.realm.global as Record<string, (...args: unknown[]) => unknown>;
+    global.AddAction?.('bonus action', action, source);
+    expect(readActionList(viewsOf(engine.doc)).bonusAction.map((a) => a.name)).toContain('Lay on Hands');
+  });
+
+  it('renames a typed row; an unchanged or empty name gives no steps (empty is a removal)', () => {
     expect(readActionList(run(renameSteps(typed, 'Reaction 3', ' Fiery Rebuke '))).reaction).toEqual([
       { name: 'Fiery Rebuke', note: '', from: [] },
     ]);
     expect(renameSteps(typed, 'Reaction 3', 'Hellish Rebuke')).toEqual([]);
-    expect(renameSteps(typed, 'Reaction 3', '  ')).toEqual([{ edit: 'Reaction 3', text: '' }]);
+    expect(renameSteps(typed, 'Reaction 3', '  ')).toEqual([]);
   });
 });
 
