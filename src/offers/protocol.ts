@@ -33,7 +33,7 @@ export interface Offer {
   note: string;
   /** The game master who offered it. */
   by: string;
-  /** Offered to one player only (they get it with a Want), or null for everyone in the campaign. */
+  /** Given to one player (theirs at once, state won), or null when offered to everyone in the campaign. */
   to: string | null;
   state: OfferState;
   winner: string | null;
@@ -60,7 +60,7 @@ export const OFFER_KEEP_MS = 3_600_000;
 
 /** What the answers lead to, after an answer or a roll. Only for open and rolling offers; others stay as they are. */
 export function settle(
-  offer: Pick<Offer, 'state' | 'to'>,
+  offer: Pick<Offer, 'state'>,
   replies: readonly OfferReply[],
 ): { state: OfferState; winner: string | null; nextRound: string[] | null } {
   if (offer.state === 'open') {

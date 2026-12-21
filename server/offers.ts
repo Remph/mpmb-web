@@ -3,7 +3,7 @@
 // devices, so nobody's device can roll a 20 every time. An offer nobody wants goes into the campaign's Lager here
 // too, so it lands even when the game master's device is closed by then.
 import { randomInt, randomUUID } from 'node:crypto';
-import { RARITIES, type Rarity } from '../src/lager/protocol.ts';
+import { LAGER_LIMITS, RARITIES, type Rarity } from '../src/lager/protocol.ts';
 import {
   OFFER_KEEP_MS,
   OFFER_LIMITS,
@@ -24,6 +24,9 @@ const ROLL_OFF_MIN = 2;
 
 /** The group a Lager gets for an offer nobody wanted, when it has no magic item group yet. */
 const NEW_GROUP_NAME = 'Magic items';
+
+/** The Lager's own word for an item that lies in it (src/lager/lager.ts IN_LAGER). */
+const IN_LAGER = 'Lager';
 
 interface OfferRow {
   id: number;
@@ -138,8 +141,8 @@ function textOf(value: unknown, max: number, what: string, required: boolean): s
 }
 
 /**
- * POST /offers {campaign, name, rarity?, note?, to?}: the game master offers an item to the campaign's players, or to
- * one of them (`to`, a player's name). Only the campaign's game master may.
+ * POST /offers {campaign, name, rarity?, note?, to?}: the game master offers an item to the campaign's players, or
+ * gives it to one of them (`to`, a player's name). Only the campaign's game master may.
  */
 export async function makeOffer(context: Context, device: Device, body: Record<string, unknown>): Promise<Offer> {
   const { db, now } = context;
@@ -165,9 +168,10 @@ export async function makeOffer(context: Context, device: Device, body: Record<s
     );
     if (Number(open?.n) >= OFFER_LIMITS.open) throw new Refusal(CONFLICT, 'too many offers');
     const { insertId } = await tx.change(
-      `INSERT INTO offers (campaign_id, name, rarity, note, by_player_id, to_player_id, state, created, updated)
-       VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
-      [campaign, name, rarity, note, device.playerId, to?.id ?? null, now, now],
+      // Offered to one player, it is theirs at once: there is nobody to share it with.
+      `INSERT INTO offers (campaign_id, name, rarity, note, by_player_id, to_player_id, state, winner_player_id,
+         created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [campaign, name, rarity, note, device.playerId, to?.id ?? null, to ? 'won' : 'open', to?.id ?? null, now, now],
     );
     await tx.change(
       `INSERT INTO offer_replies (offer_id, player_id) VALUES ${asked.map(() => '(?, ?)').join(', ')}`,
@@ -210,8 +214,11 @@ async function playerId(db: Queries, name: string): Promise<number> {
   return row?.id ?? 0;
 }
 
-/** The offer's item as a new entry in its campaign's Lager, in the first magic item group (made when there is none). */
-async function toLager(context: Context, offer: Offer, by: number): Promise<void> {
+/**
+ * The offer's item as a new entry in its campaign's Lager, in the first magic item group (made when there is none):
+ * in the Lager itself, or with the character the winner put it into (`place`, and the name the sheet gave it).
+ */
+async function toLager(context: Context, offer: Offer, by: number, place = IN_LAGER, name = offer.name): Promise<void> {
   const [group] = await context.db.rows<{ id: string }>(
     "SELECT id FROM lager_groups WHERE campaign_id = ? AND kind = 'place' ORDER BY position, id LIMIT 1",
     [offer.campaign],
@@ -222,10 +229,9 @@ async function toLager(context: Context, offer: Offer, by: number): Promise<void
     op: 'add',
     id: randomUUID(),
     group: groupId,
-    name: offer.name,
+    name,
     count: 1,
-    // The Lager's own word for "in the Lager" (src/lager/lager.ts IN_LAGER).
-    place: 'Lager',
+    place,
     note: offer.note,
     rarity: offer.rarity,
   });
@@ -237,6 +243,7 @@ async function change(
   context: Context,
   id: number,
   work: (tx: Queries, offer: Offer & { toId: number | null }) => Promise<void>,
+  taken?: { by: number; place: string; name: string },
 ): Promise<Offer> {
   const { db } = context;
   const before = await db.transaction(async (tx) => {
@@ -247,11 +254,15 @@ async function change(
     return offer.state;
   });
   const after = await oneOffer(db, id);
+  // Only the request that moved it on adds it: the row lock above lets one through, so it lands in the Lager once.
   if (after.state === 'lager' && before !== 'lager') {
     const [gm] = await db.rows<{ gm_player_id: number | null }>('SELECT gm_player_id FROM campaigns WHERE id = ?', [
       after.campaign,
     ]);
     await toLager(context, after, gm?.gm_player_id ?? 0);
+  }
+  if (after.state === 'taken' && before !== 'taken' && taken) {
+    await toLager(context, after, taken.by, taken.place, taken.name || after.name);
   }
   return after;
 }
@@ -324,12 +335,22 @@ export function decideOffer(context: Context, device: Device, id: string | undef
   });
 }
 
-/** POST /offers/:id/taken: the winner put the item into a character. */
-export function takeOffer(context: Context, device: Device, id: string | undefined) {
-  return change(context, offerId(id), async (tx, offer) => {
-    if (offer.state !== 'won' || (await playerId(tx, offer.winner ?? '')) !== device.playerId) {
-      throw new Refusal(CONFLICT, 'not yours');
-    }
-    await tx.change("UPDATE offers SET state = 'taken', updated = ? WHERE id = ?", [context.now, offer.id]);
-  });
+/**
+ * POST /offers/:id/taken {place, name?}: the winner put the item into a character, named `place`; the Lager lists it
+ * with them, by the name the sheet gave it (`name`, MPMB may have named a version). Once: a second one is refused.
+ */
+export function takeOffer(context: Context, device: Device, id: string | undefined, body: Record<string, unknown>) {
+  const place = textOf(body.place, LAGER_LIMITS.place, 'place', true);
+  const name = body.name === undefined ? '' : textOf(body.name, LAGER_LIMITS.itemName, 'name', false);
+  return change(
+    context,
+    offerId(id),
+    async (tx, offer) => {
+      if (offer.state !== 'won' || (await playerId(tx, offer.winner ?? '')) !== device.playerId) {
+        throw new Refusal(CONFLICT, 'not yours');
+      }
+      await tx.change("UPDATE offers SET state = 'taken', updated = ? WHERE id = ?", [context.now, offer.id]);
+    },
+    { by: device.playerId, place, name },
+  );
 }

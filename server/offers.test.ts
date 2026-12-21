@@ -97,6 +97,8 @@ const offer = (token: string, body: Record<string, unknown>) =>
 const answer = (token: string, id: number, want: boolean) => call('POST', `/offers/${id}/answer`, { want }, token);
 const decide = (token: string, id: number, body: Record<string, unknown>) =>
   call('POST', `/offers/${id}/decide`, body, token);
+const taken = (token: string, id: number, body: Record<string, unknown>) =>
+  call('POST', `/offers/${id}/taken`, body, token);
 const list = async (token: string) => (await call('GET', '/offers', undefined, token)).body.offers as Offer[];
 const lagerItems = async (token: string) =>
   (await call('GET', '/lager?campaign=1', undefined, token)).body.items as { name: string; place: string }[];
@@ -158,11 +160,17 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     const last = await answer(dana, id, false);
     expect(last.body).toMatchObject({ state: 'won', winner: 'Bram' });
     expect((await answer(cora, id, true)).status).toBe(CONFLICT);
-    expect((await call('POST', `/offers/${id}/taken`, {}, cora)).status).toBe(CONFLICT);
-    const taken = await call('POST', `/offers/${id}/taken`, {}, bram);
-    expect(taken.body).toMatchObject({ state: 'taken', winner: 'Bram' });
-    expect((await call('POST', `/offers/${id}/taken`, {}, bram)).status).toBe(CONFLICT);
     expect(await lagerItems(anna)).toEqual([]);
+    expect((await taken(cora, id, { place: 'Wren' })).status).toBe(CONFLICT);
+    expect((await taken(bram, id, { place: '  ' })).status).toBe(BAD_REQUEST);
+    // Sent twice at once (a lost answer, tried again): one goes through, the Lager lists it once.
+    const both = await Promise.all([
+      taken(bram, id, { place: 'Wren', name: 'Wand of Web (charged)' }),
+      taken(bram, id, { place: 'Wren', name: 'Wand of Web (charged)' }),
+    ]);
+    expect(both.map((res) => res.status).sort()).toEqual([OK, CONFLICT]);
+    expect(both.find((res) => res.status === OK)?.body).toMatchObject({ state: 'taken', winner: 'Bram' });
+    expect(await lagerItems(anna)).toEqual([expect.objectContaining({ name: 'Wand of Web (charged)', place: 'Wren' })]);
   });
 
   it('puts an offer nobody wants into the Lager once, even when the last two answer at the same time', async () => {
@@ -247,12 +255,13 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     expect(after.replies[2]?.roll).toBeNull();
   });
 
-  it('asks only the one player an offer names, and hides it from the rest', async () => {
+  it('gives an offer for one player to them at once, and hides it from the rest', async () => {
     const { anna, bram, cora } = await table();
-    const { id } = (await offer(anna, { name: 'Wand of Web', to: 'Bram' })).body as unknown as Offer;
+    const made = (await offer(anna, { name: 'Wand of Web', to: 'Bram' })).body as unknown as Offer;
+    expect(made).toMatchObject({ state: 'won', winner: 'Bram', to: 'Bram' });
     expect(await list(cora)).toEqual([]);
-    expect((await answer(cora, id, true)).status).toBe(FORBIDDEN);
-    expect((await answer(bram, id, true)).body).toMatchObject({ state: 'won', winner: 'Bram', to: 'Bram' });
+    expect((await answer(cora, made.id, true)).status).toBe(CONFLICT);
+    expect((await taken(bram, made.id, { place: 'Wren' })).body).toMatchObject({ state: 'taken' });
   });
 
   it('keeps ended offers in the list for an hour, running ones for good', async () => {

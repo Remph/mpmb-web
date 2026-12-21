@@ -20,7 +20,8 @@
 //   GET    /offers                    running hand-outs of the player's campaigns (and those ended in the last hour)
 //   POST   /offers                    {campaign, name, rarity?, note?, to?} the game master offers an item
 //   POST   /offers/:id/answer         {want} Want or Pass;  POST /offers/:id/roll  a roll-off's d20
-//   POST   /offers/:id/decide         {winner} | {roll} | {lager} | {cancel}, the game master;  POST /offers/:id/taken
+//   POST   /offers/:id/decide         {winner} | {roll} | {lager} | {cancel}, the game master
+//   POST   /offers/:id/taken          {place, name?} the winner put it into a character, the Lager lists it there
 //   GET    /admin, POST /admin        the admin page (groups, campaigns, players and their invite links)
 //   GET    /admin/fonts/:name.woff2   the admin page's letters
 // Without a campaign, /lager means the player's oldest campaign (apps from before campaigns).
@@ -138,7 +139,7 @@ function offerRoute(
     answer: () => answerOffer(context, device, id, body),
     roll: () => rollOffer(context, device, id),
     decide: () => decideOffer(context, device, id, body),
-    taken: () => takeOffer(context, device, id),
+    taken: () => takeOffer(context, device, id, body),
   };
   const route = method === 'POST' && sub !== undefined ? routes[sub] : undefined;
   if (!route) throw new Refusal(NOT_FOUND, 'not found');

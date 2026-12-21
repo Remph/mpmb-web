@@ -8,8 +8,8 @@ const reply = (player: string, answer: OfferReply['answer'], roll: number | null
   roll,
   rolling,
 });
-const open = { state: 'open', to: null } as const;
-const rolling = { state: 'rolling', to: null } as const;
+const open = { state: 'open' } as const;
+const rolling = { state: 'rolling' } as const;
 
 describe('what an offer’s answers lead to', () => {
   it('waits while anyone asked has not answered', () => {
@@ -46,7 +46,7 @@ describe('what an offer’s answers lead to', () => {
   });
 
   it('leaves an offer that is decided as it is', () => {
-    expect(settle({ state: 'won', to: null }, [reply('Bram', 'want')]).state).toBe('won');
-    expect(settle({ state: 'contested', to: null }, [reply('Bram', 'want')]).state).toBe('contested');
+    expect(settle({ state: 'won' }, [reply('Bram', 'want')]).state).toBe('won');
+    expect(settle({ state: 'contested' }, [reply('Bram', 'want')]).state).toBe('contested');
   });
 });
