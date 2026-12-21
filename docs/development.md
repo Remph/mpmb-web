@@ -40,7 +40,7 @@ Settings, all optional:
 E2E_REPEAT=5 pnpm e2e:slow                 # each test five times (or: pnpm e2e:slow --repeat-each 5)
 E2E_SLOW_STORAGE_MS=3000 pnpm e2e:slow     # storage up to 3 s late
 E2E_SLOW_ENGINE_MS=500 pnpm e2e:slow       # each engine answer up to 0.5 s late
-E2E_WORKERS=1 pnpm e2e:slow                # one browser at a time, like pnpm e2e
+E2E_WORKERS=1 pnpm e2e:slow                # one browser at a time
 pnpm e2e:slow e2e/smoke.spec.ts -g "older sheet" --repeat-each 10   # one test, ten times
 ```
 

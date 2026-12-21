@@ -12,7 +12,7 @@ import { CODE, connect, routeSync } from './fake-service.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
-/** A change from elsewhere shows within the panel's pace (5 s) plus a moment. */
+/** A change from elsewhere shows within the panel’s pace (VITE_LAGER_POLL_MS in playwright.config.ts) plus a moment. */
 const POLLED = 15_000;
 /** A small phone: the panel is a bottom sheet there. */
 const PHONE = { width: 360, height: 800 };
