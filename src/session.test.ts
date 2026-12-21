@@ -437,6 +437,50 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(sent.at(-1)).toMatchObject({ type: 'open', character: { fields: { Notes: { value: 'three' } } } });
   });
 
+  test('a change shows as not saved from the tap on, not only once the work before it is over', async () => {
+    const session = await startSession();
+    await openNew(session);
+    const changing = session.change([{ edit: 'Notes', text: 'one' }]);
+    // A reload right now would lose the change: the bar must not say "Saved".
+    expect(session.current?.status).toBe('working');
+    await changing;
+    expect(session.current?.status).toBe('saved');
+  });
+
+  test('"Saved" waits for a change that came while the one before it was saving', async () => {
+    const sent: Command[] = [];
+    let slow: Promise<void> | undefined;
+    const session = await startSession({ sent, hold: (command) => (command.type === 'addOns' ? slow : undefined) });
+    await openNew(session);
+    let letGo = (): void => undefined;
+    slow = new Promise((resolve) => (letGo = resolve));
+    const first = session.change([{ edit: 'Notes', text: 'one' }]);
+    await vi.waitFor(() => expect(session.current?.status).toBe('saving'));
+    const second = session.change([{ edit: 'Notes', text: 'two' }]);
+    slow = undefined;
+    // The status each time the first save's list of characters is read (the save is written by then), and
+    // whether the second change had reached the engine.
+    const seen: { status: string | undefined; sentTwo: boolean }[] = [];
+    const list = CharacterStore.prototype.list;
+    const spy = vi.spyOn(CharacterStore.prototype, 'list').mockImplementation(function (this: CharacterStore) {
+      seen.push({
+        status: session.current?.status,
+        sentTwo: sent.some((c) => c.type === 'edit' && c.text === 'two'),
+      });
+      return list.call(this);
+    });
+    try {
+      letGo();
+      await Promise.all([first, second]);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(seen).toEqual([
+      { status: 'working', sentTwo: false },
+      { status: 'saved', sentTwo: true },
+    ]);
+  });
+
   test('a second tap on a menu button before its menu is answered does nothing (playtest 2026-11-14)', async () => {
     const sent: Command[] = [];
     let answerMenu = (): void => undefined;

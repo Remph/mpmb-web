@@ -147,6 +147,9 @@ export abstract class SessionSheet extends SessionOpen {
     own: Set<string> = new Set(),
   ): Promise<void> {
     this.queued++;
+    // At once, not when its turn comes: the work before it may still be saving, and its "Saved" would tell
+    // the player this change is kept, while a reload right then loses it.
+    if (this.current === open && open.status === 'saved') open.status = 'working';
     const before = this.running;
     const run = async (): Promise<void> => {
       await before;
@@ -437,7 +440,7 @@ export abstract class SessionSheet extends SessionOpen {
     // Another tab took the character over: its saves count from now on, not this tab's.
     if (!this.tabLock.holds(open.meta.id)) return;
     if (!this.dirty) {
-      open.status = 'saved';
+      open.status = this.settledStatus();
       return;
     }
     open.status = 'saving';
@@ -452,7 +455,12 @@ export abstract class SessionSheet extends SessionOpen {
     this.dirty = false;
     // A tap on the ult charges while this save ran is newer than `meta`; its own write came after this one.
     open.meta = open.meta.homebrew ? { ...meta, homebrew: copyHomebrew(open.meta.homebrew) } : meta;
-    open.status = 'saved';
+    open.status = this.settledStatus();
     await this.refresh();
+  }
+
+  /** After a save: "saved" only when no change came in line meanwhile; that one saves after its own work. */
+  private settledStatus(): 'saved' | 'working' {
+    return this.queued > 0 ? 'working' : 'saved';
   }
 }
