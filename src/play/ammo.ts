@@ -8,7 +8,7 @@ import type { Step } from '../session.svelte.ts';
 import type { FieldViews } from '../worker/views.ts';
 import { choicesOf, numberOf, valueOf } from './read.ts';
 
-export const AMMO_SIDES = ['Left', 'Right'] as const;
+const AMMO_SIDES = ['Left', 'Right'] as const;
 export type AmmoSide = (typeof AMMO_SIDES)[number];
 
 export interface Ammo {

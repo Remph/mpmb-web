@@ -679,7 +679,7 @@ function linkedName(ref: string, context: Context): string {
 }
 
 /** A description (HTML with enrichers) as the plain text of a stat block, with *em* and **bold** kept. */
-export function describe(html: string, item: Obj | null, context: Context): string {
+function describe(html: string, item: Obj | null, context: Context): string {
   const marked = html
     .replace(SPACE_BEFORE_CLOSE, '$2$1')
     .replace(BREAKS, '\n')

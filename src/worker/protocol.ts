@@ -124,12 +124,12 @@ export type Command =
   | { type: 'setImage'; slot: ImageSlot; image: SheetImage | null };
 
 /** The page's first message: the shared memory for answers, when the page is cross-origin isolated. */
-export interface Setup {
+interface Setup {
   type: 'setup';
   buffer: SharedArrayBuffer | null;
 }
 
-export interface CommandMessage {
+interface CommandMessage {
   type: 'command';
   id: number;
   command: Command;

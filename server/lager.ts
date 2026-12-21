@@ -147,7 +147,7 @@ export function parseOps(body: Record<string, unknown>): Op[] {
 }
 
 /** The request's own id (`request`, made by the app once per request and sent again with a retry), or null. */
-export function requestOf(body: Record<string, unknown>): string | null {
+function requestOf(body: Record<string, unknown>): string | null {
   if (body.request === undefined) return null;
   if (!isId(body.request)) throw new Refusal(BAD_REQUEST, 'bad request id');
   return body.request;

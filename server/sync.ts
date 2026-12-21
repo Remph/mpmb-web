@@ -16,7 +16,7 @@ export const LEASE_MS = 120_000;
 const SEEN_EVERY_MS = 60_000;
 /** The list's part of a character (name, class, a small portrait): 256 KiB is far more than it needs. */
 export const META_LIMIT = 262_144;
-export const NAME_MAX = 80;
+const NAME_MAX = 80;
 const ID_MAX = 64;
 
 /**

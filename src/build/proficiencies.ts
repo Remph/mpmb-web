@@ -336,7 +336,7 @@ export const TRAINING = {
     ['Proficiency Weapon Martial', 'martial'],
   ],
 } as const;
-export type TrainingKey = (typeof TRAINING.armour)[number][1] | (typeof TRAINING.weapons)[number][1];
+type TrainingKey = (typeof TRAINING.armour)[number][1] | (typeof TRAINING.weapons)[number][1];
 export const OTHER_WEAPONS = 'Proficiency Weapon Other Description';
 export const OTHER_ARMOUR = 'Proficiency Armor Other Description';
 

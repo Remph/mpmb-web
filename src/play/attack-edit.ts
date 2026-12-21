@@ -16,12 +16,12 @@ import { bonusSteps, readBonuses } from './attack-setup.ts';
 import type { SetupChoice } from './attack-setup.ts';
 import { shown, valueOf } from './read.ts';
 
-export const nameField = (row: number): string => `Attack.${row}.Weapon Selection`;
-export const dieField = (row: number): string => `BlueText.Attack.${row}.Damage Die`;
+const nameField = (row: number): string => `Attack.${row}.Weapon Selection`;
+const dieField = (row: number): string => `BlueText.Attack.${row}.Damage Die`;
 /** The button in front of each row that opens MPMB's attack row menu. */
-export const rowButton = (row: number): string => `Attack.Button.${row}`;
+const rowButton = (row: number): string => `Attack.Button.${row}`;
 /** MPMB's cReturn for "Move up" / "Move down" in that menu (MakeAttackLineMenu_AttackLineOptions). */
-export const moveAnswer = (dir: 'up' | 'down'): string => `attack#${dir}`;
+const moveAnswer = (dir: 'up' | 'down'): string => `attack#${dir}`;
 
 /** The steps that rename a row; MPMB then looks the new name up (a name it doesn't know stays as typed). */
 export function nameSteps(fields: FieldViews, row: number, typed: string): Step[] {

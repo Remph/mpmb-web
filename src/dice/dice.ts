@@ -25,7 +25,7 @@ export function randomInt(max: number): number {
 }
 
 /** `count` dice with `sides` sides each, in throwing order. */
-export const rollDice = (sides: number, count: number, random: RandomSource = randomInt): number[] =>
+const rollDice = (sides: number, count: number, random: RandomSource = randomInt): number[] =>
   Array.from({ length: count }, () => random(sides));
 
 // ---- d20 with advantage / disadvantage ----------------------------------------------
@@ -97,7 +97,7 @@ export function bonusOf(text: string): number | null {
 const isDigits = (text: string): boolean => text !== '' && [...text].every((c) => c >= '0' && c <= '9');
 
 /** One group of dice in a formula: 2d6 is { count: 2, sides: 6, sign: 1 }; "-1d4" has sign -1. */
-export interface DiceGroup {
+interface DiceGroup {
   count: number;
   sides: number;
   sign: 1 | -1;

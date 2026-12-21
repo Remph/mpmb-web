@@ -9,10 +9,10 @@ import { LAGER_LIMITS } from '../lager/lager.ts';
 import { ABILITIES, DEFENCES, GROUP_KINDS } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 
-export const FILE_FORMAT = 'mpmb-web-dm';
-export const FILE_VERSION = 2;
+const FILE_FORMAT = 'mpmb-web-dm';
+const FILE_VERSION = 2;
 
-export interface DmFile {
+interface DmFile {
   format: typeof FILE_FORMAT;
   version: number;
   saved: string;
@@ -175,7 +175,7 @@ function treasureOf(value: unknown): Treasure | null {
 }
 
 /** One encounter from a file, or null when it isn't one (no id, no name). */
-export function encounterIn(value: unknown): Encounter | null {
+function encounterIn(value: unknown): Encounter | null {
   if (!isObj(value)) return null;
   const id = text(value.id);
   const name = text(value.name).trim();

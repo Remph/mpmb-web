@@ -32,7 +32,6 @@ export const EVENT_NAMES: Record<Trigger, string> = {
   Fo: 'Focus',
   Bl: 'Blur',
 };
-export type TriggerName = (typeof TRIGGERS)[Trigger];
 
 /** PDF field types: text, button (push, check, radio), choice (combo, list), signature. */
 export type PdfFieldType = 'Tx' | 'Btn' | 'Ch' | 'Sig';

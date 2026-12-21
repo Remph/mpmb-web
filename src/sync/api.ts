@@ -7,7 +7,7 @@
  * run Node per (sub)domain; its origin must also be in the CSP's connect-src (public/.htaccess). Nothing is built in,
  * so a copy hosted elsewhere never sends its players' codes to someone else's service. '' = no sync for this copy.
  */
-export const SYNC_URL: string = (import.meta.env.VITE_SYNC_URL as string | undefined) ?? '';
+const SYNC_URL: string = (import.meta.env.VITE_SYNC_URL as string | undefined) ?? '';
 
 /** Long enough for a slow phone line with a big save, short enough that "offline" doesn't keep the player waiting. */
 const TIMEOUT_MS = 20_000;

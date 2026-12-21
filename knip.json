@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // `pnpm dlx knip` lists code nothing uses. These are the places a run starts that no import leads to; the tests and
+  // the Vite, Vitest and Playwright configs are found by knip itself.
+  "entry": [
+    "src/main.ts",
+    "src/offline/sw.ts",
+    "server/main.ts",
+    "server/start.cjs",
+    "tools/*.ts",
+    "test/browser/*.ts",
+    "e2e/slow-mode/*.ts"
+  ],
+  "project": ["src/**/*.{ts,svelte}", "server/*.{ts,cjs}", "tools/*.ts", "test/**/*.ts", "e2e/**/*.ts", "*.ts"],
+  // Only its font file is used, named by a url() in src/fonts/recursive-latin.css, which knip doesn't follow.
+  "ignoreDependencies": ["@fontsource-variable/recursive"],
+  // Poppler's command line tools, installed on the machine that runs tools/srd-pdf.ts, not from npm.
+  "ignoreBinaries": ["pdfinfo", "pdftotext"]
+}

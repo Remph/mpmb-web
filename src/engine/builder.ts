@@ -14,7 +14,7 @@ import type { OriginsInfo } from './origins.ts';
 import { SCORES_SCRIPT } from './scores.ts';
 import type { ScoresInfo } from './scores.ts';
 
-export interface SubclassInfo {
+interface SubclassInfo {
   /** MPMB's key in ClassSubList, e.g. "paladin-devotion". */
   key: string;
   /** As MPMB writes it in brackets after the class, e.g. "Oath of Devotion". */

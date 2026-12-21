@@ -10,19 +10,19 @@ import type { FieldViews } from '../worker/views.ts';
 
 const WILD_SHAPE_PAGES_FIELD = 'Template.extras.WSfront';
 /** A page holds four forms, numbered from 1. */
-export const FORMS_PER_PAGE = 4;
+const FORMS_PER_PAGE = 4;
 /** A form has two attack rows. */
 const ATTACK_ROWS = [1, 2] as const;
 /** What an empty name box says: MPMB's drop-down starts with it. */
 const NO_FORM = 'make a selection';
 
 /** The page's menu button ("Wild Shape Options"): MPMB's menu answers like "add#Wolf#wolf". */
-export const WILD_SHAPE_MENU = 'Wildshapes.Settings';
+const WILD_SHAPE_MENU = 'Wildshapes.Settings';
 
 /** How MPMB marks a form's skill ("Text.Wildshape.1.Skills.Arc.Prof"). */
-export type SkillMark = 'nothing' | 'proficient' | 'expertise';
+type SkillMark = 'nothing' | 'proficient' | 'expertise';
 
-export interface FormAttack {
+interface FormAttack {
   row: number;
   name: string;
   toHit: string;
@@ -69,7 +69,7 @@ export interface WildShapeRules {
 }
 
 /** A form's field names, by its page's prefix and its place on the page. */
-export const formFields = (prefix: string, slot: number) => ({
+const formFields = (prefix: string, slot: number) => ({
   name: `${prefix}Wildshape.Race.${slot}`,
   field: (name: string) => `${prefix}Wildshape.${slot}.${name}`,
   skillMark: (key: SkillKey) => `${prefix}Text.Wildshape.${slot}.Skills.${key}.Prof`,

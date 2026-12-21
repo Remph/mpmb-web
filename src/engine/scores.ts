@@ -6,7 +6,7 @@
 import type { DialogReply, DialogView } from './host.ts';
 
 /** MPMB's column types (CurrentStats.cols[].type); add-ons and the player may add "extra" columns. */
-export type ScoreColumnType =
+type ScoreColumnType =
   | 'base'
   | 'background'
   | 'race'

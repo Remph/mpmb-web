@@ -44,9 +44,9 @@ export const PUSH_QUIET_MS = 3_000;
 /** While someone keeps tapping, the changes still go out this long after the first one that waits. */
 export const PUSH_LATEST_MS = 30_000;
 /** A full round this often while the page is open: the other devices' changes come in without a reload. */
-export const FULL_ROUND_MS = 60_000;
+const FULL_ROUND_MS = 60_000;
 /** The service lets a lease lapse 2 minutes after its last renewal (server/sync.ts LEASE_MS). */
-export const LEASE_RENEW_MS = 45_000;
+const LEASE_RENEW_MS = 45_000;
 
 /**
  * What the start page and the top bar say. `synced`: nothing waiting; `waiting`: changes go out in a moment;

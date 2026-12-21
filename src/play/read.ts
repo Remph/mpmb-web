@@ -443,8 +443,8 @@ export interface MagicItem {
   description: string;
 }
 
-/** The rarities of the rules, rarest last: one list for the sheet's magic items and the Lager's. */
-export { RARITIES, type Rarity };
+/** A rarity of the rules: one type for the sheet's magic items and the Lager's. */
+export type { Rarity };
 
 /**
  * An item's rarity from the tooltip MPMB gives its description field: the item's name on the first line,
@@ -639,7 +639,7 @@ export function textRuns(line: string): TextRun[] {
  * the feature's name ("◆ Lay on Hands"), its uses ("40 HP pool …", MPMB's brackets taken off) and its
  * source ("(Paladin 1, SRD'24 53)") right after the name.
  */
-export interface FeatureRun extends TextRun {
+interface FeatureRun extends TextRun {
   role: 'name' | 'usage' | 'source' | null;
 }
 

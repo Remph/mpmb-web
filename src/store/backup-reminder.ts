@@ -4,7 +4,7 @@
 import type { CharacterMeta } from './characters.ts';
 
 /** How long a change may go without a backup before the line shows. */
-export const BACKUP_AFTER_DAYS = 3;
+const BACKUP_AFTER_DAYS = 3;
 /** A day in milliseconds. */
 const DAY_MS = 86_400_000;
 

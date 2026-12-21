@@ -4,7 +4,7 @@
 // starting equipment" menu (MakeInventoryMenu, InventoryOptions in Functions1.js), so MPMB fills in the gear and the
 // page-1 armour and weapons.
 
-export interface KitItem {
+interface KitItem {
   name: string;
   /** How many: 1 when MPMB gives none. */
   amount: number;

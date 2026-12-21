@@ -8,7 +8,7 @@ import { linesOf, textRuns } from '../play/read.ts';
 import type { TextRun } from '../play/read.ts';
 
 /** One entry of an MPMB menu, as the read script hands it out. */
-export interface RawMenuItem {
+interface RawMenuItem {
   name: string;
   /** What picking it returns to MPMB (its cReturn); empty for a group or a separator. */
   value: string;
@@ -52,13 +52,13 @@ export interface ChoiceOption {
   full: TextRun[][];
 }
 
-export interface ChoiceSection {
+interface ChoiceSection {
   /** MPMB's group in the menu ("Level 5+", "Martial Weapons"); empty for options outside a group. */
   heading: string;
   options: ChoiceOption[];
 }
 
-export type ChoiceKind = 'class' | 'species' | 'feat';
+type ChoiceKind = 'class' | 'species' | 'feat';
 
 export interface Choice {
   /** Unique on the page: the button and the choice's name. */

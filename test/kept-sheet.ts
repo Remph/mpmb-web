@@ -28,7 +28,7 @@ export function keptScripts(): SheetScript[] {
   );
 }
 
-export const keptPacked = (): PackedSheet =>
+const keptPacked = (): PackedSheet =>
   JSON.parse(fs.readFileSync(new URL('colorful-a4.json', keptFolder), 'utf8')) as PackedSheet;
 
 /** The kept version's blank sheet. */

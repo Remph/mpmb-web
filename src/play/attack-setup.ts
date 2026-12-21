@@ -13,8 +13,8 @@ import { ABILITIES, isOn, valueOf } from './read.ts';
 
 export type AttackAbility = (typeof ABILITIES)[number];
 
-export const profField = (row: number): string => `Attack.${row}.Proficiency`;
-export const modField = (row: number): string => `Attack.${row}.Mod`;
+const profField = (row: number): string => `Attack.${row}.Proficiency`;
+const modField = (row: number): string => `Attack.${row}.Mod`;
 const weaponOf = (fields: FieldViews, row: number): string => valueOf(fields, `Attack.${row}.Weapon Selection`);
 
 /** MPMB's "Mod" drop-down: "Int Mod" (shown as "Int"), or "empty" (shown blank) for no ability. */

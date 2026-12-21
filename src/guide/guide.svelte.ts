@@ -2,7 +2,7 @@
 // the first-time question was answered, whether the next New character gets the guide, and the characters the
 // guide is on for, with the step each one is at.
 import { GUIDE_KEY, parseGuide, switched, updated } from './guide.ts';
-import type { Books, GuideStep, GuideStore, Guided } from './guide.ts';
+import type { GuideStep, GuideStore, Guided } from './guide.ts';
 
 function readStored(): string | null {
   try {
@@ -72,4 +72,3 @@ class GuideState {
 }
 
 export const guide = new GuideState();
-export type { Books };

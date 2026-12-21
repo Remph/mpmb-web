@@ -9,13 +9,13 @@ import { scriptName } from './add-ons.ts';
 
 /** MPMB's short school names (Base_spellSchoolList); "" leaves the school out, as MPMB's talents do. */
 export const SCHOOLS = ['', 'Abjur', 'Conj', 'Div', 'Ench', 'Evoc', 'Illus', 'Necro', 'Trans'] as const;
-export type School = (typeof SCHOOLS)[number];
+type School = (typeof SCHOOLS)[number];
 
 /** Casting times the form offers as chips, in MPMB's own words ("Act", "Bns", ...); anything else is typed. */
 export const TIMES = ['Act', 'Bns', 'React', '1 min'] as const;
 
 export const SAVES = ['Str', 'Dex', 'Con', 'Int', 'Wis', 'Cha'] as const;
-export type Save = (typeof SAVES)[number];
+type Save = (typeof SAVES)[number];
 /** How a target resists: nothing, a spell attack, or a saving throw. */
 export type Roll = '' | 'attack' | Save;
 

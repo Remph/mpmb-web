@@ -6,7 +6,7 @@
 import { parseFormula } from '../dice/dice.ts';
 import type { Formula } from '../dice/dice.ts';
 
-export interface SpellDamage {
+interface SpellDamage {
   /** At the spell's own level. */
   formula: Formula;
   /** What each slot level above adds ("+1d6/SL"), or null when a higher slot changes nothing. */
