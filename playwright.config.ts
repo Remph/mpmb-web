@@ -6,9 +6,9 @@ import { NO_GUIDE, PORT } from './e2e/no-guide.ts';
 
 export default defineConfig({
   testDir: 'e2e',
-  // Two browsers at once: each test has its own page storage and its own stand-in service, so they never meet.
-  // More would only wait for each other: every open character keeps a processor busy while its engine starts.
-  workers: 2,
+  // One character at a time: every open character keeps a processor busy while its engine starts, and on a busy
+  // machine a few tests meet races they otherwise don't (`pnpm e2e:slow` looks for those, with two at once).
+  workers: 1,
   timeout: 180_000,
   expect: { timeout: 30_000 },
   reporter: 'list',
