@@ -6,11 +6,44 @@
 <script module lang="ts">
   /** Each open window's openers, nearest first, for a window opened from inside it (see `openers` below). */
   const openersOf = new WeakMap<HTMLDialogElement, Element[]>();
+
+  /** The app's open windows, oldest first. */
+  const shown: HTMLDialogElement[] = [];
+  /** The window on top when the current press began. */
+  let pressedIn: HTMLDialogElement | null = null;
+
+  /**
+   * A window that closes while a finger is on it (as it lifts, on its X, or when the browser closes it on a tap) is
+   * gone before the click of that tap arrives. The click then lands on whatever lay under the finger: on the Build
+   * step's weapons a tap on the X went to the weapon button behind it, which opened the list again, so the window
+   * seemed not to close. A click whose press began in a window that has closed since, and that lands outside it, is
+   * dropped. Listens once for the whole page, ahead of everything else (capture on window).
+   */
+  function watchStrayClicks(): void {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('pointerdown', () => (pressedIn = shown.at(-1) ?? null), true);
+    window.addEventListener(
+      'click',
+      (event) => {
+        const was = pressedIn;
+        pressedIn = null;
+        // A key's click (detail 0) has no press to go with it.
+        if (!was || event.detail === 0 || (was.open && was.isConnected)) return;
+        if (event.target instanceof Node && was.contains(event.target)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      true,
+    );
+  }
+  watchStrayClicks();
 </script>
 
 <script lang="ts">
   import { tick } from 'svelte';
   import type { Snippet } from 'svelte';
+  import { holdsKeyboardBack } from './first-focus.ts';
+  import { insideUnshrunk } from '../press.ts';
 
   interface Props {
     title: string;
@@ -51,7 +84,16 @@
   const titleId = `modal-${Math.random().toString(36).slice(2)}`;
 
   $effect(() => {
-    if (dialog && !dialog.open) dialog.showModal();
+    const own = dialog;
+    if (!own) return;
+    shown.push(own);
+    return () => void shown.splice(shown.indexOf(own), 1);
+  });
+
+  $effect(() => {
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    if (holdsKeyboardBack(document.activeElement, matchMedia('(pointer: coarse)').matches)) dialog.focus();
   });
 
   /**
@@ -86,6 +128,44 @@
   function escape() {
     escaped = true;
     onescape();
+  }
+
+  /**
+   * The X answers a finger when it lifts, not only on the click after it. On an iPad that click got lost, the window
+   * only moved a little, and it took several taps to close. A touch's pointer stays with the X it went down on, so the
+   * lift reaches it even if the window moved under the finger in between. The click that follows goes nowhere once the
+   * window is gone (`watchStrayClicks`); a window that stays after its answer (a pop-up whose script is busy) ignores
+   * it, so it isn't answered twice.
+   */
+  let touchOnX: number | null = null;
+  let liftedAt = -Infinity;
+  /** How long after a lift the X's click counts as the same tap: iOS sends it up to about 350 ms later. */
+  const SAME_TAP_MS = 800;
+
+  function xDown(event: PointerEvent) {
+    touchOnX = event.pointerType === 'mouse' ? null : event.pointerId;
+  }
+
+  function xUp(event: PointerEvent) {
+    if (touchOnX === null || event.pointerId !== touchOnX) return;
+    touchOnX = null;
+    // A finger slid off the X before it lifted cancels, as a click would.
+    const x = event.currentTarget as HTMLElement;
+    const rect = x.getBoundingClientRect();
+    const box = {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      width: x.offsetWidth,
+      height: x.offsetHeight,
+    };
+    if (!insideUnshrunk(box, event.clientX, event.clientY)) return;
+    liftedAt = event.timeStamp;
+    escape();
+  }
+
+  function xClick(event: MouseEvent) {
+    if (event.timeStamp - liftedAt < SAME_TAP_MS) return;
+    escape();
   }
 
   function cancel(event: Event) {
@@ -140,7 +220,16 @@
     Last in the document so that opening the dialog still focuses the first field or menu entry, not
     the X; the grid puts it in the top-right corner, where people look for it.
   -->
-  <button type="button" class="close" aria-label={closeLabel} title={closeLabel} onclick={escape}>
+  <button
+    type="button"
+    class="close"
+    aria-label={closeLabel}
+    title={closeLabel}
+    onpointerdown={xDown}
+    onpointerup={xUp}
+    onpointercancel={() => (touchOnX = null)}
+    onclick={xClick}
+  >
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
   </button>
 </dialog>
@@ -199,6 +288,15 @@
       border-width: 0 0 0 1px;
       border-radius: 0;
     }
+  }
+
+  /*
+   * The window itself holds the focus on a touch screen when its first field is a search box (see first-focus.ts).
+   * Moved there from the search box, which always shows a ring, the browser rings the whole window too; the window
+   * is a resting place for the focus, not a control, so it has no ring.
+   */
+  dialog:focus-visible {
+    outline: none;
   }
 
   dialog::backdrop {

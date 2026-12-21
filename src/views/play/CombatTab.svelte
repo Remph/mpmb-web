@@ -14,6 +14,8 @@
   import type { AttackSetup as AttackSetupValues } from '../../play/attack-setup.ts';
   import { featureRule, readActionList, ruleFor, ruleIndex } from '../../play/actions.ts';
   import type { ActionItem, ActionRule } from '../../play/actions.ts';
+  import { isHidden } from '../../play/action-edit.ts';
+  import type { ActionKind, HiddenAction } from '../../play/action-edit.ts';
   import {
     attacksPerAction,
     readAttacks,
@@ -36,6 +38,7 @@
   import { dice } from '../../play/dice.svelte.ts';
   import type { DamageAsk } from '../../play/dice.svelte.ts';
   import AttackSetup from './AttackSetup.svelte';
+  import ActionsEditor from './ActionsEditor.svelte';
   import AttacksEditor from './AttacksEditor.svelte';
   import NumberPad from './NumberPad.svelte';
   import Stepper from './Stepper.svelte';
@@ -58,6 +61,11 @@
     /** Attack marks for one weapon only (app only) and how to change one. */
     weaponMarks?: WeaponMarks;
     onweaponmark?: (weapon: string, mark: WeaponMark | null) => void;
+    /** Action rows MPMB filled that the player hid from the Actions card, and how to change that (app only). */
+    hiddenActions?: HiddenAction[];
+    onhideaction?: (kind: ActionKind, text: string, hide: boolean) => void;
+    /** Picks an item of the menu that a button of MPMB's shows (an action row's "Clear item"). */
+    pick?: (field: string, answer: string) => Promise<void>;
     t: Texts;
   }
 
@@ -73,6 +81,9 @@
     ondouble,
     weaponMarks = {},
     onweaponmark,
+    hiddenActions = [],
+    onhideaction,
+    pick,
     t,
   }: Props = $props();
 
@@ -83,6 +94,15 @@
     editing = false;
     await tick();
     editButton?.focus();
+  }
+
+  /** The Actions card's Edit mode (ActionsEditor): remove or rename typed rows, hide MPMB's, add your own. */
+  let editingActions = $state(false);
+  let actionsEditButton: HTMLButtonElement | undefined = $state();
+  async function stopEditingActions() {
+    editingActions = false;
+    await tick();
+    actionsEditButton?.focus();
   }
 
   const attacks = $derived(readAttacks(fields));
@@ -206,7 +226,10 @@
         label,
         items: [
           ...(ultTile?.kind === kind ? [ultTile.entry] : []),
-          ...items.map((item, i) => ({ item, rule: ruleFor(rules, item), key: String(i) })),
+          ...items
+            .map((item, i) => ({ item, rule: ruleFor(rules, item), key: String(i) }))
+            // Only a row MPMB filled can be hidden: a typed row of the same name stays, as the Edit mode lists it with Remove.
+            .filter(({ item }) => !(item.from.length && isHidden(hiddenActions, kind, item))),
         ],
         basic: [...basic],
       }))
@@ -417,58 +440,94 @@
   <section class="panel" aria-labelledby="actions-title">
     <div class="head">
       <h2 id="actions-title">{t.actions}</h2>
-      {#if anyRule}<span class="muted">{t.actionsTapToRead}</span>{/if}
+      {#if editingActions}
+        <span class="editing">{t.actionEditLabel}</span>
+      {:else}
+        {#if anyRule}<span class="muted">{t.actionsTapToRead}</span>{/if}
+        {#if onhideaction && pick}
+          <span class="actions">
+            <button
+              type="button"
+              class="change"
+              bind:this={actionsEditButton}
+              aria-label={t.actionEditLabel}
+              {disabled}
+              onclick={() => (editingActions = true)}
+            >
+              ✎ {t.actionEdit}
+            </button>
+          </span>
+        {/if}
+      {/if}
     </div>
-    {#each groups as group (group.kind)}
-      {@const shown = group.items.findIndex((_, i) => ruleOpen === ruleKey(group, i))}
-      {@const rule = shown >= 0 ? group.items[shown]?.rule : null}
-      <div class="group {group.kind}">
-        <span class="kind">{group.label}</span>
-        <div class="chips">
-          {#each group.items as { item, rule: itemRule, ult: isUlt }, i (i)}
-            {#if itemRule}
+    {#if editingActions && onhideaction && pick}
+      <ActionsEditor
+        {fields}
+        hidden={hiddenActions}
+        {disabled}
+        {change}
+        {pick}
+        onhide={onhideaction}
+        ondone={() => void stopEditingActions()}
+        {t}
+      />
+    {:else}
+      {#each groups as group (group.kind)}
+        {@const shown = group.items.findIndex((_, i) => ruleOpen === ruleKey(group, i))}
+        {@const rule = shown >= 0 ? group.items[shown]?.rule : null}
+        <div class="group {group.kind}">
+          <span class="kind">{group.label}</span>
+          <div class="chips">
+            {#each group.items as { item, rule: itemRule, ult: isUlt }, i (i)}
+              {#if itemRule}
+                <button
+                  type="button"
+                  class="chip"
+                  class:ult={isUlt}
+                  class:ready={isUlt && ultTile?.full}
+                  aria-expanded={ruleOpen === ruleKey(group, i)}
+                  aria-controls={`rule-${group.kind}`}
+                  aria-label={fill(t.actionRuleOf, {
+                    // The ult's note is its charges, which its own card reads out; the name is what it is.
+                    name: item.note && !isUlt ? `${item.name} (${item.note})` : item.name,
+                  })}
+                  onclick={() => (ruleOpen = ruleOpen === ruleKey(group, i) ? null : ruleKey(group, i))}
+                >
+                  {item.name}{#if item.note}<small>{item.note}</small>{/if}
+                </button>
+              {:else}
+                <span class="chip" class:ult={isUlt} class:ready={isUlt && ultTile?.full}>
+                  {item.name}{#if item.note}<small>{item.note}</small>{/if}
+                </span>
+              {/if}
+            {/each}
+            {#if group.kind === 'action' && group.basic.length}
+              {#if basicOpen}
+                {#each group.basic as name (name)}<span class="chip basic">{name}</span>{/each}
+              {/if}
               <button
                 type="button"
-                class="chip"
-                class:ult={isUlt}
-                class:ready={isUlt && ultTile?.full}
-                aria-expanded={ruleOpen === ruleKey(group, i)}
-                aria-controls={`rule-${group.kind}`}
-                aria-label={fill(t.actionRuleOf, {
-                  // The ult's note is its charges, which its own card reads out; the name is what it is.
-                  name: item.note && !isUlt ? `${item.name} (${item.note})` : item.name,
-                })}
-                onclick={() => (ruleOpen = ruleOpen === ruleKey(group, i) ? null : ruleKey(group, i))}
+                class="chip more"
+                aria-expanded={basicOpen}
+                onclick={() => (basicOpen = !basicOpen)}
               >
-                {item.name}{#if item.note}<small>{item.note}</small>{/if}
+                {basicOpen ? t.basicActionsHide : fill(t.basicActionsShow, { count: group.basic.length })}
               </button>
             {:else}
-              <span class="chip" class:ult={isUlt} class:ready={isUlt && ultTile?.full}>
-                {item.name}{#if item.note}<small>{item.note}</small>{/if}
-              </span>
-            {/if}
-          {/each}
-          {#if group.kind === 'action' && group.basic.length}
-            {#if basicOpen}
               {#each group.basic as name (name)}<span class="chip basic">{name}</span>{/each}
             {/if}
-            <button type="button" class="chip more" aria-expanded={basicOpen} onclick={() => (basicOpen = !basicOpen)}>
-              {basicOpen ? t.basicActionsHide : fill(t.basicActionsShow, { count: group.basic.length })}
-            </button>
-          {:else}
-            {#each group.basic as name (name)}<span class="chip basic">{name}</span>{/each}
+          </div>
+          {#if rule}
+            <div class="rule" id={`rule-${group.kind}`}>
+              <b>
+                {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
+              </b>
+              {#each rule.lines as line, i (i)}{@render ruleLine(line)}{/each}
+            </div>
           {/if}
         </div>
-        {#if rule}
-          <div class="rule" id={`rule-${group.kind}`}>
-            <b>
-              {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
-            </b>
-            {#each rule.lines as line, i (i)}{@render ruleLine(line)}{/each}
-          </div>
-        {/if}
-      </div>
-    {/each}
+      {/each}
+    {/if}
   </section>
 {/if}
 

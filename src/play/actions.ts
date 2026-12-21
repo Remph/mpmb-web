@@ -27,7 +27,7 @@ export interface ActionList {
 }
 
 // The basic actions of the 2024 rules as MPMB writes them on every sheet.
-const BASIC = new Set([
+export const BASIC = new Set([
   'Attack',
   'Dash',
   'Disengage',
@@ -62,7 +62,7 @@ export function actionItem(text: string, from: string[] = []): ActionItem {
 // a row MPMB filled leaves its submitName as it was (the field has no script to clear it), so the sources
 // count only while the row still holds the action they were written for, as MPMB's own AddAction checks.
 const SOURCE_MARK = '#!#';
-function sourcesOf(submitName: string | undefined, value: string): string[] {
+export function sourcesOf(submitName: string | undefined, value: string): string[] {
   if (!submitName?.includes(SOURCE_MARK)) return [];
   const [action, ...sources] = submitName.split(SOURCE_MARK);
   return action?.trim() === value ? sources.filter(Boolean) : [];

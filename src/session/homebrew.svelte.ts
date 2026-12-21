@@ -2,6 +2,8 @@
 // marks on rolls, and the attack rows' choices that MPMB would otherwise set again.
 import { readWeaponMarks, withDouble, withWeaponMark } from '../play/edge.ts';
 import type { Edge, WeaponMark } from '../play/edge.ts';
+import { readHidden, withHidden } from '../play/action-edit.ts';
+import type { ActionKind } from '../play/action-edit.ts';
 import { movedChoices, movePresses } from '../play/attack-edit.ts';
 import { readChoices, setupSteps, withChoice } from '../play/attack-setup.ts';
 import type { AttackSetup } from '../play/attack-setup.ts';
@@ -49,6 +51,12 @@ export abstract class SessionHomebrew extends SessionSheet {
   setWeaponEdge(weapon: string, mark: WeaponMark | null): Promise<void> {
     const marks = withWeaponMark(readWeaponMarks(this.current?.meta.homebrew?.weaponEdges), weapon, mark);
     return this.setHomebrew({ weaponEdges: Object.keys(marks).length ? marks : undefined });
+  }
+
+  /** Hides an action row MPMB filled from the Actions card, or shows it again (src/play/action-edit.ts). */
+  setActionHidden(kind: ActionKind, text: string, hide: boolean): Promise<void> {
+    const hidden = withHidden(readHidden(this.current?.meta.homebrew?.hiddenActions), kind, text, hide);
+    return this.setHomebrew({ hiddenActions: hidden.length ? hidden : undefined });
   }
 
   /**

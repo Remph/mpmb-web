@@ -1,10 +1,9 @@
 // The app's look: which theme, light or dark, and whether characters show their sheet colour. Kept in this
 // browser only (like the language), read before the first paint by public/look.js and then by the app.
 import { fill, type Texts } from './i18n.ts';
+import { APP_THEME, isTheme, themeSetting, type Theme } from './themes.ts';
 
-/** The themes, in the Look window's order: the app's own, remph.de's campfire, true black for OLED screens. */
-export const THEMES = ['purple', 'campfire', 'oled'] as const;
-export type Theme = (typeof THEMES)[number];
+export { THEMES, type Theme } from './themes.ts';
 
 /** Light or dark: as the device is set, or always one of them. */
 export const MODES = ['device', 'light', 'dark'] as const;
@@ -17,7 +16,15 @@ export interface Look {
   sheetColors: boolean;
 }
 
-export const DEFAULT_LOOK: Look = { theme: 'purple', mode: 'device', sheetColors: true };
+/**
+ * The theme a visitor sees until they pick one: the host's choice when they built the app (VITE_DEFAULT_THEME),
+ * else Purple. The build already stopped on an unknown name (tools/default-theme-plugin.ts).
+ */
+// Spelled out, not import.meta.env[DEFAULT_THEME_SETTING]: Vite writes in only the settings it sees named.
+// Read the way the build read it (any case), or "Campfire" would paint Campfire first and then switch to Purple.
+const DEFAULT_THEME: Theme = themeSetting(import.meta.env.VITE_DEFAULT_THEME) ?? APP_THEME;
+
+export const DEFAULT_LOOK: Look = { theme: DEFAULT_THEME, mode: 'device', sheetColors: true };
 
 /** Where the look is kept; public/look.js reads the same key. */
 export const LOOK_KEY = 'mpmb-web.look';
@@ -37,26 +44,39 @@ export function lookLine(current: Look, t: Texts): string {
   });
 }
 
-const isTheme = (value: unknown): value is Theme => THEMES.includes(value as Theme);
 const isMode = (value: unknown): value is Mode => MODES.includes(value as Mode);
 
 /**
  * The stored look, or the default for whatever is missing or unknown: storage may hold a look from a newer
- * version of the app (a theme this one doesn't know), or nothing at all.
+ * version of the app (a theme this one doesn't know), or nothing at all. A theme picked in the Look window stays,
+ * whatever the host's default; the default shows only to someone who never picked one.
  */
-export function parseLook(raw: string | null): Look {
+export function parseLook(raw: string | null, fallback: Look = DEFAULT_LOOK): Look {
+  return { ...fallback, ...storedChoices(raw) };
+}
+
+/** The parts of the stored look this version of the app knows, leaving out anything missing or unknown. */
+function storedChoices(raw: string | null): Partial<Look> {
   let stored: Partial<Record<keyof Look, unknown>> = {};
   try {
     const parsed: unknown = JSON.parse(raw ?? '{}');
     if (parsed && typeof parsed === 'object') stored = parsed;
   } catch {
-    // Not JSON: the default look.
+    // Not JSON: nothing chosen.
   }
-  return {
-    theme: isTheme(stored.theme) ? stored.theme : DEFAULT_LOOK.theme,
-    mode: isMode(stored.mode) ? stored.mode : DEFAULT_LOOK.mode,
-    sheetColors: typeof stored.sheetColors === 'boolean' ? stored.sheetColors : DEFAULT_LOOK.sheetColors,
-  };
+  const choices: Partial<Look> = {};
+  if (isTheme(stored.theme)) choices.theme = stored.theme;
+  if (isMode(stored.mode)) choices.mode = stored.mode;
+  if (typeof stored.sheetColors === 'boolean') choices.sheetColors = stored.sheetColors;
+  return choices;
+}
+
+/**
+ * What to keep after a change in the Look window: the earlier choices plus this one, never the defaults. Someone
+ * who only switched to dark has picked no theme, so they keep seeing the host's default, also after it changes.
+ */
+export function lookToKeep(raw: string | null, change: Partial<Look>): Partial<Look> {
+  return { ...storedChoices(raw), ...change };
 }
 
 /** Light or dark as the page shows it, given whether the device asks for dark. */
