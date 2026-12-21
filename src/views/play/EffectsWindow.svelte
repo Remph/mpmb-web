@@ -7,6 +7,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
+  import { signed } from '../../signed.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { FieldViews } from '../../worker/views.ts';
   import { ABILITIES, SKILLS } from '../../play/read.ts';
@@ -65,11 +66,10 @@
   ];
   const CHOICES: ('' | EffectAbility)[] = ['', ...ABILITIES];
   const abilityText = (a: '' | EffectAbility, none: string): string => (a ? t[`short${a}`] : none);
-  const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
   /** "+1.5 m", with a decimal comma in German. */
   const speedText = (steps: number): string => {
     const n = speedChange(steps, unit);
-    return `${n > 0 ? '+' : ''}${n.toLocaleString(t.locale)} ${unit}`;
+    return `${signed(n, { zero: '0', locale: t.locale })} ${unit}`;
   };
 
   function add() {
@@ -102,7 +102,7 @@
   <div class="part step">
     <span class="label">{label}</span>
     <Stepper
-      text={signed(effect[key])}
+      text={signed(effect[key], { zero: '0' })}
       name={label}
       canLess={effect[key] > -max}
       canMore={effect[key] < max}
@@ -223,7 +223,7 @@
               {/each}
             </div>
             <Stepper
-              text={signed(effect.acNumber)}
+              text={signed(effect.acNumber, { zero: '0' })}
               name={`${t.effectAc}: ${t.effectAcNumber}`}
               canLess={effect.acNumber > -MAX_AC_NUMBER}
               canMore={effect.acNumber < MAX_AC_NUMBER}

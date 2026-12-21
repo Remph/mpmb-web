@@ -65,7 +65,7 @@
             >
               <span class="text">
                 <b>
-                  {item.label}{#if item.current}<span class="mark" aria-hidden="true"> ✓</span>{/if}
+                  {item.label}{#if item.current}<span class="mark" aria-hidden="true">✓</span>{/if}
                 </b>
                 {#if item.line}<small>{item.line}</small>{/if}
               </span>
@@ -157,7 +157,9 @@
     font-size: 0.875rem;
   }
 
+  /* A margin, not a space: the space before the mark went missing and the tick touched the name. */
   .mark {
+    margin-inline-start: 0.375em;
     color: var(--accent);
   }
 

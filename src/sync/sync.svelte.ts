@@ -404,7 +404,10 @@ export class Sync {
         if (!this.capped.has(id)) {
           this.capped.add(id);
           const name = character.meta.name || this.texts().unnamed;
-          this.host.note('error', fill(this.texts().syncTooManyCharacters, { name, max: capOf(err) }));
+          // Two caps answer 403: the number of characters, and the megabytes they take together.
+          const text =
+            err.body.error === 'too much data' ? this.texts().syncTooMuchData : this.texts().syncTooManyCharacters;
+          this.host.note('error', fill(text, { name, max: capOf(err) }));
         }
       } else console.warn('Sync refused a save:', err);
     }

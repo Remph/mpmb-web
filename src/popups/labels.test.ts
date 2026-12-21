@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ui } from '../i18n.ts';
+import { ui } from '../texts/both.ts';
 import { acrobatLabel, closerLabel, dialogTitle } from './labels.ts';
 
 describe('dialog labels', () => {

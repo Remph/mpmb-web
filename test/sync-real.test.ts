@@ -12,7 +12,7 @@ import { service } from '../server/app.ts';
 import { connect, type Db } from '../server/db.ts';
 import { CHARACTER_FORMAT, FORMAT_VERSION } from '../src/engine/sheet-data.ts';
 import type { CharacterData } from '../src/engine/sheet-data.ts';
-import { ui } from '../src/i18n.ts';
+import { ui } from '../src/texts/both.ts';
 import { CharacterStore, describeCharacter } from '../src/store/characters.ts';
 import type { StoredCharacter } from '../src/store/characters.ts';
 import { Sync } from '../src/sync/sync.svelte.ts';

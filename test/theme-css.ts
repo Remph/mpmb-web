@@ -106,3 +106,17 @@ export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi! + FLARE) / (lo! + FLARE);
 }
+
+/**
+ * CSS's `color-mix(in srgb, a share%, b)`: each channel `share` of the way from b to a, rounded like a browser does.
+ * Gives the colour of a tint over its card, so its text can be checked against what the eye sees.
+ */
+export function mix(a: string, share: number, b: string): string {
+  const channel = (start: number): string => {
+    const [x, y] = [a, b].map((hex) => parseInt(hex.slice(start, start + PAIR), 16));
+    return Math.round(x! * share + y! * (1 - share))
+      .toString(16)
+      .padStart(PAIR, '0');
+  };
+  return `#${channel(RED_AT)}${channel(GREEN_AT)}${channel(BLUE_AT)}`;
+}

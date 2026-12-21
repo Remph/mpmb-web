@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { ui } from './i18n.ts';
-import { blockTokens, color, contrast, SHOWN, themeTokens } from '../test/theme-css.ts';
+import { ui } from './texts/both.ts';
+import { blockTokens, color, contrast, mix, SHOWN, themeTokens } from '../test/theme-css.ts';
 import {
   DEFAULT_LOOK,
   LOOK_KEY,
@@ -18,6 +18,8 @@ import {
 
 /** WCAG AA for normal text. */
 const READABLE = 4.5;
+/** The share of --ok in the tint behind a full spell count (SpellsStep's `.chip.full`). */
+const OK_TINT = 0.18;
 
 // The colour stops of a linear gradient: "linear-gradient(100deg, #48309a, #7448ad 55%)" matches with the stops
 // inside; the "radial-gradient(1px 1px at 8% 30%, #fff6d0 50%)" of a star doesn't.
@@ -162,6 +164,14 @@ describe('theme colours in app.css', () => {
       });
       expect(contrast(c('on-accent'), c('accent'))).toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('accent'), c('accent-soft'))).toBeGreaterThanOrEqual(READABLE);
+      // Build: "Done ✓" on a step's lilac note box, and a full spell count ("2 of 2") on its own green tint.
+      expect(contrast(c('ok'), c('accent-soft')), '--ok on --accent-soft').toBeGreaterThanOrEqual(READABLE);
+      ['paper', 'surface'].forEach((card) =>
+        expect(
+          contrast(c('ok'), mix(c('ok'), OK_TINT, c(card))),
+          `--ok on its tint over --${card}`,
+        ).toBeGreaterThanOrEqual(READABLE),
+      );
       expect(contrast(c('hp'), c('hp-soft'))).toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('on-hp'), c('hp'))).toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('temp'), c('temp-soft'))).toBeGreaterThanOrEqual(READABLE);

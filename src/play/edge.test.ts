@@ -1,6 +1,6 @@
 // The house rule's double marks on top of the PDF's plain boxes.
 import { describe, expect, it } from 'vitest';
-import { ui } from '../i18n.ts';
+import { ui } from '../texts/both.ts';
 import {
   arrowOf,
   edgeWord,

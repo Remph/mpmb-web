@@ -60,8 +60,8 @@ export interface Monster {
   groups: Group[];
 }
 
-/** "+3", "−1" with a real minus, as the sheet writes modifiers. */
-export const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
+/** "+3", "−1" with a real minus, as the sheet writes modifiers (one helper for the whole app). */
+export { signed } from '../signed.ts';
 
 /** The score whose modifier is +0, and how many points each step of the modifier takes. */
 const AVERAGE_SCORE = 10;

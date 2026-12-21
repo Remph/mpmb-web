@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { counted, fill, languages, pickLanguage, ui } from './i18n';
+import { counted, fill, languages, pickLanguage } from './i18n.ts';
+import { ui } from './texts/both.ts';
 
 describe('pickLanguage', () => {
   it('keeps an earlier explicit choice', () => {
