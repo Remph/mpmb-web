@@ -8,6 +8,7 @@ import {
   LOOK_KEY,
   lookAttributes,
   lookLine,
+  lookToKeep,
   MODES,
   parseLook,
   SHEET_COLORS,
@@ -65,6 +66,19 @@ describe('parseLook with a host default theme', () => {
 
   it('is Purple in a build without one', () => {
     expect(DEFAULT_LOOK.theme).toBe('purple');
+  });
+
+  it('keeps no theme for someone who only changed light or dark, or sheet colours', () => {
+    expect(lookToKeep(null, { mode: 'dark' })).toEqual({ mode: 'dark' });
+    const darkOnly = JSON.stringify(lookToKeep(null, { mode: 'dark' }));
+    expect(lookToKeep(darkOnly, { sheetColors: false })).toEqual({ mode: 'dark', sheetColors: false });
+    expect(parseLook(darkOnly, campfireBuild)).toEqual({ ...campfireBuild, mode: 'dark' });
+  });
+
+  it('keeps a picked theme with later changes, and drops what it does not know', () => {
+    const picked = JSON.stringify({ theme: 'oled', mode: 'Dark', extra: 1 });
+    expect(lookToKeep(picked, { sheetColors: true })).toEqual({ theme: 'oled', sheetColors: true });
+    expect(lookToKeep('not json', { theme: 'purple' })).toEqual({ theme: 'purple' });
   });
 });
 

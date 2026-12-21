@@ -13,13 +13,19 @@ export const DEFAULT_THEME_SETTING = 'VITE_DEFAULT_THEME';
 
 export const isTheme = (value: unknown): value is Theme => THEMES.includes(value as Theme);
 
+/** A host's setting as a theme, forgiving case and spaces (" Campfire " is campfire); undefined if it names none. */
+export function themeSetting(value: unknown): Theme | undefined {
+  const name = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return isTheme(name) ? name : undefined;
+}
+
 /**
  * The default theme a host named when building, or the app's own when they named none. A name the app doesn't
  * know stops the build: a typo would otherwise quietly give every visitor Purple.
  */
 export function chosenDefaultTheme(value: string | undefined): Theme {
-  const name = (value ?? '').trim().toLowerCase();
-  if (name === '') return APP_THEME;
-  if (isTheme(name)) return name;
+  if ((value ?? '').trim() === '') return APP_THEME;
+  const theme = themeSetting(value);
+  if (theme) return theme;
   throw new Error(`${DEFAULT_THEME_SETTING}="${value}" is no theme. Use one of: ${THEMES.join(', ')}.`);
 }

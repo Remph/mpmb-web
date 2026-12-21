@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { chosenDefaultTheme, THEMES } from '../src/themes.ts';
+import { chosenDefaultTheme, THEMES, themeSetting } from '../src/themes.ts';
 import { withDefaultTheme } from '../tools/default-theme-plugin.ts';
 
 describe('chosenDefaultTheme', () => {
@@ -17,6 +17,23 @@ describe('chosenDefaultTheme', () => {
 
   it('stops the build on a name it does not know, listing the themes', () => {
     expect(() => chosenDefaultTheme('campfyre')).toThrow(/campfyre.*purple, campfire, oled/);
+  });
+});
+
+describe('themeSetting', () => {
+  // src/look.ts reads the setting with it: it must agree with the build's check, or the page would switch themes
+  // once the app starts.
+  it('reads every name the build takes the same way', () => {
+    ['campfire', ' Campfire ', 'OLED', 'purple'].forEach((value) =>
+      expect(themeSetting(value)).toBe(chosenDefaultTheme(value)),
+    );
+  });
+
+  it('names no theme for nothing or junk', () => {
+    expect(themeSetting(undefined)).toBeUndefined();
+    expect(themeSetting('')).toBeUndefined();
+    expect(themeSetting('sunset')).toBeUndefined();
+    expect(themeSetting(42)).toBeUndefined();
   });
 });
 
