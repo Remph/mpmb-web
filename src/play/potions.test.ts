@@ -73,6 +73,19 @@ describe('drinking heals like the Heal window', () => {
     expect(healing(paladin, 10).edits).toEqual([]);
   });
 
+  it('leaves a typed full maximum as it is, like the Heal window', () => {
+    // "92" of 92 means full health just as the empty field does: drinking keeps what the player typed.
+    const typed = withValues(paladin, { 'HP Current': '92' });
+    expect(healing(typed, 10)).toEqual({
+      current: 92,
+      edits: [],
+      clicks: [],
+      undo: { edits: [], clicks: [] },
+      after: 92,
+    });
+    expect(unchangedSince(typed, { hp: 92, count: null, unticked: [] })).toBe(true);
+  });
+
   it('heals up to a raised maximum, writing the normal maximum as a number', () => {
     // Max 92 raised to 97: an empty field would mean 97.
     const hurt = withValues(paladin, { 'HP Max Current': '97', 'HP Current': '88' });
