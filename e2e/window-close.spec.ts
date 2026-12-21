@@ -94,3 +94,25 @@ test('a window holding the focus itself shows no ring around the whole window', 
   })()`);
   expect(outline).toBe('none');
 });
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, viewport: { width: 1180, height: 820 } });
+
+  test('the page behind an open window does not scroll', async ({ page }) => {
+    await page.goto('./');
+    const html = page.locator('html');
+    await expect(html).not.toHaveCSS('overflow', 'hidden');
+    await page.getByRole('button', { name: 'Homebrew rules' }).click();
+    await expect(page.getByRole('dialog', { name: 'Homebrew rules' })).toBeVisible();
+    await expect(html).toHaveCSS('overflow', 'hidden');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(html).not.toHaveCSS('overflow', 'hidden');
+  });
+});
+
+test('a laptop page keeps its scroll bar behind a window', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Homebrew rules' }).click();
+  await expect(page.getByRole('dialog', { name: 'Homebrew rules' })).toBeVisible();
+  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+});
