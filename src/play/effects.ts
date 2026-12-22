@@ -486,6 +486,26 @@ export function switchOn(
 }
 
 /**
+ * The attacks' own abilities back, wherever they are now: moving a row takes its ability along. An attack still in its
+ * row goes first, so of two with the same weapon the moved one gets the row left over.
+ */
+function abilitiesBack(fields: FieldViews, effect: Effect, applied: Applied): Step[] {
+  if (!effect.weaponAbility) return [];
+  const to = modValue(effect.weaponAbility);
+  const open = readAttacks(fields).filter(({ row }) => valueOf(fields, `Attack.${row}.Mod`) === to);
+  const stays = ({ row, weapon }: Applied['attacks'][number]) =>
+    valueOf(fields, `Attack.${row}.Weapon Selection`) === weapon;
+  const back = (attack: Applied['attacks'][number]): Step[] => {
+    const at = open.findIndex(({ row }) =>
+      stays(attack) ? row === attack.row : valueOf(fields, `Attack.${row}.Weapon Selection`) === attack.weapon,
+    );
+    const [found] = at < 0 ? [] : open.splice(at, 1);
+    return found ? [{ edit: `Attack.${found.row}.Mod`, text: attack.before }] : [];
+  };
+  return [...applied.attacks.filter(stays), ...applied.attacks.filter((attack) => !stays(attack))].flatMap(back);
+}
+
+/**
  * The changes that switch an effect off: each field it changed goes back, as long as it still holds what
  * the effect wrote (a field the player changed since keeps the player's value). An AC field where more
  * was added since (another effect on top, or MPMB's own bonus) loses only this effect's bonus and name.
@@ -524,12 +544,7 @@ export function switchOff(fields: FieldViews, effect: Effect, others: readonly E
     if (value !== was.value) steps.push({ edit: acField(n), text: value });
     if (note !== was.note) steps.push({ edit: acNote(n), text: note });
   });
-  const to = effect.weaponAbility ? modValue(effect.weaponAbility) : '';
-  applied.attacks.forEach(({ row, weapon, before }) => {
-    const same = valueOf(fields, `Attack.${row}.Weapon Selection`) === weapon;
-    if (same && to && valueOf(fields, `Attack.${row}.Mod`) === to)
-      steps.push({ edit: `Attack.${row}.Mod`, text: before });
-  });
+  steps.push(...abilitiesBack(fields, effect, applied));
   steps.push(...moreOff(fields, effect, applied));
   return steps;
 }
