@@ -13,6 +13,7 @@
   import SettingsWindow from './views/SettingsWindow.svelte';
   import JoinWindow from './views/sync/JoinWindow.svelte';
   import OfferLayer from './views/offers/OfferLayer.svelte';
+  import TurnBar from './views/turns/TurnBar.svelte';
   import { look } from './look.svelte.ts';
   import { guide } from './guide/guide.svelte.ts';
   import { sheetColor } from './look.ts';
@@ -206,7 +207,14 @@
 
 {#if dmAt}
   {#await dmViewModule() then { default: DmView }}
-    <DmView place={dmAt} {lang} lager={session.lager} offers={session.offers} campaigns={session.campaigns} />
+    <DmView
+      place={dmAt}
+      {lang}
+      lager={session.lager}
+      offers={session.offers}
+      campaigns={session.campaigns}
+      turns={session.turns}
+    />
   {:catch err}
     <p class="load-failed" role="alert">
       {fill(t.unexpectedError, { reason: reasonOf(err) })}
@@ -293,6 +301,7 @@
   </main>
 {/if}
 
+<TurnBar {session} {t} />
 <OfferLayer {session} {openCharacter} {t} />
 <PopUpLayer popUps={session.popUps} {t} />
 

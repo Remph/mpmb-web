@@ -14,10 +14,48 @@ export interface DmSettings {
   blocks: 'one' | 'all';
   /** Initiative: one roll for each monster instead of one per kind. */
   rollEach: boolean;
+  /** "Your turn" on the players' devices: on or off, for which campaign, and who plays whom (by campaign id). */
+  turns: TurnSettings;
+}
+
+export interface TurnSettings {
+  on: boolean;
+  campaign: number | null;
+  /** Campaign id to party name to player name ('' for nobody). */
+  cast: Record<string, Record<string, string>>;
+}
+
+const NO_TURNS: TurnSettings = { on: false, campaign: null, cast: {} };
+
+const isTextMap = (value: unknown): value is Record<string, string> =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every((v) => typeof v === 'string');
+
+function turnsOf(value: unknown): TurnSettings {
+  if (typeof value !== 'object' || value === null) return NO_TURNS;
+  const record = value as Record<string, unknown>;
+  const cast = typeof record['cast'] === 'object' && record['cast'] !== null ? record['cast'] : {};
+  return {
+    on: record['on'] === true,
+    campaign:
+      typeof record['campaign'] === 'number' && Number.isSafeInteger(record['campaign']) ? record['campaign'] : null,
+    cast: Object.fromEntries(
+      Object.entries(cast).filter((entry): entry is [string, Record<string, string>] => isTextMap(entry[1])),
+    ),
+  };
 }
 
 /** Metres first: German groups write their stat blocks in metres. Dice off. */
-export const DEFAULT_SETTINGS: DmSettings = { units: 'm', dice: false, party: [], blocks: 'one', rollEach: false };
+export const DEFAULT_SETTINGS: DmSettings = {
+  units: 'm',
+  dice: false,
+  party: [],
+  blocks: 'one',
+  rollEach: false,
+  turns: NO_TURNS,
+};
 
 const names = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string' && name.trim() !== '') : [];
@@ -34,6 +72,7 @@ export function parseSettings(stored: string | null): DmSettings {
       party: names(record['party']),
       blocks: record['blocks'] === 'all' ? 'all' : 'one',
       rollEach: record['rollEach'] === true,
+      turns: turnsOf(record['turns']),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

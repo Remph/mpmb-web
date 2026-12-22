@@ -9,6 +9,7 @@
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
+  import type { TurnStore } from '../../turns/turns.svelte.ts';
   import srdCreatures from '../../dm/data/srd-creatures.json';
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
@@ -31,9 +32,11 @@
     /** The hand-outs and the campaigns this game master leads, for handing out loot to the players. */
     offers?: OfferStore | null;
     campaigns?: CampaignList | null;
+    /** "Your turn" on the players' devices. */
+    turns?: TurnStore | null;
   }
 
-  let { place, lang, lager = null, offers = null, campaigns = null }: Props = $props();
+  let { place, lang, lager = null, offers = null, campaigns = null, turns = null }: Props = $props();
   const d = $derived(dmTexts[lang]);
 
   /** The SRD's monsters, made into the app's own data by tools/make-srd-monsters.ts. */
@@ -86,6 +89,9 @@
   let ending = $state(false);
   async function endFight() {
     ending = false;
+    // The players' bars go with the fight.
+    const { on, campaign } = dmSettings.current.turns;
+    if (turns && on && campaign !== null) void turns.end(campaign);
     await encounters.endFight();
   }
   /** The same words and order as a character's Sheet menu; metres stay the default here. */
@@ -153,7 +159,7 @@
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
   {#if place.place === 'fight'}
-    <FightScreen {find} {lager} {offers} {campaigns} {d} locale={lang} />
+    <FightScreen {find} {lager} {offers} {campaigns} {turns} {d} locale={lang} />
   {:else if place.place === 'encounters'}
     <EncountersPage {monsters} {find} picked={place.id} {d} locale={lang} />
   {:else if editing}

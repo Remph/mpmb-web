@@ -16,6 +16,7 @@ import type { Fetch, Lease } from '../sync/api.ts';
 import { LagerStore } from '../lager/lager.svelte.ts';
 import { CampaignList } from '../sync/campaigns.svelte.ts';
 import { OfferStore } from '../offers/offers.svelte.ts';
+import { TurnStore } from '../turns/turns.svelte.ts';
 import type { KeyValues } from '../sync/account.ts';
 import type { CharacterMeta, StoredCharacter } from '../store/characters.ts';
 import { EngineClient } from '../worker/client.ts';
@@ -75,6 +76,8 @@ export abstract class SessionCore {
   readonly campaigns: CampaignList;
   /** The hand-outs of the player's campaigns (the game master's offers and the players' answers). */
   readonly offers: OfferStore;
+  /** "Your turn": this player's news, and the game master's fight sent to the players. */
+  readonly turns: TurnStore;
 
   constructor(
     private readonly texts: () => Texts,
@@ -111,6 +114,7 @@ export abstract class SessionCore {
     this.lager = new LagerStore(api, player, Date.now, () => this.current?.meta.campaign ?? null);
     this.campaigns = new CampaignList(api, player);
     this.offers = new OfferStore(api, player, syncWith.storage);
+    this.turns = new TurnStore(api, player);
     this.client = new EngineClient(this.popUps, newWorker);
     this.client.onFields = () => {
       this.dirty = true;
