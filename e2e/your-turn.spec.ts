@@ -192,7 +192,11 @@ test('the strip covers nothing: at the bottom on a phone, at the top on a laptop
 
   // Phone: right on the places; hit points and the top bar stay where they were.
   expect((await edges(bram, '.turn')).bottom).toBeCloseTo((await edges(bram, '.tabbar')).top, 0);
-  // The page's end scrolls clear of it.
+  // The page's end scrolls clear of it. The room under the page comes a frame after the strip, once its height is
+  // measured: a scroll before that finds a page too short to scroll, and its end stays behind the strip.
+  await expect
+    .poll(() => bram.evaluate(`getComputedStyle(document.body).paddingBottom`))
+    .toBe(`${await bram.evaluate(`document.querySelector('.turn').offsetHeight`)}px`);
   await bram.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
   const end = await edges(bram, '.play > :last-child');
   expect(end.bottom).toBeLessThanOrEqual((await edges(bram, '.turn')).top);
