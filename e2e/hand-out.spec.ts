@@ -153,7 +153,11 @@ test('an item given to one player goes into their character, and the Lager lists
   await won.getByRole('button', { name: 'Later' }).click();
   await expect(won).toBeHidden();
   expect(service.offers.offers[0]?.state).toBe('won');
-  await bram.reload();
+  // Nobody has it yet, so the window comes back by itself after two minutes, without a reload.
+  await bram.evaluate(() => {
+    const ahead = Date.now() + 2 * 60 * 1000 - performance.now();
+    Date.now = () => ahead + performance.now();
+  });
   await won.getByRole('button', { name: 'Put it in Wren' }).click({ timeout: STARTUP });
   await expect(won).toBeHidden({ timeout: STARTUP });
   await expect(bram).toHaveURL((url) => url.hash.startsWith('#/character/'));
@@ -197,7 +201,7 @@ test('an offer that comes up while a player types is not answered by the keys', 
   await expect(odd).toBeHidden();
 
   // On the start page the window asks for a character. It covers the page, so the player closes it to open one, and
-  // it comes back with the text; closed after that, it stays closed.
+  // it comes back with the text; closed after that, the next character opening doesn't bring it back.
   await bram.goto('./#/');
   await expect(bram.getByRole('button', { name: 'New character' })).toBeVisible();
   service.handle('POST', 'https://sync.remph.de/offers', mara, { campaign: 1, name: 'Cloak of Protection' });

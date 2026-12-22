@@ -74,7 +74,7 @@ export class OfferStore {
     /** The player's name, or null without a sync code. */
     readonly player: () => string | null,
     private readonly storage: KeyValues | null = browserStorage(),
-    private readonly clock: () => number = Date.now,
+    private readonly clock: () => number = () => Date.now(),
   ) {
     this.pending = this.readTaken();
   }
