@@ -790,7 +790,7 @@
 
   .rail {
     position: sticky;
-    top: 0.75rem;
+    top: calc(0.75rem + var(--turn-top));
   }
 
   ol {

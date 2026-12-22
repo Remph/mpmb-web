@@ -476,7 +476,7 @@
   /* The block stays in view while the text beside it is long. */
   .preview {
     position: sticky;
-    top: 0.625rem;
+    top: calc(0.625rem + var(--turn-top));
     min-width: 0;
   }
 

@@ -895,7 +895,7 @@
   /* The side columns stay in view while the middle scrolls. */
   .side {
     position: sticky;
-    top: 0.75rem;
+    top: calc(0.75rem + var(--turn-top));
   }
 
   /* The tabs, and at their end the way back to a folded top bar. */

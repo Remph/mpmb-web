@@ -195,10 +195,10 @@
    */
   .list-panel {
     position: sticky;
-    top: 0.625rem;
+    top: calc(0.625rem + var(--turn-top));
     display: flex;
     flex-direction: column;
-    max-height: calc(100dvh - 1.25rem);
+    max-height: calc(100dvh - 1.25rem - var(--turn-top));
   }
 
   .list-head {
