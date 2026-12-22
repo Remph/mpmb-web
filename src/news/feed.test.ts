@@ -25,12 +25,14 @@ async function page() {
   const mara = await signIn('orbit-hazard-melt-ripple');
   const api = await signIn('cedar-falcon-moss-tide');
   const news = new NewsFeed(api);
-  const player = () => 'Bram';
+  /** Who is signed in, and whose Lager is on screen; a test changes them while an answer is on its way. */
+  const shown: { player: string | null; campaign: number } = { player: 'Bram', campaign };
+  const player = () => shown.player;
   const lager = new LagerStore(
     api,
     player,
     () => service.now,
-    () => campaign,
+    () => shown.campaign,
     { storage: null, news },
   );
   const offers = new OfferStore(api, player, null, () => service.now, news);
@@ -41,7 +43,7 @@ async function page() {
     await job();
     return service.log.slice(before);
   };
-  return { service, campaign, mara, lager, offers, turns, during };
+  return { service, campaign, shown, mara, lager, offers, turns, during };
 }
 
 const tick = () => vi.advanceTimersByTimeAsync(POLL_MS);
@@ -157,6 +159,41 @@ describe('the feed', () => {
     await tick();
     expect(lager.status).toBe('outside');
     expect(offers.list.map((offer) => offer.name)).toEqual(['Rope of Climbing']);
+  });
+
+  test('signed out while the answer is on its way: none of it is shown', async () => {
+    const { service, campaign, shown, mara, offers, turns } = await page();
+    offers.watch();
+    turns.watch();
+    await vi.advanceTimersByTimeAsync(0);
+    await mara.offer({ campaign, name: 'Wand of Web' });
+    await mara.sendTurn(campaign, { round: 1, now: 'Bram', nowName: 'Wren', next: null, nextName: '' });
+    service.silent = (request) => request === 'GET /news';
+    await tick();
+    expect(service.hangingCount).toBe(1);
+    shown.player = null;
+    service.answerHanging();
+    await vi.advanceTimersByTimeAsync(0);
+    expect([offers.list, turns.news]).toEqual([[], []]);
+  });
+
+  test('another campaign’s Lager opened while the answer is on its way: the old one doesn’t come back', async () => {
+    const { service, campaign, shown, mara, lager } = await page();
+    const other = service.addCampaign('The Salt Road', 'Mara', ['Bram']);
+    lager.watch();
+    await vi.advanceTimersByTimeAsync(0);
+    await mara.changeLager([GROUP], 'r-1', campaign);
+    service.silent = (request) => request === 'GET /news';
+    await tick();
+    expect(service.hangingCount).toBe(1);
+    shown.campaign = other;
+    await lager.refresh();
+    expect(lager.status).toBe('ready');
+    service.answerHanging();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lager.lager?.groups).toEqual([]);
+    await tick();
+    expect(lager.lager?.groups).toEqual([]);
   });
 
   test('a refused question says nothing about the Lager: it is read on its own', async () => {
