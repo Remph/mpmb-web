@@ -130,7 +130,10 @@ describe('engine client', () => {
     const stack = new PopUpStack();
     const client = new EngineClient(stack, make);
     client.open().catch(() => undefined);
-    all[0]?.emit({ type: 'ask', ask: { kind: 'dialog', view: { title: 'Weapon' } as unknown as DialogView, first: true } });
+    all[0]?.emit({
+      type: 'ask',
+      ask: { kind: 'dialog', view: { title: 'Weapon' } as unknown as DialogView, first: true },
+    });
     // The app's own question on top has nothing to do with the engine.
     void stack.choose({ title: 'Delete?', message: '', buttons: [], cancel: 'no' });
     const [weapon] = stack.entries;

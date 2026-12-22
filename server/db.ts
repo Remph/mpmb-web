@@ -249,7 +249,7 @@ const STEPS: readonly (readonly string[])[] = [
     'CREATE INDEX lager_items_campaign ON lager_items (campaign_id, position)',
   ],
   // Version 5: hand-outs (offers.ts). The game master offers an item; each asked player has a row in offer_replies
-  // from the start (answer NULL until they answer), so who was asked never changes with the campaign's players.
+  // from the start (answer NULL until they answer): a player who joins later isn't asked, one who leaves no longer is.
   [
     `CREATE TABLE IF NOT EXISTS offers (
       id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

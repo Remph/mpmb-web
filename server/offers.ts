@@ -278,6 +278,58 @@ async function toLager(
   await applyOps(tx, ops, stamp, offer.campaign);
 }
 
+/** Writes what the replies lead to now, and puts the item in the Lager when the offer (`before`) ended there. */
+async function settleOffer(
+  context: Context,
+  tx: Queries,
+  before: Offer,
+  taken?: { by: number; place: string; name: string },
+): Promise<void> {
+  await applySettled(context, tx, await oneOffer(tx, before.id));
+  const after = await oneOffer(tx, before.id);
+  if (after.state === before.state) return;
+  if (after.state === 'lager') {
+    const [campaign] = await tx.rows<{ gm_player_id: number | null }>(
+      'SELECT gm_player_id FROM campaigns WHERE id = ?',
+      [after.campaign],
+    );
+    await toLager(context, tx, after, campaign?.gm_player_id ?? null);
+  }
+  if (after.state === 'taken' && taken)
+    await toLager(context, tx, after, taken.by, taken.place, taken.name || after.name);
+}
+
+/**
+ * The offers of these campaigns that wait for answers or rolls, once `leave` took players out: whoever no longer plays
+ * in the campaign is no longer asked, or their open answer would hold up everyone else for good. In the admin page's
+ * transaction (admin.ts).
+ */
+export async function withoutLeavers(
+  context: Context,
+  tx: Queries,
+  campaigns: readonly number[],
+  leave: () => Promise<void>,
+): Promise<void> {
+  const waiting = campaigns.length
+    ? await tx.rows<{ id: number }>(
+        `SELECT id FROM offers WHERE state IN ('open', 'contested', 'rolling')
+           AND campaign_id IN (${campaigns.map(() => '?').join(', ')}) ORDER BY id FOR UPDATE`,
+        campaigns,
+      )
+    : [];
+  await leave();
+  await waiting.reduce<Promise<void>>(async (earlier, { id }) => {
+    await earlier;
+    const before = await oneOffer(tx, id);
+    await tx.change(
+      `DELETE FROM offer_replies WHERE offer_id = ? AND player_id NOT IN
+         (SELECT player_id FROM campaign_players WHERE campaign_id = ?)`,
+      [id, before.campaign],
+    );
+    await settleOffer(context, tx, before);
+  }, Promise.resolve());
+}
+
 /** Runs a change on one offer under its row lock, settles it, and puts the item in the Lager when it ended there. */
 async function change(
   context: Context,
@@ -288,18 +340,7 @@ async function change(
   await context.db.transaction(async (tx) => {
     const before = await oneOffer(tx, id, true);
     await work(tx, before);
-    await applySettled(context, tx, await oneOffer(tx, id));
-    const after = await oneOffer(tx, id);
-    if (after.state === before.state) return;
-    if (after.state === 'lager') {
-      const [campaign] = await tx.rows<{ gm_player_id: number | null }>(
-        'SELECT gm_player_id FROM campaigns WHERE id = ?',
-        [after.campaign],
-      );
-      await toLager(context, tx, after, campaign?.gm_player_id ?? null);
-    }
-    if (after.state === 'taken' && taken)
-      await toLager(context, tx, after, taken.by, taken.place, taken.name || after.name);
+    await settleOffer(context, tx, before, taken);
   });
   return oneOffer(context.db, id);
 }
@@ -340,12 +381,15 @@ export function rollOffer(context: Context, device: Device, id: string | undefin
 /**
  * POST /offers/:id/decide {winner} | {roll: true} | {lager: true} | {cancel: true}: the game master picks a winner
  * (any of those asked, whatever they answered), starts a roll-off among those who want it, sends it to the
- * Lager, or takes the offer back. While it is open, contested or rolling.
+ * Lager, or takes the offer back. While it is open, contested or rolling; the last two also once it is won, as the
+ * winner may never put it into a character (no free row, written in by hand, gone home).
  */
 export function decideOffer(context: Context, device: Device, id: string | undefined, body: Record<string, unknown>) {
   return change(context, offerId(id), async (tx, offer) => {
     if (!(await leads(tx, offer.campaign, device.playerId))) throw new Refusal(FORBIDDEN, 'not the game master');
-    if (!['open', 'contested', 'rolling'].includes(offer.state)) throw new Refusal(CONFLICT, 'decided');
+    const ends = body.lager === true || body.cancel === true;
+    const waits = ['open', 'contested', 'rolling'].includes(offer.state);
+    if (!waits && !(offer.state === 'won' && ends)) throw new Refusal(CONFLICT, 'decided');
     const set = (state: OfferState, winner: number | null) =>
       tx.change('UPDATE offers SET state = ?, winner_player_id = ?, updated = ? WHERE id = ?', [
         state,

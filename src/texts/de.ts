@@ -113,6 +113,8 @@ export const de = {
   offerNoCharacters: 'Auf diesem Gerät ist noch kein Charakter. Leg einen an oder importiere einen, dann trag es ein.',
   offerWonHint: 'Es kommt zu den magischen Gegenständen, und das Lager führt es bei diesem Charakter.',
   offerPutIn: 'Zu {name}',
+  offerHasIt: '{name} hat es schon',
+  offerHaveIt: 'Habe ich schon',
   offerPutting: 'Wird eingetragen …',
   offerOnSheet: 'Es steht schon im Bogen von {name}; der Sync weiß es noch nicht.',
   offerSendAgain: 'Noch einmal senden',

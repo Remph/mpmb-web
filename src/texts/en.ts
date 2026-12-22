@@ -106,6 +106,8 @@ export const en = {
   offerNoCharacters: 'You have no character on this device yet. Make or import one, then put it in.',
   offerWonHint: 'It goes into Magic items, and the Lager lists it with that character.',
   offerPutIn: 'Put it in {name}',
+  offerHasIt: '{name} has it already',
+  offerHaveIt: 'I have it already',
   offerPutting: 'Putting it in …',
   offerOnSheet: 'It is in {name}’s sheet already; the sync hasn’t heard yet.',
   offerSendAgain: 'Send again',

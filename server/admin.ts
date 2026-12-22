@@ -17,6 +17,7 @@ import { newInvite, openInvites } from './campaigns.ts';
 import { hashCode, newCode } from './codes.ts';
 import type { Queries } from './db.ts';
 import { Refusal, TOO_MANY } from './http.ts';
+import { withoutLeavers } from './offers.ts';
 import { BUILD, type BuildInfo } from './build-info.ts';
 import { cleanName, type Context } from './sync.ts';
 
@@ -716,7 +717,8 @@ const ACTIONS: Record<string, Act> = {
     await db.transaction((tx) => addCampaign(tx, group, name, now));
     return {};
   },
-  saveCampaign: async ({ db }, form, t) => {
+  saveCampaign: async (context, form, t) => {
+    const { db } = context;
     const id = idOf(form.get('saveCampaign'));
     const [campaign] = id
       ? await db.rows<{ group_id: number; gm_player_id: number | null; gm_plays: number }>(
@@ -739,11 +741,13 @@ const ACTIONS: Record<string, Act> = {
     const players = await inGroup(db, campaign.group_id, [...new Set(ticked)]);
     await db.transaction(async (tx) => {
       await tx.change('UPDATE campaigns SET name = ?, gm_player_id = ? WHERE id = ?', [name, gm ?? null, id]);
-      await tx.change('DELETE FROM campaign_players WHERE campaign_id = ?', [id]);
-      await addMembers(
-        tx,
-        players.map((player) => [id, player]),
-      );
+      await withoutLeavers(context, tx, [id], async () => {
+        await tx.change('DELETE FROM campaign_players WHERE campaign_id = ?', [id]);
+        await addMembers(
+          tx,
+          players.map((player) => [id, player]),
+        );
+      });
     });
     return { message: t.saved(name) };
   },
@@ -805,12 +809,24 @@ const ACTIONS: Record<string, Act> = {
     const name = id ? await nameOf(db, 'players', id) : undefined;
     return id && name !== undefined ? { removing: { kind: 'player', id, name } } : {};
   },
-  removeConfirmed: async ({ db }, form, t) => {
+  removeConfirmed: async (context, form, t) => {
+    const { db } = context;
     const id = idOf(form.get('removeConfirmed'));
     const name = id ? await nameOf(db, 'players', id) : undefined;
     if (!id || name === undefined) return {};
-    // ON DELETE CASCADE (db.ts) takes the player's devices, characters, invite and campaign places along.
-    await db.change('DELETE FROM players WHERE id = ?', [id]);
+    await db.transaction(async (tx) => {
+      const places = await tx.rows<{ campaign_id: number }>(
+        'SELECT campaign_id FROM campaign_players WHERE player_id = ?',
+        [id],
+      );
+      await withoutLeavers(
+        context,
+        tx,
+        places.map((place) => place.campaign_id),
+        // ON DELETE CASCADE (db.ts) takes the player's devices, characters, invite and campaign places along.
+        async () => void (await tx.change('DELETE FROM players WHERE id = ?', [id])),
+      );
+    });
     return { message: t.removed(name) };
   },
 };

@@ -45,8 +45,22 @@ describe('what an offer’s answers lead to', () => {
     ).toEqual({ state: 'rolling', winner: null, nextRound: ['Bram', 'Cora'] });
   });
 
+  it('gives it to the one left when the others who wanted it are gone, and to the Lager when all are', () => {
+    const contested = { state: 'contested' } as const;
+    expect(settle(contested, [reply('Bram', 'want'), reply('Cora', 'want')]).state).toBe('contested');
+    expect(settle(contested, [reply('Bram', 'want'), reply('Dana', 'pass')])).toMatchObject({
+      state: 'won',
+      winner: 'Bram',
+    });
+    expect(settle(open, []).state).toBe('lager');
+    expect(settle(rolling, [reply('Bram', 'want', null, true), reply('Dana', 'pass')])).toMatchObject({
+      state: 'won',
+      winner: 'Bram',
+    });
+    expect(settle(rolling, [reply('Dana', 'pass')]).state).toBe('lager');
+  });
+
   it('leaves an offer that is decided as it is', () => {
     expect(settle({ state: 'won' }, [reply('Bram', 'want')]).state).toBe('won');
-    expect(settle({ state: 'contested' }, [reply('Bram', 'want')]).state).toBe('contested');
   });
 });

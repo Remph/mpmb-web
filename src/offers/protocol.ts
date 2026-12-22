@@ -58,12 +58,15 @@ export const ROLL_SIDES = 20;
 /** How long a finished offer stays in the list, so every device sees how it ended. */
 export const OFFER_KEEP_MS = 3_600_000;
 
-/** What the answers lead to, after an answer or a roll. Only for open and rolling offers; others stay as they are. */
+/**
+ * What the answers lead to: after an answer or a roll, and after someone asked left the campaign (their reply is gone
+ * then, so a contested offer can come down to one Want, or a roll-off to one player). Decided offers stay as they are.
+ */
 export function settle(
   offer: Pick<Offer, 'state'>,
   replies: readonly OfferReply[],
 ): { state: OfferState; winner: string | null; nextRound: string[] | null } {
-  if (offer.state === 'open') {
+  if (offer.state === 'open' || offer.state === 'contested') {
     if (replies.some((reply) => reply.answer === null)) return { state: 'open', winner: null, nextRound: null };
     const wants = replies.filter((reply) => reply.answer === 'want');
     if (!wants.length) return { state: 'lager', winner: null, nextRound: null };
@@ -73,6 +76,10 @@ export function settle(
   }
   if (offer.state !== 'rolling') return { state: offer.state, winner: null, nextRound: null };
   const rolling = replies.filter((reply) => reply.rolling);
+  const [last] = rolling;
+  if (!last) return { state: 'lager', winner: null, nextRound: null };
+  // Nobody left to roll against.
+  if (rolling.length === 1) return { state: 'won', winner: last.player, nextRound: null };
   if (rolling.some((reply) => reply.roll === null)) return { state: 'rolling', winner: null, nextRound: null };
   const best = Math.max(...rolling.map((reply) => reply.roll ?? 0));
   const top = rolling.filter((reply) => reply.roll === best);
