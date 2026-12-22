@@ -52,7 +52,8 @@ export abstract class SessionFiles extends SessionHomebrew {
     });
     if (answer !== 'forget') return;
     this.clearNotes();
-    const result = await this.sync.forgetThisDevice();
+    // The code goes with the device, and nobody else could send what still waits for the Lager.
+    const result = (await this.lager.flush()) ? await this.sync.forgetThisDevice() : 'offline';
     if (result === 'ok') this.note('ok', this.t.syncForgotten);
     else {
       const why = { offline: this.t.syncForgetOffline, waiting: this.t.syncForgetWaiting, kept: this.t.syncForgetKept };

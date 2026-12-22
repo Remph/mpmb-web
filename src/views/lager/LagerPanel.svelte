@@ -30,7 +30,8 @@
     type LagerItem,
     type Op,
   } from '../../lager/lager.ts';
-  import { changedWhen } from './when.ts';
+  import { changedWhen, weakLine } from './when.ts';
+  import { slow } from '../../slow.svelte.ts';
   import { ticking } from './now.svelte.ts';
   import LagerFind from './LagerFind.svelte';
   import LagerGold from './LagerGold.svelte';
@@ -73,7 +74,7 @@
   let importInput: HTMLInputElement | undefined = $state();
 
   const lager = $derived(store.lager);
-  /** Changes only with an answer from the service; offline the panel shows the last copy, read only. */
+  /** Changes need a copy to make them in; on a bad line too, they wait until the service answers. */
   const readonly = $derived(store.status !== 'ready');
   const groups = $derived(lager ? shownGroups(lager, query, filter) : []);
   const filtering = $derived(filterSize(filter) > 0);
@@ -142,20 +143,39 @@
   }
 
   /**
-   * Take and Store wait while a change is on its way: a Take would find the row still free that the one before it is
-   * about to fill, and an item just stored would still be on the sheet to store again.
+   * Take and Store wait for the one before them: a Take would find the row still free that the last one is about to
+   * fill, and an item just stored would still be on the sheet to store again.
    */
-  const busy = $derived(!sheet || sheet.disabled || store.sending > 0);
+  let moving = $state(false);
+  const busy = $derived(!sheet || sheet.disabled || moving || store.asking);
+  /** Something waits for the service's yes or no. */
+  const asking = slow(() => store.asking);
+
+  /** On a bad line: that it is one, and how many of the player's changes wait. */
+  const weakText = $derived(weakLine(store, t));
+  const failedText = $derived.by(() => {
+    if (!store.failed || store.status !== 'ready') return '';
+    return store.failed === 'offline' ? t.lagerFailed : t.lagerRefused;
+  });
 
   /**
    * Take and Store: the Lager first; the sheet changes only once the service has the change. All it needs is read
    * before the wait: the player may close the panel or open another character meanwhile.
    */
-  async function move({ ops, steps, taken }: Move): Promise<void> {
-    if (!sheet) return;
+  async function move(wanted: Move): Promise<void> {
+    if (!sheet || moving) return;
+    moving = true;
+    try {
+      await moveOn(sheet, wanted);
+    } finally {
+      moving = false;
+    }
+  }
+
+  async function moveOn(sheet: LagerSheet, { ops, steps, taken }: Move): Promise<void> {
     const lagerStore = store;
     const { id, name, change } = sheet;
-    if (!(await lagerStore.change(ops)) || !steps.length) return;
+    if (!(await lagerStore.ask(ops)) || !steps.length) return;
     const fields = await change(id, steps);
     if (!taken || !fields || !lagerStore.lager) return;
     const follow = afterTake(taken, fields, lagerStore.lager, name);
@@ -191,7 +211,7 @@
     {/if}
     <!-- Only after a change from this device: "Last changed" shows a change at once, before the service has it. -->
     <p class="muted sync" role="status">
-      {#if store.sending}{t.lagerSaving}{:else if store.sentAt !== null && !store.failed}<svg
+      {#if store.sending && !store.weak}{t.lagerSaving}{:else if store.sentAt !== null && !store.sending && !store.failed}<svg
           viewBox="0 0 24 24"
           aria-hidden="true"
         >
@@ -205,7 +225,6 @@
     {#if store.status === 'outside'}<p class="note">{t.lagerOutside}</p>{/if}
     {#if store.status === 'offline'}<p class="note">{t.lagerOffline}</p>{/if}
     {#if store.status === 'error'}<p class="note">{t.lagerError}</p>{/if}
-    {#if store.failed && store.status === 'ready'}<p class="note">{t.lagerFailed}</p>{/if}
   </div>
 
   {#if lager}
@@ -266,6 +285,10 @@
   {/if}
 
   {#snippet actions()}
+    <!-- Down here, not in the head: the list is long, and the head is out of sight where its − and + are tapped. -->
+    <p class="line" role="status">
+      {#if asking.now}{t.lagerAsking}{:else if failedText}{failedText}{:else if weakText}<b>{weakText}</b>{/if}
+    </p>
     {#if several}
       <button type="button" onclick={() => void endSeveral(false)}>{t.cancel}</button>
       <button
@@ -411,6 +434,18 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 2.5;
+  }
+
+  /* A row of its own over the buttons, on phones too, where the window shares the row out equally. */
+  p.line {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  /* Empty, it takes no row (and no gap), but stays where a screen reader listens. */
+  p.line:empty {
+    position: absolute;
   }
 
   .status p {

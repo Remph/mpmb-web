@@ -51,6 +51,12 @@
 
   let creating = $state(false);
 
+  /** The character whose card was tapped, until its sheet shows: with sync on, that can take a few seconds. */
+  const openingName = $derived.by(() => {
+    const meta = session.characters.find((c) => c.id === session.opening);
+    return meta ? meta.name || t.unnamed : null;
+  });
+
   /**
    * A blank character, straight onto its Build screen. The first one on this device asks whether the player
    * wants the guide for new players; the answer is kept, and later ones follow it. An import
@@ -151,6 +157,10 @@
   <Notes notes={[{ id: 0, kind: 'error', text: fill(t.storageFailed, { reason: session.storageError }) }]} />
 {/if}
 
+<!-- Always here: a live region that comes with its text is often not read out. -->
+<p class="sr-only" role="status">
+  {openingName === null ? '' : fill(t.cardOpeningName, { name: openingName })}
+</p>
 {#if session.characters.length}
   <ul class="characters">
     {#each session.characters as character (character.id)}
@@ -158,23 +168,29 @@
       {@const portrait = character.portrait && SAFE_PICTURE.test(character.portrait) ? character.portrait : ''}
       {@const mark = session.sync.mark(character)}
       {@const lease = session.sync.heldElsewhere(character.id)}
+      {@const opening = session.opening === character.id}
       <!-- With sheet colours on, the card in the character's colour from its sheet (app.css, [data-sheet]). -->
       <li data-sheet={look.current.sheetColors ? character.color : undefined}>
-        <a class="card" class:pictured={portrait} href={`#/character/${character.id}`}>
+        <a class="card" class:pictured={portrait} aria-busy={opening} href={`#/character/${character.id}`}>
           {#if portrait}<img class="thumb" src={portrait} alt="" />{/if}
           <span class="name">{character.name || t.unnamed}</span>
           <span class="line">{[character.classes, character.species].filter(Boolean).join(' · ')}</span>
-          <span class="line muted">
-            {fill(t.changedOn, { date: changed(character.updated) })}{addOns
-              ? ` · ${counted(t.addOnCountOne, t.addOnCount, addOns)}`
-              : ''}
-            {#if lease}
-              · <span class="held">{fill(t.syncCardOpenOn, { device: lease.device })}</span>
-            {:else if mark === 'synced'}
-              · <span class="synced">☁ {t.syncCardSynced}</span>
-            {:else if mark === 'waiting'}
-              · {session.sync.auto ? t.syncCardWaiting : t.syncCardHereOnly}
-            {/if}
+          <!-- "Opening …" lies over the line, which keeps its room: the card keeps its height and nothing moves
+               under a finger, also where the line needs two rows. -->
+          <span class="line muted state" class:opening>
+            <span class="was">
+              {fill(t.changedOn, { date: changed(character.updated) })}{addOns
+                ? ` · ${counted(t.addOnCountOne, t.addOnCount, addOns)}`
+                : ''}
+              {#if lease}
+                · <span class="held">{fill(t.syncCardOpenOn, { device: lease.device })}</span>
+              {:else if mark === 'synced'}
+                · <span class="synced">☁ {t.syncCardSynced}</span>
+              {:else if mark === 'waiting'}
+                · {session.sync.auto ? t.syncCardWaiting : t.syncCardHereOnly}
+              {/if}
+            </span>
+            {#if opening}<span class="opening-mark">{t.cardOpening}</span>{/if}
           </span>
           {#if character.sheetUpdate && !character.sheetUpdate.seen}
             <span class="line updated">↻ {fill(t.updListMark, { to: character.sheetUpdate.to })}</span>
@@ -294,6 +310,57 @@
   .synced {
     color: var(--ok);
     font-weight: 600;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .state {
+    display: grid;
+  }
+
+  .state > * {
+    grid-area: 1 / 1;
+  }
+
+  .state.opening .was {
+    visibility: hidden;
+  }
+
+  .opening-mark {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .opening-mark::before {
+    content: '';
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.375rem;
+    border: 2px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: turn 0.8s linear infinite;
+    vertical-align: -0.1rem;
+  }
+
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .opening-mark::before {
+      animation: none;
+    }
   }
 
   .held {

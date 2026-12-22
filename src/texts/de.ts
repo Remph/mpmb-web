@@ -121,6 +121,7 @@ export const de = {
   offerNotTaken:
     'MPMB hat es nicht in den Bogen übernommen (ein zweites seiner Art, oder seine Frage wurde geschlossen). Nichts wurde geändert.',
   offerReadOnly: '{name} ist hier nur zum Lesen offen, darum kann gerade nichts hinein.',
+  offerAsking: 'Warte auf Antwort vom Sync …',
   offerOffline: 'Der Sync hat nicht geantwortet. Versuch es gleich noch einmal.',
   offerRefused: 'Jemand war schneller: Diese Verteilung ist schon weiter.',
   offerResultTitle: 'Verteilung entschieden',
@@ -208,6 +209,7 @@ export const de = {
   syncTakenOn: '{device} hat diesen Charakter um {time} übernommen: hier jetzt nur zum Lesen.',
   syncDeletedElsewhere: '{name} wurde auf einem anderen Gerät gelöscht.',
   syncDeleteOpenOn: '{name} ist auf {device} offen. Schließe ihn dort zuerst, dann lösche ihn.',
+  syncNewerHere: '{name}: Der neuere Stand von {device} ist jetzt hier.',
   syncKeptHere:
     '{name} wurde auch auf {device} geändert. Der Stand dieses Geräts bleibt als früherer Stand (Bogen-Menü, „Zu einem früheren Stand zurück“).',
   syncKeptTheirs:
@@ -368,6 +370,8 @@ export const de = {
 
   backToList: 'Charaktere',
   opening: 'Bogen wird geöffnet …',
+  cardOpening: 'Wird geöffnet …',
+  cardOpeningName: '{name} wird geöffnet …',
   saving: 'Wird gespeichert …',
   saved: 'Gespeichert',
   working: 'MPMBs Skripte laufen …',
@@ -1000,9 +1004,10 @@ export const de = {
   lagerOpen: 'Lager öffnen',
   lagerChanged: 'Zuletzt geändert von {who}, {when}',
   lagerLoading: 'Das Lager wird geladen …',
-  lagerOffline: 'Keine Verbindung: Das ist der letzte Stand, nur zum Lesen.',
+  lagerOffline: 'Keine Verbindung: Das Lager erscheint, sobald der Sync antwortet.',
   lagerError: 'Der Sync-Dienst hat nicht wie erwartet geantwortet. Versuch es später noch einmal.',
   lagerFailed: 'Die letzte Änderung kam vielleicht nicht an (keine Verbindung). Schau nach, bevor du sie wiederholst.',
+  lagerRefused: 'Der Sync hat die letzte Änderung nicht angenommen. Sie ist wieder zurückgenommen.',
   lagerGold: 'Gold im Lager',
   lagerGoldNote: 'Notiz zum Gold',
   lagerGoldBad: 'Gib eine Zahl ein, oder + bzw. − und einen Betrag.',
@@ -1086,6 +1091,10 @@ export const de = {
   lagerGroupRemoveAsk: '{name} mit {count} Gegenständen entfernen? Das betrifft alle in der Gruppe.',
   lagerChangedNow: 'gerade eben',
   lagerSaving: 'Wird gesendet …',
+  lagerAsking: 'Warte auf Antwort vom Sync …',
+  lagerWeak: 'Schlechtes Netz',
+  lagerWeakOne: 'Schlechtes Netz: 1 Änderung wartet',
+  lagerWeakMore: 'Schlechtes Netz: {count} Änderungen warten',
   lagerSynced: 'Abgeglichen {when}',
   lagerCountTitle: 'Wie viele {name}?',
   lagerCountHint: 'Jetzt {count}. Die neue Zahl gilt für alle.',

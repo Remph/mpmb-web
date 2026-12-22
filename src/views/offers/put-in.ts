@@ -30,8 +30,7 @@ export async function putIn(
   if (pending) return (await offers.taken(pending)) ? 'done' : told();
   // Another of the player's devices may have put it in meanwhile: ask once more before the sheet changes. Without an
   // answer nothing changes yet.
-  await offers.refresh();
-  if (offers.status !== 'ready') return 'offline';
+  if (!(await offers.refresh())) return 'offline';
   if (offers.find(offer.id)?.state !== 'won') return 'refused';
   if (!(await open(character))) return 'notTaken';
   const shown = session.current;

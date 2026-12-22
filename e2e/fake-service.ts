@@ -9,7 +9,8 @@ const NO_CONTENT = 204;
 
 /**
  * Answers the app's calls to the sync service from `service`, with the headers the real one sends (CORS, CORP).
- * While `service.offline` is true, every call fails as if the network were down.
+ * While `service.offline` is true, every call fails as if the network were down; one that `service.silent` names gets
+ * no answer at all, until the app gives up on it.
  */
 export async function routeSync(context: BrowserContext, service: FakeSync): Promise<void> {
   const headers = {
@@ -28,6 +29,7 @@ export async function routeSync(context: BrowserContext, service: FakeSync): Pro
       await route.fulfill({ status: NO_CONTENT, headers });
       return;
     }
+    if (service.hangs(request.method(), request.url())) return;
     const { status, body } = service.handle(request.method(), request.url(), request.headers(), request.postDataJSON());
     await route.fulfill({
       status,
