@@ -294,6 +294,7 @@ export const dmTexts = {
     lagerOff: 'Das Lager braucht deinen Sync-Code (auf der Startseite).',
     lagerNoService: 'Das Lager braucht Sync, und der ist für diese Ausgabe der App nicht eingerichtet.',
     lagerNoGroup: 'Das Lager hat noch keine Gruppe dafür: Leg dort eine an.',
+    syncAsking: 'Warte auf Antwort vom Sync …',
     lagerFailed:
       'Vielleicht nicht angekommen: Das Lager hat nicht geantwortet. Schau dort nach, bevor du es noch mal sendest.',
     gold: 'Gold',
@@ -583,6 +584,7 @@ export const dmTexts = {
     lagerOff: 'The Lager needs your sync code (on the start page).',
     lagerNoService: 'The Lager needs sync, which isn’t set up for this copy of the app.',
     lagerNoGroup: 'The Lager has no group for it yet: add one there.',
+    syncAsking: 'Waiting for the sync’s answer …',
     lagerFailed: "Maybe not sent: the Lager didn't answer. Check the Lager before you send it again.",
     gold: 'Gold',
   },

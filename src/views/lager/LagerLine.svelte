@@ -7,6 +7,7 @@
   import type { Texts } from '../../i18n.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import { goldText, placeCounts } from '../../lager/lager.ts';
+  import { weakLine } from './when.ts';
   import LagerPanel from './LagerPanel.svelte';
   import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
   import type { LagerSheet } from '../../lager/take-store.ts';
@@ -40,6 +41,8 @@
   <div>
     <h2 id="lager-title">{t.lagerTitle}</h2>
     <p>{line}</p>
+    <!-- The panel may be closed while changes still wait. -->
+    <p class="weak" role="status">{store.unsent ? weakLine(store, t) : ''}</p>
   </div>
   <button
     type="button"
@@ -79,6 +82,15 @@
     margin: 0.25rem 0 0;
     color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  .weak {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .weak:empty {
+    margin: 0;
   }
 
   button {

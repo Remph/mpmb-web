@@ -11,65 +11,101 @@ import { readOnly } from './types.ts';
 import type { OpenCharacter } from './types.ts';
 import { SessionPoints } from './points.svelte.ts';
 
+/** While a question holds up an opening: how often it looks whether the question is gone. */
+const LOOK_AGAIN_MS = 100;
+
+/** Whether the player is typing somewhere, or has a window open: the page mustn't change under their hands. */
+function atThePage(): boolean {
+  if (typeof document === 'undefined') return false;
+  return Boolean(document.querySelector('dialog[open]') ?? document.activeElement?.matches('input, textarea, select'));
+}
+
 export abstract class SessionOpen extends SessionPoints {
   /** Whether the guide for new players is on for this character (the page's guide state; none in tests). */
   guidedFor: (id: string) => boolean = () => false;
   /** The device that has the open character open, while this one only shows it (`readonly`). */
   private watching: Lease | null = null;
 
+  /** Counts the openings and closings: one that waited for the sync gives up when another came after it. */
+  private turn = 0;
+  /** The last opening, done once its sheet is on screen (or it was given up). */
+  private arriving: Promise<unknown> = Promise.resolve();
+
   /**
    * Opens a saved character; false when it isn't saved here. Open in another tab, it shows only a line
-   * offering to take it over (`steal`: take it from that tab, which stops saving).
+   * offering to take it over (`steal`: take it from that tab, which stops saving). Another opening, or the way back
+   * to the list, while this one still waits for the sync takes its place.
    */
   async open(id: string, steal = false): Promise<boolean> {
-    this.openingId = id;
+    const turn = ++this.turn;
+    this.opening = id;
+    this.reading = null;
     try {
-      return await this.openNow(id, steal);
+      const arriving = this.openNow(id, steal, () => this.turn === turn);
+      this.arriving = Promise.allSettled([arriving]);
+      return await arriving;
     } finally {
-      if (this.openingId === id) this.openingId = null;
+      if (this.turn === turn) {
+        this.opening = null;
+        this.reading = null;
+      }
     }
   }
 
-  /**
-   * The character an open() is busy with: the sync's round before it opens may bring a newer copy, which that
-   * opening shows anyway (showNewer stays out of its way).
-   */
-  private openingId: string | null = null;
-
-  private async openNow(id: string, steal: boolean): Promise<boolean> {
+  /** `mine`: whether this opening is still the one the player wants. */
+  private async openNow(id: string, steal: boolean, mine: () => boolean): Promise<boolean> {
     this.clearNotes();
     const found = await this.store?.get(id);
     if (!found) return false;
+    if (!mine()) return true;
     this.waiting.clear();
-    if (!(await this.tabLock.take(id, steal))) {
+    const free = await this.tabLock.take(id, steal);
+    if (!mine()) return true;
+    if (!free) {
       this.current = { meta: found.meta, fields: {}, menu: [], status: 'elsewhere', images: {} };
       this.note('info', this.t.openElsewhere, undefined, {
         action: { label: this.t.takeOver, run: () => void this.takeOver() },
       });
       return true;
     }
-    const watching = await this.holdOnDevices(found.meta, steal);
+    await this.holdOnDevices(found.meta, steal, mine);
+    if (!mine()) return true;
+    // From here on the copy in the storage is the one that opens. A newer one still on its way waits until the sheet is
+    // on screen (host.swap): written between the read below and the first save, that save would overwrite it unseen.
+    this.reading = id;
     // Read again: another tab may have saved while the lock changed hands, and the sync may have brought a
     // newer copy from another device.
-    const stored = (await this.store?.get(id)) ?? found;
+    const stored = await this.store?.get(id);
+    if (!mine()) return true;
+    // Deleted meanwhile, here in the list or on another device: opening the copy from before would bring it back.
+    if (!stored) {
+      this.tabLock.free();
+      this.sync.release(id);
+      return false;
+    }
     // Opened again right after a rollback: the rollback kept the way back already, and a point of the sheet
     // just rolled back to would only push out an older one.
     if (this.rolledBack === id) this.rolledBack = null;
-    else if (!watching) await this.keepPoint(stored, 'opened');
-    await this.openSheet(stored, watching);
+    else if (!this.watching) await this.keepPoint(stored, 'opened');
+    if (!mine()) return true;
+    this.reading = null;
+    await this.openSheet(stored, this.watching);
     return true;
   }
 
   /**
    * With sync on: holds the character for this device (`takeOver`: from the device that has it open), asking
-   * "Read only or Take over" when another device has it, then fetches the newest copy. Returns that other device
-   * when the player chose to only read it here, otherwise null.
+   * "Read only or Take over" when another device has it, then fetches the newest copy. `watching` is that other device
+   * when the player chose to only read it here, otherwise null. The service gets a moment for all that; without an
+   * answer the copy saved here opens, and the sync goes on behind it.
    */
-  private async holdOnDevices(meta: CharacterMeta, takeOver: boolean): Promise<Lease | null> {
+  private async holdOnDevices(meta: CharacterMeta, takeOver: boolean, mine: () => boolean): Promise<void> {
     this.watching = null;
     // Auto sync off: nothing to hold or fetch; the player syncs by hand from the start page.
-    if (!this.sync.on || !this.sync.auto) return null;
-    let hold = await this.sync.hold(meta.id, takeOver);
+    if (!this.sync.on || !this.sync.auto) return;
+    let until = Date.now() + this.patience;
+    let hold = await this.sync.hold(meta.id, takeOver, this.patience);
+    if (!mine()) return;
     if (!hold.held && 'lease' in hold) {
       const lease = hold.lease;
       const answer = await this.popUps.choose({
@@ -86,12 +122,35 @@ export abstract class SessionOpen extends SessionPoints {
         ],
         cancel: 'read',
       });
-      if (answer === 'take') hold = await this.sync.hold(meta.id, true);
+      if (!mine()) return;
+      until = Date.now() + this.patience;
+      if (answer === 'take') hold = await this.sync.hold(meta.id, true, this.patience);
+      if (!mine()) return;
       if (!hold.held && 'lease' in hold) this.watching = hold.lease;
     }
-    // The newest copy before it opens; offline it opens as saved here.
-    if (hold.held || 'lease' in hold) await this.sync.round(true);
-    return this.watching;
+    // The newest copy before it opens; without an answer it opens as saved here.
+    if (hold.held || 'lease' in hold) await this.patiently(this.sync.round(true), until);
+  }
+
+  /**
+   * Waits for the sync's work until that time, and longer only while a question is on screen: which of two copies
+   * counts decides what opens. The answer gets its moment too: the synced copy the player took still has to come.
+   */
+  private async patiently(work: Promise<void>, until: number): Promise<void> {
+    let done = false;
+    const finished = work.then(() => {
+      done = true;
+    });
+    const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    await Promise.race([finished, pause(Math.max(0, until - Date.now()))]);
+    let last = until;
+    const looking = async (): Promise<void> => {
+      if (this.popUps.entries.length) last = Date.now() + this.patience;
+      if (done || Date.now() >= last) return;
+      await Promise.race([finished, pause(LOOK_AGAIN_MS)]);
+      return looking();
+    };
+    await looking();
   }
 
   /**
@@ -147,7 +206,8 @@ export abstract class SessionOpen extends SessionPoints {
       if (this.current?.meta.id === id) {
         this.current.fields = { ...this.client.fields };
         this.current.menu = this.client.menu;
-        this.current.status = watching ? 'readonly' : 'saved';
+        // Lost to another tab or device while the engine was opening it: that stays.
+        if (this.current.status === 'opening') this.current.status = watching ? 'readonly' : 'saved';
       }
       if (watching) this.sayReadOnly(watching, this.t.syncReadOnlyLine);
     } catch (err) {
@@ -168,7 +228,7 @@ export abstract class SessionOpen extends SessionPoints {
   /** The sync brought a newer copy of the character shown read-only here: show that one. */
   protected async showNewer(id: string): Promise<void> {
     const open = this.current;
-    if (open?.meta.id !== id || !readOnly(open.status) || this.openingId === id) return;
+    if (open?.meta.id !== id || !readOnly(open.status) || this.opening === id) return;
     await this.running;
     const stored = await this.store?.get(id);
     if (!stored || this.current !== open) return;
@@ -177,6 +237,38 @@ export abstract class SessionOpen extends SessionPoints {
     await this.openSheet(stored, this.watching);
     // The same read-only line as before, not a second one.
     if (this.watching) this.notes = notes;
+  }
+
+  /**
+   * A newer copy of the character open here for changes (it opened before the sync had answered): see SyncHost.swap.
+   * Its sheet takes no changes from the moment `put` starts, so no save can cross it.
+   */
+  protected async swapNewer(id: string, asked: boolean, put: () => Promise<boolean>): Promise<boolean> {
+    if (asked) {
+      // The player took this copy while the one from this device was opening already: after that, or their answer
+      // would be dropped and the question come again. (The opening has stopped waiting for the sync by now.)
+      await this.arriving;
+      await this.running;
+    }
+    const open = this.current;
+    // Left meanwhile: nothing on screen to swap, the copy just comes in.
+    if (asked && !this.opening && open?.meta.id !== id) return put();
+    if (this.opening === id || open?.meta.id !== id) return false;
+    const quiet = open.status === 'saved' && !this.dirty && !this.waiting.size && !this.popUps.entries.length;
+    if (this.current !== open || !(asked ? open.status === 'saved' : quiet && !atThePage())) return false;
+    open.status = 'opening';
+    let written = false;
+    try {
+      written = await put();
+    } finally {
+      if (!written && this.current === open) open.status = 'saved';
+    }
+    const stored = written ? await this.store?.get(id) : undefined;
+    if (!stored || this.current !== open) return written;
+    this.client.close();
+    // Read only when another device turned out to have it while the copy was written.
+    await this.openSheet(stored, this.watching);
+    return true;
   }
 
   /** Another device deleted the character open here: back to the list, saying so. */
@@ -191,14 +283,18 @@ export abstract class SessionOpen extends SessionPoints {
     });
   }
 
-  /** Another device took over the open character: this one stops saving it and shows it read-only. */
-  protected lostToOtherDevice(id: string, lease: Lease): void {
+  /**
+   * Another device has the open character (`taken`: took it over): this one stops saving it and shows it read-only.
+   */
+  protected lostToOtherDevice(id: string, lease: Lease, taken: boolean): void {
     const open = this.current;
-    if (open?.meta.id !== id) return;
+    // Its sheet isn't on screen yet: it opens read-only (openSheet).
+    if (this.opening === id) this.watching = lease;
+    if (open?.meta.id !== id || open.status === 'elsewhere') return;
     this.watching = lease;
     open.status = 'readonly';
     this.waiting.clear();
-    this.sayReadOnly(lease, this.t.syncTakenOn);
+    this.sayReadOnly(lease, taken ? this.t.syncTakenOn : this.t.syncReadOnlyLine);
   }
 
   /** Another tab took over the open character: this one stops saving it and says so. */
@@ -218,6 +314,8 @@ export abstract class SessionOpen extends SessionPoints {
    */
   syncMark(open: OpenCharacter): 'synced' | 'waiting' | 'offline' | null {
     const mark = this.sync.mark(open.meta);
+    // Opened without an answer from the service: whether this is the copy the other devices have isn't known.
+    if (mark === 'synced' && this.sync.unchecked === open.meta.id) return 'offline';
     // Offline, or auto sync off: the change stays on this device for now ("Saved on this device").
     return mark === 'waiting' && (this.sync.state === 'offline' || !this.sync.auto) ? 'offline' : mark;
   }
@@ -264,12 +362,18 @@ export abstract class SessionOpen extends SessionPoints {
 
   /** Leaves the open character, after the last action on it is saved. */
   async close(): Promise<void> {
+    // An opening still waiting for the sync is given up.
+    this.turn++;
+    const left = this.current?.meta.id ?? this.opening;
+    this.opening = null;
+    this.reading = null;
     await this.running;
     this.client.close();
     this.tabLock.free();
-    // The last changes go out before the lease (release() waits for this round).
-    void this.sync.now(true);
-    if (this.current) this.sync.release(this.current.meta.id);
+    // The last changes go out before the lease (release() waits for this round). Nothing was open: nothing to send,
+    // and a round on its way would only hold up the next opening.
+    if (this.current) void this.sync.now(true);
+    if (left !== null) this.sync.release(left);
     this.watching = null;
     this.current = null;
     this.clearNotes();

@@ -120,7 +120,7 @@
     }
     const dm = dmPlace(location.hash);
     if (dm) {
-      if (session.current) await session.close();
+      if (session.current || session.opening) await session.close();
       missing = false;
       dmAt = dm;
       return;
@@ -132,7 +132,7 @@
     choiceOf = match?.[3] === undefined ? null : decodeURIComponent(match[3]);
     stepOf = match?.[4] === 'gear' || match?.[4] === 'spells' ? match[4] : null;
     if (!id) {
-      if (session.current) await session.close();
+      if (session.current || session.opening) await session.close();
       missing = false;
       return;
     }

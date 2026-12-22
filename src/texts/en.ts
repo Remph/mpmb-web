@@ -113,6 +113,7 @@ export const en = {
   offerNotTaken:
     'MPMB didn’t take it into the sheet (a second one of its kind, or its question was closed). Nothing changed.',
   offerReadOnly: '{name} is open read-only here, so nothing can go into it now.',
+  offerAsking: 'Waiting for the sync’s answer …',
   offerOffline: 'The sync didn’t answer. Try again in a moment.',
   offerRefused: 'Someone was quicker: this hand-out has moved on.',
   offerResultTitle: 'Hand-out decided',
@@ -194,6 +195,7 @@ export const en = {
   syncTakenOn: '{device} took this character over at {time}: read only here now.',
   syncDeletedElsewhere: '{name} was deleted on another device.',
   syncDeleteOpenOn: '{name} is open on {device}. Close it there first, then delete it.',
+  syncNewerHere: '{name}: the newer copy from {device} is here now.',
   syncKeptHere:
     '{name} was changed on {device} too. This device’s copy is kept as a restore point (Sheet menu, “Roll back to an earlier save”).',
   syncKeptTheirs:
@@ -349,6 +351,8 @@ export const en = {
 
   backToList: 'Characters',
   opening: 'Opening the sheet …',
+  cardOpening: 'Opening …',
+  cardOpeningName: 'Opening {name} …',
   saving: 'Saving …',
   saved: 'Saved',
   working: 'MPMB’s scripts are running …',
@@ -973,9 +977,10 @@ export const en = {
   lagerOpen: 'Open the Lager',
   lagerChanged: 'Last changed by {who}, {when}',
   lagerLoading: 'Loading the Lager …',
-  lagerOffline: 'No connection: this is the last copy, read only.',
+  lagerOffline: 'No connection: the Lager shows as soon as the sync answers.',
   lagerError: 'The sync service didn’t answer as expected. Try again later.',
   lagerFailed: 'The last change may not have got through (no connection). Check before you do it again.',
+  lagerRefused: 'The sync didn’t accept the last change, so it was taken back.',
   lagerGold: 'Gold in the Lager',
   lagerGoldNote: 'Note on the gold',
   lagerGoldBad: 'Type a number, or + or − and an amount.',
@@ -1059,6 +1064,10 @@ export const en = {
   lagerGroupRemoveAsk: 'Remove {name} with its {count} items? This is for everyone in the group.',
   lagerChangedNow: 'just now',
   lagerSaving: 'Sending …',
+  lagerAsking: 'Waiting for the sync’s answer …',
+  lagerWeak: 'Bad connection',
+  lagerWeakOne: 'Bad connection: 1 change waiting',
+  lagerWeakMore: 'Bad connection: {count} changes waiting',
   lagerSynced: 'Synced {when}',
   lagerCountTitle: 'How many {name}?',
   lagerCountHint: 'Now {count}. The new number is for everyone.',

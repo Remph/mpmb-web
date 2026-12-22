@@ -47,6 +47,10 @@ export const PUSH_LATEST_MS = 30_000;
 const FULL_ROUND_MS = 60_000;
 /** The service lets a lease lapse 2 minutes after its last renewal (server/sync.ts LEASE_MS). */
 const LEASE_RENEW_MS = 45_000;
+/** A lease the service didn't answer for is asked for again after this long. */
+const LEASE_RETRY_MS = 10_000;
+/** The player doesn't wait longer than this for the service when a character opens; the rest goes on behind it. */
+export const OPEN_PATIENCE_MS = 3_000;
 
 /**
  * What the start page and the top bar say. `synced`: nothing waiting; `waiting`: changes go out in a moment;
@@ -84,10 +88,19 @@ export interface SyncHost {
   changed(): Promise<void>;
   /** The open character (read-only here) has a newer copy in the store: show it. */
   replaced(id: string): Promise<void>;
+  /**
+   * A newer copy of the character open here for changes: takes the sheet out of the player's hands, has `put` write
+   * the copy to the store (false when it didn't after all) and shows it. False without a try while the player is at
+   * the sheet (typing, a window open, a change being saved), unless they `asked` for that copy.
+   */
+  swap(id: string, asked: boolean, put: () => Promise<boolean>): Promise<boolean>;
   /** The open character was deleted on another device. */
   removed(id: string): void;
-  /** Another device took over the open character; this one shows it read-only from now. */
-  lost(id: string, lease: Lease): void;
+  /**
+   * Another device has the open character; this one shows it read-only from now. `taken`: it took it over;
+   * otherwise it had it open all along, and this device only learnt so now (a late answer).
+   */
+  lost(id: string, lease: Lease, taken: boolean): void;
   note(kind: 'info' | 'error', text: string): void;
   /** Two copies of a character went apart: which one every device uses ('later': ask again next time). */
   pick(clash: Clash): Promise<'here' | 'there' | 'later'>;
@@ -118,9 +131,32 @@ const capOf = (err: SyncRefused): number => (typeof err.body.max === 'number' ? 
 const refused = (err: unknown, status: number): err is SyncRefused =>
   err instanceof SyncRefused && err.status === status;
 
+/** The promise's result, or null when it takes longer than `ms`. */
+async function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Runs `work` on each item in turn, never two at once (each step may depend on the store as the last left it). */
 async function inTurn<T, R>(items: readonly T[], work: (item: T) => Promise<R>): Promise<R[]> {
   return items.reduce<Promise<R[]>>(async (before, item) => [...(await before), await work(item)], Promise.resolve([]));
+}
+
+/** The character this device holds, or asks to hold. */
+interface Held {
+  id: string;
+  timer: ReturnType<typeof setInterval>;
+  /** Asks again soon after a request without an answer. */
+  retry: ReturnType<typeof setTimeout> | null;
+  /** Whether the service said yes (or doesn't know the character yet, so nobody else can have it). */
+  granted: boolean;
 }
 
 /** How opening a character went at the service. */
@@ -136,10 +172,17 @@ export class Sync {
   devices: SyncDevice[] = $state([]);
   /** When the service last answered (ms since 1970). */
   lastContact: number | null = $state(null);
+  /**
+   * The character opened here without knowing whether the service has a newer copy (no answer in time), until a round
+   * with its lease in hand found out. Such a copy may still be replaced, or clash, while it is open.
+   */
+  unchecked: string | null = $state(null);
 
   private readonly api: SyncApi;
   /** The round running (one at a time: two at once would send the same change twice). */
   private running: Promise<void> = Promise.resolve();
+  /** The round waiting for the running one, if any: another one asked for meanwhile joins it. */
+  private next: { full: boolean; done: Promise<void> } | null = null;
   private pushTimer: ReturnType<typeof setTimeout> | null = null;
   private lastPush = 0;
   /** When the oldest change not pushed yet was made (ms since 1970), or null with nothing waiting. */
@@ -147,7 +190,9 @@ export class Sync {
   /** Characters a 409 showed newer at the service: the next full round deals with them. */
   private fullSoon = false;
   /** The character this device holds a lease on, and the timer that renews it. */
-  private held: { id: string; timer: ReturnType<typeof setInterval> } | null = null;
+  private held: Held | null = null;
+  /** The last lease request, done once it was answered or given up: letting go waits for it. */
+  private asking: Promise<unknown> = Promise.resolve();
   /** The character this device means to hold, set as soon as hold() starts (before the service answers). */
   private wanted: string | null = null;
   /** Clashes the player put off ("Not now"): left alone until the page loads again. */
@@ -283,14 +328,23 @@ export class Sync {
    * asked for runs (`byHand`, from syncNow()); the others are dropped.
    */
   round(full: boolean, byHand?: ByHand): Promise<void> {
+    // On a bad line a round can take many seconds; the ones asked for meanwhile (a timer, a change, leaving a
+    // character) would each wait for all before them, and an opening character for every one of them.
+    if (this.next && !byHand) {
+      this.next.full ||= full;
+      return this.next.done;
+    }
     const before = this.running;
+    const next = { full, done: before };
     const run = async (): Promise<void> => {
       await before;
+      // From here on it is under way: what changes now needs another round.
+      if (this.next === next) this.next = null;
       // Checked when its turn comes: the switch may have been turned off while it waited.
       if (!this.account || !this.host.store() || (!this.account.auto && !byHand)) return;
       this.byHand = !!byHand;
       try {
-        await this.roundNow(full || this.fullSoon || !!byHand, byHand?.choices ?? {});
+        await this.roundNow(next.full || this.fullSoon || !!byHand, byHand?.choices ?? {});
       } finally {
         this.byHand = false;
       }
@@ -303,6 +357,9 @@ export class Sync {
       }
     };
     this.running = guarded();
+    next.done = this.running;
+    // A round by hand carries the player's choices: nothing joins it.
+    this.next = byHand ? null : next;
     return this.running;
   }
 
@@ -313,6 +370,8 @@ export class Sync {
     this.lastPush = Date.now();
     // The round sends every change made so far; one made from now on waits afresh.
     this.waitingSince = null;
+    // Only a list read with the lease in hand settles which copy is the newest: before, another device may still save.
+    const holding = this.held?.granted ? this.held : null;
     try {
       const server = full ? await this.api.characters() : null;
       if (server) {
@@ -332,12 +391,17 @@ export class Sync {
       const local = await store.list();
       const open = this.host.open();
       const leave = new Set([...Object.keys(choices).filter((id) => choices[id] === 'keep'), ...gone]);
-      const steps = planSync(local, records, server, new Set(open?.editing ? [open.id] : []), leave);
+      // The open character is left alone but for pushes, unless it opened before anyone knew whether it is the newest.
+      const alone = open?.editing && open.id !== this.unchecked ? [open.id] : [];
+      const steps = planSync(local, records, server, new Set(alone), leave);
       const changed = (await inTurn(steps, (step) => this.carryOut(store, step, records))).some(Boolean) || took;
       this.lastContact = Date.now();
       await this.loadRecords();
       if (changed) await this.host.changed();
       if (!this.account) return;
+      if (server && holding && this.held === holding) this.settleOpen(holding.id);
+      // The service answers again: the lease it didn't answer for is due.
+      if (this.held && !this.held.granted) void this.renewNow(this.held.id);
       if (!this.account.auto) {
         // Remembered across visits: the start page says when this device last synced.
         this.account = { ...this.account, lastSync: this.lastContact };
@@ -358,6 +422,13 @@ export class Sync {
     }
   }
 
+  /** After a round with the lease in hand: the open character counts as checked once it is on the service's version. */
+  private settleOpen(id: string): void {
+    const there = this.server[id];
+    if (this.unchecked === id && (!there || there.deleted || there.version === this.records[id]?.version))
+      this.unchecked = null;
+  }
+
   /** One step of a round; true when it changed the characters in the store. */
   private carryOut(store: CharacterStore, step: SyncStep, records: Map<string, SyncRecord>): Promise<boolean> {
     const steps: { [K in SyncStep['kind']]: (step: Extract<SyncStep, { kind: K }>) => Promise<boolean> } = {
@@ -365,6 +436,12 @@ export class Sync {
       download: (s) => this.download(store, s.id, false),
       clash: (s) => this.settle(store, s.id, s.server),
       remove: async (s) => {
+        // Changed here since the round began (its other steps can take long): the change wins, with the next full round.
+        const mine = await store.get(s.id);
+        if (mine && changedHere(mine.meta, (await store.syncRecords()).get(s.id))) {
+          this.fullSoon = true;
+          return false;
+        }
         await store.delete(s.id);
         if (this.host.open()?.id === s.id) this.host.removed(s.id);
         return true;
@@ -403,8 +480,7 @@ export class Sync {
         // (up to 45 s of typing that would only end up as a restore point). Otherwise it goes out once that
         // device lets go.
         if (this.held?.id === id && err.lease) {
-          this.letGo();
-          this.host.lost(id, err.lease);
+          this.lose(id, err.lease);
         } else if (this.byHand && err.lease) {
           // "Sync now" with auto sync off: the player should know why this one is still waiting.
           const name = character.meta.name || this.texts().unnamed;
@@ -432,12 +508,36 @@ export class Sync {
     const meta = localMeta(full.meta, id, (await store.get(id))?.meta);
     if (!meta) return false;
     const data = await unpackData(full.data);
-    await store.putSynced({ meta, data }, { version: full.version, pushed: meta.updated }, clash ? 'sync' : undefined);
+    // Asked now, not when the round began: the character may have opened since.
+    const open = this.host.open();
+    const swaps = open?.id === id && open.editing;
+    const put = async (): Promise<boolean> => {
+      // Changed here while the copy was on its way: overwriting would lose that change without a word. The next full
+      // round finds two copies that went apart and asks.
+      const mine = clash ? undefined : await store.get(id);
+      const record = mine && (await store.syncRecords()).get(id);
+      if (mine && record && !record.deleted && changedHere(mine.meta, record)) return false;
+      // Opened since `swaps`: its sheet may have been read already, and its first save would overwrite
+      // this copy unseen. Nothing waits between here and the write.
+      const now = this.host.open();
+      if (!swaps && now?.id === id && now.editing) return false;
+      const point = clash ? 'sync' : undefined;
+      await store.putSynced({ meta, data }, { version: full.version, pushed: meta.updated }, point);
+      return true;
+    };
+    if (!(swaps ? await this.host.swap(id, clash, put) : await put())) {
+      this.fullSoon = true;
+      return false;
+    }
+    if (swaps && !clash) {
+      const device = full.device ?? t.syncAnotherDevice;
+      this.host.note('info', fill(t.syncNewerHere, { name: meta.name || t.unnamed, device }));
+    }
     if (clash) {
       const device = full.device ?? t.syncAnotherDevice;
       this.host.note('info', fill(t.syncKeptHere, { name: meta.name || t.unnamed, device }));
     }
-    if (this.host.open()?.id === id) await this.host.replaced(id);
+    if (!swaps && this.host.open()?.id === id) await this.host.replaced(id);
     return true;
   }
 
@@ -508,6 +608,7 @@ export class Sync {
 
   private dropAccount(): void {
     this.letGo();
+    this.unchecked = null;
     this.account = null;
     this.state = 'off';
     this.server = {};
@@ -518,56 +619,95 @@ export class Sync {
   // ---- Leases: "open on another device" ----
 
   /**
-   * Holds the character for this device while it is open (`takeOver`: from the device that has it). Offline, it
-   * opens for changes anyway: they go out once the service answers again.
+   * Holds the character for this device while it is open (`takeOver`: from the device that has it). Offline, or
+   * without an answer within `patience` ms, it opens for changes anyway: they go out once the service answers again,
+   * and an answer that comes later still counts (`answered`).
    */
-  async hold(id: string, takeOver = false): Promise<Hold> {
+  async hold(id: string, takeOver = false, patience = OPEN_PATIENCE_MS): Promise<Hold> {
+    // Another character opens instead of the one before (two quick taps on a bad line).
+    if (this.wanted !== null && this.wanted !== id) this.release(this.wanted);
     this.letGo();
     this.wanted = id;
     // Auto sync off: this device sends nothing by itself, so it doesn't keep the others from opening it.
     if (!this.account?.auto) return { held: true };
+    this.unchecked = id;
+    const held = this.renew(id);
+    const asked = this.askLease(held, takeOver);
+    let late = false;
+    this.asking = asked.then((hold) => {
+      if (late) this.answered(held, hold);
+    });
+    const hold = await within(asked, patience);
+    if (!hold) {
+      late = true;
+      return { held: false, offline: true };
+    }
+    if ('lease' in hold && this.held === held) this.letGo();
+    return hold;
+  }
+
+  /** Asks the service for the lease; signs out on a 401. */
+  private async askLease(held: Held, takeOver: boolean): Promise<Hold> {
     try {
-      await this.api.hold(id, takeOver);
+      await this.api.hold(held.id, takeOver);
     } catch (err) {
       if (refused(err, OPEN_ELSEWHERE) && err.lease) return { held: false, lease: err.lease };
       if (refused(err, SIGNED_OUT)) this.signedOut();
-      // Not at the service yet (new here): the lease starts once its first push has put it there.
-      else if (refused(err, NOT_FOUND)) this.renew(id);
       else if (!(err instanceof SyncRefused)) {
-        this.state = 'offline';
-        this.renew(id);
+        if (this.held === held) {
+          this.state = 'offline';
+          held.retry = setTimeout(() => void this.renewNow(held.id), LEASE_RETRY_MS);
+        }
         return { held: false, offline: true };
       }
-      return { held: true };
+      // Not at the service yet (new here): the lease starts once its first push has put it there.
     }
-    this.renew(id);
+    held.granted = true;
     return { held: true };
   }
 
-  private renew(id: string): void {
+  /** The service's answer about a lease came while the character is open here already. */
+  private answered(held: Held, hold: Hold): void {
+    if (this.held !== held) return;
+    if ('lease' in hold) this.lose(held.id, hold.lease, false);
+    // Ours: whether this is the newest copy is still open.
+    else if (hold.held && this.unchecked === held.id) void this.round(true);
+  }
+
+  private renew(id: string): Held {
     const timer = setInterval(() => void this.renewNow(id), LEASE_RENEW_MS);
-    this.held = { id, timer };
+    this.held = { id, timer, retry: null, granted: false };
+    return this.held;
   }
 
   private async renewNow(id: string): Promise<void> {
-    if (this.held?.id !== id) return;
-    try {
-      await this.api.hold(id);
-      if (this.state === 'offline') void this.round(true);
-    } catch (err) {
-      if (this.held?.id !== id) return;
-      if (refused(err, OPEN_ELSEWHERE) && err.lease) {
-        // Taken over on another device: stop renewing, and the open character turns read-only here.
-        this.letGo();
-        this.host.lost(id, err.lease);
-      } else if (refused(err, SIGNED_OUT)) this.signedOut();
-      else if (err instanceof SyncOffline) this.state = 'offline';
-    }
+    const held = this.held;
+    if (held?.id !== id) return;
+    if (held.retry) clearTimeout(held.retry);
+    held.retry = null;
+    const first = !held.granted;
+    const asked = this.askLease(held, false);
+    this.asking = asked;
+    const hold = await asked;
+    if (this.held !== held) return;
+    // Taken over on another device: stop renewing, and the open character turns read-only here.
+    if ('lease' in hold) this.lose(id, hold.lease, !first);
+    else if (hold.held && (this.state === 'offline' || this.unchecked === id)) void this.round(true);
+  }
+
+  /** Another device has the character open here. */
+  private lose(id: string, lease: Lease, taken = true): void {
+    this.letGo();
+    this.unchecked = null;
+    this.host.lost(id, lease, taken);
   }
 
   /** Stops renewing the lease, without telling the service (it lapses by itself). */
   private letGo(): void {
-    if (this.held) clearInterval(this.held.timer);
+    if (this.held) {
+      clearInterval(this.held.timer);
+      if (this.held.retry) clearTimeout(this.held.retry);
+    }
     this.held = null;
   }
 
@@ -577,11 +717,15 @@ export class Sync {
    * let go earlier and the next device could open the older copy and hold it, refusing the last changes from here.
    */
   release(id: string): void {
-    if (this.held?.id !== id) return;
+    if (this.wanted !== id) return;
+    // Without a lease (shown read-only, auto sync off) there is nothing to tell the service.
+    const held = this.held?.id === id;
     this.letGo();
     this.wanted = null;
-    if (!this.account) return;
-    void this.running.then(() => {
+    if (this.unchecked === id) this.unchecked = null;
+    if (!this.account || !held) return;
+    // A lease request still on its way would take the lease again after it was let go.
+    void Promise.allSettled([this.running, this.asking]).then(() => {
       // Opened again here meanwhile: the lease is this device's again.
       if (this.wanted === id || !this.account) return;
       return this.quietly(() => this.api.release(id));
@@ -625,6 +769,7 @@ export class Sync {
     } else {
       this.stop();
       this.letGo();
+      this.unchecked = null;
       this.state = 'manual';
     }
   }

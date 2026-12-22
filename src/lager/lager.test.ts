@@ -571,25 +571,290 @@ describe('the store', () => {
     expect(laptop.sentAt).toBe(service.now);
   });
 
-  test('a change that does not get through is dropped again, and the store says so', async () => {
+  test('a change the service refuses is dropped again, and the store says so', async () => {
     const service = serviceWithPlayer();
     const laptop = await device(service, 'Laptop');
     await laptop.refresh();
-    service.offline = true;
+    const refused = { status: 403, body: { error: 'too many items' } };
+    const handle = service.handle.bind(service);
+    service.handle = (method, ...rest) => (method === 'POST' ? refused : handle(method, ...rest));
     const sent = laptop.change([{ op: 'gold', to: 500 }]);
     expect(laptop.lager?.copper).toBe(500);
     expect(await sent).toBe(false);
-    expect(laptop.failed).toBe(true);
-    expect(laptop.status).toBe('offline');
-    // The settle step puts the service's last copy back.
-    await Promise.resolve();
-    await Promise.resolve();
+    expect(laptop.failed).toBe('refused');
+    expect(laptop.sending).toBe(0);
     expect(laptop.lager?.copper).toBe(0);
 
-    service.offline = false;
+    service.handle = handle;
     expect(await laptop.change([{ op: 'gold', to: 700 }])).toBe(true);
-    expect(laptop.failed).toBe(false);
+    expect(laptop.failed).toBeNull();
     expect(laptop.lager?.copper).toBe(700);
+  });
+});
+
+/** A localStorage in memory. */
+function memory(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => void values.set(key, value),
+    removeItem: (key) => void values.delete(key),
+  };
+}
+
+describe('the store on a bad line: requests without an answer', () => {
+  const MATERIALS: Op[] = [
+    { op: 'addGroup', id: 'g', name: 'Materials', kind: 'count' },
+    { op: 'add', id: 'i', group: 'g', name: 'Iron Ore', count: 10, place: '', note: '' },
+  ];
+  const count = (by: number): Op => ({ op: 'count', id: 'i', by });
+
+  /** Anna's laptop on a service whose Lager has 10 iron ore; `store` again is the page loaded anew. */
+  async function table() {
+    const service = new FakeSync();
+    service.addPlayer('Anna', CODE);
+    service.addPlayer('Bram', 'cedar-falcon-moss-tide');
+    let token: string | null = null;
+    const api = new SyncApi(
+      () => token,
+      'https://sync.test',
+      (url, init) => service.fetcher(url, init),
+    );
+    token = (await api.login(CODE, 'Laptop')).token;
+    const storage = memory();
+    let player: string | null = 'Anna';
+    const page = () =>
+      new LagerStore(
+        api,
+        () => player,
+        () => service.now,
+        () => null,
+        { storage, retryMs: 5 },
+      );
+    const store = page();
+    await store.refresh();
+    await store.change(MATERIALS);
+    return { service, store, storage, page, signIn: (name: string | null) => (player = name) };
+  }
+
+  /** How many changes wait in the browser's storage. */
+  const kept = (storage: Pick<Storage, 'getItem'>): number =>
+    (JSON.parse(storage.getItem('mpmb-web.lager-unsent') ?? '[]') as unknown[]).length;
+
+  /** Until the request before gets no answer and the app gave up on it. */
+  async function losesOne(service: FakeSync) {
+    await vi.waitFor(() => expect(service.hangingCount).toBeGreaterThan(0));
+    service.loseHanging();
+  }
+
+  test('changes stay on screen and go out again until they arrive, each counted once', async () => {
+    const { service, store } = await table();
+    service.silent = true;
+    void store.change([count(1)]);
+    void store.change([count(1)]);
+    void store.change([count(-1)]);
+    await losesOne(service);
+    await losesOne(service);
+    await losesOne(service);
+    expect(store.lager?.items[0]?.count).toBe(11);
+    expect(store.status).toBe('ready');
+    expect(store.weak).toBe(true);
+    expect(store.failed).toBeNull();
+    expect(store.unsent).toBe(3);
+    await vi.waitFor(() => expect(service.hangingCount).toBeGreaterThan(0));
+    service.answerHanging();
+    await vi.waitFor(() => expect(store.sending).toBe(0));
+    expect(service.lager.items[0]?.count).toBe(11);
+    expect(store.lager?.items[0]?.count).toBe(11);
+    expect(store.weak).toBe(false);
+    expect(store.sentAt).toBe(service.now);
+  });
+
+  test('a change that arrived, but whose answers were lost, counts once', async () => {
+    const { service, store } = await table();
+    const fetcher = service.fetcher;
+    let lost = 0;
+    Object.assign(service, {
+      fetcher: async (url: string, init: RequestInit) => {
+        const response = await fetcher(url, init);
+        if (init.method === 'POST' && lost < 4) {
+          lost++;
+          throw new TypeError('NetworkError when attempting to fetch resource.');
+        }
+        return response;
+      },
+    });
+    expect(await store.change([count(1)])).toBe(true);
+    expect(lost).toBe(4);
+    expect(service.lager.items[0]?.count).toBe(11);
+    expect(store.lager?.items[0]?.count).toBe(11);
+  });
+
+  test('taps made while one is on its way go out together', async () => {
+    const { service, store } = await table();
+    service.silent = true;
+    void store.change([count(1)]);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    const later = [store.change([count(1)]), store.change([count(1)])];
+    const posts = () => service.log.filter((line) => line === 'POST /lager').length;
+    const before = posts();
+    service.answerHanging();
+    expect(await Promise.all(later)).toEqual([true, true]);
+    expect(posts() - before).toBe(2);
+    expect(service.lager.items[0]?.count).toBe(13);
+  });
+
+  test('one missed read changes nothing; two in a row say the line is bad, the next answer that it is fine', async () => {
+    const { service, store } = await table();
+    service.offline = true;
+    await store.refresh();
+    expect([store.status, store.weak]).toEqual(['ready', false]);
+    await store.refresh();
+    expect([store.status, store.weak]).toEqual(['ready', true]);
+    expect(store.lager?.items).toHaveLength(1);
+    service.offline = false;
+    await store.refresh();
+    expect([store.status, store.weak]).toEqual(['ready', false]);
+  });
+
+  test('without any copy to show, a missed read says there is no connection', async () => {
+    const { service, page } = await table();
+    service.offline = true;
+    const fresh = page();
+    await fresh.refresh();
+    expect(fresh.status).toBe('offline');
+    service.offline = false;
+    await fresh.refresh();
+    expect(fresh.status).toBe('ready');
+  });
+
+  test("an old read's failure does not count against a newer answer", async () => {
+    const { service, store } = await table();
+    service.silent = true;
+    const old = [store.refresh(), store.refresh()];
+    await vi.waitFor(() => expect(service.hangingCount).toBe(2));
+    service.silent = false;
+    await store.refresh();
+    service.loseHanging();
+    await Promise.all(old);
+    expect([store.status, store.weak]).toEqual(['ready', false]);
+  });
+
+  test('looking at it asks one question at a time, however long the answer takes', async () => {
+    const { service, store } = await table();
+    service.silent = true;
+    store.look();
+    store.look();
+    store.look();
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    service.loseHanging();
+    await vi.waitFor(() => {
+      store.look();
+      expect(service.hangingCount).toBe(1);
+    });
+    service.answerHanging();
+  });
+
+  test('a page loaded anew sends what the last one could not, once', async () => {
+    const { service, store, storage, page } = await table();
+    service.silent = true;
+    void store.change([count(5)]);
+    await losesOne(service);
+    expect(kept(storage)).toBe(1);
+    // The old page is gone with its timers; its last request may still arrive after all.
+    await vi.waitFor(() => expect(service.hangingCount).toBeGreaterThan(0));
+    const next = page();
+    next.resume();
+    expect(next.unsent).toBe(1);
+    service.answerHanging();
+    await vi.waitFor(() => expect(next.sending).toBe(0));
+    expect(service.lager.items[0]?.count).toBe(15);
+    expect(next.lager?.items[0]?.count).toBe(15);
+    expect(kept(storage)).toBe(0);
+  });
+
+  test("another player's unsent changes are not sent with this one's code, nor is one from long ago", async () => {
+    const { service, store, storage, page, signIn } = await table();
+    service.offline = true;
+    void store.change([count(5)]);
+    await vi.waitFor(() => expect(kept(storage)).toBe(1));
+    service.offline = false;
+    signIn('Bram');
+    const bram = page();
+    bram.resume();
+    expect(bram.unsent).toBe(0);
+    expect(kept(storage)).toBe(1);
+    signIn('Anna');
+    service.now += 8 * 24 * 3_600_000;
+    const anna = page();
+    anna.resume();
+    expect(anna.unsent).toBe(0);
+    expect(kept(storage)).toBe(0);
+  });
+
+  test('a move that needs an answer gives up after two tries and is taken back; taps before it stay', async () => {
+    const { service, store } = await table();
+    service.silent = true;
+    void store.change([count(1)]);
+    const asked = store.ask([{ op: 'gold', to: 500 }]);
+    expect(store.asking).toBe(true);
+    await losesOne(service);
+    await losesOne(service);
+    expect(await asked).toBe(false);
+    expect(store.asking).toBe(false);
+    expect(store.failed).toBe('offline');
+    expect(store.lager?.copper).toBe(0);
+    expect(store.lager?.items[0]?.count).toBe(11);
+    // The tap from before gets through: the note about the move stays until the player does something again.
+    service.answerHanging();
+    await vi.waitFor(() => {
+      service.answerHanging();
+      expect(store.sending).toBe(0);
+    });
+    expect(service.lager.items[0]?.count).toBe(11);
+    expect(service.lager.copper).toBe(0);
+    expect(store.failed).toBe('offline');
+    void store.change([count(1)]);
+    expect(store.failed).toBeNull();
+  });
+
+  test('a move while the service no longer knows this device is taken back at once', async () => {
+    const { service, store } = await table();
+    service.devices.length = 0;
+    expect(await store.ask([{ op: 'gold', to: 500 }])).toBe(false);
+    expect(store.asking).toBe(false);
+    expect(store.failed).toBe('refused');
+    expect(store.lager?.copper).toBe(0);
+  });
+
+  test('a second tab that sends what waits here: a tap made after that still counts', async () => {
+    const { service, store, page } = await table();
+    service.silent = true;
+    void store.change([count(1)]);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    // Waits behind the first one. The other tab, opened now, sends both.
+    void store.change([count(1)]);
+    service.silent = false;
+    const other = page();
+    expect(await other.flush()).toBe(true);
+    expect(service.lager.items[0]?.count).toBe(12);
+    void store.change([count(1)]);
+    expect(store.unsent).toBe(3);
+    service.loseHanging();
+    await vi.waitFor(() => expect(store.sending).toBe(0));
+    expect(service.lager.items[0]?.count).toBe(13);
+    expect(store.lager?.items[0]?.count).toBe(13);
+  });
+
+  test('sending at once says whether everything got out', async () => {
+    const { service, store } = await table();
+    service.offline = true;
+    void store.change([count(1)]);
+    expect(await store.flush()).toBe(false);
+    service.offline = false;
+    expect(await store.flush()).toBe(true);
+    expect(service.lager.items[0]?.count).toBe(11);
+    expect(await store.flush()).toBe(true);
   });
 });
 

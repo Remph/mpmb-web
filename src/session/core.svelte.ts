@@ -9,7 +9,7 @@ import { errorText, failureText } from '../session-texts.ts';
 import { CharacterStore, keepStorage } from '../store/characters.ts';
 import { TabLock, browserLocks } from '../store/tab-lock.ts';
 import type { Locks } from '../store/tab-lock.ts';
-import { Sync } from '../sync/sync.svelte.ts';
+import { OPEN_PATIENCE_MS, Sync } from '../sync/sync.svelte.ts';
 import type { Clash } from '../sync/sync.svelte.ts';
 import { SyncApi } from '../sync/api.ts';
 import type { Fetch, Lease } from '../sync/api.ts';
@@ -66,6 +66,15 @@ export abstract class SessionCore {
   protected readonly waiting = new Map<string, { value: string | string[]; change: number }>();
   /** Whether the browser was asked to keep the data during this visit. */
   private askedToKeep = false;
+  /**
+   * The character being opened, from the tap until its sheet is on screen: the list marks its card, since the sync
+   * may take a moment to say whether it is free and the newest.
+   */
+  opening: string | null = $state(null);
+  /** The character whose copy an opening reads from the storage right now (the sync's round is no longer waited for). */
+  protected reading: string | null = null;
+  /** How long an opening waits for the sync service (ms). */
+  protected readonly patience: number;
   /** This tab's hold on the open character, so another tab can't overwrite it. */
   protected readonly tabLock: TabLock;
   /** The sync with the player's other devices; off until the player types their code. */
@@ -86,21 +95,25 @@ export abstract class SessionCore {
     /** The browser's locks across tabs; a stand-in in tests. */
     locks: Locks | undefined = browserLocks(),
     /** The sync service and where the device's account is kept: stand-ins in tests. */
-    syncWith: { fetcher?: Fetch; storage?: KeyValues | null; base?: string } = {},
+    syncWith: { fetcher?: Fetch; storage?: KeyValues | null; base?: string; patience?: number } = {},
   ) {
+    this.patience = syncWith.patience ?? OPEN_PATIENCE_MS;
     this.tabLock = new TabLock(locks, (id) => this.lostToOtherTab(id));
     this.sync = new Sync(
       {
         store: () => this.store,
         open: () => {
           const open = this.current;
+          // Its copy is being read into the engine: from here on a newer one mustn't slip in underneath.
+          if (this.reading) return { id: this.reading, editing: true };
           if (!open) return null;
           return { id: open.meta.id, editing: !['readonly', 'elsewhere', 'error'].includes(open.status) };
         },
         changed: () => this.refresh(),
         replaced: (id) => this.showNewer(id),
+        swap: (id, asked, put) => this.swapNewer(id, asked, put),
         removed: (id) => this.removedElsewhere(id),
-        lost: (id, lease) => this.lostToOtherDevice(id, lease),
+        lost: (id, lease, taken) => this.lostToOtherDevice(id, lease, taken),
         note: (kind, text) => void this.note(kind, text),
         pick: (clash) => this.pickCopy(clash),
       },
@@ -111,7 +124,9 @@ export abstract class SessionCore {
     );
     const api = new SyncApi(() => this.sync.account?.token ?? null, syncWith.base, syncWith.fetcher);
     const player = () => this.sync.account?.player ?? null;
-    this.lager = new LagerStore(api, player, Date.now, () => this.current?.meta.campaign ?? null);
+    this.lager = new LagerStore(api, player, Date.now, () => this.current?.meta.campaign ?? null, {
+      storage: syncWith.storage,
+    });
     this.campaigns = new CampaignList(api, player);
     this.offers = new OfferStore(api, player, syncWith.storage);
     this.turns = new TurnStore(api, player);
@@ -163,6 +178,7 @@ export abstract class SessionCore {
       if (waiting) this.notes = this.notes.filter((n) => n.id !== waiting);
       await this.refresh();
       this.sync.start();
+      this.lager.resume();
     } catch (err) {
       this.storageError = errorText(err);
     }
@@ -232,7 +248,8 @@ export abstract class SessionCore {
   protected abstract shownFields(): FieldViews;
   protected abstract showNewer(id: string): Promise<void>;
   protected abstract removedElsewhere(id: string): void;
-  protected abstract lostToOtherDevice(id: string, lease: Lease): void;
+  protected abstract swapNewer(id: string, asked: boolean, put: () => Promise<boolean>): Promise<boolean>;
+  protected abstract lostToOtherDevice(id: string, lease: Lease, taken: boolean): void;
   protected abstract lostToOtherTab(id: string): void;
   protected abstract pickCopy(clash: Clash): Promise<'here' | 'there' | 'later'>;
 }

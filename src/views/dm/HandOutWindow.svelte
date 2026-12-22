@@ -11,6 +11,7 @@
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { Offer } from '../../offers/protocol.ts';
   import Modal from '../../popups/Modal.svelte';
+  import { slow } from '../../slow.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
 
   interface Props {
@@ -41,6 +42,7 @@
   let to = $state<string | null>(null);
   const shownTo = $derived(to !== null && players.includes(to) ? to : null);
   let problem = $state('');
+  const asking = slow(() => offers.busy);
 
   async function send(): Promise<void> {
     if (!campaign || offers.busy) return;
@@ -94,6 +96,7 @@
   {:else}
     <p class="hint" role="alert">{d.handOutFailed}</p>
   {/if}
+  <p class="hint" role="status">{asking.now ? d.syncAsking : ''}</p>
   {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
   {#snippet actions()}
