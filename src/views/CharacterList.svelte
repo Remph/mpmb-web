@@ -81,9 +81,11 @@
         guide.answer(answer === 'yes');
       }
       const guided = guide.store.next;
+      const list = location.hash;
       const id = await session.create(guided);
       if (id && guided) guide.start(id);
-      if (id) location.hash = `#/character/${encodeURIComponent(id)}/build`;
+      // Another character tapped while this one was being made: the player is on the way there.
+      if (id && location.hash === list) location.hash = `#/character/${encodeURIComponent(id)}/build`;
     } finally {
       creating = false;
     }

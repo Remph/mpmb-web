@@ -167,7 +167,9 @@ describe('CharacterStore', () => {
     expect((await store.get('anna'))?.meta.sheetUpdate?.seen).toBe(true);
     expect(await store.previous('anna')).toBeDefined();
     const undone = { ...before.meta, sheetUpdate: { ...sheetUpdate, seen: true, undone: true } };
-    await store.putBack({ meta: undone, data: before.data });
+    await store.put({ meta: undone, data: before.data });
+    expect(await store.previous('anna')).toBeDefined();
+    await store.dropPrevious('anna');
     expect(await store.get('anna')).toEqual({ meta: undone, data: before.data });
     expect(await store.previous('anna')).toBeUndefined();
   });

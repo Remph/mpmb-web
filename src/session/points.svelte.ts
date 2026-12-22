@@ -78,22 +78,52 @@ export abstract class SessionPoints extends SessionImport {
       cancel: 'cancel',
     });
     if (answer !== 'rollback') return;
-    await this.running;
-    if (this.current !== open || readOnly(open.status) || !this.tabLock.holds(open.meta.id)) return;
-    const current = await this.store.get(open.meta.id);
-    if (!current) return;
+    const store = this.store;
+    const rolled = await this.replaceOpen(open, async () => {
+      const current = await store.get(open.meta.id);
+      if (!current) return false;
+      await store.rollBack(current, $state.snapshot(point));
+      this.rolledBack = open.meta.id;
+      return true;
+    });
+    if (rolled) this.note('ok', fill(this.t.rolledBack, { when }));
+  }
+
+  /**
+   * Has `write` put another copy of the open character into the storage, and opens that one. The sheet on screen takes
+   * no changes from before the write on: opening can wait a few seconds for the sync, and a tap on the old sheet
+   * meanwhile would save it over the copy just written. False when nothing was written (`write` said so, it failed,
+   * or another tab or device has the character); the sheet then goes on as before.
+   */
+  private async replaceOpen(open: OpenCharacter, write: () => Promise<boolean>): Promise<boolean> {
+    const id = open.meta.id;
+    // Changes tapped just before still count, also one that comes in line while the others are saved.
+    let line: Promise<void>;
+    do {
+      line = this.running;
+      await settled(line);
+    } while (line !== this.running);
+    const before = open.status;
+    // A sheet that failed (`error`) may be exactly why the player goes back.
+    const taken = before === 'opening' || before === 'elsewhere' || before === 'readonly';
+    if (this.current !== open || taken || !this.tabLock.holds(id)) return false;
+    open.status = 'opening';
+    let written = false;
     try {
-      await this.store.rollBack(current, $state.snapshot(point));
-      this.sync.changed();
+      written = await write();
     } catch (err) {
       this.note('error', this.explain(err));
-      return;
     }
+    if (!written) {
+      if (this.current === open && open.status === 'opening') open.status = before;
+      return false;
+    }
+    this.sync.changed();
     await this.refresh();
     this.client.close();
-    this.rolledBack = open.meta.id;
-    await this.open(open.meta.id);
-    this.note('ok', fill(this.t.rolledBack, { when }));
+    // Deleted meanwhile (in another tab): nothing to show, and the old sheet mustn't be saved again.
+    if (!(await this.open(id)) && this.current === open) open.status = 'error';
+    return true;
   }
 
   /**
@@ -211,28 +241,32 @@ export abstract class SessionPoints extends SessionImport {
   async undoUpdate(): Promise<void> {
     const open = this.current;
     const update = open?.meta.sheetUpdate;
-    if (!open || !update || !this.store) return;
-    await this.running;
-    const previous = await this.store.previous(open.meta.id);
-    if (!previous) return;
-    const { parked: _parked, ...rest } = update;
-    const meta = { ...previous.meta, sheetUpdate: { ...rest, seen: true, undone: true } };
-    await this.store.putBack({ meta, data: previous.data });
-    this.sync.changed();
-    await this.refresh();
-    await this.open(meta.id);
+    const store = this.store;
+    if (!open || !update || !store) return;
+    const id = open.meta.id;
+    const back = await this.replaceOpen(open, async () => {
+      const previous = await store.previous(id);
+      if (!previous) return false;
+      const { parked: _parked, ...rest } = update;
+      const meta = { ...previous.meta, sheetUpdate: { ...rest, seen: true, undone: true } };
+      await store.put({ meta, data: previous.data });
+      return true;
+    });
+    // Kept until its sheet is on screen: should the opening fail, it is still there.
+    if (back && this.current?.meta.id === id && !readOnly(this.current.status)) await store.dropPrevious(id);
   }
 
   /** A character whose update was undone tries again, as when it first opened on the new sheet. */
   async updateAgain(): Promise<void> {
     const open = this.current;
     const update = open?.meta.sheetUpdate;
-    if (!open || !update?.undone || !this.store) return;
-    await this.running;
-    const { parked: _parked, ...rest } = update;
-    await this.store.putMeta({ ...$state.snapshot(open.meta), sheetUpdate: { ...rest, undone: false } });
-    await this.refresh();
-    await this.open(open.meta.id);
+    const store = this.store;
+    if (!open || !update?.undone || !store) return;
+    await this.replaceOpen(open, async () => {
+      const { parked: _parked, ...rest } = update;
+      await store.putMeta({ ...$state.snapshot(open.meta), sheetUpdate: { ...rest, undone: false } });
+      return true;
+    });
   }
 
   /**

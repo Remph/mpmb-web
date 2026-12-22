@@ -47,6 +47,8 @@ export interface PopUps {
   /** Without shared memory alerts can only be shown, not answered. */
   notice?(request: AlertRequest): void;
   launchURL?(url: string): void;
+  /** The worker crashed: nothing answers its open pop-ups any more. */
+  crashed?(): void;
 }
 
 export interface Done<T = unknown> {
@@ -280,7 +282,9 @@ export class EngineClient {
     };
     // Without this, a worker that fails to load would leave every command waiting forever.
     worker.onerror = (event) => {
-      if (this.worker === worker) this.close(`The engine stopped: ${event.message || 'it could not start'}`);
+      if (this.worker !== worker) return;
+      this.close(`The engine stopped: ${event.message || 'it could not start'}`);
+      this.popUps.crashed?.();
     };
     worker.postMessage({ type: 'setup', buffer: channel?.buffer ?? null });
     this.worker = worker;
