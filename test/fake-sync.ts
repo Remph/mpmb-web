@@ -2,10 +2,14 @@
 // refusals (401, 404, 409, 423, 429), without MySQL. The unit tests call it through `fetcher`, the browser tests
 // (e2e/sync.spec.ts) through Playwright's request routing. server/sync.test.ts tests the real service; when the two
 // disagree, the real one is right and this one gets fixed. The Lager changes by the app's own applyOps, which
-// test/sync-real.test.ts checks against the real service.
+// test/sync-real.test.ts checks against the real service. Campaigns (server/campaigns.ts) are set by the tests with
+// addCampaign and addInvite; a fake with none keeps one Lager that every player shares, as the service did before
+// campaigns.
 import { applyOps, EMPTY_LAGER, type Lager, type Op } from '../src/lager/lager.ts';
 
 const LEASE_MS = 120_000;
+/** An invite link runs out after seven days (server/campaigns.ts INVITE_DAYS). */
+const INVITE_MS = 7 * 24 * 3_600_000;
 const MAX_TRIES = 10;
 /** The service's answers (server/http.ts). */
 const OK = 200;
@@ -45,6 +49,11 @@ const DEVICE_PATH = /^\/devices\/(\d+)$/;
  * doesn't. Try it: https://regex101.com/?regex=%5E%5C%2Fcharacters%5C%2F(%5BA-Za-z0-9-%5D%2B)(%5C%2Flease)%3F%24&testString=%2Fcharacters%2F1b4e-28ba%2Flease
  */
 const CHARACTER_PATH = /^\/characters\/([A-Za-z0-9-]+)(\/lease)?$/;
+/**
+ * A campaign id in a query, as server/campaigns.ts campaignParam takes it: "3" passes, "-1", "1e3" and "3 " don't.
+ * Try it: https://regex101.com/?regex=%5E%5Cd%7B1%2C9%7D%24&testString=3
+ */
+const CAMPAIGN_ID = /^\d{1,9}$/;
 
 interface FakeLease {
   device: number;
@@ -72,6 +81,16 @@ interface FakeDevice {
   lastSeen: number;
 }
 
+/** A campaign as the tests set it: its game master and players by player id. */
+export interface FakeCampaign {
+  id: number;
+  name: string;
+  group: string;
+  gm: number | null;
+  players: number[];
+  lager: Lager;
+}
+
 export interface FakeAnswer {
   status: number;
   body: unknown;
@@ -94,8 +113,13 @@ export class FakeSync {
   readonly log: string[] = [];
   /** While true, every request fails as if the network were down. */
   offline = false;
-  /** The group's Lager. */
+  /** The shared Lager while no campaign is set; each campaign keeps its own (FakeCampaign.lager). */
   lager: Lager = EMPTY_LAGER;
+  readonly campaigns: FakeCampaign[] = [];
+  /** Open invite links: token to player id. */
+  readonly invites = new Map<string, number>();
+  /** How many codes /join made, for the next one's words. */
+  private joined = 0;
   /** The Lager requests' ids seen so far. */
   private readonly requests = new Set<string>();
   private failures = 0;
@@ -103,6 +127,103 @@ export class FakeSync {
 
   addPlayer(name: string, code: string): void {
     this.players.push({ id: this.players.length + 1, name, code });
+  }
+
+  /** A campaign of the group "Thursday group"; `gm` and `players` by name. Answers its id. */
+  addCampaign(name: string, gm: string | null, players: string[]): number {
+    const id = this.campaigns.length + 1;
+    const idOf = (who: string): number => this.players.find((p) => p.name === who)?.id ?? 0;
+    this.campaigns.push({
+      id,
+      name,
+      group: 'Thursday group',
+      gm: gm === null ? null : idOf(gm),
+      players: players.map(idOf),
+      lager: EMPTY_LAGER,
+    });
+    return id;
+  }
+
+  /** An invite link's token for a player, as the admin page makes it (server/campaigns.ts newInvite). */
+  addInvite(player: string, token: string): void {
+    const id = this.players.find((p) => p.name === player)?.id;
+    if (id === undefined) throw new Error(`no player ${player}`);
+    for (const [other, owner] of this.invites) if (owner === id) this.invites.delete(other);
+    this.invites.set(token, id);
+  }
+
+  /** A campaign's Lager by id, for tests to look at. */
+  lagerOf(id: number): Lager {
+    return this.campaigns.find((c) => c.id === id)?.lager ?? EMPTY_LAGER;
+  }
+
+  /** The campaigns a player plays in or leads, oldest first (server/campaigns.ts campaignRows). */
+  private campaignsOf(player: number): FakeCampaign[] {
+    return this.campaigns.filter((c) => c.gm === player || c.players.includes(player));
+  }
+
+  /** GET /campaigns's list for a player. */
+  private campaignList(player: number) {
+    const nameOf = (id: number | null): string => this.players.find((p) => p.id === id)?.name ?? '';
+    return this.campaignsOf(player).map((c) => ({
+      id: c.id,
+      name: c.name,
+      group: c.group,
+      gm: nameOf(c.gm),
+      leads: c.gm === player,
+      players: c.players.map(nameOf).sort(),
+    }));
+  }
+
+  private newDevice(player: number, name: unknown): FakeDevice {
+    const device: FakeDevice = {
+      id: this.nextDevice++,
+      player,
+      name: String(name ?? 'Device'),
+      token: `token-${this.nextDevice}-${Math.random().toString(BASE36).slice(AFTER_POINT)}`,
+      created: this.now,
+      lastSeen: this.now,
+    };
+    this.devices.push(device);
+    return device;
+  }
+
+  /** POST /invite {invite}, as server/campaigns.ts invitePreview: uses nothing up. */
+  private invitePreview(input: Record<string, unknown>): FakeAnswer {
+    if (this.failures >= MAX_TRIES) return refuse(TOO_MANY, 'too many tries');
+    const playerId = this.invites.get(typeof input.invite === 'string' ? input.invite : '');
+    const player = this.players.find((p) => p.id === playerId);
+    if (!player) {
+      this.failures++;
+      return refuse(UNAUTHORIZED, 'bad invite');
+    }
+    return answer(OK, { player: player.name, expires: this.now + INVITE_MS, campaigns: this.campaignList(player.id) });
+  }
+
+  /** POST /join {invite, device}, as server/campaigns.ts join. */
+  private join(input: Record<string, unknown>): FakeAnswer {
+    if (this.failures >= MAX_TRIES) return refuse(TOO_MANY, 'too many tries');
+    const invite = typeof input.invite === 'string' ? input.invite : '';
+    const playerId = this.invites.get(invite);
+    const player = this.players.find((p) => p.id === playerId);
+    if (!player) {
+      this.failures++;
+      return refuse(UNAUTHORIZED, 'bad invite');
+    }
+    this.invites.delete(invite);
+    this.joined++;
+    player.code = `lantern-quill-ember-${this.joined}`;
+    // A new code signs out the devices that knew the old one.
+    const others = this.devices.filter((d) => d.player !== player.id);
+    this.devices.splice(0, this.devices.length, ...others);
+    const device = this.newDevice(player.id, input.device);
+    return answer(OK, {
+      code: player.code,
+      token: device.token,
+      player: player.name,
+      device: device.id,
+      campaigns: this.campaignList(player.id),
+    });
   }
 
   private deviceOf(headers: Record<string, string>): FakeDevice | null {
@@ -163,19 +284,14 @@ export class FakeSync {
       if (this.devices.filter((d) => d.player === player.id).length >= this.caps.devices) {
         return refuse(FORBIDDEN, 'too many devices', { max: this.caps.devices });
       }
-      const device: FakeDevice = {
-        id: this.nextDevice++,
-        player: player.id,
-        name: String(input.device ?? 'Device'),
-        token: `token-${this.nextDevice}-${Math.random().toString(BASE36).slice(AFTER_POINT)}`,
-        created: this.now,
-        lastSeen: this.now,
-      };
-      this.devices.push(device);
+      const device = this.newDevice(player.id, input.device);
       return answer(OK, { token: device.token, player: player.name, device: device.id });
     }
+    if (method === 'POST' && path === '/invite') return this.invitePreview(input);
+    if (method === 'POST' && path === '/join') return this.join(input);
     const device = this.deviceOf(headers);
     if (!device) return refuse(UNAUTHORIZED, 'signed out');
+    if (method === 'GET' && path === '/campaigns') return answer(OK, { campaigns: this.campaignList(device.player) });
     const mine = this.characters.get(device.player) ?? new Map<string, FakeCharacter>();
     this.characters.set(device.player, mine);
 
@@ -276,26 +392,43 @@ export class FakeSync {
     return refuse(NOT_FOUND, 'no such route');
   }
 
-  /** GET /lager[?since=] and POST /lager {ops}, as server/lager.ts answers them. */
+  /**
+   * The campaign a Lager request works on, as server/campaigns.ts campaignFor: the one it names if the player is in it,
+   * else their oldest; a refusal when they are in none or not in that one. null while the fake has no campaigns.
+   */
+  private campaignOf(device: FakeDevice, named: unknown): FakeCampaign | null | FakeAnswer {
+    if (!this.campaigns.length) return null;
+    const asked = typeof named === 'string' && CAMPAIGN_ID.test(named) ? Number(named) : named;
+    if (asked !== undefined && asked !== null && (typeof asked !== 'number' || !Number.isSafeInteger(asked))) {
+      return refuse(BAD_REQUEST, 'bad campaign');
+    }
+    const mine = this.campaignsOf(device.player);
+    const found = asked === undefined || asked === null ? mine[0] : mine.find((c) => c.id === asked);
+    return found ?? refuse(FORBIDDEN, 'not in this campaign');
+  }
+
+  /** GET /lager[?campaign=&since=] and POST /lager {campaign, ops}, as server/lager.ts answers them. */
   private lagerRoute(method: string, url: string, device: FakeDevice, input: Record<string, unknown>): FakeAnswer {
+    const query = new URL(url).searchParams;
+    const campaign = this.campaignOf(device, method === 'GET' ? query.get('campaign') : input.campaign);
+    if (campaign !== null && !('lager' in campaign)) return campaign;
+    const lager = campaign?.lager ?? this.lager;
     if (method === 'GET') {
-      const since = new URL(url).searchParams.get('since');
-      return answer(
-        OK,
-        since !== null && Number(since) === this.lager.version ? { version: this.lager.version } : this.lager,
-      );
+      const since = query.get('since');
+      return answer(OK, since !== null && Number(since) === lager.version ? { version: lager.version } : lager);
     }
     if (method !== 'POST') return refuse(NOT_FOUND, 'no such route');
     const ops = input.ops;
     if (!Array.isArray(ops) || !ops.length) return refuse(BAD_REQUEST, 'bad body');
     // A request sent again (after a lost answer) changes nothing the second time, as server/lager.ts.
     const request = typeof input.request === 'string' ? input.request : null;
-    if (request !== null && this.requests.has(request)) return answer(OK, this.lager);
+    if (request !== null && this.requests.has(request)) return answer(OK, lager);
     if (request !== null) this.requests.add(request);
     const player = this.players.find((p) => p.id === device.player)?.name ?? '';
-    const next = applyOps(this.lager, ops as Op[], player, this.now);
-    this.lager = { ...next, version: this.lager.version + 1 };
-    return answer(OK, this.lager);
+    const next = { ...applyOps(lager, ops as Op[], player, this.now), version: lager.version + 1 };
+    if (campaign) campaign.lager = next;
+    else this.lager = next;
+    return answer(OK, next);
   }
 
   /** The service as `fetch` (the unit tests' SyncApi uses it). */

@@ -475,10 +475,19 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     expect(page).toContain('Invite link for Aria');
     // Her devices stay signed in until the new link is used: a link sent but never opened locks nobody out.
     expect((await call('GET', '/characters', undefined, aria)).status).toBe(OK);
-    const opened = await call('POST', '/join', { invite: between(page, '#/join/', '<'), device: 'New phone' });
+    // What the link is for, asked before it is used, uses nothing up.
+    const link = between(page, '#/join/', '<');
+    const preview = await call('POST', '/invite', { invite: link });
+    expect(preview.status).toBe(OK);
+    expect(preview.body.player).toBe('Aria');
+    expect(preview.body.expires).toBeGreaterThan(now);
+    expect(Array.isArray(preview.body.campaigns)).toBe(true);
+    expect((await call('POST', '/invite', { invite: 'not-a-link' })).status).toBe(UNAUTHORIZED);
+    const opened = await call('POST', '/join', { invite: link, device: 'New phone' });
     expect(opened.body.player).toBe('Aria');
     expect((await call('GET', '/characters', undefined, aria)).status).toBe(UNAUTHORIZED);
     expect((await call('GET', '/characters', undefined, opened.body.token as string)).body.characters).toHaveLength(1);
+    expect((await call('POST', '/invite', { invite: link })).status).toBe(UNAUTHORIZED);
   });
 
   it('removes a player only on the second press, with their devices and characters', async () => {

@@ -131,6 +131,30 @@ export async function openInvites(db: Queries, now: number): Promise<Map<number,
 }
 
 /**
+ * POST /invite {invite}: what an invite link is for, before it is used: whose it is, their campaigns and when it runs
+ * out, so the app can say "Join Ashfall" instead of asking blind. Uses nothing up. The token is the secret, like a
+ * code, so a wrong one counts as a wrong try (attempts.ts) and a right one clears nothing.
+ */
+export async function invitePreview(
+  context: Context,
+  body: Record<string, unknown>,
+  address: string,
+): Promise<{ player: string; expires: number; campaigns: CampaignInfo[] }> {
+  const { db, now } = context;
+  const key = triesKey('login', address);
+  await takeTry(db, key, now);
+  if (!isRecord(body)) throw new Refusal(BAD_REQUEST, 'bad body');
+  const [invite] = await db.rows<{ player_id: number; name: string; expires: number }>(
+    `SELECT i.player_id, p.name, i.expires FROM invites i JOIN players p ON p.id = i.player_id
+     WHERE i.token_hash = ? AND i.expires > ?`,
+    [hashToken(inviteToken(body.invite)), now],
+  );
+  if (!invite) throw new Refusal(UNAUTHORIZED, 'bad invite');
+  const device: Device = { id: 0, playerId: invite.player_id, name: '' };
+  return { player: invite.name, expires: Number(invite.expires), ...(await campaigns(context, device)) };
+}
+
+/**
  * POST /join {invite, device}: opens an invite link. Makes the player's new code, signs out their old devices, signs
  * this device in, and uses the link up. Answers with the code (shown once, on this device only), the device's token
  * and the player's campaigns. A wrong or used link counts like a wrong code (attempts.ts), so links can't be guessed.

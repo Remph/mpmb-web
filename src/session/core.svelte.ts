@@ -14,6 +14,7 @@ import type { Clash } from '../sync/sync.svelte.ts';
 import { SyncApi } from '../sync/api.ts';
 import type { Fetch, Lease } from '../sync/api.ts';
 import { LagerStore } from '../lager/lager.svelte.ts';
+import { CampaignList } from '../sync/campaigns.svelte.ts';
 import type { KeyValues } from '../sync/account.ts';
 import type { CharacterMeta, StoredCharacter } from '../store/characters.ts';
 import { EngineClient } from '../worker/client.ts';
@@ -67,8 +68,10 @@ export abstract class SessionCore {
   protected readonly tabLock: TabLock;
   /** The sync with the player's other devices; off until the player types their code. */
   readonly sync: Sync;
-  /** The group's Lager: needs the sync code, read and changed at the same service. */
+  /** The open character's campaign's Lager: needs the sync code, read and changed at the same service. */
   readonly lager: LagerStore;
+  /** The campaigns the player plays in or runs (the character's Campaign setting). */
+  readonly campaigns: CampaignList;
 
   constructor(
     private readonly texts: () => Texts,
@@ -100,10 +103,10 @@ export abstract class SessionCore {
       syncWith.storage,
       syncWith.base,
     );
-    this.lager = new LagerStore(
-      new SyncApi(() => this.sync.account?.token ?? null, syncWith.base, syncWith.fetcher),
-      () => this.sync.account?.player ?? null,
-    );
+    const api = new SyncApi(() => this.sync.account?.token ?? null, syncWith.base, syncWith.fetcher);
+    const player = () => this.sync.account?.player ?? null;
+    this.lager = new LagerStore(api, player, Date.now, () => this.current?.meta.campaign ?? null);
+    this.campaigns = new CampaignList(api, player);
     this.client = new EngineClient(this.popUps, newWorker);
     this.client.onFields = () => {
       this.dirty = true;
