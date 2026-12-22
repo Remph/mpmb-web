@@ -578,6 +578,12 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
+/* Radio dots and tick boxes, which the browser draws in its own blue otherwise. On the inputs themselves: set on <html>,
+ * they would inherit the theme's accent, not the open character's sheet colour. */
+input {
+  accent-color: var(--accent);
+}
+
 /* The number the dice card's roll came from: ringed while the card shows it. DiceCard sets it on
  * another component's button, so the rule lives here and not in a component's scoped style. */
 [data-rolled] {

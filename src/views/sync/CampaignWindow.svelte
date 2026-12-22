@@ -77,7 +77,6 @@
 <style>
   /* Campaign names are typed on the admin page: a long one-word German name ran past the window at 320 px. */
   .names {
-    accent-color: var(--accent);
     overflow-wrap: anywhere;
     hyphens: auto;
   }

@@ -1,6 +1,6 @@
 <!--
   "Which one?" in a window: a list of radio buttons, each a whole row to tap with a name and a line under it. The
-  chosen row is lit. Text wrapping and the dots' colour come from around it, as both are inherited.
+  chosen row is lit. Text wrapping comes from around it, as it is inherited.
 -->
 <script lang="ts" generics="T">
   interface Props {

@@ -311,7 +311,6 @@
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
-    accent-color: var(--accent);
   }
 
   .tick.ticked {

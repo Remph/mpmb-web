@@ -327,6 +327,5 @@
   .radio input {
     width: 1.25rem;
     height: 1.25rem;
-    accent-color: var(--accent);
   }
 </style>
