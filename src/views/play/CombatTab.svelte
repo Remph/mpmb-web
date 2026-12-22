@@ -516,10 +516,11 @@
               {#each group.basic as name (name)}<span class="chip basic">{name}</span>{/each}
             {/if}
           </div>
-          {#if rule}
-            <!-- Anew for each rule: from one tile to the next, one text closes while the other opens. -->
-            {#key ruleOpen}{@render ruleText(rule, `rule-${group.kind}`)}{/key}
-          {/if}
+          <!--
+            Anew for each rule: from one tile to the next, one text closes while the other opens. A list of none or one,
+            not a {#key} inside an {#if}: the text would then only slide from tile to tile, and jump open and shut.
+          -->
+          {#each rule ? [rule] : [] as open (ruleOpen)}{@render ruleText(open, `rule-${group.kind}`)}{/each}
         </div>
       {/each}
     {/if}
@@ -819,7 +820,8 @@
     --ks: var(--stat-prof-soft);
     display: grid;
     grid-template-columns: 6.5rem minmax(0, 1fr);
-    gap: 0.25rem 0.5rem;
+    /* No gap between the rows: it would come and go with a rule's text in one step, beside the text's slide. */
+    gap: 0 0.5rem;
     align-items: start;
     padding: 0.375rem 0;
     border-top: 1px solid var(--line);
@@ -941,10 +943,6 @@
     grid-column: 1 / -1;
   }
 
-  .group > .room {
-    margin-top: -0.25rem;
-  }
-
   .group > .room > .rule {
     margin-top: 0.25rem;
   }
@@ -967,7 +965,7 @@
     }
 
     .kind {
-      padding-top: 0;
+      padding: 0 0 0.25rem;
     }
   }
 </style>

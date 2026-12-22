@@ -42,14 +42,14 @@
 
   /**
    * Its height on screen (a long name wraps to two lines), as room for what shares its edge (app.css). Followed on the
-   * element itself, so the room grows and shrinks with the strip while it slides.
+   * element itself, so the room grows and shrinks with the strip while it slides. The observer tells the first height
+   * too, before anything is painted. Measured right here it was the full one, before the slide begins: what is as tall
+   * as the window minus the strip shrank for that moment, and a page scrolled to its end jumped up by it.
    */
   function keepRoom(strip: HTMLElement): () => void {
     const root = document.documentElement.style;
-    const measure = () => root.setProperty('--turn-height', `${strip.offsetHeight}px`);
-    const watch = new ResizeObserver(measure);
+    const watch = new ResizeObserver(() => root.setProperty('--turn-height', `${strip.offsetHeight}px`));
     watch.observe(strip, { box: 'border-box' });
-    measure();
     return () => {
       watch.disconnect();
       root.removeProperty('--turn-height');

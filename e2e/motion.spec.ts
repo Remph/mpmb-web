@@ -206,12 +206,14 @@ test.describe('with motion, opening things', () => {
   });
 });
 
-/** Clicks the button and collects where the row below its text is, frame by frame, until it rests. */
-const watchRowBelow = (button: string): string => `(async () => {
-  const tapped = [...document.querySelectorAll('button.name.read')].find((b) => b.textContent.includes('${button}'));
-  const below = tapped.closest('.uses').nextElementSibling.matches('.room')
-    ? tapped.closest('.uses').nextElementSibling.nextElementSibling
-    : tapped.closest('.uses').nextElementSibling;
+/** Clicks the button and collects where what lies below its text is, frame by frame, until it rests. */
+const watchBelow = (button: string, row: string): string => `(async () => {
+  const tapped = [...document.querySelectorAll('${row} button[aria-expanded]')].find((b) =>
+    b.textContent.includes('${button}'),
+  );
+  // A feature's text comes after its row, an action's inside its group.
+  let below = tapped.closest('${row}').nextElementSibling;
+  if (below.matches('.room')) below = below.nextElementSibling;
   const seen = [below.getBoundingClientRect().top];
   tapped.click();
   const end = performance.now() + ${SETTLED};
@@ -227,15 +229,21 @@ test.describe('with motion, texts that open', () => {
 
   test('the rows slide open and shut; the healing glow lies under the buttons', async ({ page }) => {
     await openPaladin(page);
-    for (const opening of [true, false]) {
-      const tops = (await page.evaluate(watchRowBelow('Lay on Hands'))) as number[];
-      const [from = 0, to = 0] = [tops[0], tops.at(-1)];
-      expect(opening ? to - from : from - to).toBeGreaterThan(50);
-      expect(tops.some((top) => top > Math.min(from, to) + 1 && top < Math.max(from, to) - 1)).toBe(true);
-      // Only one way: it never overshoots or jumps back.
-      expect(
-        tops.every((top, i) => i === 0 || (opening ? top - (tops[i - 1] ?? top) : (tops[i - 1] ?? top) - top) > -1),
-      ).toBe(true);
+    // A limited feature's name, and a tile of the actions: each text opens and closes in its own way in the page.
+    for (const [name, row] of [
+      ['Lay on Hands', '.uses'],
+      ['Channel Divinity', '.group'],
+    ] as const) {
+      for (const opening of [true, false]) {
+        const tops = (await page.evaluate(watchBelow(name, row))) as number[];
+        const [from = 0, to = 0] = [tops[0], tops.at(-1)];
+        expect(opening ? to - from : from - to).toBeGreaterThan(50);
+        expect(tops.some((top) => top > Math.min(from, to) + 1 && top < Math.max(from, to) - 1)).toBe(true);
+        // Only one way: it never overshoots or jumps back.
+        expect(
+          tops.every((top, i) => i === 0 || (opening ? top - (tops[i - 1] ?? top) : (tops[i - 1] ?? top) - top) > -1),
+        ).toBe(true);
+      }
     }
     await expect(page.locator('.room')).toHaveCount(0);
 

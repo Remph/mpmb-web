@@ -281,6 +281,8 @@ test('with motion the strip slides in and out, and the page and what sticks to i
   const full = arriving.at(-1)?.[0] ?? 0;
   expect(full).toBeGreaterThan(0);
   expect(between(arriving, full).length).toBeGreaterThan(0);
+  // The room is never ahead of the strip, not even for the first frame: it follows it, a pixel of rounding aside.
+  expect(arriving.every(([top, room]) => room <= top + 1)).toBe(true);
 
   await strip.getByRole('button', { name: 'Hide until the next turn' }).click();
   await expect(strip).toHaveCount(0);
