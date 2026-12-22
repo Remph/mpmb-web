@@ -84,8 +84,10 @@
     !offer.note && !offer.rarity && lookup(offer) === undefined && lookIn === null && !opening;
 
   const later = (offer: Offer) => offers.close(offer);
-  /** Closes a window that shows what the item does. */
-  const laterRead = (offer: Offer) => offers.close(offer, nowhereToLook(offer));
+  /** Closes a window that still waits for this player: it comes back in a while (OfferStore.close). */
+  const laterOwed = (offer: Offer) => offers.close(offer, { owed: true });
+  /** Closes a window that shows what the item does, and waits for this player. */
+  const laterRead = (offer: Offer) => offers.close(offer, { unread: nowhereToLook(offer), owed: true });
   $effect(() => {
     if (lookIn !== null) untrack(() => offers.reopenUnread());
   });
@@ -249,7 +251,7 @@
     title={fill(t.offerRollTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
-    onescape={() => later(offer)}
+    onescape={() => laterOwed(offer)}
     closeLabel={t.close}
   >
     {#if offer.round > 0}<p class="again" role="status">{fill(t.offerRollAgain, { round: offer.round + 1 })}</p>{/if}
@@ -322,7 +324,13 @@
   {@const offer = shown.offer}
   {@const wants = wanting(offer)}
   {@const deciding = ['open', 'contested', 'rolling'].includes(offer.state)}
-  <Modal title={offer.name} eyebrow={t.offerAnswers} unasked onescape={() => later(offer)} closeLabel={t.close}>
+  <Modal
+    title={offer.name}
+    eyebrow={t.offerAnswers}
+    unasked
+    onescape={() => (offer.state === 'contested' ? laterOwed(offer) : later(offer))}
+    closeLabel={t.close}
+  >
     {@render item(offer)}
     {@render replies(offer)}
     <p class="hint" role="status">

@@ -4,7 +4,7 @@
 import { LAGER_POLL_MS } from '../lager/lager.svelte.ts';
 import { SyncOffline, type OfferDecision, type SyncApi } from '../sync/api.ts';
 import type { KeyValues } from '../sync/account.ts';
-import { running, stepKey } from './offers.ts';
+import { REMIND_MS, running, stepKey } from './offers.ts';
 import type { Offer } from './protocol.ts';
 
 export type OffersStatus = 'off' | 'loading' | 'ready' | 'offline' | 'error';
@@ -51,6 +51,8 @@ export class OfferStore {
   closed: string[] = $state([]);
   /** Those of `closed` whose window couldn't say what the item does, as no character was open to read it in. */
   private unread: string[] = [];
+  /** Those of `closed` that still owe something, and when their window comes back (REMIND_MS). */
+  private readonly remind = new Map<string, number>();
   /** Offers seen while they still ran, so this device shows how they ended. */
   followed: number[] = $state([]);
   /** The offer whose answers the game master asked to see (from the loot pile), or null. */
@@ -72,6 +74,7 @@ export class OfferStore {
     /** The player's name, or null without a sync code. */
     readonly player: () => string | null,
     private readonly storage: KeyValues | null = browserStorage(),
+    private readonly clock: () => number = Date.now,
   ) {
     this.pending = this.readTaken();
   }
@@ -124,6 +127,7 @@ export class OfferStore {
       this.list = [];
       this.closed = [];
       this.unread = [];
+      this.remind.clear();
       this.followed = [];
     }
     this.of = player;
@@ -135,6 +139,7 @@ export class OfferStore {
       if (this.changes !== changes || this.player() !== player) return;
       this.put(list);
       this.status = 'ready';
+      this.remindDue();
     } catch (error) {
       this.status = error instanceof SyncOffline ? 'offline' : 'error';
     }
@@ -174,13 +179,24 @@ export class OfferStore {
   /**
    * Closes the window of an offer's current step; it comes back when the offer moves on. An `unread` one, whose
    * window asked the player to open a character first, also comes back once they did (`reopenUnread`): the window
-   * covers the page, so they have to close it to get to their characters.
+   * covers the page, so they have to close it to get to their characters. An `owed` one (the player still has to
+   * answer, roll, put the item in or decide) comes back by itself after REMIND_MS.
    */
-  close(offer: Offer, unread = false): void {
+  close(offer: Offer, { unread = false, owed = false }: { unread?: boolean; owed?: boolean } = {}): void {
     const key = stepKey(offer);
     if (unread) this.unread.push(key);
+    if (owed) this.remind.set(key, this.clock() + REMIND_MS);
     if (!this.closed.includes(key)) this.closed = [...this.closed, key];
     if (this.opened === offer.id) this.opened = null;
+  }
+
+  /** Brings back the owed windows whose time came (each read of the list asks). */
+  remindDue(): void {
+    const now = this.clock();
+    const due = [...this.remind].filter(([, at]) => at <= now).map(([key]) => key);
+    if (!due.length) return;
+    due.forEach((key) => this.remind.delete(key));
+    this.closed = this.closed.filter((key) => !due.includes(key));
   }
 
   /** A character is open now: the windows closed to open it show again, once. */

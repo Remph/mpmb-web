@@ -5,7 +5,7 @@ import type { KeyValues } from '../sync/account.ts';
 import { SyncApi } from '../sync/api.ts';
 import type { CharacterMeta } from '../store/characters.ts';
 import { OfferStore } from './offers.svelte.ts';
-import { charactersFor, nextWindow, stepKey } from './offers.ts';
+import { charactersFor, nextWindow, REMIND_MS, stepKey } from './offers.ts';
 import type { Offer, OfferReply } from './protocol.ts';
 
 const reply = (player: string, answer: OfferReply['answer'] = null, roll: number | null = null, rolling = false) => ({
@@ -234,7 +234,7 @@ describe('the hand-out store', () => {
     await mara.make({ campaign: 1, name: 'Wand of Web' }, 'row 1');
     await mara.make({ campaign: 1, name: 'Cloak of Protection' }, 'row 2');
     const [web, cloak] = mara.list as [Offer, Offer];
-    mara.close(web, true);
+    mara.close(web, { unread: true });
     mara.close(cloak);
     mara.reopenUnread();
     expect(mara.closed).toEqual(['2:open:0']);
@@ -242,5 +242,40 @@ describe('the hand-out store', () => {
     mara.close(web);
     mara.reopenUnread();
     expect(mara.closed).toEqual(['2:open:0', '1:open:0']);
+  });
+
+  it('brings back a window that still waits for the player a while after Later, without a reload', async () => {
+    const service = table();
+    const storage = memory();
+    const mara = await device(service, 'mara-code');
+    await mara.make({ campaign: 1, name: 'Wand of Web' }, 'row 1');
+    await mara.make({ campaign: 1, name: 'Cloak of Protection' }, 'row 2');
+    await mara.refresh();
+    const [web, cloak] = mara.list as [Offer, Offer];
+    let now = 1000;
+    let token: string | null = null;
+    const api = new SyncApi(() => token, 'https://sync.test', service.fetcher);
+    token = (await api.login('bram-code', 'Laptop')).token;
+    const bram = new OfferStore(
+      api,
+      () => 'Bram',
+      storage,
+      () => now,
+    );
+    await bram.refresh();
+    bram.close(web, { owed: true });
+    // An answer owed comes back; a window with nothing owed stays closed.
+    bram.close(cloak);
+    now += REMIND_MS - 1;
+    await bram.refresh();
+    expect(bram.closed).toEqual(['1:open:0', '2:open:0']);
+    now += 1;
+    await bram.refresh();
+    expect(bram.closed).toEqual(['2:open:0']);
+    // Closed again, it waits the whole time again.
+    bram.close(web, { owed: true });
+    now += REMIND_MS - 1;
+    bram.remindDue();
+    expect(bram.closed).toContain('1:open:0');
   });
 });

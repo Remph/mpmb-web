@@ -11,6 +11,12 @@ export type OfferWindow =
   | { kind: 'decide'; offer: Offer }
   | { kind: 'result'; offer: Offer };
 
+/**
+ * A window closed with Later or ✕ while the player still owes something there (an answer, a roll, a character to
+ * put the item in, the game master's call) comes back after this long, so a hand-out isn't forgotten until a reload.
+ */
+export const REMIND_MS = 2 * 60 * 1000;
+
 /** States in which an offer still waits for someone. */
 const RUNNING: readonly OfferState[] = ['open', 'contested', 'rolling', 'won'];
 
