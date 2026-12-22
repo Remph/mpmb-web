@@ -28,23 +28,19 @@
   let failed = $state(false);
   let busy = $state(false);
 
+  /** Puts a picture on the sheet or takes it off; an error counts as a file that couldn't be read, never as busy. */
+  async function put(file: File | null): Promise<void> {
+    busy = true;
+    failed = !(await set(file).catch(() => false)) && file !== null;
+    busy = false;
+  }
+
   async function picked(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     // Emptied, so the same file can be picked again after a failure.
     input.value = '';
-    if (!file) return;
-    busy = true;
-    failed = !(await set(file));
-    busy = false;
-  }
-
-  async function remove() {
-    // The message about an earlier file that couldn't be read no longer applies.
-    failed = false;
-    busy = true;
-    await set(null);
-    busy = false;
+    if (file) await put(file);
   }
 
   /** Only pictures the app made itself are shown (see SAFE_PICTURE). */
@@ -71,7 +67,9 @@
         <input type="file" accept="image/*" disabled={disabled || busy} onchange={picked} />
         {t.pictureChange}
       </label>
-      <button type="button" class="quiet" disabled={disabled || busy} onclick={remove}>{t.pictureRemove}</button>
+      <button type="button" class="quiet" disabled={disabled || busy} onclick={() => put(null)}>
+        {t.pictureRemove}
+      </button>
     </div>
   {/if}
   {#if failed}<p class="failed" role="alert">{t.pictureFailed}</p>{/if}

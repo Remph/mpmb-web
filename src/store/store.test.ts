@@ -450,6 +450,17 @@ describe('backups', () => {
   test('a filled MPMB PDF is named after the character and the day', () => {
     expect(filledPdfName('Zoë Ånneliese & Co.', now)).toBe('zoe-anneliese-co-mpmb-2026-10-29.pdf');
     expect(filledPdfName('', now)).toBe('character-mpmb-2026-10-29.pdf');
+    // Just after midnight in Germany, it is still the day before in UTC.
+    const zone = process.env.TZ;
+    process.env.TZ = 'Europe/Berlin';
+    try {
+      const late = new Date(2026, 11, 22, 0, 20);
+      expect(filledPdfName('', late)).toBe('character-mpmb-2026-12-22.pdf');
+      expect(backupFileName([], late)).toBe('mpmb-web-backup-2026-12-22.json');
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
   });
 
   test('restoring adds new characters and replaces those with the same id, warning when older', () => {

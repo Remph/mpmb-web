@@ -4,6 +4,7 @@
   start page's "Forget this device", which also takes the characters out of this browser.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -21,8 +22,9 @@
   let loading = $state(true);
   let failed = $state(false);
 
+  // Once, when the window opens: untracked, or every change to the account would read the list again.
   $effect(() => {
-    void load();
+    untrack(() => void load());
   });
 
   async function load() {

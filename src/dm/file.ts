@@ -6,6 +6,7 @@
 import { partyFrom, TREASURE_KINDS } from './encounter.ts';
 import type { Encounter, EncounterMonster, Npc, Treasure } from './encounter.ts';
 import { LAGER_LIMITS } from '../lager/lager.ts';
+import { localDay } from '../local-day.ts';
 import { ABILITIES, DEFENCES, GROUP_KINDS } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 
@@ -43,8 +44,6 @@ export type FileProblem = 'notJson' | 'notOurs' | 'newer';
 /** Texts in a file are cut at this length, so a broken or hostile file can't fill the browser's storage. */
 const MAX_TEXT = 20_000;
 const MAX_ITEMS = 200;
-/** Month and day in a file name: "07". */
-const DATE_DIGITS = 2;
 
 /** The file's text, ready to download: the own monsters (never the SRD's, they come with the app), encounters, party. */
 export function fileText(campaign: Campaign, now = new Date()): string {
@@ -60,10 +59,7 @@ export function fileText(campaign: Campaign, now = new Date()): string {
 }
 
 /** "mpmb-web-campaign-2026-12-09.json", by the local date. */
-export function fileName(now = new Date()): string {
-  const pad = (n: number): string => String(n).padStart(DATE_DIGITS, '0');
-  return `mpmb-web-campaign-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
-}
+export const fileName = (now = new Date()): string => `mpmb-web-campaign-${localDay(now)}.json`;
 
 export type Obj = Record<string, unknown>;
 export const isObj = (value: unknown): value is Obj =>

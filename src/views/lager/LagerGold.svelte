@@ -3,7 +3,7 @@
 -->
 <script lang="ts">
   import type { Texts } from '../../i18n.ts';
-  import { goldText, parseGold, type Lager, type Op } from '../../lager/lager.ts';
+  import { goldText, LAGER_LIMITS, parseGold, type Lager, type Op } from '../../lager/lager.ts';
 
   interface Props {
     /** The list as it is now; a change sent shows in it at once, before the service answers. */
@@ -62,7 +62,7 @@
       type="text"
       placeholder={t.lagerGoldNote}
       value={lager.goldNote}
-      maxlength={200}
+      maxlength={LAGER_LIMITS.goldNote}
       disabled={readonly}
       onchange={(event) => send([{ op: 'goldNote', note: event.currentTarget.value }])}
     />

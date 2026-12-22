@@ -5,6 +5,7 @@
 // which the app keeps and updates on opening.
 import { CHARACTER_FORMAT, FORMAT_VERSION } from '../engine/sheet-data.ts';
 import type { SheetId } from '../engine/sheet-id.ts';
+import { localDay } from '../local-day.ts';
 import type { StoredCharacter } from './characters.ts';
 
 const BACKUP_FORMAT = 'mpmb-web-backup';
@@ -67,20 +68,16 @@ const fileSafe = (text: string): string =>
     .toLowerCase();
 
 const NAME_LENGTH = 40;
-/** "2026-10-29" from an ISO date. */
-const DAY_LENGTH = 10;
 
 /** "anna-mpmb-2026-11-03.pdf": a character filled into the player's MPMB sheet. */
 export function filledPdfName(name: string, now = new Date()): string {
-  const day = now.toISOString().slice(0, DAY_LENGTH);
-  return `${fileSafe(name).slice(0, NAME_LENGTH) || 'character'}-mpmb-${day}.pdf`;
+  return `${fileSafe(name).slice(0, NAME_LENGTH) || 'character'}-mpmb-${localDay(now)}.pdf`;
 }
 
 /** "mpmb-web-anna-2026-10-29.json" for one character, "mpmb-web-backup-2026-10-29.json" for more. */
 export function backupFileName(characters: StoredCharacter[], now = new Date()): string {
-  const day = now.toISOString().slice(0, DAY_LENGTH);
   const only = characters.length === 1 ? fileSafe(characters[0]?.meta.name ?? '').slice(0, NAME_LENGTH) : '';
-  return `mpmb-web-${only || 'backup'}-${day}.json`;
+  return `mpmb-web-${only || 'backup'}-${localDay(now)}.json`;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

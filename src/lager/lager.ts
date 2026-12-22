@@ -3,6 +3,7 @@
 // it runs in the tests as it runs in the panel. The service's side is server/lager.ts; the two must agree on the
 // ops, which test/sync-real.test.ts checks against the real service. Types and limits come from protocol.ts,
 // which the service imports too.
+import { localDay } from '../local-day.ts';
 import {
   LAGER_LIMITS,
   RARITIES,
@@ -445,8 +446,4 @@ export function lagerFile(lager: Lager): LagerFile {
 }
 
 /** The copy's file name, with the day: "mpmb-web-lager-2026-11-16.json". */
-export function lagerFileName(now = new Date()): string {
-  // The local day, not UTC's: a copy saved after midnight in Germany is the new day's.
-  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0'));
-  return `mpmb-web-lager-${day.join('-')}.json`;
-}
+export const lagerFileName = (now = new Date()): string => `mpmb-web-lager-${localDay(now)}.json`;
