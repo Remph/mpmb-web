@@ -72,12 +72,20 @@ export function typedBox(box: Box, stored: () => string, save: (text: string) =>
     // copied.
     if (!box.disabled) show();
   };
+  // Typed and taken back again, the text is as it was when the player came, and the browser says no `change`: without
+  // this the box would go on showing it over whatever is stored later, and write it back with the next key. The window
+  // losing the focus says `blur` too, but then the player is still in the box.
+  const onBlur = (): void => {
+    if (typed && box.ownerDocument?.activeElement !== box) onChange();
+  };
 
   box.addEventListener('input', onInput);
   box.addEventListener('change', onChange);
+  box.addEventListener('blur', onBlur);
   const remove = (): void => {
     box.removeEventListener('input', onInput);
     box.removeEventListener('change', onChange);
+    box.removeEventListener('blur', onBlur);
     if (typing.has(box)) saveNow();
   };
   return { show, remove };

@@ -23,7 +23,7 @@
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
-  import { savesTyped } from '../../typed.svelte.ts';
+  import { savesTyped, typing } from '../../typed.svelte.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
   import MonsterPicker from './MonsterPicker.svelte';
 
@@ -105,6 +105,9 @@
   }
 
   async function remove() {
+    // A tap on a button leaves the cursor in the box on an iPad: saved only once the page goes, what was typed there
+    // would bring the encounter back.
+    typing.flush();
     await encounters.remove(encounter.id);
     location.hash = dmHref({ place: 'encounters', id: null });
   }

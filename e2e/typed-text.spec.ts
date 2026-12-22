@@ -121,3 +121,43 @@ test("an encounter's name and notes are saved while the game master types", asyn
   await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('Two archers in the trees');
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Ambush at the ford');
 });
+
+/**
+ * A tap as on an iPad: the button gets it, and the cursor stays in the box. (Playwright's own click moves the focus,
+ * and leaving the box saves it.)
+ */
+const tapOnly = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).evaluate((button: { click: () => void }) => button.click());
+
+test('a tap that leaves the cursor in the box: the text goes to the page it was typed on', async ({ page }) => {
+  await openNotes(page);
+  await page.getByRole('tab', { name: 'Notes' }).click();
+  const shown = page.getByRole('region', { name: /^Notes page/ });
+  await page.getByRole('button', { name: 'Notes page 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.locator('#page-left').click();
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.type('Second page. ');
+  await tapOnly(page, 'Notes page 1');
+  await expect(shown.locator('#page-title')).toHaveText('Notes page 1');
+  await expect(page.locator('header.top .status')).toHaveText('Saved');
+  await expect(shown).not.toContainText('Second page.');
+  await page.getByRole('button', { name: 'Notes page 2', exact: true }).click();
+  await expect(shown).toContainText('Second page.');
+});
+
+test('an encounter deleted right after typing in it stays deleted', async ({ page }) => {
+  await page.goto('./#/dm/encounters');
+  await page.getByRole('button', { name: '+ New' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Ambush at the ford');
+  await page.getByLabel('Notes', { exact: true }).click();
+  await page.keyboard.type('Two archers');
+  await tapOnly(page, 'Delete encounter');
+  await tapOnly(page, 'Delete');
+  await expect(page.getByText('Pick an encounter from the list')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Ambush at the ford/ })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: '+ New' })).toBeVisible();
+  await expect(page.getByText('Pick an encounter from the list')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Ambush at the ford/ })).toHaveCount(0);
+});

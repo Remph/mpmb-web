@@ -7,6 +7,12 @@ import { TYPED_SAVE_MS, typedBox, typing } from './typed.svelte.ts';
 class Box extends EventTarget {
   value = '';
   disabled = false;
+  /** Whether the page's focus is in the box. */
+  focused = true;
+
+  get ownerDocument() {
+    return { activeElement: this.focused ? this : null };
+  }
 
   /** The player types: the text so far, and the browser's event. */
   type(text: string): void {
@@ -15,8 +21,10 @@ class Box extends EventTarget {
   }
 
   /** The player leaves the box: the browser says `change` when its text did. */
-  leave(): void {
-    this.dispatchEvent(new Event('change'));
+  leave(changed = true): void {
+    this.focused = false;
+    if (changed) this.dispatchEvent(new Event('change'));
+    this.dispatchEvent(new Event('blur'));
   }
 }
 
@@ -100,6 +108,29 @@ describe('a text box that saves by itself', () => {
     expect(saves).toEqual(['Camp ']);
     expect(box.value).toBe('Camp');
     vi.advanceTimersByTime(TYPED_SAVE_MS * 2);
+    expect(saves).toEqual(['Camp ']);
+  });
+
+  it('typed and taken back: once left, it shows what is stored later instead of writing the old text over it', () => {
+    const { box, saves, store } = boxOn('Camp');
+    box.type('Camps');
+    box.type('Camp');
+    // As it was when the player came to it: no `change`.
+    box.leave(false);
+    expect(typing.unsaved).toBe(false);
+    store('Camp at the river');
+    expect(box.value).toBe('Camp at the river');
+    vi.advanceTimersByTime(TYPED_SAVE_MS);
+    expect(saves).toEqual(['Camp']);
+  });
+
+  it('goes on as before when only the window loses the focus', () => {
+    const { box, saves, show } = boxOn('');
+    box.type('Camp ');
+    box.dispatchEvent(new Event('blur'));
+    vi.advanceTimersByTime(TYPED_SAVE_MS);
+    show();
+    expect(box.value).toBe('Camp ');
     expect(saves).toEqual(['Camp ']);
   });
 
