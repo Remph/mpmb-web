@@ -75,6 +75,28 @@ test('typed notes are saved a moment later, with the cursor still in the box', a
   await expect(await notesBox(page)).toHaveValue(/^Camp at the river bend\. /);
 });
 
+test('the top bar keeps its height on an upright iPad, whatever it says about saving', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await openNotes(page);
+  const box = await notesBox(page);
+  const bar = page.locator('header.top');
+  /** Around the width where the bar's buttons just fit into the first row, which depends on the character. */
+  const heights = async (): Promise<(number | undefined)[]> => {
+    const found: (number | undefined)[] = [];
+    for (const width of [820, 860, 900, 940]) {
+      await page.setViewportSize({ width, height: 1180 });
+      found.push((await bar.boundingBox())?.height);
+    }
+    return found;
+  };
+  await expect(bar.locator('.status')).toHaveText('Saved');
+  const saved = await heights();
+  await box.click();
+  await page.keyboard.type('Camp ');
+  await expect(bar.locator('.status')).toHaveText('Not saved yet');
+  expect(await heights()).toEqual(saved);
+});
+
 test("the browser's Back right after typing keeps the text", async ({ page }) => {
   await openNotes(page);
   const box = await notesBox(page);
