@@ -137,7 +137,6 @@
     width: 1.375rem;
     height: 1.375rem;
     margin: 0;
-    accent-color: var(--accent);
   }
 
   .row span {

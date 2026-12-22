@@ -1330,7 +1330,6 @@
     flex: none;
     width: 1.375rem;
     height: 1.375rem;
-    accent-color: var(--accent);
   }
 
   .picks .toggle {
