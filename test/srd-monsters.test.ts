@@ -73,6 +73,28 @@ describe('the SRD monsters', () => {
     expect(entries('srd:dust-mephit').find((e) => e.name === 'Death Burst')?.text).toContain('*Failure:*');
   });
 
+  it('show a linked rule by its name only, without the code of the link', () => {
+    const text = (id: string, name: string): string | undefined =>
+      shipped
+        .find((m) => m.id === id)
+        ?.groups.flatMap((g) => g.entries)
+        .find((e) => e.name === name)?.text;
+    expect(text('srd:adult-bronze-dragon', 'Thunderclap')).toContain('in a 20-foot-radius Sphere centered on a point');
+    expect(text('srd:gelatinous-cube', 'Engulf')).toContain('(see the Ooze Cube trait)');
+    expect(text('srd:behir', 'Swallow')).toContain('has Total Cover against attacks');
+    expect(text('srd:rakshasa', 'Cursed Touch')).toMatch(/no benefit from finishing a Short or Long Rest\.$/);
+    // Every text of a monster, its header lines too. A "[" alone is fine: "20 ft. [hover]" is the SRD's own.
+    const texts = (m: Monster): string[] => [
+      m.name,
+      m.kind,
+      m.speed,
+      ...m.notes,
+      ...Object.values(m.defences),
+      ...m.groups.flatMap((g) => g.entries.flatMap((e) => [e.name, e.text])),
+    ];
+    expect(shipped.filter((m) => texts(m).some((t) => /[|{}]|\[[A-Z]/.test(t))).map((m) => m.name)).toEqual([]);
+  });
+
   it('give an attack its "Hit:" and a recharge its numbers', () => {
     const dragon = shipped.find((m) => m.id === 'srd:adult-red-dragon');
     const entries = dragon?.groups.flatMap((g) => g.entries) ?? [];
