@@ -11,11 +11,12 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
-  import { IN_LAGER, LAGER_LIMITS, type Lager, type LagerItem, type Op } from '../../lager/lager.ts';
+  import { IN_LAGER, LAGER_LIMITS, placeKind, type Lager, type LagerItem, type Op } from '../../lager/lager.ts';
   import PlaceChips from './PlaceChips.svelte';
   import RaritySelect from './RaritySelect.svelte';
   import { changedWhen } from './when.ts';
   import { ticking } from './now.svelte.ts';
+  import { carriedBy, onSheet, storeBack, takeItem, type LagerSheet, type Move } from '../../lager/take-store.ts';
 
   interface Props {
     item: LagerItem;
@@ -24,11 +25,17 @@
     /** MPMB's magic items, to fill in the rarity and text from. */
     mpmb: MpmbMagicItems;
     onsave: (ops: Op[]) => void;
+    /** The open character's sheet, for Take and Store; none outside a character (the Lager has no sheet then). */
+    sheet?: LagerSheet;
+    /** Sends Lager ops and, once the service has them, makes the sheet's steps. */
+    onmove?: (move: Move) => void;
+    /** Take and Store wait: the sheet can't change now, or a change to the Lager is on its way. */
+    busy?: boolean;
     onclose: () => void;
     t: Texts;
   }
 
-  let { item, lager, readonly, mpmb, onsave, onclose, t }: Props = $props();
+  let { item, lager, readonly, mpmb, onsave, sheet, onmove, busy = false, onclose, t }: Props = $props();
 
   // What the window opened with; the fields keep what the player types even when another device changes the item.
   const start = untrack(() => ({ ...item }));
@@ -76,6 +83,30 @@
       ((!rarity && Boolean(filled?.rarity)) || !noteHasText(note, filled?.text ?? '')),
   );
 
+  // Take and Store: only for magic items (a place group), only with a named character open.
+  const who = $derived(sheet?.name ?? '');
+  const movable = $derived(Boolean(sheet && who && onmove) && kind === 'place' && !readonly);
+  const carried = $derived(carriedBy(item, who));
+  const take = $derived(sheet && !carried ? takeItem(item, sheet.fields, who) : null);
+  const where = $derived(whereText(item.place));
+
+  function whereText(at: string): string {
+    if (carriedBy(item, who)) return fill(t.lagerWith, { name: who });
+    const placed = placeKind(at);
+    if (placed === 'character') return fill(t.lagerElsewhere, { place: at });
+    return placed === 'gone' ? t.lagerFilterGone : t.lagerInLager;
+  }
+
+  /** Take or Store; what was typed in the window goes along, except the place, which the move itself decides. */
+  function move(): void {
+    if (!sheet || !onmove) return;
+    const { place: _place, ...edited } = edits();
+    const moved = carried
+      ? storeBack(item, sheet.inventory)
+      : takeItem({ ...item, name: edited.name ?? item.name }, sheet.fields, who);
+    if (moved) onmove({ ...moved, ops: [...changed(edited), ...moved.ops] });
+  }
+
   function fillIn(): void {
     if (!filled) return;
     if (!rarity) rarity = filled.rarity;
@@ -83,15 +114,23 @@
     noteBox?.focus();
   }
 
-  function save(): void {
-    if (readonly) return onclose();
+  /** What the player changed in the window's fields. */
+  function edits(): Extract<Op, { op: 'set' }> {
     const set: Extract<Op, { op: 'set' }> = { op: 'set', id: start.id };
     if (name.trim() && name.trim() !== start.name) set.name = name.trim();
     if (groupId !== start.group) set.group = groupId;
     if (kind === 'place' && place.trim() !== (start.place || IN_LAGER)) set.place = place.trim() || IN_LAGER;
     if (note.trim() !== start.note.trim()) set.note = note.trim();
     if (kind === 'place' && rarity !== start.rarity) set.rarity = rarity;
-    const ops: Op[] = Object.keys(set).length > 2 ? [set] : [];
+    return set;
+  }
+
+  /** The op, when it names more than the item. */
+  const changed = (set: Extract<Op, { op: 'set' }>): Op[] => (Object.keys(set).length > 2 ? [set] : []);
+
+  function save(): void {
+    if (readonly) return onclose();
+    const ops = changed(edits());
     const by = Number.isSafeInteger(count) ? Math.max(0, Math.min(count, LAGER_LIMITS.count)) - start.count : 0;
     if (kind === 'count' && by) ops.push({ op: 'count', id: start.id, by });
     if (ops.length) onsave(ops);
@@ -107,6 +146,19 @@
       save();
     }}
   >
+    {#if movable && sheet}
+      <div class="move">
+        <span>{where}</span>
+        <button type="button" class="primary" disabled={busy || (!carried && !take)} onclick={move}>
+          {carried ? t.lagerStoreBack : fill(t.lagerTake, { name: who })}
+        </button>
+      </div>
+      {#if !carried && !take}
+        <p class="hint" role="status">{fill(t.lagerTakeFull, { name: who })}</p>
+      {:else if carried && !onSheet(item, sheet.inventory)}
+        <p class="hint">{fill(t.lagerNotOnSheet, { name: who })}</p>
+      {/if}
+    {/if}
     {#if item.updated}
       <p class="hint">
         {fill(t.lagerChanged, { who: item.by || '?', when: changedWhen(item.updated, clock.now, t) })}
@@ -168,7 +220,8 @@
         </button>
       {:else}
         <button type="button" class="quiet danger remove" onclick={() => (sure = true)}>{t.lagerRemove}</button>
-        <button bind:this={saveButton} type="submit" form="lager-item" class="primary">{t.lagerSave}</button>
+        <!-- With Take or Store above, that is the window's main action and Save steps back. -->
+        <button bind:this={saveButton} type="submit" form="lager-item" class:primary={!movable}>{t.lagerSave}</button>
       {/if}
     {/if}
   {/snippet}
@@ -227,6 +280,30 @@
   textarea {
     padding: 0.5rem 0.625rem;
     resize: vertical;
+  }
+
+  /* Take or Store: the window's main action, in a band of its own over the item's fields. */
+  .move {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+    border-radius: 0.75rem;
+    background: var(--accent-soft);
+  }
+
+  .move span {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .move button {
+    flex: 0 1 auto;
+    max-width: 100%;
+    white-space: normal;
   }
 
   /* MPMB's offer to fill in: set apart from the item's own fields. */

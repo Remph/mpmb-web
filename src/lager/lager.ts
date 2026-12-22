@@ -175,10 +175,12 @@ export function placesUsed(lager: Lager): string[] {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([place]) => place);
 }
 
-/** An item of the group with this name, whatever its case and spaces ("iron ore " is "Iron Ore"). */
+/** Whether two names mean the same thing, whatever their case and spaces ("iron ore " is "Iron Ore"). */
+export const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** An item of the group with this name. */
 export function sameItem(lager: Lager, group: string, name: string): LagerItem | null {
-  const key = name.trim().toLowerCase();
-  return lager.items.find((item) => item.group === group && item.name.trim().toLowerCase() === key) ?? null;
+  return lager.items.find((item) => item.group === group && sameName(item.name, name)) ?? null;
 }
 
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));

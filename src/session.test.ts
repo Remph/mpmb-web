@@ -437,6 +437,17 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(sent.at(-1)).toMatchObject({ type: 'open', character: { fields: { Notes: { value: 'three' } } } });
   });
 
+  test('a change meant for another character than the open one is dropped, not made on this one', async () => {
+    const sent: Command[] = [];
+    const session = await startSession({ sent });
+    const anna = await openNew(session);
+    expect((await session.changeOn(anna, [{ edit: 'Notes', text: 'hers' }]))?.Notes?.value).toBe('hers');
+    await openNew(session, 'Bram');
+    sent.length = 0;
+    expect(await session.changeOn(anna, [{ edit: 'Notes', text: 'late' }])).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
   test('a second tap on a menu button before its menu is answered does nothing (playtest 2026-11-14)', async () => {
     const sent: Command[] = [];
     let answerMenu = (): void => undefined;

@@ -9,15 +9,18 @@
   import { goldText, placeCounts } from '../../lager/lager.ts';
   import LagerPanel from './LagerPanel.svelte';
   import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
+  import type { LagerSheet } from '../../lager/take-store.ts';
 
   interface Props {
     store: LagerStore;
     /** MPMB's magic items, to fill in an item from. */
     mpmb: MpmbMagicItems;
+    /** The open character's sheet, for Take and Store in the panel. */
+    sheet?: LagerSheet;
     t: Texts;
   }
 
-  let { store, mpmb, t }: Props = $props();
+  let { store, mpmb, sheet, t }: Props = $props();
   let open = $state(false);
 
   $effect(() => store.watch());
@@ -48,7 +51,7 @@
 </section>
 
 {#if open}
-  <LagerPanel {store} {mpmb} onclose={() => (open = false)} {t} />
+  <LagerPanel {store} {mpmb} {sheet} onclose={() => (open = false)} {t} />
 {/if}
 
 <style>

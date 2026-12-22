@@ -40,16 +40,21 @@
   import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
   import LagerPlaceWindow from './LagerPlaceWindow.svelte';
   import LagerGroupWindow from './LagerGroupWindow.svelte';
+  import LagerStoreWindow from './LagerStoreWindow.svelte';
+  import { afterTake, type LagerSheet, type Move } from '../../lager/take-store.ts';
 
   interface Props {
     store: LagerStore;
     /** MPMB's magic items, to fill in an item from. */
     mpmb: MpmbMagicItems;
+    /** The open character's sheet, for Take and Store. */
+    sheet?: LagerSheet;
     onclose: () => void;
     t: Texts;
   }
 
-  let { store, mpmb, onclose, t }: Props = $props();
+  let { store, mpmb, sheet, onclose, t }: Props = $props();
+  let storing = $state(false);
 
   // Fresh numbers while the panel is open, and a clock for "Last changed …, just now".
   $effect(() => store.watch());
@@ -134,6 +139,27 @@
 
   function send(ops: Op[]): void {
     void store.change(ops);
+  }
+
+  /**
+   * Take and Store wait while a change is on its way: a Take would find the row still free that the one before it is
+   * about to fill, and an item just stored would still be on the sheet to store again.
+   */
+  const busy = $derived(!sheet || sheet.disabled || store.sending > 0);
+
+  /**
+   * Take and Store: the Lager first; the sheet changes only once the service has the change. All it needs is read
+   * before the wait: the player may close the panel or open another character meanwhile.
+   */
+  async function move({ ops, steps, taken }: Move): Promise<void> {
+    if (!sheet) return;
+    const lagerStore = store;
+    const { id, name, change } = sheet;
+    if (!(await lagerStore.change(ops)) || !steps.length) return;
+    const fields = await change(id, steps);
+    if (!taken || !fields || !lagerStore.lager) return;
+    const follow = afterTake(taken, fields, lagerStore.lager, name);
+    if (follow.length) await lagerStore.change(follow);
   }
 
   async function importFile(input: HTMLInputElement): Promise<void> {
@@ -251,6 +277,11 @@
         {draftCount ? fill(t.lagerApplyChanges, { count: draftCount }) : t.apply}
       </button>
     {:else}
+      {#if sheet?.name}
+        <button type="button" disabled={readonly || !lager || busy} onclick={() => (storing = true)}>
+          {t.lagerStoreOpen}
+        </button>
+      {/if}
       <button type="button" class="primary" disabled={readonly || !lager} onclick={() => (adding = { group: null })}>
         {t.lagerAdd}
       </button>
@@ -286,8 +317,24 @@
     {t}
   />
 {/if}
+{#if storing && lager && sheet}
+  <LagerStoreWindow
+    {lager}
+    {sheet}
+    {busy}
+    onstore={(stored) => void move(stored)}
+    onclose={() => (storing = false)}
+    {t}
+  />
+{/if}
 {#if byId(itemOpen) && lager}
   <LagerItemWindow
+    {sheet}
+    {busy}
+    onmove={(moved) => {
+      void move(moved);
+      itemOpen = null;
+    }}
     item={byId(itemOpen) as LagerItem}
     {lager}
     {mpmb}
