@@ -9,7 +9,8 @@
   import { answered, charactersFor, nextWindow, replyOf, wanting, type OfferWindow } from '../../offers/offers.ts';
   import type { Offer, OfferReply } from '../../offers/protocol.ts';
   import Modal from '../../popups/Modal.svelte';
-  import type { Session } from '../../session.svelte.ts';
+  import { offerItemText, type OfferItemText } from '../../offers/item-text.ts';
+  import { readOnly, type Session } from '../../session.svelte.ts';
   import { rarityWord } from '../lager/rarity.ts';
   import { putIn, type PutInResult } from './put-in.ts';
 
@@ -50,7 +51,44 @@
     });
   });
 
+  // What the item does, before Want or Pass and once won: the game master sends only its name, so it is looked up in
+  // MPMB's list of the character open here (its sources, its imported scripts). An offer that carries its own note
+  // shows that instead.
+  const lookFor = $derived(
+    (shown?.kind === 'answer' || shown?.kind === 'won') && !shown.offer.note ? shown.offer.name : null,
+  );
+  const lookIn = $derived(session.current && !readOnly(session.current.status) ? session.current.meta.id : null);
+  const opening = $derived(session.current?.status === 'opening');
+  let looked: { name: string; id: string; found: OfferItemText | null } | null = $state(null);
+  $effect(() => {
+    const name = lookFor;
+    const id = lookIn;
+    if (name === null || id === null) return;
+    let live = true;
+    void untrack(() => session.magicItem(name)).then((detail) => {
+      if (live) looked = { name, id, found: detail ? offerItemText(detail) : null };
+    });
+    return () => {
+      live = false;
+    };
+  });
+  /**
+   * The looked-up text for this offer; null when the open character's sources don't list the item, undefined while
+   * there is no answer yet (or nothing to look in). A text once found stays while another character opens: putting a
+   * won item into one that isn't open yet would swap it for "open a character" halfway.
+   */
+  const lookup = (offer: Offer): OfferItemText | null | undefined =>
+    looked?.name === offer.name && (looked.found || looked.id === lookIn) ? looked.found : undefined;
+  /** Whether the window can only ask the player to open a character. */
+  const nowhereToLook = (offer: Offer): boolean =>
+    !offer.note && !offer.rarity && lookup(offer) === undefined && lookIn === null && !opening;
+
   const later = (offer: Offer) => offers.close(offer);
+  /** Closes a window that shows what the item does. */
+  const laterRead = (offer: Offer) => offers.close(offer, nowhereToLook(offer));
+  $effect(() => {
+    if (lookIn !== null) untrack(() => offers.reopenUnread());
+  });
 
   // The game master's answers window, once open (by itself when several want it), stays through the roll-off and its
   // end, until they close it.
@@ -141,6 +179,34 @@
   {#if offer.note}<p class="text">{offer.note}</p>{/if}
 {/snippet}
 
+{#snippet lookedUp(offer: Offer)}
+  {@const found = lookup(offer)}
+  {#if offer.note || offer.rarity}
+    {@render item(offer)}
+  {:else if nowhereToLook(offer)}
+    <p class="hint first">{t.offerOpenToRead}</p>
+  {:else if found === undefined}
+    <p class="hint first" role="status">{opening ? t.opening : t.magicItemsLoading}</p>
+  {:else if found === null}
+    <p class="hint first">{fill(t.offerUnknownItem, { gm: gmOf(offer) })}</p>
+  {:else}
+    {@const said = /attunement/i.test(found.prerequisite)}
+    {@const needs = [found.attunement && !said ? t.needsAttunement : '', found.prerequisite]
+      .filter(Boolean)
+      .join(' · ')}
+    {#if found.rarity || needs}
+      <p class="item">
+        {#if found.rarity}<em class="rarity {found.rarity.replace(' ', '-')}">{rarityWord(found.rarity, t)}</em>{/if}
+        {#if needs}<span class="needs">{needs}</span>{/if}
+      </p>
+    {/if}
+    {#if found.text}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{found.text}</div>
+    {/if}
+  {/if}
+{/snippet}
+
 {#snippet replies(offer: Offer)}
   <ul class="answers">
     {#each offer.replies as reply (reply.player)}
@@ -162,10 +228,10 @@
     title={offer.name}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
-    onescape={() => later(offer)}
+    onescape={() => laterRead(offer)}
     closeLabel={t.close}
   >
-    {@render item(offer)}
+    {@render lookedUp(offer)}
     <p class="hint">{fill(t.offerHint, { gm: gmOf(offer) })}</p>
     {@render failed()}
     {#snippet actions()}
@@ -204,10 +270,10 @@
     title={fill(t.offerWonTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
-    onescape={() => later(offer)}
+    onescape={() => laterRead(offer)}
     closeLabel={t.close}
   >
-    {@render item(offer)}
+    {@render lookedUp(offer)}
     {#if pendingName}
       <p class="hint">{fill(t.offerOnSheet, { name: pendingName })}</p>
     {:else if choice.list.length}
@@ -240,7 +306,7 @@
     {#if resultText(name)}<p class="problem" role="alert">{resultText(name)}</p>{/if}
     {#if putting}<p class="hint" role="status">{t.offerPutting}</p>{/if}
     {#snippet actions()}
-      <button type="button" class="quiet" disabled={putting} onclick={() => later(offer)}>{t.offerLater}</button>
+      <button type="button" class="quiet" disabled={putting} onclick={() => laterRead(offer)}>{t.offerLater}</button>
       {#if pendingName}
         <button type="button" class="primary" disabled={putting || offers.busy} onclick={() => void put(offer)}>
           {t.offerSendAgain}
@@ -339,7 +405,12 @@
 {/if}
 
 <style>
+  /* A long "Requires Attunement by …" starts its own line under the tag instead of breaking beside it. */
   .item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
     margin: 0 0 0.5rem;
   }
 
@@ -355,6 +426,25 @@
     font-weight: 700;
     line-height: 1.375rem;
     white-space: nowrap;
+  }
+
+  .needs {
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  /* Rules text can run to several paragraphs and a table: it scrolls on its own, so Want and Pass stay in view. */
+  .rules {
+    max-height: min(16rem, 40dvh);
+    margin: 0 0 0.75rem;
+    overflow-y: auto;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .hint.first {
+    margin-top: 0;
   }
 
   .text {

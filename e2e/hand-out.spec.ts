@@ -78,6 +78,8 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
 
   // Each player's device asks, over whatever is on screen.
   const ask = (page: Page) => page.getByRole('dialog', { name: 'Mara hands out Cloak of Protection' });
+  // The game master sends only the name; with no character open here, there is nothing to read it in.
+  await expect(ask(bram)).toContainText('Open one of your characters, and this window shows what the item does.');
   await ask(bram).getByRole('button', { name: 'Want' }).click();
   await expect(ask(bram)).toBeHidden();
   await expect(loot).toContainText('Handed out · 1 of 2 answered');
@@ -179,8 +181,35 @@ test('an offer that comes up while a player types is not answered by the keys', 
   const ask = bram.getByRole('dialog', { name: 'Mara hands out Wand of Web' });
   await expect(ask).toBeVisible();
   expect(service.offers.offers[0]?.replies[0]?.answer).toBeNull();
+  // What it does comes from MPMB's list in the character open here.
+  const rules = ask.getByRole('region', { name: 'What it does' });
+  await expect(rules).toContainText('This wand has 7 charges.', { timeout: STARTUP });
+  await expect(ask).toContainText('Requires Attunement by a Spellcaster');
   await ask.getByRole('button', { name: 'Want' }).click();
   await expect(ask).toBeHidden();
+
+  // An item the character's sources don't know: the player asks the game master.
+  service.handle('POST', 'https://sync.remph.de/offers', mara, { campaign: 1, name: 'Glimmerstone of Odd Luck' });
+  const odd = bram.getByRole('dialog', { name: 'Mara hands out Glimmerstone of Odd Luck' });
+  await expect(odd).toContainText("Your character's sources don't list this item. Ask Mara what it does.");
+  await expect(odd.getByRole('region', { name: 'What it does' })).toHaveCount(0);
+  await odd.getByRole('button', { name: 'Pass' }).click();
+  await expect(odd).toBeHidden();
+
+  // On the start page the window asks for a character. It covers the page, so the player closes it to open one, and
+  // it comes back with the text; closed after that, it stays closed.
+  await bram.goto('./#/');
+  await expect(bram.getByRole('button', { name: 'New character' })).toBeVisible();
+  service.handle('POST', 'https://sync.remph.de/offers', mara, { campaign: 1, name: 'Cloak of Protection' });
+  const cloak = bram.getByRole('dialog', { name: 'Mara hands out Cloak of Protection' });
+  await expect(cloak).toContainText('Open one of your characters');
+  await cloak.getByRole('button', { name: 'Close' }).click();
+  await expect(cloak).toBeHidden();
+  await bram.locator('.characters a.card').first().click();
+  await expect(cloak.getByRole('region', { name: 'What it does' })).toContainText('+1 bonus', { timeout: STARTUP });
+  await expect(cloak).toContainText('needs attunement');
+  await cloak.getByRole('button', { name: 'Close' }).click();
+  await expect(cloak).toBeHidden();
 });
 
 test('a hand-out taken back leaves the loot row free, also after the service forgot it', async ({ browser }) => {
