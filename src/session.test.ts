@@ -113,6 +113,10 @@ async function startSession(
     }
     if (command.type === 'addOns') return { result: NO_ADD_ONS };
     if (command.type === 'click') return { result: null };
+    if (command.type === 'units') {
+      if (opened) opened.fields['Unit System'] = { value: command.system };
+      return { result: null };
+    }
     if (command.type === 'importPdf') {
       const text = new TextDecoder().decode(command.bytes);
       if (text === 'not a pdf') return { error: 'Invalid PDF structure', code: 'unreadable-pdf' };
@@ -435,6 +439,70 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     await session.close();
     await session.open(id);
     expect(sent.at(-1)).toMatchObject({ type: 'open', character: { fields: { Notes: { value: 'three' } } } });
+  });
+
+  test('a change shows as not saved from the tap on, not only once the work before it is over', async () => {
+    const session = await startSession();
+    await openNew(session);
+    const changing = session.change([{ edit: 'Notes', text: 'one' }]);
+    // A reload right now would lose the change: the bar must not say "Saved".
+    expect(session.current?.status).toBe('working');
+    await changing;
+    expect(session.current?.status).toBe('saved');
+  });
+
+  test('"Saved" waits for a change that came while the one before it was saving', async () => {
+    const sent: Command[] = [];
+    let slow: Promise<void> | undefined;
+    const session = await startSession({ sent, hold: (command) => (command.type === 'addOns' ? slow : undefined) });
+    await openNew(session);
+    let letGo = (): void => undefined;
+    slow = new Promise((resolve) => (letGo = resolve));
+    const first = session.change([{ edit: 'Notes', text: 'one' }]);
+    await vi.waitFor(() => expect(session.current?.status).toBe('saving'));
+    const second = session.change([{ edit: 'Notes', text: 'two' }]);
+    slow = undefined;
+    // The status each time the first save's list of characters is read (the save is written by then), and
+    // whether the second change had reached the engine.
+    const seen: { status: string | undefined; sentTwo: boolean }[] = [];
+    const list = CharacterStore.prototype.list;
+    const spy = vi.spyOn(CharacterStore.prototype, 'list').mockImplementation(function (this: CharacterStore) {
+      seen.push({
+        status: session.current?.status,
+        sentTwo: sent.some((c) => c.type === 'edit' && c.text === 'two'),
+      });
+      return list.call(this);
+    });
+    try {
+      letGo();
+      await Promise.all([first, second]);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(seen).toEqual([
+      { status: 'working', sentTwo: false },
+      { status: 'saved', sentTwo: true },
+    ]);
+  });
+
+  test('"Saved" waits for a menu entry tapped while a change was saving', async () => {
+    const held = new Map<string, Promise<void>>();
+    const session = await startSession({ hold: (command) => held.get(command.type) });
+    await openNew(session);
+    let finishSave = (): void => undefined;
+    let finishUnits = (): void => undefined;
+    held.set('addOns', new Promise((resolve) => (finishSave = resolve)));
+    held.set('units', new Promise((resolve) => (finishUnits = resolve)));
+    const change = session.change([{ edit: 'Notes', text: 'one' }]);
+    await vi.waitFor(() => expect(session.current?.status).toBe('saving'));
+    const units = session.setUnits('metric');
+    held.delete('addOns');
+    finishSave();
+    await change;
+    expect(session.current?.status).toBe('working');
+    finishUnits();
+    await units;
+    expect(session.current?.status).toBe('saved');
   });
 
   test('a change meant for another character than the open one is dropped, not made on this one', async () => {
