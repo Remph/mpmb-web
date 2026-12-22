@@ -171,7 +171,7 @@ function samePassword(given: string, expected: string): boolean {
   return timingSafeEqual(digest(given), digest(expected));
 }
 
-export interface PlayerRow {
+interface PlayerRow {
   id: number;
   name: string;
   devices: number;
@@ -181,7 +181,7 @@ export interface PlayerRow {
   invite?: number | null;
 }
 
-export interface CampaignView {
+interface CampaignView {
   id: number;
   name: string;
   gm: number | null;
@@ -190,7 +190,7 @@ export interface CampaignView {
   copper: number;
 }
 
-export interface GroupView {
+interface GroupView {
   id: number;
   name: string;
   campaigns: CampaignView[];

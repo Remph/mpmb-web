@@ -44,7 +44,6 @@
     if (shown.kind === 'd20') return shown.ask.bonus;
     return shown.roll ? shown.roll.formula.bonus : 0;
   });
-  /** A drunk potion's total is healing: "+7". */
   /** "d20 + 8 · with advantage" under the dice. */
   const line = $derived.by(() => {
     if (shown.kind === 'damage') {
@@ -145,6 +144,7 @@
   {#key dice.count}
     <div class="result">
       <span class="total" class:heal={shown.kind === 'heal'}>
+        <!-- A drunk potion's total is healing: "+7". -->
         <Tumble {total} prefix={shown.kind === 'heal' ? '+' : ''} />
       </span>
       <span class="what">

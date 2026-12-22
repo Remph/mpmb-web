@@ -193,9 +193,9 @@
         .join(' · ') || t.buildNone,
     modifiers: modifiersSet ? fill(t.buildModSetCount, { n: String(modifiersSet) }) : t.buildNone,
   });
-  /** Shown as a badge on the step: what still waits for the player. */
   /** Spells step picks not on the spell sheet yet: the player left the step before "Update spell sheet". */
   const unsent = $derived(unsentFor(open.meta.id, open.meta.updated)?.changes ?? 0);
+  /** Shown as a badge on the step: what still waits for the player. */
   const badges = $derived<Partial<Record<BuildStep, number>>>({
     skills: skillsOpen,
     choices: openChoices,

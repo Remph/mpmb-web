@@ -65,7 +65,7 @@
   let filter = $state<LagerFilter>(NO_FILTER);
   /** The Filter's choices are folded open under the search. */
   let filterOpen = $state(false);
-  let adding = $state<{ group: string | null } | null>(null);
+  let adding = $state(false);
   /** Windows by id, so a change from another device shows in an open window too. */
   let itemOpen = $state<string | null>(null);
   let placeOf = $state<string | null>(null);
@@ -305,7 +305,7 @@
           {t.lagerStoreOpen}
         </button>
       {/if}
-      <button type="button" class="primary" disabled={readonly || !lager} onclick={() => (adding = { group: null })}>
+      <button type="button" class="primary" disabled={readonly || !lager} onclick={() => (adding = true)}>
         {t.lagerAdd}
       </button>
     {/if}
@@ -331,12 +331,11 @@
   <LagerAddWindow
     {lager}
     {mpmb}
-    group={adding.group}
     onadd={(ops) => {
       send(ops);
-      adding = null;
+      adding = false;
     }}
-    oncancel={() => (adding = null)}
+    oncancel={() => (adding = false)}
     {t}
   />
 {/if}

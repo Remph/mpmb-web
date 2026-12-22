@@ -99,10 +99,6 @@ export interface Service {
   ready: () => Promise<void>;
 }
 
-/**
- * The path's parts without the optional /api: "/api/characters/abc/lease" -> ["characters", "abc", "lease"]. A path
- * it can't read ("/characters/%", an absolute URL with a broken host) is a bad request, not an error that escapes.
- */
 /** A driver error's code ("ECONNREFUSED", "ER_ACCESS_DENIED_ERROR"), or "unknown": never its message. */
 export function errorCode(error: unknown): string {
   const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
@@ -110,7 +106,7 @@ export function errorCode(error: unknown): string {
 }
 
 /** One value from the request's query ("?campaign=3"), or null. */
-export function queryOf(url: string | undefined, name: string): string | null {
+function queryOf(url: string | undefined, name: string): string | null {
   try {
     return new URL(url ?? '/', 'http://localhost').searchParams.get(name);
   } catch {
@@ -118,6 +114,10 @@ export function queryOf(url: string | undefined, name: string): string | null {
   }
 }
 
+/**
+ * The path's parts without the optional /api: "/api/characters/abc/lease" -> ["characters", "abc", "lease"]. A path
+ * it can't read ("/characters/%", an absolute URL with a broken host) is a bad request, not an error that escapes.
+ */
 export function partsOf(url: string | undefined): string[] {
   try {
     const path = new URL(url ?? '/', 'http://localhost').pathname;

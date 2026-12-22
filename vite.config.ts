@@ -46,11 +46,11 @@ function git(...args: string[]): string {
 const FONT_FILE = /\.woff2?$/;
 
 /**
- * When the build warns that a script is big, in kB. The app's own script is about 612 kB (191 kB gzip,
- * 2026-11-21), above Vite's default of 500; the Build screen comes as a script of its own since then
- * (App.svelte), after organic growth took the main one to 732 kB. 700 still warns when something
- * big slips in by mistake, such as the PDF library, which belongs in the engine worker. Don't raise it to
- * silence the warning: find what grew (a build with source maps) and load what play doesn't need on demand.
+ * When the build warns that a script is big, in kB. The app's own script is about 640 kB (193 kB gzip), above Vite's
+ * default of 500. 700 still warns when something big slips in by mistake, such as the PDF library, which belongs in the
+ * engine worker; two scripts are over it on purpose and always named: the engine worker and the bundled sheet's form.
+ * Don't raise it to silence the warning: find what grew (a build with source maps) and load what play doesn't need on
+ * demand, as App.svelte does with the Build screen.
  */
 const SCRIPT_WARNING_KB = 700;
 
