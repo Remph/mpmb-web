@@ -7,6 +7,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { Texts } from '../../i18n.ts';
+  import { glideOrJump } from '../../motion.ts';
 
   interface Item {
     value: string;
@@ -42,7 +43,7 @@
     // too (app.css keeps its room as the page's scroll padding; "auto", without a strip, reads as 0).
     const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     if (detailCard && detailCard.getBoundingClientRect().top < covered) {
-      detailCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      detailCard.scrollIntoView({ behavior: glideOrJump(), block: 'start' });
     }
   }
 </script>

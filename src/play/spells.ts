@@ -4,6 +4,7 @@
 // view reads those rows in the sheet's order and leaves choosing spells to MPMB's own Spells menu.
 // MPMB's code for it: GenerateSpellSheet and ApplySpell in vendor/mpmb/_functions/FunctionsSpells.js.
 import { isShown, valueOf } from './read.ts';
+import type { CharacterData } from '../engine/sheet-data.ts';
 import type { FieldViews } from '../worker/views.ts';
 
 /** Rows on a page: SSfront has room for 67, SSmore (no title block) for 78. */
@@ -181,6 +182,31 @@ function readSpell(fields: FieldViews, page: string, row: number, remember: stri
 }
 
 /**
+ * What starts a row's "remember" text when the row isn't a spell: captions, hidden lines, the glossary. Matches
+ * "setcaptions" and "hidethisline", not "bless".
+ * Try it: https://regex101.com/?regex=%5E(hidethisline%7Csetcaptions%7Csetglossary)&flags=i&testString=setcaptions
+ */
+const NO_SPELL = /^(hidethisline|setcaptions|setglossary)/i;
+/** The headers and dividers between the spells. */
+const BETWEEN_SPELLS = ['setheader', 'setdivider'];
+/**
+ * A spell row's "remember" field on a spell sheet page: "P6.SSfront.spells.remember.1", not the template's own
+ * "spells.remember.1".
+ * Try it: https://regex101.com/?regex=%5EP%5Cd%2B%5C.SS(front%7Cmore)%5C.spells%5C.remember%5C.%5Cd%2B%24&testString=P6.SSfront.spells.remember.1
+ */
+const REMEMBER_FIELD = /^P\d+\.SS(front|more)\.spells\.remember\.\d+$/;
+
+/** Whether a saved character has spells, read from its stored fields alone: quick, and before the engine has it. */
+export function savesSpells(saved: CharacterData['fields']): boolean {
+  return Object.entries(saved).some(([name, field]) => {
+    const remember = field?.value;
+    if (typeof remember !== 'string' || remember === '' || !REMEMBER_FIELD.test(name)) return false;
+    const [kind = ''] = remember.split('##');
+    return !NO_SPELL.test(kind) && !BETWEEN_SPELLS.includes(kind);
+  });
+}
+
+/**
  * The spells on the sheet, by source and level, in the sheet's order. On the first page the first header
  * and divider sit above row 0 (MPMB sets them without a row); a later page starts by continuing the source
  * and level the page before ended with, until its own header or divider.
@@ -217,9 +243,7 @@ export function readSpells(fields: FieldViews): SpellSource[] {
       const [kind = '', first = '', second = ''] = remember.split('##');
       if (kind === 'setheader') addSource(prefix, Number(second));
       else if (kind === 'setdivider') addLevel(Number(first));
-      // Captions, empty and hidden lines, the glossary: nothing to show. Matches "setcaptions" and
-      // "hidethisline", not "bless". Try it: https://regex101.com/?regex=%5E(hidethisline%7Csetcaptions%7Csetglossary)&flags=i&testString=setcaptions
-      else if (remember === '' || /^(hidethisline|setcaptions|setglossary)/i.test(kind)) return;
+      else if (remember === '' || NO_SPELL.test(kind)) return;
       else if (level && valueOf(fields, `${prefix}spells.name.${row}`) !== '') {
         const spell = readSpell(fields, prefix, row, remember);
         const above = level.spells.at(-1);

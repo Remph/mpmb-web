@@ -6,3 +6,6 @@
 export function motionOn(): boolean {
   return typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+/** How the page scrolls to something for the player: a glide, or a jump. Browsers glide even with less motion set. */
+export const glideOrJump = (): ScrollBehavior => (motionOn() ? 'smooth' : 'instant');

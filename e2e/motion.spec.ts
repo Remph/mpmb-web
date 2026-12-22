@@ -18,7 +18,7 @@ const PRESS_MS = 150;
 const HALF = 0.5;
 
 /** The paladin as a backup file, restored on the start page. */
-async function openPaladin(page: Page): Promise<void> {
+async function restorePaladin(page: Page): Promise<void> {
   const paladin = currentCharacter('paladin8-warlock2');
   const day = '2026-11-29T00:00:00.000Z';
   const backup = {
@@ -46,6 +46,11 @@ async function openPaladin(page: Page): Promise<void> {
     .locator('input[accept=".json,application/json"]')
     .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
   await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByRole('link', { name: 'Test Motion Paladin' }).first()).toBeVisible();
+}
+
+async function openPaladin(page: Page): Promise<void> {
+  await restorePaladin(page);
   await page.getByRole('link', { name: 'Test Motion Paladin' }).first().click();
   await expect(page.locator('button.badge').first()).toBeVisible({ timeout: STARTUP });
 }
@@ -57,6 +62,42 @@ const WATCH_HP = `(() => {
   new MutationObserver(() => window.hpSeen.push(Number(now.textContent))).observe(now, {
     subtree: true, childList: true, characterData: true,
   });
+})()`;
+
+/** What the play view shows while a character opens, each state once: the hit points, death saves, a glow, the tabs. */
+const WATCH_OPENING = `(() => {
+  window.openingSeen = [];
+  const look = () => {
+    const card = document.querySelector('section.hp');
+    if (!card) return;
+    const state = JSON.stringify({
+      hp: card.querySelector('.now').textContent.trim(),
+      deathSaves: card.querySelectorAll('.box').length,
+      glows: card.querySelectorAll('.flash').length,
+      tabs: [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent.trim()).join(' '),
+    });
+    if (window.openingSeen.at(-1) !== state) window.openingSeen.push(state);
+  };
+  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
+})()`;
+
+/** The movements of the open window and of the dimmed page behind it, by their names in the CSS. */
+const MOVEMENTS = `(() => {
+  const dialog = document.querySelector('dialog[open]');
+  return [getComputedStyle(dialog).animationName, getComputedStyle(dialog, '::backdrop').animationName];
+})()`;
+async function movements(page: Page): Promise<[window: string, behind: string]> {
+  await expect(page.locator('dialog[open]')).toBeVisible();
+  return page.evaluate(MOVEMENTS);
+}
+
+/** Taps the first choice's button in Build: where the page is two frames later, and where it ends. */
+const SCROLL_TO_OPTIONS = `(async () => {
+  [...document.querySelectorAll('.main button')].find((button) => /Choose|Change/.test(button.textContent)).click();
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const soon = window.scrollY;
+  await new Promise((done) => setTimeout(done, ${SETTLED}));
+  return [soon, window.scrollY];
 })()`;
 
 async function takeDamage(page: Page, amount: number): Promise<void> {
@@ -125,8 +166,65 @@ test.describe('with motion', () => {
   });
 });
 
+test.describe('with motion, opening things', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('a character opens without 0 hit points or a late tab; windows keep their own movement', async ({ page }) => {
+    await restorePaladin(page);
+    await page.evaluate(WATCH_OPENING);
+    await page.getByRole('link', { name: 'Test Motion Paladin' }).first().click();
+    await expect(page.locator('section.hp .now')).toHaveText(String(FULL_HP), { timeout: STARTUP });
+    await page.waitForTimeout(SETTLED);
+    const states = ((await page.evaluate('window.openingSeen')) as string[]).map(
+      (state) => JSON.parse(state) as { hp: string; deathSaves: number; glows: number; tabs: string },
+    );
+    // Empty until the sheet is there, then the real number: no 0, nothing in between, no death saves, no glow.
+    expect(states.map((state) => state.hp)).toEqual(['–', String(FULL_HP)]);
+    expect(states.every((state) => state.deathSaves === 0 && state.glows === 0)).toBe(true);
+    expect(states[0]?.tabs).toContain('Spells');
+    expect(states[0]?.tabs).toBe(states[1]?.tabs);
+
+    // After a tab switch a window inside the tab moves like any other, not with the tab's own fade.
+    await page.getByRole('tab', { name: 'Spells', exact: true }).click();
+    await page.locator('#tab-panel button.spell[aria-haspopup="dialog"]').first().click();
+    const [spell, behindSpell] = await movements(page);
+    expect(spell).toMatch(/rise$/);
+    expect(behindSpell).toMatch(/dim$/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+    // A window that takes over from another one keeps the page behind it dimmed. The first of the two comes well after
+    // the window before it, as by hand.
+    await page.waitForTimeout(SETTLED);
+    await page.getByRole('button', { name: 'Sheet menu' }).first().click();
+    expect((await movements(page))[1]).toMatch(/dim$/);
+    await page.getByRole('dialog').getByRole('button', { name: /^Look/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Look' })).toBeVisible();
+    const [look, behindLook] = await movements(page);
+    expect(look).toMatch(/rise$/);
+    expect(behindLook).toBe('none');
+  });
+});
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
+
+  test('Build jumps to the options of a choice instead of gliding there', async ({ page }) => {
+    // Upright on an iPad the options lie below the list of choices.
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await openPaladin(page);
+    await page.goto('./#/character/motion-paladin/build');
+    await page.locator('.rail').getByText('Choices').first().click();
+    await expect(
+      page
+        .locator('.main')
+        .getByRole('button', { name: /Choose|Change/ })
+        .first(),
+    ).toBeVisible();
+    const [soon, end]: [number, number] = await page.evaluate(SCROLL_TO_OPTIONS);
+    expect(end).toBeGreaterThan(0);
+    expect(soon).toBe(end);
+  });
 
   test('the hit points jump at once without a glow, the tabs keep their own line, the dice show the total at once', async ({
     page,

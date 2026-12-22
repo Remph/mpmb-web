@@ -9,6 +9,14 @@
 
   /** The app's open windows, oldest first. */
   const shown: HTMLDialogElement[] = [];
+  /** When a window last left the page. */
+  let leftAt = -Infinity;
+  /**
+   * A window that opens this soon after another one left takes over from it (the Sheet menu's Look, a rest from the
+   * phone's More, whose window the worker sends a moment later). Nobody opens two windows by hand that fast.
+   */
+  const TAKES_OVER_MS = 150;
+
   /** The window on top when the current press began. */
   let pressedIn: HTMLDialogElement | null = null;
 
@@ -93,11 +101,17 @@
     const own = dialog;
     if (!own) return;
     shown.push(own);
-    return () => void shown.splice(shown.indexOf(own), 1);
+    return () => {
+      shown.splice(shown.indexOf(own), 1);
+      leftAt = performance.now();
+    };
   });
 
+  /** Takes over from a window that just left: the page behind stays dimmed instead of flashing up in between. */
+  let takesOver = $state(false);
   $effect(() => {
     if (!dialog || dialog.open) return;
+    takesOver = performance.now() - leftAt < TAKES_OVER_MS;
     dialog.showModal();
     if (unasked || holdsKeyboardBack(document.activeElement, matchMedia('(pointer: coarse)').matches)) dialog.focus();
   });
@@ -206,6 +220,7 @@
   class:above-bar={aboveTabBar}
   class:side
   class:again
+  class:takes-over={takesOver}
   aria-labelledby={titleId}
   oncancel={cancel}
   onclose={closed}
@@ -482,7 +497,8 @@
   }
 
   dialog.again[open],
-  dialog.again[open]::backdrop {
+  dialog.again[open]::backdrop,
+  dialog.takes-over[open]::backdrop {
     animation: none;
   }
 

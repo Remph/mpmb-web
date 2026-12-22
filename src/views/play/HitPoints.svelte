@@ -46,19 +46,26 @@
   let { fields, disabled, change, form, phone, ac, acButton = $bindable(), onac, active, t }: Props = $props();
 
   const hp = $derived(readHitPoints(fields));
+  /**
+   * Whether the sheet is filled in: right after opening there are no fields for a moment. Read as numbers that was a
+   * dying character with 0 hit points, who was then healed to full.
+   */
+  const filledIn = $derived('HP Max' in fields);
   const top = $derived(maxNow(hp));
   const current = $derived(currentHp(hp));
 
   /*
    * Motion: the big number counts to its new value and the card glows once, red for damage and green
    * for healing, so everyone at the table sees that the hit points changed and by how much. Only the number on
-   * screen counts; every rule still reads `current`. The first value and a device set to reduce motion jump at once.
+   * screen counts; every rule still reads `current`. The first value the sheet brings and a device set to reduce
+   * motion jump at once.
    */
   const shownHp = new Tween(0, { duration: 450, easing: cubicOut });
   let flash: 'hurt' | 'healed' | null = $state(null);
   let flashKey = $state(0);
   let hpBefore: number | null = null;
   $effect(() => {
+    if (!filledIn) return;
     const now = current;
     // Only `current` is tracked: the flash counter and the tween's own state would re-run this and stop the count.
     untrack(() => {
@@ -71,7 +78,7 @@
       hpBefore = now;
     });
   });
-  const hpOnScreen = $derived(Math.round(shownHp.current));
+  const hpOnScreen = $derived(filledIn ? String(Math.round(shownHp.current)) : '–');
   const temp = $derived(hp.temp ?? 0);
   /** The bar shows hit points of the whole maximum; a lowered part is hatched at its end. */
   const percent = (n: number): string => `${hp.max ? Math.min(100, (n / hp.max) * 100) : 0}%`;
@@ -79,7 +86,7 @@
   const raisedBy = $derived(hp.raised !== null && hp.max !== null ? hp.raised - hp.max : 0);
   /** The bar under a raised maximum: measured against the raised one, so the raise is its end. */
   const ofTop = (n: number): string => `${top ? Math.min(100, Math.max(0, (n / top) * 100)) : 0}%`;
-  const dying = $derived(current === 0 || hp.deathSaves.successes > 0 || hp.deathSaves.failures > 0);
+  const dying = $derived(filledIn && (current === 0 || hp.deathSaves.successes > 0 || hp.deathSaves.failures > 0));
 
   let pad: 'damage' | 'heal' | 'temp' | null = $state(null);
   /** The damage window's switch: this hit lowers the maximum too (Life Drain). Off each time it opens. */
@@ -146,7 +153,7 @@
       <i style:width={ofTop(current)}></i>
       {#if current > (hp.max ?? 0)}<u style:left={ofTop(hp.max ?? 0)} style:width={ofTop(current - (hp.max ?? 0))}
         ></u>{/if}
-    {:else}
+    {:else if filledIn}
       <i style:width={percent(current)}></i>
       {#if lost > 0}<b style:width={percent(lost)}></b>{/if}
     {/if}
