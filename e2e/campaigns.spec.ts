@@ -55,6 +55,32 @@ test('an invite link: says what it is for, makes the code on this device, and wo
   await context.close();
 });
 
+test('the window stays open while the device joins: its answer is the only time the code is shown', async ({
+  browser,
+}) => {
+  const { service } = table();
+  const context = await browser.newContext({ storageState: NO_GUIDE });
+  await routeSync(context, service);
+  const page = await context.newPage();
+  // The service has the request; its answer takes until `answered`.
+  let answered = () => {};
+  const slow = new Promise<void>((resolve) => (answered = resolve));
+  await page.route('**/join', async (route) => {
+    await slow;
+    await route.fallback();
+  });
+  await page.goto(`./#/join/${INVITE}`);
+  const join = page.getByRole('dialog', { name: 'Join', exact: false });
+  await join.getByRole('button', { name: 'Join' }).click();
+  await expect(join.getByRole('button', { name: 'Not now' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await join.getByRole('button', { name: 'Close' }).click();
+  await expect(join).toBeVisible();
+  answered();
+  await expect(page.getByRole('dialog', { name: 'Your sync code' })).toContainText('lantern-quill-ember-1');
+  await context.close();
+});
+
 test('a link opened on a device that already syncs says so and signs nobody in', async ({ browser }) => {
   const { service } = table();
   service.addInvite('Mara', 'second-link');
