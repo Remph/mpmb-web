@@ -60,3 +60,35 @@ test('a campaign file brings the encounters and the party to another device', as
     .setInputFiles({ name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(renamed) });
   await expect(ipad.getByLabel('Name', { exact: true })).toHaveValue('Ambush at the burnt mill');
 });
+
+test('a name typed while a file is still being read does not undo what the file brings', async ({ page }) => {
+  await page.goto('./#/dm/session');
+  await page.getByLabel('Name', { exact: true }).fill('The Night Mail');
+  await expect(page.getByLabel('Campaign', { exact: true }).locator('option:checked')).toHaveText('The Night Mail');
+  // A slow drive: the file's text comes only when the test says so.
+  await page.evaluate(`{
+    const read = File.prototype.text;
+    const wait = new Promise((resolve) => (window.letRead = resolve));
+    File.prototype.text = function () { return wait.then(() => read.call(this)); };
+  }`);
+  const campaign = {
+    id: 'camp:bell',
+    name: 'The Drowned Bell',
+    party: ['Mira'],
+    start: 'all',
+    created: '2026-12-01T18:00:00.000Z',
+  };
+  const file = JSON.stringify({ format: 'mpmb-web-dm', version: 3, campaign, monsters: [], encounters: [] });
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await page.getByLabel('Name', { exact: true }).press('End');
+  await page.keyboard.type(' again');
+  await page.evaluate('window.letRead()');
+
+  await expect(page.getByText('Loaded: the campaign "The Drowned Bell"')).toBeVisible();
+  const options = page.getByLabel('Campaign', { exact: true }).getByRole('option');
+  await expect(options).toHaveText(['The Drowned Bell', 'The Night Mail again']);
+  await page.reload();
+  await expect(options).toHaveText(['The Drowned Bell', 'The Night Mail again']);
+});

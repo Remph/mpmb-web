@@ -47,8 +47,6 @@
   async function load(): Promise<void> {
     const file = input?.files?.[0];
     if (!file) return;
-    // Saved later, a text still waiting would go over what the file brings.
-    typing.flush();
     // A file gone from the disk since (or a drive pulled out) fails here. The input is emptied either way, or picking
     // the same file again would change nothing.
     const source = await file.text().catch(() => null);

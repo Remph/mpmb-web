@@ -37,12 +37,14 @@
    */
   function show(id: string) {
     typing.flush();
+    deleting = null;
     encounters.open(id);
   }
 
   /** A new campaign opens with its name ready to be typed over. */
   async function create() {
     typing.flush();
+    deleting = null;
     void encounters.addCampaign(d.newCampaign);
     await tick();
     nameBox?.focus();

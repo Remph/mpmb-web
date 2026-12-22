@@ -1,6 +1,6 @@
 <!--
-  The encounters of the open campaign: the list on the left, the one open on the right. It shows the challenge ratings and no XP: meant for
-  groups that level by milestones.
+  The encounters of the open campaign: the list on the left, the one open on the right. It shows the challenge ratings
+  and no XP: meant for groups that level by milestones.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

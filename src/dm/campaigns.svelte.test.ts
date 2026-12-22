@@ -96,6 +96,30 @@ describe('the first campaign', () => {
     expect(encounters.campaigns).toMatchObject([{ name: 'Bell', party: ['Mira'] }]);
   });
 
+  it('keeps the party from before when a campaign is added before the database is back', async () => {
+    await before(
+      [oldEncounter('enc:mill', 'The mill')],
+      startFight('fight:1', oldEncounter('enc:mill', 'x') as Encounter, []),
+    );
+    const working = indexedDB;
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        throw new Error('no storage here');
+      },
+    });
+    const encounters = await opened();
+    const first = encounters.campaign!;
+    vi.stubGlobal('indexedDB', working);
+    await encounters.addCampaign('The Night Mail');
+
+    const again = await opened();
+    // Both can be made in the same millisecond, so their order says nothing.
+    expect(again.campaigns.map((c) => c.name).sort()).toEqual(['', 'The Night Mail']);
+    expect(again.campaigns.find((c) => c.id === first.id)?.party).toEqual(['Mira', 'Besk']);
+    expect(again.of(first.id).map((e) => e.id)).toEqual(['enc:mill']);
+    expect(settings()['party']).toEqual([]);
+  });
+
   it('takes in an encounter whose campaign is gone', async () => {
     const encounters = await opened();
     await encounters.save(newEncounter('enc:lost', 'Lost', NOW, { id: 'camp:gone', start: 'none' }));

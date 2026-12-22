@@ -7,6 +7,7 @@ import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts
 import type { LoadedFile } from './file.ts';
 import { dmSettings } from './settings.svelte.ts';
 import { DmStore, type CampaignChange } from './store.ts';
+import { typing } from '../typed.svelte.ts';
 
 class EncountersState {
   /** The oldest first; at least one once the first read is done. */
@@ -32,10 +33,32 @@ class EncountersState {
   /** Settles when every change's write so far is done, failed or not. */
   private written: Promise<unknown> = Promise.resolve();
   private store: Promise<DmStore> | null = null;
+  /** The first campaign as made here, with the party typed in before campaigns had their own. */
+  private made: DmCampaign | null = null;
 
   private database(): Promise<DmStore> {
-    this.store ??= DmStore.open();
+    this.store ??= DmStore.open().then(async (store) => {
+      await this.settle(store);
+      return store;
+    });
     return this.store;
+  }
+
+  /** The campaign for a database that has none yet: the one made here, as it is by now. */
+  private first(): DmCampaign {
+    const made = this.campaigns.find((c) => c.id === this.made?.id) ?? this.campaigns[0];
+    if (made) return $state.snapshot(made) as DmCampaign;
+    this.made ??= newCampaign('', new Date(), dmSettings.current.party);
+    return this.made;
+  }
+
+  /**
+   * Gives the database its first campaign (DmStore.settle). Before every read, and also before the first change after a
+   * failed read: a campaign added then would be the only one stored, and the party and encounters from before would
+   * have no campaign of their own. Only once a campaign holds the names may the settings let go of them.
+   */
+  private async settle(store: DmStore): Promise<void> {
+    if ((await store.settle(this.first())) && dmSettings.current.party.length) dmSettings.set({ party: [] });
   }
 
   /** Runs a change against the database; false (and remembered) when it fails. */
@@ -70,11 +93,6 @@ class EncountersState {
    * from before the new encounter, whose page then said "not found".
    */
   async load(): Promise<void> {
-    // Kept when the database has no campaign yet: the one made here while the database failed, or a new one with the
-    // party typed in before campaigns had their own.
-    const first = this.campaigns[0]
-      ? ($state.snapshot(this.campaigns[0]) as DmCampaign)
-      : newCampaign('', new Date(), dmSettings.current.party);
     const read = await this.run(async (store) => {
       let seen: number;
       let campaigns: DmCampaign[];
@@ -83,8 +101,7 @@ class EncountersState {
       do {
         seen = this.changes;
         await this.written;
-        // Only once the campaign holds the names may the settings let go of them.
-        if ((await store.settle(first)) && first.party.length) dmSettings.set({ party: [] });
+        await this.settle(store);
         campaigns = await store.campaigns();
         list = (await store.encounters()).map(encounterOf);
         fight = await store.fight();
@@ -94,7 +111,7 @@ class EncountersState {
       this.fight = fight && fightOf(fight);
     });
     // Without a database the area still works until the page is closed.
-    if (!read && !this.campaigns.length) this.campaigns = [first];
+    if (!read && !this.campaigns.length) this.campaigns = [this.first()];
     this.ready = true;
   }
 
@@ -158,6 +175,9 @@ class EncountersState {
    */
   async addFile(file: Pick<LoadedFile, 'campaign' | 'encounters' | 'party'>): Promise<boolean> {
     if (!this.ready) await this.load();
+    // The fields are drawn afresh for the file. A text typed while it was read, saved only as its box goes away, would
+    // write the list from before the file back.
+    typing.flush();
     const open = this.campaign!;
     const names = file.party ?? [];
     const campaign = file.campaign ?? withNames($state.snapshot(open) as DmCampaign, names.join(','));
