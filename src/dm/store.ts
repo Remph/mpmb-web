@@ -1,17 +1,27 @@
 // The game master's data in the browser's IndexedDB: a database of its own ("mpmb-web-dm"), apart from the
-// characters, so the area never touches a player's sheet. Version 1 held the own
-// monsters; version 2 adds the encounters and the running fight, each a store of its own.
+// characters, so the area never touches a player's sheet. Version 1 held the own monsters; version 2 adds the
+// encounters and the running fight, version 3 the campaigns, each a store of its own.
+import type { DmCampaign } from './campaign.ts';
 import type { Encounter, Fight } from './encounter.ts';
 import type { Monster } from './monster.ts';
 
 const DB_NAME = 'mpmb-web-dm';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const MONSTERS = 'monsters';
 const ENCOUNTERS = 'encounters';
 /** The running fight, at most one; kept so a reload or a closed tab doesn't lose it. */
 const FIGHTS = 'fights';
-const STORES = [MONSTERS, ENCOUNTERS, FIGHTS] as const;
+const CAMPAIGNS = 'campaigns';
+const STORES = [MONSTERS, ENCOUNTERS, FIGHTS, CAMPAIGNS] as const;
 type StoreName = (typeof STORES)[number];
+
+/** A change to campaigns and encounters that belongs together: written whole or not at all. */
+export interface CampaignChange {
+  campaigns?: readonly DmCampaign[];
+  encounters?: readonly Encounter[];
+  /** Ids of campaigns and encounters that go. */
+  gone?: { campaigns?: readonly string[]; encounters?: readonly string[] };
+}
 
 /** A request as a promise. */
 const done = <T>(request: IDBRequest<T>): Promise<T> =>
@@ -28,6 +38,9 @@ const committed = (tx: IDBTransaction): Promise<void> =>
     tx.addEventListener('abort', () => reject(tx.error ?? new Error('IndexedDB transaction aborted')));
   });
 
+const byAge = (campaigns: readonly DmCampaign[]): DmCampaign[] =>
+  [...campaigns].sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
+
 export class DmStore {
   private constructor(private readonly db: IDBDatabase) {}
 
@@ -36,7 +49,8 @@ export class DmStore {
     const request = factory.open(name, DB_VERSION);
     request.addEventListener('upgradeneeded', () => {
       const db = request.result;
-      // Each store that is missing, so a version 1 database keeps its monsters and gains the rest.
+      // Each store that is missing, so an older database keeps what it has and gains the rest. Its encounters get
+      // their campaign in settle(), which knows the party.
       STORES.filter((store) => !db.objectStoreNames.contains(store)).forEach((store) =>
         db.createObjectStore(store, { keyPath: 'id' }),
       );
@@ -79,17 +93,46 @@ export class DmStore {
     return this.deleteIn(MONSTERS, id);
   }
 
+  /**
+   * Makes sure that there is a campaign and that every encounter belongs to one, before they are read. Encounters from
+   * before there were campaigns have none; one saved in a tab where its campaign was still there, after another tab
+   * deleted that, would show nowhere. Both go into the oldest campaign, or into `first` when there is none yet.
+   * Resolves to whether `first` was needed. One transaction, so two tabs opening at once can't both add one.
+   */
+  async settle(first: DmCampaign): Promise<boolean> {
+    const tx = this.db.transaction([CAMPAIGNS, ENCOUNTERS], 'readwrite');
+    const campaigns = tx.objectStore(CAMPAIGNS);
+    const encounters = tx.objectStore(ENCOUNTERS);
+    const kept = byAge(await done(campaigns.getAll() as IDBRequest<DmCampaign[]>));
+    const stored = await done(encounters.getAll() as IDBRequest<Encounter[]>);
+    if (!kept.length) campaigns.put(first);
+    const home = kept[0] ?? first;
+    const ids = new Set([home, ...kept].map((campaign) => campaign.id));
+    stored
+      .filter((encounter) => !ids.has(encounter.campaignId))
+      .forEach((encounter) => encounters.put({ ...encounter, campaignId: home.id }));
+    await committed(tx);
+    return !kept.length;
+  }
+
+  /** Every campaign, the oldest first. */
+  async campaigns(): Promise<DmCampaign[]> {
+    return byAge(await this.all<DmCampaign>(CAMPAIGNS));
+  }
+
+  /** Writes and deletes campaigns and encounters, all or none. */
+  async change({ campaigns = [], encounters = [], gone = {} }: CampaignChange): Promise<void> {
+    const tx = this.db.transaction([CAMPAIGNS, ENCOUNTERS], 'readwrite');
+    campaigns.forEach((campaign) => tx.objectStore(CAMPAIGNS).put(campaign));
+    encounters.forEach((encounter) => tx.objectStore(ENCOUNTERS).put(encounter));
+    gone.campaigns?.forEach((id) => tx.objectStore(CAMPAIGNS).delete(id));
+    gone.encounters?.forEach((id) => tx.objectStore(ENCOUNTERS).delete(id));
+    await committed(tx);
+  }
+
   /** Every encounter, the newest changed first. */
   async encounters(): Promise<Encounter[]> {
     return (await this.all<Encounter>(ENCOUNTERS)).sort((a, b) => b.changed.localeCompare(a.changed));
-  }
-
-  putEncounter(...list: Encounter[]): Promise<void> {
-    return this.putIn(ENCOUNTERS, list);
-  }
-
-  deleteEncounter(id: string): Promise<void> {
-    return this.deleteIn(ENCOUNTERS, id);
   }
 
   /** The running fight, or null. */

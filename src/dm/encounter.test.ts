@@ -54,13 +54,19 @@ const monster = (id: string, name: string, hp: number, dex: number): Monster => 
   groups: [],
 });
 
+const CAMPAIGN = { id: 'camp:1', start: 'all' } as const;
+
 /** Invented monsters (never the group's own). */
 const sprite = monster('own:sprite', 'Mill Sprite', 22, 14); // initiative +2
 const grist = monster('own:grist', 'Mother Grist', 220, 16); // +3
 const find = (id: string) => [sprite, grist].find((m) => m.id === id);
 
 const encounter: Encounter = withCount(
-  withCount(newEncounter('enc:1', 'Ambush at the old mill', new Date('2026-12-09T20:00:00Z')), 'own:sprite', 3),
+  withCount(
+    newEncounter('enc:1', 'Ambush at the old mill', new Date('2026-12-09T20:00:00Z'), CAMPAIGN),
+    'own:sprite',
+    3,
+  ),
   'own:grist',
   1,
 );
@@ -174,7 +180,7 @@ describe('the fight', () => {
     const shade = { ...monster('own:shade', 'Shade', 0, 10), hp: null };
     const ring: Treasure = { id: 't1', name: 'Ring', kind: 'magic', count: 1, from: 'own:shade' };
     const encounter = {
-      ...newEncounter('enc:1', 'Crypt', new Date()),
+      ...newEncounter('enc:1', 'Crypt', new Date(), CAMPAIGN),
       monsters: [{ monsterId: 'own:shade', count: 1 }],
       treasure: [ring],
     };

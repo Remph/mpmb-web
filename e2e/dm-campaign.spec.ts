@@ -1,4 +1,4 @@
-// The campaign file: an encounter with an NPC and treasure, and the party, saved on one device and
+// The campaign file: a campaign with its name and party, an encounter with an NPC and treasure, saved on one device and
 // loaded on another (a fresh browser context: no data of the app there). Made-up names only.
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -6,7 +6,9 @@ import { NO_GUIDE } from './no-guide.ts';
 
 test('a campaign file brings the encounters and the party to another device', async ({ browser }) => {
   const laptop = await (await browser.newContext({ storageState: NO_GUIDE })).newPage();
-  await laptop.goto('./#/dm/encounters');
+  await laptop.goto('./#/dm/session');
+  await laptop.getByLabel('Name', { exact: true }).fill('The Miller’s Debt');
+  await laptop.getByRole('link', { name: 'Encounters' }).click();
   await laptop.getByRole('button', { name: '+ New' }).click();
   await laptop.getByLabel('Name', { exact: true }).fill('Ambush at the old mill');
   await laptop.getByLabel('Name', { exact: true }).press('Tab');
@@ -24,8 +26,8 @@ test('a campaign file brings the encounters and the party to another device', as
   await laptop.getByRole('button', { name: '+ Add treasure' }).click();
   await laptop.getByLabel('What').fill('Potion of Healing');
   await laptop.getByLabel('What').press('Tab');
-  await laptop.getByRole('button', { name: 'Change' }).click();
-  await laptop.getByLabel('Players, separated by commas').fill('Ana, Bo');
+  await laptop.getByRole('button', { name: '+ Type a name' }).click();
+  await laptop.getByLabel('Names, separated by commas').fill('Ana, Bo');
   await laptop.getByRole('button', { name: 'Done' }).click();
 
   const [saved] = await Promise.all([
@@ -40,11 +42,15 @@ test('a campaign file brings the encounters and the party to another device', as
   await ipad
     .locator('input[type=file]')
     .setInputFiles({ name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(file) });
-  await expect(ipad.getByText('Loaded: 1 encounter, the party (Ana, Bo).')).toBeVisible();
+  await expect(ipad.getByText('Loaded: the campaign "The Miller’s Debt", 1 encounter.')).toBeVisible();
+  // The empty campaign of a first visit made room for it.
+  await ipad.getByRole('link', { name: 'Session' }).click();
+  await expect(ipad.getByLabel('Campaign', { exact: true }).getByRole('option')).toHaveText(['The Miller’s Debt']);
+  await ipad.getByRole('link', { name: 'Encounters' }).click();
   await ipad.getByRole('link', { name: 'Ambush at the old mill' }).click();
   await expect(ipad.getByLabel('Name of the NPC')).toHaveValue('Old Pim');
   await expect(ipad.getByLabel('What')).toHaveValue('Potion of Healing');
-  await expect(ipad.locator('.party-names')).toHaveText('Ana, Bo');
+  await expect(ipad.getByRole('switch')).toHaveText(['Ana', 'Bo']);
 
   // Loaded again while that encounter is open, from a file where it has another name: the open fields show the
   // file's name, not the one typed before (which the next blur would have written back).
@@ -53,4 +59,36 @@ test('a campaign file brings the encounters and the party to another device', as
     .locator('input[type=file]')
     .setInputFiles({ name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(renamed) });
   await expect(ipad.getByLabel('Name', { exact: true })).toHaveValue('Ambush at the burnt mill');
+});
+
+test('a name typed while a file is still being read does not undo what the file brings', async ({ page }) => {
+  await page.goto('./#/dm/session');
+  await page.getByLabel('Name', { exact: true }).fill('The Night Mail');
+  await expect(page.getByLabel('Campaign', { exact: true }).locator('option:checked')).toHaveText('The Night Mail');
+  // A slow drive: the file's text comes only when the test says so.
+  await page.evaluate(`{
+    const read = File.prototype.text;
+    const wait = new Promise((resolve) => (window.letRead = resolve));
+    File.prototype.text = function () { return wait.then(() => read.call(this)); };
+  }`);
+  const campaign = {
+    id: 'camp:bell',
+    name: 'The Drowned Bell',
+    party: ['Mira'],
+    start: 'all',
+    created: '2026-12-01T18:00:00.000Z',
+  };
+  const file = JSON.stringify({ format: 'mpmb-web-dm', version: 3, campaign, monsters: [], encounters: [] });
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await page.getByLabel('Name', { exact: true }).press('End');
+  await page.keyboard.type(' again');
+  await page.evaluate('window.letRead()');
+
+  await expect(page.getByText('Loaded: the campaign "The Drowned Bell"')).toBeVisible();
+  const options = page.getByLabel('Campaign', { exact: true }).getByRole('option');
+  await expect(options).toHaveText(['The Drowned Bell', 'The Night Mail again']);
+  await page.reload();
+  await expect(options).toHaveText(['The Drowned Bell', 'The Night Mail again']);
 });

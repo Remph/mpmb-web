@@ -1,8 +1,9 @@
 <!--
-  The encounters: the list on the left, the one open on the right. It shows the challenge ratings and no XP: meant for
-  groups that level by milestones.
+  The encounters of the open campaign: the list on the left, the one open on the right. It shows the challenge ratings
+  and no XP: meant for groups that level by milestones.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
   import { newEncounter } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
@@ -23,10 +24,23 @@
   let { monsters, find, picked, d, locale }: Props = $props();
 
   const open = $derived(picked ? encounters.list.find((e) => e.id === picked) : undefined);
+  const shown = $derived(encounters.campaign ? encounters.of(encounters.campaign.id) : []);
+
+  /**
+   * An address can name an encounter of another campaign (Back after a switch, a bookmark): that campaign opens with
+   * it. Only the encounter decides that, not the campaign that is open: a campaign file loaded here opens its own.
+   */
+  const home = $derived(open?.campaignId);
+  $effect(() => {
+    const id = home;
+    if (id) untrack(() => encounters.campaign?.id !== id && encounters.open(id));
+  });
+
   const count = (n: number) => (n === 1 ? d.monsterOne : fill(d.monsterMany, { count: n }));
 
   async function create() {
-    const encounter = newEncounter(`enc:${crypto.randomUUID()}`, d.untitled, new Date());
+    if (!encounters.campaign) return;
+    const encounter = newEncounter(`enc:${crypto.randomUUID()}`, d.untitled, new Date(), encounters.campaign);
     await encounters.save(encounter);
     location.hash = dmHref({ place: 'encounters', id: encounter.id });
   }
@@ -36,13 +50,13 @@
   <section class="panel list-panel" aria-labelledby="encounters-title">
     <div class="list-head">
       <h2 id="encounters-title">{d.encounters}</h2>
-      <button type="button" class="add" onclick={create}>{d.newEncounterButton}</button>
+      <button type="button" class="add" disabled={!encounters.campaign} onclick={create}>{d.newEncounterButton}</button>
     </div>
-    {#if encounters.ready && !encounters.list.length}
+    {#if encounters.ready && !shown.length}
       <p class="hint">{d.noEncounters}</p>
     {/if}
     <ul class="list">
-      {#each encounters.list as encounter (encounter.id)}
+      {#each shown as encounter (encounter.id)}
         {@const total = encounter.monsters.reduce((sum, m) => sum + m.count, 0)}
         <li>
           <a
@@ -55,13 +69,28 @@
         </li>
       {/each}
     </ul>
-    <CampaignFile {d} />
+    <CampaignFile
+      {d}
+      onloaded={(loaded) => {
+        // The file's campaign is open now: an encounter of another one doesn't belong beside its list.
+        if (loaded.campaign && open && open.campaignId !== loaded.campaign.id) {
+          location.hash = dmHref({ place: 'encounters', id: null });
+        }
+      }}
+    />
   </section>
 
   {#if open}
     <!-- Drawn afresh when a campaign file is loaded too: it may have replaced this encounter (encounters.loads). -->
     {#key `${open.id}:${encounters.loads}`}
-      <EncounterEditor encounter={open} {monsters} {find} {d} {locale} />
+      <EncounterEditor
+        encounter={open}
+        campaign={encounters.campaigns.find((c) => c.id === open.campaignId)}
+        {monsters}
+        {find}
+        {d}
+        {locale}
+      />
     {/key}
   {:else if encounters.ready}
     <p class="panel hint">{picked ? d.noneFound : d.pickEncounter}</p>

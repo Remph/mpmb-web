@@ -1,19 +1,31 @@
-// The encounters and the running fight as the area's state, kept in step with the database (store.ts) on every
-// change. Like the own monsters (own.svelte.ts): read when the area opens, a failure remembered and shown, the
-// database opened afresh on the next try.
+// The campaigns, their encounters and the running fight as the area's state, kept in step with the database (store.ts)
+// on every change. One state for all three: a campaign and its encounters are written together. Like the own monsters
+// (own.svelte.ts): read when the area opens, a failure remembered and shown, the database opened afresh on the next
+// try.
+import { isUntouched, newCampaign, withNames, type DmCampaign } from './campaign.ts';
 import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts';
-import { DmStore } from './store.ts';
+import type { LoadedFile } from './file.ts';
+import { dmSettings } from './settings.svelte.ts';
+import { DmStore, type CampaignChange } from './store.ts';
+import { typing } from '../typed.svelte.ts';
 
 class EncountersState {
+  /** The oldest first; at least one once the first read is done. */
+  campaigns: DmCampaign[] = $state([]);
+  /** The campaign that is open: what the Session and Encounters places show. */
+  readonly campaign: DmCampaign | undefined = $derived(
+    this.campaigns.find((c) => c.id === dmSettings.current.openCampaign) ?? this.campaigns[0],
+  );
+  /** The encounters of every campaign, the newest changed first. */
   list: Encounter[] = $state([]);
   fight: Fight | null = $state(null);
   /** False until the first read is done, so nothing flashes "no fight running" on a reload. */
   ready = $state(false);
   failed = $state(false);
   /**
-   * Counts the campaign files loaded. The open encounter's editor is keyed on it: its fields keep their own copies of
-   * the name and notes, which a file replacing that encounter would otherwise leave stale (and the next blur would
-   * write them back over the file's).
+   * Counts the campaign files loaded. The open encounter's and campaign's fields are keyed on it: they keep their own
+   * copies of names and notes, which a file replacing them would otherwise leave stale (and the next blur would write
+   * them back over the file's).
    */
   loads = $state(0);
   /** Counts the changes made here, for load() (not shown anywhere, so not state). */
@@ -21,16 +33,38 @@ class EncountersState {
   /** Settles when every change's write so far is done, failed or not. */
   private written: Promise<unknown> = Promise.resolve();
   private store: Promise<DmStore> | null = null;
+  /** The first campaign as made here, with the party typed in before campaigns had their own. */
+  private made: DmCampaign | null = null;
 
-  private open(): Promise<DmStore> {
-    this.store ??= DmStore.open();
+  private database(): Promise<DmStore> {
+    this.store ??= DmStore.open().then(async (store) => {
+      await this.settle(store);
+      return store;
+    });
     return this.store;
+  }
+
+  /** The campaign for a database that has none yet: the one made here, as it is by now. */
+  private first(): DmCampaign {
+    const made = this.campaigns.find((c) => c.id === this.made?.id) ?? this.campaigns[0];
+    if (made) return $state.snapshot(made) as DmCampaign;
+    this.made ??= newCampaign('', new Date(), dmSettings.current.party);
+    return this.made;
+  }
+
+  /**
+   * Gives the database its first campaign (DmStore.settle). Before every read, and also before the first change after a
+   * failed read: a campaign added then would be the only one stored, and the party and encounters from before would
+   * have no campaign of their own. Only once a campaign holds the names may the settings let go of them.
+   */
+  private async settle(store: DmStore): Promise<void> {
+    if ((await store.settle(this.first())) && dmSettings.current.party.length) dmSettings.set({ party: [] });
   }
 
   /** Runs a change against the database; false (and remembered) when it fails. */
   private async run(change: (store: DmStore) => Promise<void>): Promise<boolean> {
     try {
-      await change(await this.open());
+      await change(await this.database());
       this.failed = false;
       return true;
     } catch {
@@ -48,26 +82,36 @@ class EncountersState {
     return done;
   }
 
+  private write(change: CampaignChange): Promise<boolean> {
+    return this.change((store) => store.change(change));
+  }
+
   /**
-   * Reads the encounters and the fight; called each time the area opens. A change made meanwhile (a quick "+ New"
-   * while the database still opens) must not be undone by it: the read starts only after the writes of the changes so
-   * far, and runs again when another change comes during it. Without that the read put back the list from before the
-   * new encounter, whose page then said "not found".
+   * Reads the campaigns, the encounters and the fight; called each time the area opens. A change made meanwhile (a
+   * quick "+ New" while the database still opens) must not be undone by it: the read starts only after the writes of
+   * the changes so far, and runs again when another change comes during it. Without that the read put back the list
+   * from before the new encounter, whose page then said "not found".
    */
   async load(): Promise<void> {
-    await this.run(async (store) => {
+    const read = await this.run(async (store) => {
       let seen: number;
+      let campaigns: DmCampaign[];
       let list: Encounter[];
       let fight: Fight | null;
       do {
         seen = this.changes;
         await this.written;
+        await this.settle(store);
+        campaigns = await store.campaigns();
         list = (await store.encounters()).map(encounterOf);
         fight = await store.fight();
       } while (seen !== this.changes);
+      this.campaigns = campaigns;
       this.list = list;
       this.fight = fight && fightOf(fight);
     });
+    // Without a database the area still works until the page is closed.
+    if (!read && !this.campaigns.length) this.campaigns = [this.first()];
     this.ready = true;
   }
 
@@ -80,17 +124,79 @@ class EncountersState {
     // A plain copy: the list's items are the state's proxies, which IndexedDB can't store.
     const changed = { ...($state.snapshot(encounter) as Encounter), changed: new Date().toISOString() };
     this.list = [changed, ...this.list.filter((e) => e.id !== changed.id)];
-    return this.change((store) => store.putEncounter(changed));
+    return this.write({ encounters: [changed] });
   }
 
-  /** Adds or replaces encounters from a campaign file, keeping when each was last changed. */
-  add(...list: Encounter[]): Promise<boolean> {
-    const ids = new Set(list.map((e) => e.id));
-    this.list = [...list, ...this.list.filter((e) => !ids.has(e.id))].sort((a, b) =>
+  /** The encounters of one campaign, the newest changed first. */
+  of(campaignId: string): Encounter[] {
+    return this.list.filter((e) => e.campaignId === campaignId);
+  }
+
+  /** Opens a campaign: the Session and Encounters places show it from now on. */
+  open(id: string): void {
+    dmSettings.set({ openCampaign: id });
+  }
+
+  /** A new campaign, open right away. */
+  addCampaign(name: string): Promise<boolean> {
+    const campaign = newCampaign(name, new Date());
+    this.campaigns = [...this.campaigns, campaign];
+    this.open(campaign.id);
+    return this.write({ campaigns: [campaign] });
+  }
+
+  /**
+   * Changes a campaign, found by its id: a text box can save once more when another campaign is open or this one is
+   * gone.
+   */
+  async changeCampaign(id: string, change: (campaign: DmCampaign) => DmCampaign): Promise<boolean> {
+    const now = this.campaigns.find((c) => c.id === id);
+    if (!now) return true;
+    const changed = change($state.snapshot(now) as DmCampaign);
+    this.campaigns = this.campaigns.map((c) => (c.id === id ? changed : c));
+    return this.write({ campaigns: [changed] });
+  }
+
+  /** Deletes a campaign and its encounters; a new, empty one takes the place of the last. */
+  removeCampaign(id: string): Promise<boolean> {
+    const encounters = this.of(id).map((e) => e.id);
+    const rest = this.campaigns.filter((c) => c.id !== id);
+    const fresh = rest.length ? [] : [newCampaign('', new Date())];
+    this.campaigns = [...rest, ...fresh];
+    this.list = this.list.filter((e) => e.campaignId !== id);
+    return this.write({ campaigns: fresh, gone: { campaigns: [id], encounters } });
+  }
+
+  /**
+   * What a campaign file holds, added to what is here, keeping when each encounter was last changed. A file with its
+   * campaign adds or replaces that one and opens it; the empty campaign of a first visit makes room for it. An older
+   * file has no campaign: its encounters and names go into the open one, but an encounter that is here already stays
+   * in its campaign, with who is in it.
+   */
+  async addFile(file: Pick<LoadedFile, 'campaign' | 'encounters' | 'party'>): Promise<boolean> {
+    if (!this.ready) await this.load();
+    // The fields are drawn afresh for the file. A text typed while it was read, saved only as its box goes away, would
+    // write the list from before the file back.
+    typing.flush();
+    const open = this.campaign!;
+    const names = file.party ?? [];
+    const campaign = file.campaign ?? withNames($state.snapshot(open) as DmCampaign, names.join(','));
+    const room = file.campaign && open.id !== campaign.id && isUntouched(open, this.list) ? [open.id] : [];
+    const encounters = file.encounters.map((encounter): Encounter => {
+      if (file.campaign) return { ...encounter, campaignId: campaign.id };
+      const here = $state.snapshot(this.list.find((e) => e.id === encounter.id)) as Encounter | undefined;
+      return { ...encounter, campaignId: here?.campaignId ?? campaign.id, party: here?.party ?? encounter.party };
+    });
+    const ids = new Set(encounters.map((e) => e.id));
+    this.campaigns = [...this.campaigns.filter((c) => c.id !== campaign.id && !room.includes(c.id)), campaign].sort(
+      (a, b) => a.created.localeCompare(b.created),
+    );
+    this.list = [...encounters, ...this.list.filter((e) => !ids.has(e.id))].sort((a, b) =>
       b.changed.localeCompare(a.changed),
     );
+    this.open(campaign.id);
     this.loads += 1;
-    return this.change((store) => store.putEncounter(...list));
+    return this.write({ campaigns: [campaign], encounters, gone: { campaigns: room } });
   }
 
   /**
@@ -99,7 +205,7 @@ class EncountersState {
    */
   remove(id: string): Promise<boolean> {
     this.list = this.list.filter((e) => e.id !== id);
-    return this.change((store) => store.deleteEncounter(id));
+    return this.write({ gone: { encounters: [id] } });
   }
 
   /**

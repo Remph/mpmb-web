@@ -65,8 +65,8 @@ async function fightWithLoot(page: Page, item: string): Promise<void> {
   await page.getByLabel('What').press('Tab');
   await page.getByLabel('Kind').selectOption('magic');
   await page.getByLabel('Where from').selectOption('');
-  await page.getByRole('button', { name: 'Change' }).click();
-  await page.getByLabel('Players, separated by commas').fill('Ysolde');
+  await page.getByRole('button', { name: '+ Type a name' }).click();
+  await page.getByLabel('Names, separated by commas').fill('Ysolde');
   await page.getByRole('button', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'Start the fight' }).click();
   const window = page.getByRole('dialog', { name: 'Initiative' });

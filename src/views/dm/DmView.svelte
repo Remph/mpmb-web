@@ -2,7 +2,7 @@
   The game master's area: its own top bar and places, on the game master's device only. Nothing from the players'
   sheets comes in here. A script of its own, loaded the first time the area opens (App.svelte), with the monsters that
   come with the app.
-  Places: the fight, the encounters and the monsters.
+  Places: the session (the open campaign), the fight, the encounters and the monsters.
 -->
 <script lang="ts">
   import type { Lang } from '../../i18n.ts';
@@ -11,6 +11,7 @@
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
   import srdCreatures from '../../dm/data/srd-creatures.json';
+  import { campaignName } from '../../dm/campaign.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { statBlockText } from '../../dm/parse.ts';
@@ -23,6 +24,7 @@
   import FightScreen from './FightScreen.svelte';
   import MonsterEditor from './MonsterEditor.svelte';
   import MonsterLibrary from './MonsterLibrary.svelte';
+  import SessionPage from './SessionPage.svelte';
 
   interface Props {
     place: DmPlace;
@@ -70,13 +72,16 @@
     };
   });
   const subtitle = $derived.by(() => {
+    const campaign = encounters.campaign ? campaignName(encounters.campaign, d) : '';
+    if (place.place === 'session') return campaign || d.session;
     if (place.place === 'fight') return encounters.fight?.name ?? d.fight;
-    if (place.place === 'encounters') return d.encounters;
+    if (place.place === 'encounters') return [campaign, d.encounters].filter(Boolean).join(' · ');
     if (place.place === 'monsters') return d.monsters;
     return `${d.monsters} · ${place.place === 'edit' ? d.changeMonster : d.newMonster}`;
   });
   /** The area's places in the top bar; the one open is marked. */
   const tabs = $derived([
+    { href: dmHref({ place: 'session' }), label: d.session, open: place.place === 'session' },
     { href: dmHref({ place: 'fight' }), label: d.fight, open: place.place === 'fight' },
     { href: dmHref({ place: 'encounters', id: null }), label: d.encounters, open: place.place === 'encounters' },
     {
@@ -158,7 +163,9 @@
   {#if encounters.failed && !onMonsters}
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
-  {#if place.place === 'fight'}
+  {#if place.place === 'session'}
+    <SessionPage {d} />
+  {:else if place.place === 'fight'}
     <FightScreen {find} {lager} {offers} {campaigns} {turns} {d} locale={lang} />
   {:else if place.place === 'encounters'}
     <EncountersPage {monsters} {find} picked={place.id} {d} locale={lang} />
@@ -242,6 +249,19 @@
   .tabs a[aria-current] {
     background: var(--accent-soft);
     color: var(--accent);
+  }
+
+  /* Phones: four places need the row to themselves, and closer together; the longest words still wrap at 320 px. */
+  @media (width < 700px) {
+    .tabs {
+      flex-wrap: wrap;
+      gap: 0;
+      width: 100%;
+    }
+
+    .tabs a {
+      padding: 0 0.5rem;
+    }
   }
 
   .end {

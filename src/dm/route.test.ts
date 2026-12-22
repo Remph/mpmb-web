@@ -24,6 +24,12 @@ describe('the area in the address', () => {
     expect(dmPlace('#/dm/fight/x')).toBeNull();
   });
 
+  it('opens the session', () => {
+    expect(dmPlace('#/dm/session')).toEqual({ place: 'session' });
+    expect(dmPlace('#/dm/sessions')).toBeNull();
+    expect(dmHref({ place: 'session' })).toBe('#/dm/session');
+  });
+
   it('reads a broken escape as it stands instead of failing', () => {
     expect(dmPlace('#/dm/monsters/%')).toEqual({ place: 'monsters', id: '%' });
   });
