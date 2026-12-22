@@ -115,7 +115,7 @@ test('a turn sent while the service is away arrives once it is back, the bar sta
   await expect(party).toContainText('Your turn goes to the devices in Ashfall.');
   await expect(bram.getByText('Wren · round 1')).toBeVisible();
 
-  // On paper the fixed bar would come back on every page.
+  // It belongs to the screen, not to paper.
   await bram.emulateMedia({ media: 'print' });
   await expect(bram.getByText('Wren · round 1')).toBeHidden();
   await bram.emulateMedia({ media: 'screen' });
@@ -157,4 +157,58 @@ test('a turn sent while the service is away arrives once it is back, the bar sta
   await cora.getByRole('dialog').getByRole('button', { name: 'Forget', exact: true }).click();
   await expect(cora.getByRole('button', { name: 'Type your code' })).toBeVisible();
   await expect(bar(cora)).toHaveCount(0);
+});
+
+/** The strip's and another element's edges in the window, as numbers to compare. */
+const edges = async (page: Page, selector: string): Promise<{ top: number; bottom: number }> => {
+  const box = await page.locator(selector).first().boundingBox();
+  expect(box, selector).not.toBeNull();
+  return { top: box?.y ?? 0, bottom: (box?.y ?? 0) + (box?.height ?? 0) };
+};
+
+test('the strip covers nothing: at the bottom on a phone, at the top on a laptop, also when scrolled', async ({
+  browser,
+}) => {
+  const service = new FakeSync();
+  Object.entries(CODES).forEach(([name, code]) => service.addPlayer(name, code));
+  service.addCampaign('Ashfall', 'Mara', ['Bram']);
+  const bram = await device(browser, service, 'Bram');
+  await bram.getByRole('button', { name: 'New character' }).click();
+  await bram
+    .getByRole('dialog', { name: 'Source selection' })
+    .getByRole('button', { name: 'Apply' })
+    .click({ timeout: 120_000 });
+  await bram.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: 120_000 });
+  await expect(bram.locator('.play')).toBeVisible({ timeout: 120_000 });
+  await bram.setViewportSize({ width: 390, height: 700 });
+  await expect(bram.locator('.tabbar')).toBeVisible();
+
+  const { body } = service.handle('POST', 'https://sync.remph.de/login', {}, { code: CODES.Mara, device: 'Laptop' });
+  const mara = { authorization: `Bearer ${(body as { token: string }).token}` };
+  const turn = { round: 3, now: 'Bram', nowName: 'Wren', next: null, nextName: 'Goblin' };
+  service.handle('PUT', 'https://sync.remph.de/turns/1', mara, turn);
+  const strip = bram.getByText('Wren · round 3');
+  await expect(strip).toBeVisible();
+
+  // Phone: right on the places; hit points and the top bar stay where they were.
+  expect((await edges(bram, '.turn')).bottom).toBeCloseTo((await edges(bram, '.tabbar')).top, 0);
+  // The page's end scrolls clear of it.
+  await bram.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
+  const end = await edges(bram, '.play > :last-child');
+  expect(end.bottom).toBeLessThanOrEqual((await edges(bram, '.turn')).top);
+
+  // Laptop: along the top, still there when scrolled, and the column that sticks stops below it.
+  await bram.setViewportSize({ width: 1280, height: 500 });
+  await bram.evaluate('window.scrollTo(0, 0)');
+  const top = await edges(bram, '.turn');
+  expect(top.top).toBe(0);
+  expect((await edges(bram, 'header')).top).toBeGreaterThanOrEqual(top.bottom);
+  await bram.evaluate('window.scrollTo(0, 200)');
+  await expect(strip).toBeInViewport({ ratio: 1 });
+  expect((await edges(bram, '.side.left')).top).toBeGreaterThanOrEqual(top.bottom);
+
+  // Hidden, it gives its room back.
+  await bram.getByRole('button', { name: 'Hide until the next turn' }).click();
+  await bram.evaluate('window.scrollTo(0, 0)');
+  expect((await edges(bram, 'header')).top).toBe(0);
 });

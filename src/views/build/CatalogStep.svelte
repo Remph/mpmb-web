@@ -175,7 +175,7 @@
 
   .detail {
     position: sticky;
-    top: 0.75rem;
+    top: calc(0.75rem + var(--turn-top));
     min-width: 0;
     padding: 1rem;
     border: 1px solid var(--line);
