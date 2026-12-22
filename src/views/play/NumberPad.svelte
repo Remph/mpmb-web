@@ -49,7 +49,18 @@
     if (amount > 0 || digits === '0') onapply(amount);
   }
 
+  /**
+   * Whether the player went to a button with Tab. Until then the focus sits on the first key (the window's own doing)
+   * or on the one last tapped, and Enter after a typed number applies it; on a button they went to, Enter is that
+   * button's: on Cancel it once took the damage.
+   */
+  let tabbed = false;
+
   function keydown(event: KeyboardEvent) {
+    // Ctrl+1 is the browser's (its first tab), not a digit.
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key === 'Tab') tabbed = true;
+    if (event.key === 'Enter' && tabbed && event.target instanceof HTMLButtonElement) return;
     if (/^\d$/.test(event.key)) press(event.key);
     else if (event.key === 'Backspace') digits = digits.slice(0, -1);
     else if (event.key === 'Enter') apply();
@@ -58,7 +69,7 @@
   }
 </script>
 
-<svelte:window onkeydown={keydown} />
+<svelte:window onkeydown={keydown} onpointerdown={() => (tabbed = false)} />
 
 <Modal {title} onescape={onclose} closeLabel={t.close}>
   {@render top?.()}
