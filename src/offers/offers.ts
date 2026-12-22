@@ -11,6 +11,12 @@ export type OfferWindow =
   | { kind: 'decide'; offer: Offer }
   | { kind: 'result'; offer: Offer };
 
+/**
+ * A window closed with Later or ✕ while the player still owes something there (an answer, a roll, a character to
+ * put the item in, the game master's call) comes back after this long, so a hand-out isn't forgotten until a reload.
+ */
+export const REMIND_MS = 2 * 60 * 1000;
+
 /** States in which an offer still waits for someone. */
 const RUNNING: readonly OfferState[] = ['open', 'contested', 'rolling', 'won'];
 
@@ -21,8 +27,8 @@ export const replyOf = (offer: Offer, player: string): OfferReply | undefined =>
   offer.replies.find((reply) => reply.player === player);
 
 /**
- * Each step of an offer once: a window closed with Later comes back only when the offer moves on. The winner putting
- * the item into a character is no news to the others: they heard who got it when it was won.
+ * Each step of an offer once: a window closed with Later stays closed for this step (REMIND_MS aside). The winner
+ * putting the item into a character is no news to the others: they heard who got it when it was won.
  */
 export const stepKey = (offer: Offer): string =>
   `${offer.id}:${offer.state === 'taken' ? 'won' : offer.state}:${offer.round}`;
@@ -37,6 +43,18 @@ interface Seen {
   closed: ReadonlySet<string>;
   /** Offers this device saw while they still ran: only those show how they ended. */
   followed: ReadonlySet<number>;
+}
+
+/**
+ * Whether an offer still waits for this player: their answer, their roll, a character to put the item in, or the game
+ * master's call. In a roll-off a player who rolled only waits for the others.
+ */
+export function owes(offer: Offer, player: string, leads: (campaign: number) => boolean): boolean {
+  const reply = replyOf(offer, player);
+  if (offer.state === 'open') return reply?.answer === null;
+  if (offer.state === 'rolling') return Boolean(reply?.rolling) && reply?.roll === null;
+  if (offer.state === 'won') return offer.winner === player;
+  return offer.state === 'contested' && leads(offer.campaign);
 }
 
 /**

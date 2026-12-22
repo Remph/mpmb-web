@@ -35,6 +35,21 @@ async function device(browser: Browser, service: FakeSync, name: keyof typeof CO
   return page;
 }
 
+/** Moves the page's clock two minutes on: the time after which a window closed with something owed comes back. */
+async function twoMinutesLater(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const ahead = Date.now() + 2 * 60 * 1000 - performance.now();
+    Date.now = () => ahead + performance.now();
+  });
+}
+
+/** Waits until the page has read the hand-outs twice more, so what a read brings back is on screen. */
+async function twoReads(page: Page): Promise<void> {
+  const read = () => page.waitForResponse((answer) => answer.url().endsWith('/offers'));
+  await read();
+  await read();
+}
+
 /** The game master's fight against a goblin, with one magic item found afterwards in the loot pile from the start. */
 async function fightWithLoot(page: Page, item: string): Promise<void> {
   await page.goto('./#/dm/encounters');
@@ -153,7 +168,8 @@ test('an item given to one player goes into their character, and the Lager lists
   await won.getByRole('button', { name: 'Later' }).click();
   await expect(won).toBeHidden();
   expect(service.offers.offers[0]?.state).toBe('won');
-  await bram.reload();
+  // Nobody has it yet, so the window comes back by itself after two minutes, without a reload.
+  await twoMinutesLater(bram);
   await won.getByRole('button', { name: 'Put it in Wren' }).click({ timeout: STARTUP });
   await expect(won).toBeHidden({ timeout: STARTUP });
   await expect(bram).toHaveURL((url) => url.hash.startsWith('#/character/'));
@@ -197,7 +213,7 @@ test('an offer that comes up while a player types is not answered by the keys', 
   await expect(odd).toBeHidden();
 
   // On the start page the window asks for a character. It covers the page, so the player closes it to open one, and
-  // it comes back with the text; closed after that, it stays closed.
+  // it comes back with the text; closed after that, the next character opening doesn't bring it back.
   await bram.goto('./#/');
   await expect(bram.getByRole('button', { name: 'New character' })).toBeVisible();
   service.handle('POST', 'https://sync.remph.de/offers', mara, { campaign: 1, name: 'Cloak of Protection' });
@@ -210,6 +226,49 @@ test('an offer that comes up while a player types is not answered by the keys', 
   await expect(cloak).toContainText('needs attunement');
   await cloak.getByRole('button', { name: 'Close' }).click();
   await expect(cloak).toBeHidden();
+});
+
+test('a window that comes back waits for the one on screen, and not at all once the player rolled', async ({
+  browser,
+}) => {
+  const service = table();
+  const as = (name: keyof typeof CODES) => {
+    const { body } = service.handle('POST', 'https://sync.remph.de/login', {}, { code: CODES[name], device: 'Phone' });
+    return { authorization: `Bearer ${(body as { token: string }).token}` };
+  };
+  const [mara, cora] = [as('Mara'), as('Cora')];
+  const send = (who: { authorization: string }, path: string, body: unknown) =>
+    expect(service.handle('POST', `https://sync.remph.de/offers${path}`, who, body).status).toBeLessThan(300);
+  const bram = await device(browser, service, 'Bram');
+  const ask = (item: string) => bram.getByRole('dialog', { name: `Mara hands out ${item}` });
+
+  send(mara, '', { campaign: 1, name: 'Wand of Web' });
+  await ask('Wand of Web').getByRole('button', { name: 'Close' }).click();
+  send(mara, '', { campaign: 1, name: 'Cloak of Protection' });
+  await expect(ask('Cloak of Protection')).toBeVisible();
+  // The wand's time is up while the cloak's window is open: swapped in now, it would take the tap meant for the cloak.
+  await twoMinutesLater(bram);
+  await twoReads(bram);
+  await expect(ask('Wand of Web')).toBeHidden();
+  await ask('Cloak of Protection').getByRole('button', { name: 'Want' }).click();
+  await ask('Wand of Web').getByRole('button', { name: 'Pass' }).click();
+  await expect(ask('Wand of Web')).toBeHidden();
+  const answerOf = (offer: number) => service.offers.offers[offer]?.replies.find((reply) => reply.player === 'Bram');
+  expect([answerOf(0)?.answer, answerOf(1)?.answer]).toEqual(['pass', 'want']);
+
+  // A roll-off: once Bram rolled, only the others are waited for, so his closed window stays closed.
+  send(cora, '/2/answer', { want: true });
+  send(mara, '/2/decide', { roll: true });
+  const roll = ask('Roll off for Cloak of Protection');
+  await roll.getByRole('button', { name: 'Close' }).click();
+  await twoMinutesLater(bram);
+  await roll.getByRole('button', { name: 'Roll a d20' }).click();
+  await expect(roll.getByRole('button', { name: 'Rolled' })).toBeDisabled();
+  await roll.getByRole('button', { name: 'Close' }).click();
+  await expect(roll).toBeHidden();
+  await twoMinutesLater(bram);
+  await twoReads(bram);
+  await expect(roll).toBeHidden();
 });
 
 test('a hand-out taken back leaves the loot row free, also after the service forgot it', async ({ browser }) => {

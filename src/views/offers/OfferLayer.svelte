@@ -6,7 +6,15 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
-  import { answered, charactersFor, nextWindow, replyOf, wanting, type OfferWindow } from '../../offers/offers.ts';
+  import {
+    answered,
+    charactersFor,
+    nextWindow,
+    owes,
+    replyOf,
+    wanting,
+    type OfferWindow,
+  } from '../../offers/offers.ts';
   import type { Offer, OfferReply } from '../../offers/protocol.ts';
   import Modal from '../../popups/Modal.svelte';
   import { offerItemText, type OfferItemText } from '../../offers/item-text.ts';
@@ -89,6 +97,13 @@
   const laterRead = (offer: Offer) => offers.close(offer, nowhereToLook(offer));
   $effect(() => {
     if (lookIn !== null) untrack(() => offers.reopenUnread());
+  });
+  // Each read of the list, and each window closed, looks for closed ones to bring back. Never while another is on
+  // screen: the two have their buttons in the same place, so a tap meant for one item would answer for the other.
+  $effect(() => {
+    void offers.list;
+    const me = player;
+    if (me !== null && shown === null) untrack(() => offers.remindDue((offer) => owes(offer, me, leads)));
   });
 
   // The game master's answers window, once open (by itself when several want it), stays through the roll-off and its

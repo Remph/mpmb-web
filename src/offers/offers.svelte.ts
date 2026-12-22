@@ -4,7 +4,7 @@
 import { LAGER_POLL_MS } from '../lager/lager.svelte.ts';
 import { SyncOffline, type OfferDecision, type SyncApi } from '../sync/api.ts';
 import type { KeyValues } from '../sync/account.ts';
-import { running, stepKey } from './offers.ts';
+import { REMIND_MS, running, stepKey } from './offers.ts';
 import type { Offer } from './protocol.ts';
 
 export type OffersStatus = 'off' | 'loading' | 'ready' | 'offline' | 'error';
@@ -51,6 +51,8 @@ export class OfferStore {
   closed: string[] = $state([]);
   /** Those of `closed` whose window couldn't say what the item does, as no character was open to read it in. */
   private unread: string[] = [];
+  /** When each of `closed` was closed: those that still wait for the player come back in a while (`remindDue`). */
+  private readonly closedAt = new Map<string, number>();
   /** Offers seen while they still ran, so this device shows how they ended. */
   followed: number[] = $state([]);
   /** The offer whose answers the game master asked to see (from the loot pile), or null. */
@@ -75,6 +77,7 @@ export class OfferStore {
     /** The player's name, or null without a sync code. */
     readonly player: () => string | null,
     private readonly storage: KeyValues | null = browserStorage(),
+    private readonly clock: () => number = () => Date.now(),
   ) {
     this.pending = this.readTaken();
   }
@@ -128,6 +131,7 @@ export class OfferStore {
       this.list = [];
       this.closed = [];
       this.unread = [];
+      this.closedAt.clear();
       this.followed = [];
     }
     this.of = player;
@@ -191,13 +195,29 @@ export class OfferStore {
   /**
    * Closes the window of an offer's current step; it comes back when the offer moves on. An `unread` one, whose
    * window asked the player to open a character first, also comes back once they did (`reopenUnread`): the window
-   * covers the page, so they have to close it to get to their characters.
+   * covers the page, so they have to close it to get to their characters. One that still waits for the player
+   * comes back by itself in a while (`remindDue`).
    */
   close(offer: Offer, unread = false): void {
     const key = stepKey(offer);
     if (unread) this.unread.push(key);
+    this.closedAt.set(key, this.clock());
     if (!this.closed.includes(key)) this.closed = [...this.closed, key];
     if (this.opened === offer.id) this.opened = null;
+  }
+
+  /**
+   * Brings back the windows closed REMIND_MS ago or longer whose offer still waits for this player (`owed`). Asked now
+   * and not when the window closed: they may have answered or rolled on another device since.
+   */
+  remindDue(owed: (offer: Offer) => boolean): void {
+    const before = this.clock() - REMIND_MS;
+    const due = this.list
+      .filter((offer) => (this.closedAt.get(stepKey(offer)) ?? Infinity) <= before && owed(offer))
+      .map(stepKey);
+    if (!due.length) return;
+    due.forEach((key) => this.closedAt.delete(key));
+    this.closed = this.closed.filter((key) => !due.includes(key));
   }
 
   /** A character is open now: the windows closed to open it show again, once. */
