@@ -27,6 +27,7 @@ function sheets(mpmb: (text: string) => string = (text) => text, after: OpenChar
   const open = (id: string): OpenCharacter => ({
     meta: { id, name: id } as OpenCharacter['meta'],
     fields: Object.fromEntries(Array.from({ length: ROWS }, (_, i) => [`Extra.Magic Item ${i + 1}`, view('')])),
+    savedSpells: false,
     menu: [],
     status: 'saved',
     images: {},

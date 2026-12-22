@@ -35,6 +35,8 @@ export interface OpenCharacter {
   meta: CharacterMeta;
   /** The fields as the engine shows them (value and Format text). */
   fields: FieldViews;
+  /** Whether the saved copy holds spells: what the page goes by until the engine has filled in `fields`. */
+  savedSpells: boolean;
   menu: MenuNode[];
   status: 'opening' | 'working' | 'saving' | 'saved' | 'error' | 'elsewhere' | 'readonly';
   /** The portrait and organisation symbol. */

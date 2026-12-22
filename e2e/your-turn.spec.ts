@@ -9,8 +9,13 @@ import { routeSync } from './fake-service.ts';
 const CODES = { Mara: 'cedar-falcon-moss-tide', Bram: 'amber-quill-stone-fern', Cora: 'lumen-harbor-twig-salt' };
 
 /** A device of one player, signed in with their code on the start page. */
-async function device(browser: Browser, service: FakeSync, name: keyof typeof CODES): Promise<Page> {
-  const context = await browser.newContext({ storageState: NO_GUIDE });
+async function device(
+  browser: Browser,
+  service: FakeSync,
+  name: keyof typeof CODES,
+  reducedMotion: 'reduce' | 'no-preference' = 'reduce',
+): Promise<Page> {
+  const context = await browser.newContext({ storageState: NO_GUIDE, reducedMotion });
   await routeSync(context, service);
   const page = await context.newPage();
   await page.goto('./');
@@ -235,4 +240,55 @@ test('the strip covers nothing: at the bottom on a phone, at the top on a laptop
   await bram.getByRole('button', { name: 'Hide until the next turn' }).click();
   await bram.evaluate('window.scrollTo(0, 0)');
   expect((await edges(bram, 'header')).top).toBe(0);
+});
+
+/** Every place the start page's header had from now on, and the room the strip kept at each. */
+const WATCH_HEADER = `(() => {
+  const header = document.querySelector('header');
+  window.headerSeen = [];
+  const look = () => {
+    const room = parseFloat(document.documentElement.style.getPropertyValue('--turn-height')) || 0;
+    window.headerSeen.push([Math.round(header.getBoundingClientRect().top), Math.round(room)]);
+    requestAnimationFrame(look);
+  };
+  look();
+})()`;
+
+test('with motion the strip slides in and out, and the page and what sticks to its edge go along', async ({
+  browser,
+}) => {
+  const service = new FakeSync();
+  service.addPlayer('Mara', CODES.Mara);
+  service.addPlayer('Bram', CODES.Bram);
+  const campaign = service.addCampaign('Ashfall', 'Mara', ['Bram']);
+  const bram = await device(browser, service, 'Bram', 'no-preference');
+  await bram.evaluate(WATCH_HEADER);
+  const strip = bram.locator('.turn');
+  const seen = async () => (await bram.evaluate('window.headerSeen.splice(0)')) as [top: number, room: number][];
+  const between = (rows: [number, number][], full: number) => rows.filter(([top]) => top > 0 && top < full);
+
+  service.turns.turns.push({
+    campaign,
+    round: 1,
+    now: 2,
+    nowName: 'Wren',
+    next: null,
+    nextName: '',
+    updated: Date.now(),
+  });
+  await expect(strip).toHaveCSS('height', '46px');
+  const arriving = await seen();
+  const full = arriving.at(-1)?.[0] ?? 0;
+  expect(full).toBeGreaterThan(0);
+  expect(between(arriving, full).length).toBeGreaterThan(0);
+  // The room is never ahead of the strip, not even for the first frame: it follows it, a pixel of rounding aside.
+  expect(arriving.every(([top, room]) => room <= top + 1)).toBe(true);
+
+  await strip.getByRole('button', { name: 'Hide until the next turn' }).click();
+  await expect(strip).toHaveCount(0);
+  await expect.poll(() => bram.evaluate(`document.documentElement.style.getPropertyValue('--turn-height')`)).toBe('');
+  const leaving = await seen();
+  expect(between(leaving, full).length).toBeGreaterThan(0);
+  // The room is never given up while the strip still pushes the page down.
+  expect(between(leaving, full).every(([, room]) => room > 0)).toBe(true);
 });

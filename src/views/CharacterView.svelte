@@ -116,8 +116,13 @@
       ] as const
     ).filter(([key]) => !(wide && key === 'checks') && !(key === 'spells' && !hasSpells)),
   );
-  /** The Spells tab only for a character with spell sheet pages. */
-  const hasSpells = $derived(readSpells(open.fields).length > 0);
+  /** Whether the engine has filled in the sheet yet: right after opening there are no fields for a moment. */
+  const filledIn = $derived(Object.keys(open.fields).length > 0);
+  /**
+   * The Spells tab only for a character with spells. Until the sheet is filled in the saved copy says so: the tab came
+   * late otherwise and pushed the others aside, just as the player reached for one.
+   */
+  const hasSpells = $derived(filledIn ? readSpells(open.fields).length > 0 : open.savedSpells);
   const shownTab = $derived((wide && tab === 'checks') || (tab === 'spells' && !hasSpells) ? 'combat' : tab);
 
   const phoneTabs = $derived(tabs.filter(([key]) => !MORE_TABS.includes(key)));
@@ -183,7 +188,7 @@
   const fields = $derived(open.fields);
   const disabled = $derived(readOnly(open.status));
   /** Open in another tab before this one loaded its sheet (see store/tab-lock.ts). */
-  const elsewhereOnly = $derived(open.status === 'elsewhere' && Object.keys(open.fields).length === 0);
+  const elsewhereOnly = $derived(open.status === 'elsewhere' && !filledIn);
   const change = (steps: Step[]) => void session.change(steps);
   /** The ult charges card only while its homebrew switch is on; the values stay with the character either way. */
   const ult = $derived(homebrew.switches.ultCharges ? readUlt(open.meta.homebrew?.ult) : null);
@@ -853,13 +858,15 @@
   /*
    * Motion: a tab's page fades up as it comes in, and on phones the bar over the lit place grows from its middle. Only
    * while it moves does the page carry a `translate` (a fixed element inside would follow it for those 180 ms).
+   * Not the windows a tab holds (the Lager, a potion, a spell's text): this rule would win over their own movement, so
+   * the Lager faded in on the spot instead of coming in from the right.
    */
   @media (prefers-reduced-motion: no-preference) {
     .tab-moved .tabbar button.lit::before {
       animation: tab-lit 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .tab-moved #tab-panel > :global(*) {
+    .tab-moved #tab-panel > :global(:not(dialog)) {
       animation: tab-in 180ms ease-out;
     }
 

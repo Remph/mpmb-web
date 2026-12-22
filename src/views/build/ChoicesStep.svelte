@@ -11,6 +11,7 @@
   import type { Choice, ChoiceOption } from '../../engine/choices.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import { glideOrJump } from '../../motion.ts';
 
   interface Props {
     info: BuilderInfo;
@@ -95,7 +96,7 @@
   function show(choice: Choice) {
     selectedId = choice.id;
     query = '';
-    optionsIntoView('smooth');
+    optionsIntoView(glideOrJump());
   }
 
   /** Upright on an iPad the options sit below the list: brings them into view when they start low. */

@@ -1,9 +1,20 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- spell levels, rows and counts are the test data */
 import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
+import { blankSheet } from '../engine/sheet.ts';
+import { diffCharacter } from '../engine/sheet-data.ts';
 import { valueOf } from './read.ts';
 import { viewsOf } from '../worker/views.ts';
-import { freeRow, isReady, preparedCount, readSpells, spellMark, spellPages, spellText } from './spells.ts';
+import {
+  freeRow,
+  isReady,
+  preparedCount,
+  readSpells,
+  savesSpells,
+  spellMark,
+  spellPages,
+  spellText,
+} from './spells.ts';
 import type { SpellSource } from './spells.ts';
 
 // What the reference characters' spell sheet pages show in Acrobat.
@@ -13,6 +24,22 @@ const wizard = viewsOf(openSheet(referenceSheet('wizard10-evoker')).doc);
 /** Each source with its levels and spell names, as on the sheet. */
 const outline = (sources: SpellSource[]): [string, [number, string[]][]][] =>
   sources.map((s) => [s.title, s.levels.map((l): [number, string[]] => [l.level, l.spells.map((sp) => sp.name)])]);
+
+describe('a saved character', () => {
+  it('says whether it has spells before the engine has opened it', () => {
+    const saved = diffCharacter(blankSheet(), referenceSheet('paladin8-warlock2')).fields;
+    expect(savesSpells(saved)).toBe(true);
+    expect(savesSpells(diffCharacter(blankSheet(), referenceSheet('wizard10-evoker')).fields)).toBe(true);
+    expect(savesSpells({})).toBe(false);
+    // A spell page with nothing but its header, captions, a divider, hidden lines and the glossary.
+    const rows = ['setheader##paladin##0', 'setcaptions##pr', 'setdivider##1', 'hidethisline', 'setglossary', ''];
+    expect(
+      savesSpells(Object.fromEntries(rows.map((value, row) => [`P6.SSfront.spells.remember.${row}`, { value }]))),
+    ).toBe(false);
+    // The template's own row is no page of the character's.
+    expect(savesSpells({ 'spells.remember.1': { value: 'bless##checkbox##paladin' } })).toBe(false);
+  });
+});
 
 describe('spell sheet', () => {
   it('finds the spell pages in page order', () => {

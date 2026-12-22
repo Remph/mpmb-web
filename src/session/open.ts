@@ -1,6 +1,7 @@
 // Opening and leaving one character, and who may change it: this tab or another (store/tab-lock.ts), this device or
 // another of the player's (the lease, sync/sync.svelte.ts).
 import { SHEET_ID } from '../engine/sheet-id.ts';
+import { savesSpells } from '../play/spells.ts';
 import { loadSheetPack } from '../sheet-versions.ts';
 import { fill } from '../i18n.ts';
 import { UpdateLeft } from '../session-texts.ts';
@@ -62,7 +63,7 @@ export abstract class SessionOpen extends SessionPoints {
     const free = await this.tabLock.take(id, steal);
     if (!mine()) return true;
     if (!free) {
-      this.current = { meta: found.meta, fields: {}, menu: [], status: 'elsewhere', images: {} };
+      this.current = { meta: found.meta, fields: {}, savedSpells: false, menu: [], status: 'elsewhere', images: {} };
       this.note('info', this.t.openElsewhere, undefined, {
         action: { label: this.t.takeOver, run: () => void this.takeOver() },
       });
@@ -193,7 +194,14 @@ export abstract class SessionOpen extends SessionPoints {
    */
   private async openSheet(stored: StoredCharacter, watching: Lease | null): Promise<void> {
     const id = stored.meta.id;
-    this.current = { meta: stored.meta, fields: {}, menu: [], status: 'opening', images: { ...stored.data.images } };
+    this.current = {
+      meta: stored.meta,
+      fields: {},
+      savedSpells: savesSpells(stored.data.fields),
+      menu: [],
+      status: 'opening',
+      images: { ...stored.data.images },
+    };
     // This opening, not a later one of the same character (read back: Svelte's state wraps the object).
     const shown = this.current;
     try {
