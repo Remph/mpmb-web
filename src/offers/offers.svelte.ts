@@ -1,7 +1,7 @@
 // The hand-outs of the player's campaigns as this page keeps them: read from the sync service every few seconds
 // while the page is shown and the player has a sync code, since an offer can come at any moment of the session and
 // should pop up on every device at the table. Like the Lager, it needs the code but not auto sync.
-import { LAGER_POLL_MS } from '../lager/lager.svelte.ts';
+import { NewsFeed } from '../news/feed.ts';
 import { SyncOffline, type OfferDecision, type SyncApi } from '../sync/api.ts';
 import type { KeyValues } from '../sync/account.ts';
 import { REMIND_MS, running, stepKey } from './offers.ts';
@@ -60,8 +60,6 @@ export class OfferStore {
   /** The won items already in a sheet whose "taken" hasn't reached the service (kept in localStorage too). */
   pending: TakenOnSheet[] = $state([]);
 
-  private watchers = 0;
-  private timer: ReturnType<typeof setInterval> | null = null;
   /** Changes made so far: a read that started before one may answer with the offer from before it. */
   private changes = 0;
   /** Reads on their way, and answers so far. On a bad line, reads overtake each other. */
@@ -78,6 +76,7 @@ export class OfferStore {
     readonly player: () => string | null,
     private readonly storage: KeyValues | null = browserStorage(),
     private readonly clock: () => number = () => Date.now(),
+    private readonly news = new NewsFeed(api),
   ) {
     this.pending = this.readTaken();
   }
@@ -140,7 +139,7 @@ export class OfferStore {
     const answers = this.answers;
     this.reading += 1;
     try {
-      const list = await this.api.offers();
+      const { offers: list } = await this.news.read();
       this.answers += 1;
       // A change answered meanwhile already put the newer offer in; this read may be from before it.
       if (this.changes !== changes || this.player() !== player) return false;
@@ -173,23 +172,7 @@ export class OfferStore {
 
   /** Keeps the list fresh while the caller is shown; returns the function that stops that. */
   watch(): () => void {
-    this.watchers += 1;
-    if (this.watchers === 1) {
-      void this.refresh();
-      this.timer = setInterval(() => {
-        if (typeof document === 'undefined' || document.visibilityState === 'visible') this.look();
-      }, LAGER_POLL_MS);
-    }
-    let stopped = false;
-    return () => {
-      if (stopped) return;
-      stopped = true;
-      this.watchers -= 1;
-      if (this.watchers === 0 && this.timer) {
-        clearInterval(this.timer);
-        this.timer = null;
-      }
-    };
+    return this.news.watch(this);
   }
 
   /**

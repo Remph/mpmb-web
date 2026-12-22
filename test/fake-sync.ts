@@ -6,6 +6,7 @@
 // addCampaign and addInvite; a fake with none keeps one Lager that every player shares, as the service did before
 // campaigns.
 import { applyOps, EMPTY_LAGER, type Lager, type Op } from '../src/lager/lager.ts';
+import { FIRST_CAMPAIGN } from '../src/news/protocol.ts';
 import { FakeOffers } from './fake-offers.ts';
 import { FakeTurns } from './fake-turns.ts';
 
@@ -344,6 +345,7 @@ export class FakeSync {
       this.devices.splice(at, 1);
       return answer(NO_CONTENT);
     }
+    if (method === 'GET' && path === '/news') return this.news(url, device);
     if (path === '/lager') return this.lagerRoute(method, url, device, input);
     if (path === '/offers' || path.startsWith('/offers/')) return this.offers.route(method, path, device.player, input);
     if (path === '/turns' || path.startsWith('/turns/')) return this.turns.route(method, path, device.player, input);
@@ -435,6 +437,19 @@ export class FakeSync {
     const mine = this.campaignsOf(device.player);
     const found = asked === undefined || asked === null ? mine[0] : mine.find((c) => c.id === asked);
     return found ?? refuse(FORBIDDEN, 'not in this campaign');
+  }
+
+  /** GET /news[?lager=first|:campaign], as server/news.ts: GET /offers and GET /turns in one, and the Lager's version. */
+  private news(url: string, device: FakeDevice): FakeAnswer {
+    const read = (route: FakeOffers | FakeTurns, path: string) =>
+      route.route('GET', path, device.player, {}).body as object;
+    const both = { ...read(this.offers, '/offers'), ...read(this.turns, '/turns') };
+    const lager = new URL(url).searchParams.get('lager');
+    if (lager === null) return answer(OK, both);
+    const campaign = this.campaignOf(device, lager === FIRST_CAMPAIGN ? null : lager);
+    if (campaign === null) return answer(OK, { ...both, lager: this.lager.version });
+    if ('lager' in campaign) return answer(OK, { ...both, lager: campaign.lager.version });
+    return campaign.status === FORBIDDEN ? answer(OK, { ...both, lager: null }) : campaign;
   }
 
   /** GET /lager[?campaign=&since=] and POST /lager {campaign, ops}, as server/lager.ts answers them. */

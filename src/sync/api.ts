@@ -1,8 +1,9 @@
 // The sync service's routes as the app calls them (server/README.md has the table). Every answer is JSON; a
 // refusal comes as a SyncRefused with its status, a request that never got an answer (offline, the service down,
 // too slow) as SyncOffline, so the app can tell "try again later" from "the service said no".
+import { FIRST_CAMPAIGN, type News } from '../news/protocol.ts';
 import type { Offer } from '../offers/protocol.ts';
-import type { TurnNews, TurnSend } from '../turns/protocol.ts';
+import type { TurnSend } from '../turns/protocol.ts';
 
 /**
  * Where the service runs, named when the app is built (VITE_SYNC_URL), usually its own subdomain, since many hosts
@@ -243,9 +244,14 @@ export class SyncApi {
     return this.call('POST', '/lager', body, ops.length > SMALL_OPS ? TIMEOUT_MS : QUICK_MS);
   }
 
-  /** The hand-outs of the player's campaigns that still run, and those that ended within the last hour. */
-  async offers(): Promise<Offer[]> {
-    return (await this.call<{ offers: Offer[] }>('GET', '/offers', undefined, QUICK_MS)).offers;
+  /**
+   * The hand-outs of the player's campaigns (those that still run, and those that ended within the last hour), and
+   * where the player has the turn or is next. With `lager` also the version that campaign's Lager is at (null: the
+   * player's first campaign).
+   */
+  news(lager?: number | null): Promise<News> {
+    const path = lager === undefined ? '/news' : `/news?lager=${lager ?? FIRST_CAMPAIGN}`;
+    return this.call('GET', path, undefined, QUICK_MS);
   }
 
   /** The game master offers an item to a campaign's players, or gives it to one of them (`to`); once per `request`. */
@@ -277,11 +283,6 @@ export class SyncApi {
   /** The winner put the item into a character (`place`, its name), by the name the sheet gave it. */
   takeOffer(id: number, place: string, name: string): Promise<Offer> {
     return this.call('POST', `/offers/${id}/taken`, { place, name }, QUICK_MS);
-  }
-
-  /** Where this player has the turn or is next, in the game masters' fights. */
-  async turns(): Promise<TurnNews[]> {
-    return (await this.call<{ turns: TurnNews[] }>('GET', '/turns', undefined, QUICK_MS)).turns;
   }
 
   /** The game master's fight after a turn, for the players' "Your turn" bars. */

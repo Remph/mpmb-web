@@ -36,18 +36,7 @@ import {
   type LagerItem,
   type Op,
 } from './lager.ts';
-import { LAGER_POLL_MS, LagerStore, pollMs, type LagerCampaign } from './lager.svelte.ts';
-
-describe('how often an open Lager asks', () => {
-  test('every 5 seconds in a build that sets nothing, like the site', () => {
-    expect(LAGER_POLL_MS).toBe(5_000);
-    expect(pollMs(undefined)).toBe(5_000);
-  });
-  test('as often as a test build says, but never without a pause', () => {
-    expect(pollMs('500')).toBe(500);
-    expect(['', '0', '-1', 'soon', 'Infinity'].map(pollMs)).toEqual([5_000, 5_000, 5_000, 5_000, 5_000]);
-  });
-});
+import { LagerStore, type LagerCampaign } from './lager.svelte.ts';
 
 const CODE = 'orbit-hazard-melt-ripple';
 const NOW = Date.parse('2026-11-15T18:00:00Z');

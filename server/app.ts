@@ -17,6 +17,7 @@
 //   DELETE /characters/:id/lease      let go
 //   GET    /lager?campaign=c&since=n  campaign c's Lager; only {version} when it is still at n
 //   POST   /lager                     {campaign, ops: [...], request?} -> the Lager after them (a request id counts once)
+//   GET    /news?lager=c              /offers and /turns in one, and the version campaign c's Lager is at
 //   GET    /offers                    running hand-outs of the player's campaigns (and those ended in the last hour)
 //   POST   /offers                    {campaign, name, rarity?, note?, to?, request?} the game master offers an item
 //   POST   /offers/:id/answer         {want} Want or Pass;  POST /offers/:id/roll  a roll-off's d20
@@ -36,6 +37,7 @@ import { adminFont } from './admin-fonts.ts';
 import { forgetOldTries } from './attempts.ts';
 import { campaignFor, campaignParam, campaigns, invitePreview, join } from './campaigns.ts';
 import { endTurns, myTurns, sendTurn } from './turns.ts';
+import { news } from './news.ts';
 import { answerOffer, decideOffer, listOffers, makeOffer, rollOffer, takeOffer } from './offers.ts';
 import { connect, migrate, type Db } from './db.ts';
 import { changeLager, readLager, sinceOf } from './lager.ts';
@@ -171,6 +173,7 @@ async function signedIn(context: Context, device: Device, req: IncomingMessage, 
     const campaign = await campaignFor(context, device, campaignParam(body.campaign));
     return changeLager(context, device, campaign, body);
   }
+  if (what === 'news' && id === undefined && method === 'GET') return news(context, device, queryOf(req.url, 'lager'));
   if (what === 'offers') return offerRoute(context, device, method, id, sub, body);
   if (what === 'turns' && sub === undefined) {
     if (id === undefined && method === 'GET') return myTurns(context, device);

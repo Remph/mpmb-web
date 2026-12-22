@@ -26,7 +26,7 @@ function slowApi() {
   };
   const api = {
     sendTurn: (campaign: number, sent: TurnSend) => answer(`send ${campaign} ${sent.round}`, campaign),
-    turns: () => (failing ? Promise.reject(new SyncOffline()) : Promise.resolve([])),
+    news: () => (failing ? Promise.reject(new SyncOffline()) : Promise.resolve({ offers: [], turns: [] })),
     endTurns: (campaign: number) => answer(`end ${campaign}`, campaign),
   } as unknown as SyncApi;
   const release = async () => {
@@ -138,14 +138,14 @@ describe('TurnStore reading', () => {
   it('asks one question at a time, however long the answer takes', async () => {
     let asked = 0;
     let arrive = () => {};
-    const turns = () => {
+    const news = () => {
       asked++;
-      return new Promise<[]>((resolve) => (arrive = () => resolve([])));
+      return new Promise((resolve) => (arrive = () => resolve({ offers: [], turns: [] })));
     };
-    const store = new TurnStore({ turns } as unknown as SyncApi, () => 'Bram');
+    const store = new TurnStore({ news } as unknown as SyncApi, () => 'Bram');
     store.look();
     store.look();
-    expect(asked).toBe(1);
+    await vi.waitFor(() => expect(asked).toBe(1));
     arrive();
     await vi.waitFor(() => {
       store.look();

@@ -36,9 +36,9 @@ export default defineConfig({
       // The test build also offers the current sheet as this older version (src/sheet-versions.ts), so the
       // update of a character saved on an older sheet can be tested before MPMB releases a new one.
       VITE_TEST_OLD_VERSION: '24.1.0',
-      // And an open Lager asks for changes every half second, not every 5 (src/lager/lager.svelte.ts): the tests
-      // wait for such a read many times.
-      VITE_LAGER_POLL_MS: '500',
+      // And an open page asks for news every half second, not every 5 (src/news/feed.ts): the tests wait for such a
+      // read many times.
+      VITE_POLL_MS: '500',
       // The sync and Lager tests answer in place of a service at this address (e2e/fake-service.ts); it is the one
       // the Content-Security-Policy that preview sends (public/.htaccess) lets the page call.
       VITE_SYNC_URL: 'https://sync.remph.de',

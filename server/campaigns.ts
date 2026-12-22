@@ -83,15 +83,21 @@ export function campaignParam(value: unknown): number | null {
 }
 
 /**
- * The campaign whose Lager a request works on: the one it names, if the player plays in it or leads it, else 403.
+ * The campaign whose Lager a request works on: the one it names, if the player plays in it or leads it, else null.
  * A request that names none (an app from before campaigns) gets the player's oldest campaign, which after the update
  * is the one that kept the old Lager.
  */
-export async function campaignFor({ db }: Context, device: Device, requested: number | null): Promise<number> {
+export async function campaignOf({ db }: Context, device: Device, requested: number | null): Promise<number | null> {
   const rows = await campaignRows(db, device.playerId);
   const found = requested === null ? rows[0] : rows.find((row) => row.id === requested);
-  if (!found) throw new Refusal(FORBIDDEN, 'not in this campaign');
-  return found.id;
+  return found?.id ?? null;
+}
+
+/** The same, refused with 403 when the player isn't in it. */
+export async function campaignFor(context: Context, device: Device, requested: number | null): Promise<number> {
+  const campaign = await campaignOf(context, device, requested);
+  if (campaign === null) throw new Refusal(FORBIDDEN, 'not in this campaign');
+  return campaign;
 }
 
 /** An invite link's token (the part after #/join/ in the app), checked for shape only. */

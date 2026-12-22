@@ -468,6 +468,18 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     expect((await send(anna, { ...fight, round: 0 })).status).toBe(BAD_REQUEST);
     expect((await send(anna, { ...fight, nowName: 'x'.repeat(81) })).status).toBe(BAD_REQUEST);
     expect((await call('GET', '/turns/1', undefined, bram)).status).toBe(NOT_FOUND);
+    // An open page asks for both, and for its Lager's version, in one request.
+    await offer(anna, { name: 'Wand of Web' });
+    const news = async (token: string, query = '') => (await call('GET', `/news${query}`, undefined, token)).body;
+    expect(await news(bram)).toEqual({ offers: await list(bram), turns: await turns(bram) });
+    expect((await list(bram)).length + (await turns(bram)).length).toBe(2);
+    const { version } = (await call('GET', '/lager?campaign=1', undefined, bram)).body;
+    expect(await news(bram, '?lager=1')).toMatchObject({ lager: version, offers: [{ name: 'Wand of Web' }] });
+    expect(await news(bram, '?lager=first')).toMatchObject({ lager: version });
+    // Out of that campaign, the rest still comes.
+    expect(await news(bram, '?lager=99')).toMatchObject({ lager: null, offers: [{ name: 'Wand of Web' }] });
+    expect((await call('GET', '/news?lager=x', undefined, bram)).status).toBe(BAD_REQUEST);
+    expect((await call('GET', '/news')).status).toBe(401);
     // Left open for hours, the bar goes; ended, it goes at once.
     now += TURN_KEEP_MS + 1;
     expect(await turns(bram)).toEqual([]);

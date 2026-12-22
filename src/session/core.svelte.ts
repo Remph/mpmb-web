@@ -14,6 +14,7 @@ import type { Clash } from '../sync/sync.svelte.ts';
 import { SyncApi } from '../sync/api.ts';
 import type { Fetch, Lease } from '../sync/api.ts';
 import { LagerStore } from '../lager/lager.svelte.ts';
+import { NewsFeed } from '../news/feed.ts';
 import { CampaignList } from '../sync/campaigns.svelte.ts';
 import { OfferStore } from '../offers/offers.svelte.ts';
 import { TurnStore } from '../turns/turns.svelte.ts';
@@ -124,12 +125,14 @@ export abstract class SessionCore {
     );
     const api = new SyncApi(() => this.sync.account?.token ?? null, syncWith.base, syncWith.fetcher);
     const player = () => this.sync.account?.player ?? null;
+    const news = new NewsFeed(api);
     this.lager = new LagerStore(api, player, Date.now, () => this.current?.meta.campaign ?? null, {
       storage: syncWith.storage,
+      news,
     });
     this.campaigns = new CampaignList(api, player);
-    this.offers = new OfferStore(api, player, syncWith.storage);
-    this.turns = new TurnStore(api, player);
+    this.offers = new OfferStore(api, player, syncWith.storage, undefined, news);
+    this.turns = new TurnStore(api, player, news);
     this.client = new EngineClient(this.popUps, newWorker);
     this.client.onFields = () => {
       this.dirty = true;

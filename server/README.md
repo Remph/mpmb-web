@@ -29,8 +29,12 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
   `goldNote`. Counts and gold move by differences, so two players' "+1" at the same moment both count; for a
   name, place or note the last change wins. A request counts whole or not at all. With `request` (an id the app
   makes once per request and sends again with a retry) the service applies it once, however often it arrives (it
-  remembers the ids for 30 days). Every change moves the Lager's `version` on; the app asks with `?since=` every
-  few seconds while the Lager is open, and an unchanged Lager answers with its version only.
+  remembers the ids for 30 days). Every change moves the Lager's `version` on; with `?since=`
+  an unchanged Lager answers with its version only.
+- **One question every few seconds.** An open page asks `GET /news` every 5 seconds: the player's hand-outs, their
+  "Your turn" and, while the Lager is open, its version (`null` when the player isn't in that campaign). Only when
+  that version is a new one does the page read the Lager itself. `GET /offers` and `GET /turns` stay for pages opened
+  before the app was updated.
 
 | Route                           | Body                       | Answer                                                              |
 | ------------------------------- | -------------------------- | ------------------------------------------------------------------- |
@@ -48,6 +52,7 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
 | `DELETE /characters/:id/lease`  |                            | `204`                                                               |
 | `GET /lager?campaign=c&since=n` |                            | campaign c's Lager; only `{version}` while it is still at n         |
 | `POST /lager`                   | `{campaign, ops, request}` | the Lager after the ops; `400` with the bad op's `index`            |
+| `GET /news?lager=c`             |                            | `{offers, turns, lager}`: the two below, and the Lager's version    |
 | `GET /offers`                   |                            | `{offers}`: running hand-outs, and those ended in the last hour     |
 | `POST /offers`                  | `{campaign, name, …, to?}` | the offer; GM only (`403`); `to`: one player; `request`: made once  |
 | `POST /offers/:id/answer`       | `{want}`                   | the offer; `409` once it isn't open                                 |

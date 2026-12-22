@@ -30,7 +30,8 @@
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
-  import { LAGER_POLL_MS, type LagerStore } from '../../lager/lager.svelte.ts';
+  import type { LagerStore } from '../../lager/lager.svelte.ts';
+  import { POLL_MS } from '../../news/feed.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
@@ -125,7 +126,7 @@
     const store = campaigns;
     if (!store || !turnSettings.on || store.list !== null) return;
     void untrack(() => store.refresh());
-    const timer = setInterval(() => void store.refresh(), LAGER_POLL_MS);
+    const timer = setInterval(() => void store.refresh(), POLL_MS);
     return () => clearInterval(timer);
   });
   let casting = $state(false);
