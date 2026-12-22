@@ -41,7 +41,7 @@
   <span class="label">{d.hitPoints}</span>
   <p class="now">
     {#if combatant.maxHp === null}
-      <b class="none">{d.noHitPoints}</b>
+      {#if !down}<b class="none">{d.noHitPoints}</b>{/if}
     {:else}
       <span class="sr">{fill(d.hpOf, { hp: combatant.hp ?? '–', max: combatant.maxHp })}</span>
       <b aria-hidden="true">{combatant.hp ?? '–'}</b><small aria-hidden="true">{' / '}{combatant.maxHp}</small>
@@ -107,6 +107,7 @@
     color: var(--ink-muted);
     font-size: 1rem;
     letter-spacing: 0;
+    line-height: 1.2;
   }
 
   .now small {
@@ -121,6 +122,12 @@
     font-size: 0.875rem;
     font-style: normal;
     font-weight: 700;
+  }
+
+  /* Without a number "Slain" stands alone, where the number would. */
+  .now em:first-child {
+    margin-left: 0;
+    font-size: 1rem;
   }
 
   .bar {

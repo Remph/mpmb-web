@@ -257,10 +257,10 @@ test('leaving a monster that is not saved asks first, by Cancel, the top bar and
   // Off to somewhere else while the save still runs: once it is done, the page goes there by itself.
   await page.goto('./#/dm/new');
   await box.fill(GRIST);
-  await page.getByRole('button', { name: 'Save monster' }).evaluate((save: HTMLElement) => {
-    save.click();
+  await page.evaluate(`
+    [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Save monster').click();
     location.hash = '#/dm/encounters';
-  });
+  `);
   await expect(page.getByRole('button', { name: '+ New' })).toBeVisible();
   await expect(ask).toHaveCount(0);
 });
