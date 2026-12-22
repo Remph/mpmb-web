@@ -82,6 +82,19 @@ test('no component brings its own colours: they come from the theme (var(--…))
   expect(offenders).toEqual([]);
 });
 
+// app.css colours every radio dot and tick box, so a new window can't forget it and show the browser's blue. A component
+// sets its own only for another meaning: the hit points' tick boxes are red like their card.
+test('radio dots and tick boxes take the accent from app.css', () => {
+  const appCss = fs.readFileSync('src/app.css', 'utf8').replace(CSS_COMMENT, '');
+  // The bare rule: "input { accent-color: var(--accent); }" matches, ".row input { … }" doesn't.
+  // Try it: https://regex101.com/?regex=%5Einput%20%5C%7B%5B%5E%7D%5D*%5Cbaccent-color%3A%20var%5C(--accent%5C)&flags=m&testString=input%20%7B%20accent-color%3A%20var(--accent)%3B%20%7D
+  expect(appCss).toMatch(/^input \{[^}]*\baccent-color: var\(--accent\)/m);
+  const own = sources()
+    .filter(([file, text]) => styled(file, text).includes('accent-color'))
+    .map(([file]) => file);
+  expect(own).toEqual(['src/views/play/HitPoints.svelte']);
+});
+
 test('the check finds what it should', () => {
   const component = [
     '<a href="#add">Add</a>',
