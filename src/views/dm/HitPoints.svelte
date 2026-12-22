@@ -76,7 +76,8 @@
 <style>
   .hp {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* The number keeps its room: on a narrow phone the button's text wraps instead of lying over it. */
+    grid-template-columns: minmax(min-content, 1fr) auto;
     grid-template-areas: 'label buttons' 'now buttons' 'bar bar';
     align-items: center;
     gap: 0.125rem 0.75rem;
