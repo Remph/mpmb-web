@@ -207,6 +207,26 @@ test('the strip covers nothing: at the bottom on a phone, at the top on a laptop
   await expect(strip).toBeInViewport({ ratio: 1 });
   expect((await edges(bram, '.side.left')).top).toBeGreaterThanOrEqual(top.bottom);
 
+  // Upright iPad, Build: a species picked while the details above the list are half behind the strip brings them out.
+  const play = new URL(bram.url()).hash;
+  await bram.setViewportSize({ width: 820, height: 700 });
+  await bram.evaluate(`location.hash = '${play}/build'`);
+  await bram
+    .getByRole('button', { name: /Species/ })
+    .first()
+    .click();
+  await expect(bram.locator('.catalog .detail')).toBeVisible();
+  await bram.evaluate(
+    "window.scrollTo(0, document.querySelector('.catalog .detail').getBoundingClientRect().top + window.scrollY - 20)",
+  );
+  expect((await edges(bram, '.catalog .detail')).top).toBeLessThan((await edges(bram, '.turn')).bottom);
+  await bram.locator('.catalog .list li button').first().click();
+  await expect
+    .poll(async () => (await edges(bram, '.catalog .detail')).top - (await edges(bram, '.turn')).bottom)
+    .toBeGreaterThanOrEqual(0);
+  await bram.evaluate(`location.hash = '${play}'`);
+  await expect(bram.locator('.play')).toBeVisible();
+
   // Hidden, it gives its room back.
   await bram.getByRole('button', { name: 'Hide until the next turn' }).click();
   await bram.evaluate('window.scrollTo(0, 0)');

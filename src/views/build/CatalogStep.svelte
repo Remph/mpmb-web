@@ -38,8 +38,10 @@
 
   function select(value: string) {
     onselect(value);
-    // Upright on an iPad the details sit above the list: bring them into view.
-    if (detailCard && detailCard.getBoundingClientRect().top < 0) {
+    // Upright on an iPad the details sit above the list: bring them into view, out from under the "Your turn" strip
+    // too (app.css keeps its room as the page's scroll padding; "auto", without a strip, reads as 0).
+    const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (detailCard && detailCard.getBoundingClientRect().top < covered) {
       detailCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
