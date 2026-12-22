@@ -205,6 +205,8 @@
 />
 <svelte:document onvisibilitychange={hidden} />
 
+<TurnBar {session} {t} />
+
 {#if dmAt}
   {#await dmViewModule() then { default: DmView }}
     <DmView
@@ -301,7 +303,6 @@
   </main>
 {/if}
 
-<TurnBar {session} {t} />
 <OfferLayer {session} {openCharacter} {t} />
 <PopUpLayer popUps={session.popUps} {t} />
 

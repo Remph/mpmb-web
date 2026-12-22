@@ -240,7 +240,7 @@
     position: fixed;
     z-index: 40;
     left: 50%;
-    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    bottom: calc(1.5rem + var(--turn-bottom) + env(safe-area-inset-bottom));
     width: min(28rem, calc(100% - 1.5rem));
     transform: translateX(-50%);
     padding: 0.375rem 0.375rem 0.75rem 1rem;
@@ -253,7 +253,7 @@
 
   @media (max-width: 699px) {
     .card.bar {
-      bottom: calc(var(--tab-bar-height) + 0.5rem + env(safe-area-inset-bottom));
+      bottom: calc(var(--tab-bar-height) + var(--turn-bottom) + 0.5rem + env(safe-area-inset-bottom));
     }
   }
 

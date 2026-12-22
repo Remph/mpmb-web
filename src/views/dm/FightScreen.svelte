@@ -404,7 +404,7 @@
   @media (width >= 1000px) {
     .side {
       position: sticky;
-      top: 0.625rem;
+      top: calc(0.625rem + var(--turn-top));
     }
   }
 

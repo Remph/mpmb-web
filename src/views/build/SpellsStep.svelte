@@ -1049,8 +1049,8 @@
   /* The add list stays in view while the chosen spells scroll by. */
   .adder {
     position: sticky;
-    top: 0.75rem;
-    max-height: calc(100dvh - 7rem);
+    top: calc(0.75rem + var(--turn-top));
+    max-height: calc(100dvh - 7rem - var(--turn-top));
     overflow-y: auto;
   }
 
@@ -1222,7 +1222,7 @@
   /* The one main action, always in reach at the bottom of the screen. */
   .bar {
     position: sticky;
-    bottom: 0;
+    bottom: var(--turn-bottom);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

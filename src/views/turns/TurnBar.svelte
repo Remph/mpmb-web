@@ -1,6 +1,7 @@
 <!--
-  "Your turn" / "You're next" on a player's device, over whatever is on screen, while the game master's fight names
-  them. It reads only whose turn it is; it never interrupts with a window, and can be hidden until the turn moves on.
+  "Your turn" / "You're next" on a player's device, on every page, while the game master's fight names them. A strip
+  along the top of the page, on phones along the bottom above the places, in reach of the thumb. It reads only whose
+  turn it is; it never interrupts with a window, covers nothing, and can be hidden until the turn moves on.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -33,12 +34,21 @@
   const keyOf = (entry: TurnNews) => [entry.campaign, entry.round, entry.state, entry.name, entry.after].join('\n');
   let hidden = $state('');
   const shown = $derived(news && keyOf(news) !== hidden ? news : undefined);
+
+  /** Its height on screen (a long name wraps to two lines), as room for what shares its edge (app.css). */
+  let height = $state(0);
+  $effect(() => {
+    if (!shown) return;
+    const root = document.documentElement.style;
+    root.setProperty('--turn-height', `${height}px`);
+    return () => root.removeProperty('--turn-height');
+  });
 </script>
 
-<!-- screen-only: the bar is fixed, so a print would repeat it on every page. -->
-<div class="screen-only" role="status">
+<!-- screen-only: it sticks to the window, so a print would show it. -->
+<div class="place screen-only" role="status">
   {#if shown}
-    <div class="turn" class:now={shown.state === 'now'}>
+    <div class="turn" class:now={shown.state === 'now'} bind:offsetHeight={height}>
       <p>
         <b>{shown.state === 'now' ? t.turnNow : t.turnNext}</b>
         <span>
@@ -55,31 +65,21 @@
 </div>
 
 <style>
-  /* Under the top bar and over the page, in the middle; on a phone at the top too, since the dice sit above the
-     tab bar there. Windows (the browser's top layer) cover it. */
-  .turn {
-    position: fixed;
-    z-index: 30;
-    top: calc(3.75rem + env(safe-area-inset-top));
-    left: 50%;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    width: max-content;
-    max-width: calc(100% - 1.5rem);
-    padding: 0 0.25rem 0 1.25rem;
-    transform: translateX(-50%);
-    border: 2px solid var(--accent);
-    border-radius: 0.875rem;
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+  /* No box of its own: the strip then sticks for the whole length of the page, not only inside this one. */
+  .place {
+    display: contents;
   }
 
-  @media (min-width: 700px) {
-    .turn {
-      top: calc(4.5rem + env(safe-area-inset-top));
-    }
+  .turn {
+    position: sticky;
+    z-index: 30;
+    top: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 max(0.25rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
+    border-bottom: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--ink);
   }
 
   .turn.now {
@@ -89,16 +89,18 @@
 
   p {
     display: flex;
+    flex: 1;
     flex-wrap: wrap;
     align-items: baseline;
+    justify-content: center;
     gap: 0 0.75rem;
     min-width: 0;
     margin: 0;
-    padding: 0.625rem 0;
+    padding: 0.375rem 0;
   }
 
   b {
-    font-size: 1.25rem;
+    font-size: 1.125rem;
   }
 
   span {
@@ -116,5 +118,29 @@
     background: none;
     color: inherit;
     font-size: 1rem;
+  }
+
+  /* Phones: at the bottom, on the places where a character has them, else at the edge of the screen. */
+  @media (max-width: 699px) {
+    .turn {
+      position: fixed;
+      z-index: 6;
+      top: auto;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+      border-top: 2px solid var(--accent);
+      border-bottom: 0;
+    }
+
+    :global(body:has(.tabbar)) .turn {
+      bottom: calc(var(--tab-bar-height) + 1px + env(safe-area-inset-bottom));
+      padding-bottom: 0;
+    }
+
+    p {
+      justify-content: flex-start;
+    }
   }
 </style>
