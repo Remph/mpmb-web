@@ -69,8 +69,8 @@ unchanged. MPMB Web is a drop-in replacement for the PDF, and it stays one:
 
 ## For the game master too
 
-Prepare encounters from the SRD's monsters or paste in your own stat blocks, then run the fight: initiative, turns, hit
-points, conditions and loot. Hand out an item and every player answers Want or Pass on their own device, with a roll-off
+Keep a party and encounters for each of your campaigns, with the SRD's monsters or your own stat blocks pasted in, then
+run the fight: initiative, turns, hit points, conditions and loot. Hand out an item and every player answers Want or Pass on their own device, with a roll-off
 if several want it. Players also see when it is their turn. (Hand-outs and turns need the sync service.)
 
 <picture>

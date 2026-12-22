@@ -315,7 +315,7 @@
       <section class="panel" aria-labelledby="party-title">
         <h2 id="party-title">{d.withParty}</h2>
         <h3>{d.players}</h3>
-        <p class="players">{players.join(', ') || d.partyNone}</p>
+        <p class="players">{players.join(', ') || d.castNoParty}</p>
         {#if turns && campaigns && turns.player() !== null}
           <div class="turns">
             <p class:problem={turnProblem !== null}>{turnLine}</p>

@@ -1,15 +1,15 @@
 <!--
-  One encounter, prepared: its name, its monsters and how many of each, the party (the players typed in by the game
-  master, the same on every encounter of this device, and NPCs that fight with them or are escorted), the treasure
+  One encounter, prepared: its name, its monsters and how many of each, the party (who of the campaign's characters is
+  in it, PlayerSwitches.svelte, and NPCs that fight with them or are escorted), the treasure
   and who drops it, notes, and "Start the fight", the page's one main action. Every change is kept at once; names
   and notes a moment after the last key (typed.svelte.ts).
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import { crValue, initiativeOf, signed, type Monster } from '../../dm/monster.ts';
+  import { playersIn, type DmCampaign } from '../../dm/campaign.ts';
   import {
     monsterCount,
-    partyFrom,
     TREASURE_KINDS,
     withCount,
     type Encounter,
@@ -21,28 +21,27 @@
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { LAGER_LIMITS } from '../../lager/lager.ts';
   import { dmHref } from '../../dm/route.ts';
-  import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { savesTyped, typing } from '../../typed.svelte.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
   import MonsterPicker from './MonsterPicker.svelte';
+  import PlayerSwitches from './PlayerSwitches.svelte';
 
   interface Props {
     encounter: Encounter;
+    /** The campaign it belongs to. */
+    campaign: DmCampaign | undefined;
     monsters: Monster[];
     find: (id: string) => Monster | undefined;
     d: DmTexts;
     locale: string;
   }
 
-  let { encounter, monsters, find, d, locale }: Props = $props();
+  let { encounter, campaign, monsters, find, d, locale }: Props = $props();
 
   let picking: 'monsters' | 'npc' | null = $state(null);
   let starting = $state(false);
   let deleting = $state(false);
-  let changingParty = $state(false);
-  // svelte-ignore state_referenced_locally
-  let partyText = $state(dmSettings.current.party.join(', '));
 
   const rows = $derived(
     encounter.monsters.flatMap(({ monsterId, count }) => {
@@ -96,13 +95,6 @@
   };
   /** Where a treasure comes from as the select shows it: a kind no longer in the encounter is found afterwards. */
   const fromOf = (row: Treasure) => (rows.some(({ monster }) => monster.id === row.from) ? (row.from ?? '') : '');
-
-  function keepParty() {
-    const party = partyFrom(partyText);
-    dmSettings.set({ party });
-    partyText = party.join(', ');
-    changingParty = false;
-  }
 
   async function remove() {
     // A tap on a button leaves the cursor in the box on an iPad: saved only once the page goes, what was typed there
@@ -191,30 +183,7 @@
       <h2 id="enc-party">{d.withParty}</h2>
       <button type="button" class="add" onclick={() => (picking = 'npc')}>{d.addNpc}</button>
     </div>
-    <div class="panel-head sub-head">
-      <h3>{d.players}</h3>
-      {#if !changingParty}
-        <button type="button" class="add" onclick={() => (changingParty = true)}>{d.change}</button>
-      {/if}
-    </div>
-    {#if changingParty}
-      <form
-        class="party"
-        onsubmit={(event) => {
-          event.preventDefault();
-          keepParty();
-        }}
-      >
-        <label>
-          <span>{d.partyField}</span>
-          <input bind:value={partyText} autocomplete="off" spellcheck="false" />
-        </label>
-        <button type="submit">{d.done}</button>
-      </form>
-    {:else}
-      <p class="party-names">{dmSettings.current.party.join(', ') || d.partyNone}</p>
-    {/if}
-    <p class="hint">{d.partyHint}</p>
+    {#if campaign}<PlayerSwitches {encounter} {campaign} {d} />{/if}
     {#if encounter.npcs.length}
       <ul class="rows npcs">
         {#each encounter.npcs as npc (npc.id)}
@@ -373,7 +342,14 @@
   />
 {/if}
 {#if starting}
-  <InitiativeWindow {encounter} {find} {d} onbegin={begin} onclose={() => (starting = false)} />
+  <InitiativeWindow
+    {encounter}
+    party={playersIn(encounter, campaign?.party ?? [])}
+    {find}
+    {d}
+    onbegin={begin}
+    onclose={() => (starting = false)}
+  />
 {/if}
 
 <style>
@@ -421,8 +397,7 @@
   }
 
   .title span,
-  .notes span,
-  .party span {
+  .notes span {
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
@@ -564,19 +539,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .sub-head {
-    margin-top: 0.25rem;
-  }
-
-  h3 {
-    margin: 0;
-    color: var(--ink-muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
   .npcs input {
     min-height: var(--tap);
     font-weight: 700;
@@ -641,26 +603,6 @@
 
   .treasure .count input {
     width: 5rem;
-  }
-
-  .party {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 0.5rem;
-    margin-top: 0.25rem;
-  }
-
-  .party label {
-    display: grid;
-    flex: 1;
-    min-width: 12rem;
-    gap: 0.125rem;
-  }
-
-  .party-names {
-    margin: 0.25rem 0 0;
-    overflow-wrap: anywhere;
   }
 
   .notes {

@@ -1,5 +1,6 @@
 // The game master's area's places in the address, so a reload opens the same screen:
 //   "#/dm"                       the monster list
+//   "#/dm/session"               the open campaign: its name, party and setting
 //   "#/dm/monsters/<id>"         the list with one monster's stat block open
 //   "#/dm/new"                   a new monster of the game master's own
 //   "#/dm/new/<id>"              a new one, starting as a copy of a monster (an SRD one, to change it)
@@ -9,6 +10,7 @@
 //   "#/dm/fight"                 the running fight
 
 export type DmPlace =
+  | { place: 'session' }
   | { place: 'monsters'; id: string | null }
   | { place: 'new'; from: string | null }
   | { place: 'edit'; id: string }
@@ -48,6 +50,7 @@ function decoded(part: string): string {
 
 /** The place an address names, or null when it isn't the game master's area. */
 export function dmPlace(hash: string): DmPlace | null {
+  if (hash === '#/dm/session') return { place: 'session' };
   if (hash === '#/dm/fight') return { place: 'fight' };
   const encounters = ENCOUNTERS_ROUTE.exec(hash);
   if (encounters) return { place: 'encounters', id: encounters[1] ? decoded(encounters[1]) : null };
@@ -62,6 +65,7 @@ export function dmPlace(hash: string): DmPlace | null {
 
 /** The address of a place. */
 export function dmHref(place: DmPlace): string {
+  if (place.place === 'session') return '#/dm/session';
   if (place.place === 'fight') return '#/dm/fight';
   if (place.place === 'encounters')
     return place.id ? `#/dm/encounters/${encodeURIComponent(place.id)}` : '#/dm/encounters';

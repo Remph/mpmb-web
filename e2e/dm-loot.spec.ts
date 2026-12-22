@@ -61,8 +61,8 @@ test('NPCs fight along or are escorted, and the loot goes to the Lager', async (
   await page.getByLabel('How many').nth(1).press('Tab');
   await page.getByLabel('Where from').nth(1).selectOption('');
 
-  await page.getByRole('button', { name: 'Change' }).click();
-  await page.getByLabel('Players, separated by commas').fill('Ana');
+  await page.getByRole('button', { name: '+ Type a name' }).click();
+  await page.getByLabel('Names, separated by commas').fill('Ana');
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.getByRole('button', { name: 'Start the fight' }).click();
@@ -121,8 +121,8 @@ test('a monster without hit points falls when the game master says so, and drops
   await page.getByRole('button', { name: '+ Add treasure' }).click();
   await page.getByLabel('What').fill('Silver key');
   await page.getByLabel('What').press('Tab');
-  await page.getByRole('button', { name: 'Change' }).click();
-  await page.getByLabel('Players, separated by commas').fill('Ysolde');
+  await page.getByRole('button', { name: '+ Type a name' }).click();
+  await page.getByLabel('Names, separated by commas').fill('Ysolde');
   await page.getByRole('button', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'Start the fight' }).click();
   const start = page.getByRole('dialog', { name: 'Initiative' });

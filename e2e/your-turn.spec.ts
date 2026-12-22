@@ -37,8 +37,8 @@ async function startFight(mara: Page): Promise<void> {
   await picker.getByLabel('Search').fill('goblin warrior');
   await picker.getByRole('button', { name: 'Add Goblin Warrior' }).click();
   await picker.getByRole('button', { name: 'Done' }).click();
-  await mara.getByRole('button', { name: 'Change' }).click();
-  await mara.getByLabel('Players, separated by commas').fill('Wren, cora');
+  await mara.getByRole('button', { name: '+ Type a name' }).click();
+  await mara.getByLabel('Names, separated by commas').fill('Wren, cora');
   await mara.getByRole('button', { name: 'Done' }).click();
   await mara.getByRole('button', { name: 'Start the fight' }).click();
   const initiative = mara.getByRole('dialog', { name: 'Initiative' });
@@ -144,9 +144,8 @@ test('a turn sent while the service is away arrives once it is back, the bar sta
   // A fight without Wren, saved under "Who plays whom": Bram still plays Wren in the next one.
   await mara.goto('./#/dm/encounters');
   await mara.getByRole('link', { name: /^New encounter/ }).click();
-  await mara.getByRole('button', { name: 'Change' }).click();
-  await mara.getByLabel('Players, separated by commas').fill('cora');
-  await mara.getByRole('button', { name: 'Done' }).click();
+  await mara.getByRole('switch', { name: 'Wren' }).click();
+  await expect(mara.getByRole('switch', { name: 'Wren' })).not.toBeChecked();
   await mara.getByRole('button', { name: 'Start the fight' }).click();
   await mara.getByRole('button', { name: 'Begin round 1' }).click();
   await party.getByRole('button', { name: 'Who plays whom' }).click();

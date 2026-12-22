@@ -1,19 +1,20 @@
 <!--
-  The campaign file: the game master's own monsters, encounters and party in one file, saved and loaded from the foot
-  of the monster list and of the encounter list. Loading adds: a monster or encounter with the same id replaces the one
-  here (it is the same one, maybe newer), the rest stays. The party's names come from the file when it has some. Under
-  the monster list a third button brings monsters in from Foundry VTT (foundry.ts).
+  The campaign file: the open campaign with its encounters, and the own monsters, saved and loaded from the foot of the
+  campaign's page, the encounter list and the monster list. Loading adds: a campaign, monster or encounter with the same
+  id replaces the one here (it is the same one, maybe newer), the rest stays. Under the monster list a third button
+  brings monsters in from Foundry VTT (foundry.ts).
 -->
 <script lang="ts">
   import { counted, fill } from '../../i18n.ts';
   import { download } from '../../download.ts';
+  import { campaignName, isUntouched } from '../../dm/campaign.ts';
   import { fileName, fileText, readFile, type LoadedFile } from '../../dm/file.ts';
   import { readFoundry } from '../../dm/foundry.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
-  import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { typing } from '../../typed.svelte.ts';
 
   interface Props {
     d: DmTexts;
@@ -32,20 +33,22 @@
   let note = $state('');
   let input: HTMLInputElement | undefined = $state();
 
-  const empty = $derived(!ownMonsters.list.length && !encounters.list.length && !dmSettings.current.party.length);
+  const campaign = $derived(encounters.campaign);
+  const empty = $derived(!campaign || (!ownMonsters.list.length && isUntouched(campaign, encounters.list)));
 
   function save(): void {
-    const text = fileText({
-      monsters: ownMonsters.list,
-      encounters: encounters.list,
-      party: dmSettings.current.party,
-    });
-    download(new Blob([text], { type: 'application/json' }), fileName());
+    // A tap on a button leaves the cursor in the box on an iPad: what was just typed belongs in the file too.
+    typing.flush();
+    if (!campaign) return;
+    const text = fileText(campaign, encounters.list, ownMonsters.list);
+    download(new Blob([text], { type: 'application/json' }), fileName(campaign.name));
   }
 
   async function load(): Promise<void> {
     const file = input?.files?.[0];
     if (!file) return;
+    // Saved later, a text still waiting would go over what the file brings.
+    typing.flush();
     // A file gone from the disk since (or a drive pulled out) fails here. The input is emptied either way, or picking
     // the same file again would change nothing.
     const source = await file.text().catch(() => null);
@@ -65,10 +68,10 @@
     }
     const kept = [
       loaded.monsters.length ? await ownMonsters.save(...loaded.monsters) : true,
-      loaded.encounters.length ? await encounters.add(...loaded.encounters) : true,
+      loaded.campaign || loaded.encounters.length || loaded.party?.length ? await encounters.addFile(loaded) : true,
     ].every(Boolean);
-    if (loaded.party?.length) dmSettings.set({ party: loaded.party });
     const what = [
+      ...(loaded.campaign ? [fill(d.loadedCampaign, { name: campaignName(loaded.campaign, d) })] : []),
       ...(loaded.monsters.length ? [counted(d.loadedOne, d.loadedMany, loaded.monsters.length)] : []),
       ...(loaded.encounters.length
         ? [counted(d.loadedEncounterOne, d.loadedEncounterMany, loaded.encounters.length)]

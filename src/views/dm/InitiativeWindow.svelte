@@ -23,17 +23,19 @@
 
   interface Props {
     encounter: Encounter;
+    /** The characters who are in it. */
+    party: string[];
     find: (id: string) => Monster | undefined;
     d: DmTexts;
     onbegin: (fight: Fight) => void;
     onclose: () => void;
   }
 
-  let { encounter, find, d, onbegin, onclose }: Props = $props();
+  let { encounter, party, find, d, onbegin, onclose }: Props = $props();
 
   const roll = (list: readonly Combatant[]) => rollMonsters(list, find, dmSettings.current.rollEach);
   // svelte-ignore state_referenced_locally
-  let combatants: Combatant[] = $state(roll(combatantsFor(encounter, find, dmSettings.current.party)));
+  let combatants: Combatant[] = $state(roll(combatantsFor(encounter, find, party)));
   let fields: HTMLElement | undefined = $state();
 
   const players = $derived(combatants.filter((c) => c.kind === 'player'));
@@ -116,7 +118,7 @@
           />
         </label>
       {:else}
-        <p class="hint">{d.partyNone}</p>
+        <p class="hint">{d.castNoParty}</p>
       {/each}
       <h3>{d.monstersRolled}</h3>
       {#each monsterFields as field (field.keys.join())}

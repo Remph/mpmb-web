@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings } from './settings.ts';
 
 const NO_TURNS = { on: false, campaign: null, cast: {} };
-const rest = { party: [], blocks: 'one', rollEach: false, turns: NO_TURNS };
+const rest = { openCampaign: null, party: [], blocks: 'one', rollEach: false, turns: NO_TURNS };
 
 describe('the area settings', () => {
   it('start with metres, no dice, no party and one stat block', () => {
@@ -21,11 +21,17 @@ describe('the area settings', () => {
     expect(parseSettings(stored)).toEqual({
       units: 'm',
       dice: false,
+      openCampaign: null,
       party: ['Ana', 'Bo'],
       blocks: 'all',
       rollEach: true,
       turns: NO_TURNS,
     });
+  });
+
+  it('keep which campaign is open', () => {
+    expect(parseSettings('{"openCampaign":"camp:1"}').openCampaign).toBe('camp:1');
+    expect(parseSettings('{"openCampaign":7}').openCampaign).toBeNull();
   });
 
   it('keep who plays whom per campaign, and drop what isn’t a name', () => {

@@ -1,8 +1,10 @@
-// The campaign file: the game master's own monsters, encounters (with their NPCs and treasure) and the
-// party's names in one file. A copy to keep (the browser's storage can be cleared) and the way to bring a campaign
-// to another device. JSON with a name and a version: version 1 held the own monsters only and still loads. A loaded
-// file is read field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is
-// counted, not stored. The running fight stays out: it belongs to the device it runs on.
+// The campaign file: one of the game master's campaigns (name, party, setting) with its encounters (with their NPCs
+// and treasure), and all the own monsters, which every campaign shares. A copy to keep (the browser's storage can be
+// cleared) and the way to bring a campaign to another device. JSON with a name and a version: version 1 held the own
+// monsters only, version 2 the encounters and one party without a campaign; both still load. A loaded file is read
+// field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is counted, not stored.
+// The running fight stays out: it belongs to the device it runs on.
+import { isUntouched, partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
 import { partyFrom, TREASURE_KINDS } from './encounter.ts';
 import type { Encounter, EncounterMonster, Npc, Treasure } from './encounter.ts';
 import { LAGER_LIMITS } from '../lager/lager.ts';
@@ -11,30 +13,28 @@ import { ABILITIES, DEFENCES, GROUP_KINDS } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 
 const FILE_FORMAT = 'mpmb-web-dm';
-const FILE_VERSION = 2;
+const FILE_VERSION = 3;
 
 interface DmFile {
   format: typeof FILE_FORMAT;
   version: number;
   saved: string;
+  campaign: DmCampaign;
   monsters: Monster[];
   encounters: Encounter[];
-  party: string[];
-}
-
-/** What goes into a file: the area's own data as it is now. */
-export interface Campaign {
-  monsters: Monster[];
-  encounters: Encounter[];
-  party: string[];
 }
 
 export interface LoadedFile {
+  /**
+   * Null in a file from before version 3, in one whose campaign can't be read, and in one saved only for its monsters:
+   * its campaign is the empty one of a first visit, which would only stand beside the campaigns here.
+   */
+  campaign: DmCampaign | null;
   monsters: Monster[];
   encounters: Encounter[];
-  /** The party's names, or null when the file has none (a version 1 file): the party here stays. */
+  /** A version 2 file's party, or null when the file has none: the names here stay. */
   party: string[] | null;
-  /** Monsters and encounters in the file that couldn't be read. */
+  /** Monsters and encounters in the file (or its campaign) that couldn't be read. */
   skipped: number;
 }
 
@@ -45,21 +45,46 @@ export type FileProblem = 'notJson' | 'notOurs' | 'newer';
 const MAX_TEXT = 20_000;
 const MAX_ITEMS = 200;
 
-/** The file's text, ready to download: the own monsters (never the SRD's, they come with the app), encounters, party. */
-export function fileText(campaign: Campaign, now = new Date()): string {
+/**
+ * The file's text, ready to download: a campaign with its encounters, and the own monsters (never the SRD's, they come
+ * with the app).
+ */
+export function fileText(
+  campaign: DmCampaign,
+  encounters: readonly Encounter[],
+  monsters: readonly Monster[],
+  now = new Date(),
+): string {
   const file: DmFile = {
     format: FILE_FORMAT,
     version: FILE_VERSION,
     saved: now.toISOString(),
-    monsters: campaign.monsters.filter((m) => m.source === 'own'),
-    encounters: campaign.encounters,
-    party: campaign.party,
+    campaign,
+    monsters: monsters.filter((m) => m.source === 'own'),
+    encounters: encounters.filter((e) => e.campaignId === campaign.id),
   };
   return JSON.stringify(file, null, 1);
 }
 
-/** "mpmb-web-campaign-2026-12-09.json", by the local date. */
-export const fileName = (now = new Date()): string => `mpmb-web-campaign-${localDay(now)}.json`;
+/**
+ * The words of a name, in any language: runs of letters and digits.
+ * Matches "die", "glocke", "2" in "die glocke, 2!"; doesn't match "—" or "…".
+ * Try it: https://regex101.com/?flags=gu&regex=%5B%5Cp%7BL%7D%5Cp%7BN%7D%5D%2B&testString=die+glocke%2C+2%21
+ */
+const WORDS = /[\p{L}\p{N}]+/gu;
+
+/** A campaign's name in a file name is cut at this length. */
+const MAX_NAME_PART = 40;
+
+/**
+ * "mpmb-web-campaign-the-drowned-bell-2026-12-09.json", by the local date: letters (also umlauts) and digits of the
+ * name, so two campaigns saved on one day are told apart.
+ */
+export function fileName(name: string, now = new Date()): string {
+  const words = name.toLowerCase().match(WORDS) ?? [];
+  const part = words.join('-').slice(0, MAX_NAME_PART);
+  return ['mpmb-web-campaign', ...(part ? [part] : []), `${localDay(now)}.json`].join('-');
+}
 
 export type Obj = Record<string, unknown>;
 export const isObj = (value: unknown): value is Obj =>
@@ -170,26 +195,55 @@ function treasureOf(value: unknown): Treasure | null {
   return { id, name, kind, count, from: text(value.from) || null };
 }
 
+/** Names from a file, read like the ones typed in: split at commas, trimmed, each once. */
+const namesOf = (value: unknown): string[] => partyFrom(list(value).map(text).join(','));
+
+const startOf = (value: unknown): DmCampaign['start'] => (value === 'none' ? 'none' : 'all');
+
+/** A date from a file, always written as ISO again: the lists sort by comparing these as text. */
+function dateOf(value: unknown): string {
+  const date = Date.parse(text(value));
+  return new Date(Number.isNaN(date) ? 0 : date).toISOString();
+}
+
+/** The campaign of a version 3 file, or null when it isn't one (no id). */
+function campaignOf(value: unknown): DmCampaign | null {
+  if (!isObj(value)) return null;
+  const id = text(value.id);
+  if (!id.startsWith('camp:')) return null;
+  return {
+    id,
+    name: text(value.name).trim(),
+    party: namesOf(value.party),
+    start: startOf(value.start),
+    created: dateOf(value.created),
+  };
+}
+
+/** Who is in an encounter; one from an older file has everyone, as it did then. */
+const encounterPartyOf = (value: unknown): EncounterParty =>
+  isObj(value) ? { start: startOf(value.start), except: namesOf(value.except) } : partyOf({ start: 'all' });
+
 /** One encounter from a file, or null when it isn't one (no id, no name). */
-function encounterIn(value: unknown): Encounter | null {
+function encounterIn(value: unknown, campaignId: string): Encounter | null {
   if (!isObj(value)) return null;
   const id = text(value.id);
   const name = text(value.name).trim();
   if (!id.startsWith('enc:') || !name) return null;
-  // Always written as ISO again: the list sorts by comparing these as text.
-  const changed = Date.parse(text(value.changed));
   return {
     id,
+    campaignId,
+    party: encounterPartyOf(value.party),
     name,
     notes: text(value.notes),
     monsters: unique(list(value.monsters).map(encounterMonsterOf), (m) => m.monsterId),
     npcs: unique(list(value.npcs).map(npcOf), (npc) => npc.id),
     treasure: unique(list(value.treasure).map(treasureOf), (t) => t.id),
-    changed: new Date(Number.isNaN(changed) ? 0 : changed).toISOString(),
+    changed: dateOf(value.changed),
   };
 }
 
-/** Reads a file's text: its monsters, encounters and party, or why it can't be loaded. */
+/** Reads a file's text: its campaign (or a party), monsters and encounters, or why it can't be loaded. */
 export function readFile(source: string): LoadedFile | FileProblem {
   const parsed = ((): unknown => {
     try {
@@ -201,17 +255,20 @@ export function readFile(source: string): LoadedFile | FileProblem {
   if (parsed === undefined) return 'notJson';
   if (!isObj(parsed) || parsed.format !== FILE_FORMAT) return 'notOurs';
   if ((num(parsed.version) ?? 0) > FILE_VERSION) return 'newer';
+  const readCampaign = campaignOf(parsed.campaign);
   const all = Array.isArray(parsed.monsters) ? parsed.monsters : [];
   const readMonsters = all.map(monsterOf);
   const allEncounters = Array.isArray(parsed.encounters) ? parsed.encounters : [];
-  const readEncounters = allEncounters.map(encounterIn);
+  const readEncounters = allEncounters.map((value) => encounterIn(value, readCampaign?.id ?? ''));
   // Only what couldn't be read counts as skipped; a second copy of an id is dropped without a word.
-  const unread = [...readMonsters, ...readEncounters].filter((item) => item === null).length;
+  const broken = parsed.campaign !== undefined && !readCampaign ? [null] : [];
+  const unread = [...readMonsters, ...readEncounters, ...broken].filter((item) => item === null).length;
+  const encounters = unique(readEncounters, (e) => e.id);
   return {
+    campaign: readCampaign && !isUntouched(readCampaign, encounters) ? readCampaign : null,
     monsters: unique(readMonsters, (m) => m.id),
-    encounters: unique(readEncounters, (e) => e.id),
-    // Read like the party field in the encounter editor: names split at commas, trimmed, each once.
-    party: Array.isArray(parsed.party) ? partyFrom(list(parsed.party).map(text).join(',')) : null,
+    encounters,
+    party: Array.isArray(parsed.party) ? namesOf(parsed.party) : null,
     skipped: unread,
   };
 }

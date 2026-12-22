@@ -5,6 +5,7 @@
 // starts (nothing comes from the players' sheets), and runs it: rounds, turns, hit points and
 // conditions with timers. Monsters of one kind share one initiative roll unless the game master asks for one each,
 // and they take their turns one after another (DM view plan, "Claude's calls").
+import { partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
 import { initiativeOf, type Monster } from './monster.ts';
 
 export interface EncounterMonster {
@@ -36,6 +37,10 @@ export interface Treasure {
 
 export interface Encounter {
   id: string;
+  /** The game master's campaign it belongs to (campaign.ts). */
+  campaignId: string;
+  /** Who of that campaign's party is in it. */
+  party: EncounterParty;
   name: string;
   notes: string;
   monsters: EncounterMonster[];
@@ -136,8 +141,15 @@ const HISTORY_LIMIT = 50;
 /** A whole number from 1 to 20; `random` is a stand-in in tests. */
 export const rollD20 = (random: () => number = Math.random): number => Math.floor(random() * D20) + 1;
 
-export const newEncounter = (id: string, name: string, now: Date): Encounter => ({
+export const newEncounter = (
+  id: string,
+  name: string,
+  now: Date,
+  campaign: Pick<DmCampaign, 'id' | 'start'>,
+): Encounter => ({
   id,
+  campaignId: campaign.id,
+  party: partyOf(campaign),
   name,
   notes: '',
   monsters: [],
@@ -146,9 +158,13 @@ export const newEncounter = (id: string, name: string, now: Date): Encounter => 
   changed: now.toISOString(),
 });
 
-/** An encounter as stored: one kept before NPCs and treasure existed gets empty lists. */
+/**
+ * An encounter as stored: one kept before NPCs and treasure existed gets empty lists, one from before campaigns had a
+ * party of their own has everyone in it, as it did then.
+ */
 export const encounterOf = (stored: Encounter): Encounter => ({
   ...stored,
+  party: stored.party ?? partyOf({ start: 'all' }),
   npcs: stored.npcs ?? [],
   treasure: stored.treasure ?? [],
 });

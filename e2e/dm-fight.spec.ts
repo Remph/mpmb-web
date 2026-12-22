@@ -43,10 +43,10 @@ test('the game master prepares an encounter and runs the fight', async ({ page }
   await picker.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('.head .summary')).toHaveText('3 monsters · 3 × CR 1/4');
 
-  await page.getByRole('button', { name: 'Change' }).click();
-  await page.getByLabel('Players, separated by commas').fill('Ana, Bo');
+  await page.getByRole('button', { name: '+ Type a name' }).click();
+  await page.getByLabel('Names, separated by commas').fill('Ana, Bo');
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('.party-names')).toHaveText('Ana, Bo');
+  await expect(page.getByRole('switch')).toHaveText(['Ana', 'Bo']);
 
   // Initiative: Enter goes round the table; the monsters' rolls are changed by hand so the order is known.
   await page.getByRole('button', { name: 'Start the fight' }).click();

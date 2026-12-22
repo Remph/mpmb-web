@@ -7,6 +7,7 @@ import { newEncounter, startFight, type Encounter } from './encounter.ts';
 import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
 import { LAGER_LIMITS } from '../lager/lager.ts';
 import type { Monster } from './monster.ts';
+import type { DmCampaign } from './campaign.ts';
 import { DmStore } from './store.ts';
 
 /** An invented monster (never one of the group's own). */
@@ -28,6 +29,14 @@ const grist: Monster = {
   groups: [{ kind: 'actions', entries: [{ name: 'Claw', text: '+8 to hit, reach 1.5 m. Hit: 15 slashing damage.' }] }],
 };
 
+const CAMPAIGN: DmCampaign = {
+  id: 'camp:bell',
+  name: 'The Drowned Bell',
+  party: ['Ana', 'Bo'],
+  start: 'none',
+  created: '2026-12-01T18:00:00.000Z',
+};
+
 describe('the own monster store', () => {
   it('keeps monsters by name, replaces one with the same id and deletes one', async () => {
     const store = await DmStore.open(new IDBFactory());
@@ -42,12 +51,12 @@ describe('the own monster store', () => {
 
   it('keeps encounters, newest changed first, and one running fight', async () => {
     const store = await DmStore.open(new IDBFactory());
-    const mill = { ...newEncounter('enc:mill', 'Ambush at the old mill', new Date('2026-12-01')) };
-    const bridge = { ...newEncounter('enc:bridge', 'Toll bridge', new Date('2026-12-05')) };
-    await store.putEncounter(mill);
-    await store.putEncounter(bridge);
+    const mill = { ...newEncounter('enc:mill', 'Ambush at the old mill', new Date('2026-12-01'), CAMPAIGN) };
+    const bridge = { ...newEncounter('enc:bridge', 'Toll bridge', new Date('2026-12-05'), CAMPAIGN) };
+    await store.change({ encounters: [mill] });
+    await store.change({ encounters: [bridge] });
     expect((await store.encounters()).map((e) => e.id)).toEqual(['enc:bridge', 'enc:mill']);
-    await store.deleteEncounter('enc:bridge');
+    await store.change({ gone: { encounters: ['enc:bridge'] } });
     expect((await store.encounters()).map((e) => e.id)).toEqual(['enc:mill']);
 
     expect(await store.fight()).toBeNull();
@@ -80,6 +89,8 @@ describe('the own monster store', () => {
 describe('the campaign file', () => {
   const mill: Encounter = {
     id: 'enc:mill',
+    campaignId: CAMPAIGN.id,
+    party: { start: 'none', except: ['Bo'] },
     name: 'Ambush at the old mill',
     notes: 'Flour everywhere.',
     monsters: [
@@ -94,16 +105,56 @@ describe('the campaign file', () => {
     changed: '2026-12-09T20:00:00.000Z',
   };
 
-  it('holds the own monsters only, the encounters and the party, and reads them back the same', () => {
+  it('holds one campaign with its encounters and the own monsters, and reads them back the same', () => {
     const srd: Monster = { ...grist, id: 'srd:wolf', source: 'srd', name: 'Wolf' };
-    const campaign = { monsters: [grist, srd], encounters: [mill], party: ['Ana', 'Bo'] };
-    const loaded = readFile(fileText(campaign, new Date('2026-12-09T20:00:00Z')));
-    expect(loaded).toEqual({ monsters: [grist], encounters: [mill], party: ['Ana', 'Bo'], skipped: 0 });
+    const other = { ...mill, id: 'enc:other', campaignId: 'camp:other' };
+    const loaded = readFile(fileText(CAMPAIGN, [mill, other], [grist, srd]));
+    expect(loaded).toEqual({ campaign: CAMPAIGN, monsters: [grist], encounters: [mill], party: null, skipped: 0 });
+  });
+
+  it('still reads a version 2 file: encounters with everyone in, and a party without a campaign', () => {
+    const { campaignId: _campaign, party: _party, ...old } = mill;
+    const v2 = JSON.stringify({ format: 'mpmb-web-dm', version: 2, monsters: [], encounters: [old], party: ['Ana'] });
+    expect(readFile(v2)).toEqual({
+      campaign: null,
+      monsters: [],
+      encounters: [{ ...mill, campaignId: '', party: { start: 'all', except: [] } }],
+      party: ['Ana'],
+      skipped: 0,
+    });
+  });
+
+  it('leaves out the empty campaign of a file saved for its monsters', () => {
+    const empty = { ...CAMPAIGN, name: '', party: [], start: 'all' as const };
+    expect(readFile(fileText(empty, [], [grist]))).toMatchObject({ campaign: null, monsters: [grist], skipped: 0 });
+  });
+
+  it('reads a campaign field by field, and counts one it cannot read', () => {
+    const file = (campaign: unknown) => readFile(JSON.stringify({ format: 'mpmb-web-dm', version: 3, campaign }));
+    expect(
+      file({ ...CAMPAIGN, name: 7, party: ['Ana', ' Ana', 3, 'Bo, Cyra'], start: 'some', created: 'x', extra: 1 }),
+    ).toMatchObject({
+      campaign: {
+        id: CAMPAIGN.id,
+        name: '',
+        party: ['Ana', 'Bo', 'Cyra'],
+        start: 'all',
+        created: new Date(0).toISOString(),
+      },
+      skipped: 0,
+    });
+    expect(file({ ...CAMPAIGN, id: 4 })).toMatchObject({ campaign: null, skipped: 1 });
   });
 
   it('still reads a version 1 file: own monsters, no encounters, the party here stays', () => {
     const v1 = JSON.stringify({ format: 'mpmb-web-dm', version: 1, saved: '', monsters: [grist] });
-    expect(readFile(v1)).toEqual({ monsters: [grist], encounters: [], party: null, skipped: 0 });
+    expect(readFile(v1)).toEqual({
+      campaign: null,
+      monsters: [grist],
+      encounters: [],
+      party: null,
+      skipped: 0,
+    });
   });
 
   it('reads an encounter field by field and counts one it cannot read', () => {
@@ -127,7 +178,7 @@ describe('the campaign file', () => {
     const loaded = readFile(file);
     expect(loaded).toMatchObject({ skipped: 2, party: ['Ana'] });
     const [read] = typeof loaded === 'string' ? [] : loaded.encounters;
-    expect(read).toEqual({ ...mill, changed: new Date(0).toISOString() });
+    expect(read).toEqual({ ...mill, campaignId: '', changed: new Date(0).toISOString() });
   });
 
   it('keeps one of each id and party name, so lists keyed by them can draw', () => {
@@ -151,8 +202,9 @@ describe('the campaign file', () => {
     });
     const loaded = readFile(file);
     expect(loaded).toEqual({
+      campaign: null,
       monsters: [grist],
-      encounters: [mill],
+      encounters: [{ ...mill, campaignId: '' }],
       party: ['Ana', 'Bo', 'Cyra', 'Dax'],
       skipped: 0,
     });
@@ -165,8 +217,10 @@ describe('the campaign file', () => {
     expect(read?.treasure[0]?.name).toHaveLength(LAGER_LIMITS.itemName);
   });
 
-  it('names the file by the local date', () => {
-    expect(fileName(new Date(2026, 0, 5))).toBe('mpmb-web-campaign-2026-01-05.json');
+  it('names the file by the campaign and the local date', () => {
+    const day = new Date(2026, 0, 5);
+    expect(fileName('', day)).toBe('mpmb-web-campaign-2026-01-05.json');
+    expect(fileName('Die Glocke: Über/Unter!', day)).toBe('mpmb-web-campaign-die-glocke-über-unter-2026-01-05.json');
   });
 
   it('says why a file is not loaded', () => {

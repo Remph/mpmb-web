@@ -1,5 +1,5 @@
-// The game master's own settings for the area: feet or metres, whether damage shows its dice, the party's names,
-// one stat block or all in a fight. Kept in this browser, like the look.
+// The game master's own settings for the area: feet or metres, whether damage shows its dice, the campaign that is
+// open, one stat block or all in a fight. Kept in this browser, like the look.
 import type { Units } from './units.ts';
 
 export const DM_SETTINGS_KEY = 'mpmb-web.dm';
@@ -8,13 +8,21 @@ export interface DmSettings {
   units: Units;
   /** Damage shows its dice beside the average (the "Damage dice" switch; averages always show). */
   dice: boolean;
-  /** The players' names, typed in by the game master (nothing comes from their sheets). */
+  /** The campaign that is open (campaign.ts), by id; null or one that is gone means the oldest. */
+  openCampaign: string | null;
+  /**
+   * The one party there was before campaigns had their own. Empty once the first campaign has taken it over
+   * (encounters.svelte.ts).
+   */
   party: string[];
   /** In a fight: one stat block with a tap to look at another, or all side by side. */
   blocks: 'one' | 'all';
   /** Initiative: one roll for each monster instead of one per kind. */
   rollEach: boolean;
-  /** "Your turn" on the players' devices: on or off, for which campaign, and who plays whom (by campaign id). */
+  /**
+   * "Your turn" on the players' devices: on or off, for which of the sync service's campaigns, and who plays whom (by
+   * the service's campaign id). Not the campaigns above.
+   */
   turns: TurnSettings;
 }
 
@@ -51,6 +59,7 @@ function turnsOf(value: unknown): TurnSettings {
 export const DEFAULT_SETTINGS: DmSettings = {
   units: 'm',
   dice: false,
+  openCampaign: null,
   party: [],
   blocks: 'one',
   rollEach: false,
@@ -69,6 +78,7 @@ export function parseSettings(stored: string | null): DmSettings {
     return {
       units: record['units'] === 'ft' || record['units'] === 'm' ? record['units'] : DEFAULT_SETTINGS.units,
       dice: typeof record['dice'] === 'boolean' ? record['dice'] : DEFAULT_SETTINGS.dice,
+      openCampaign: typeof record['openCampaign'] === 'string' ? record['openCampaign'] : null,
       party: names(record['party']),
       blocks: record['blocks'] === 'all' ? 'all' : 'one',
       rollEach: record['rollEach'] === true,
