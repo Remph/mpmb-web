@@ -44,6 +44,11 @@ class Device {
   sync!: Sync;
   readonly notes: string[] = [];
   readonly lost: Lease[] = [];
+  /** For each of `lost`: whether it was taken over (or was open there before this device ever held it). */
+  readonly taken: boolean[] = [];
+  /** The newer copies that came into the open character, and whether the player is at it (typing) just now. */
+  readonly swapped: string[] = [];
+  busy = false;
   readonly replaced: string[] = [];
   readonly removed: string[] = [];
   openId: { id: string; editing: boolean } | null = null;
@@ -62,7 +67,15 @@ class Device {
       changed: async () => undefined,
       replaced: async (id) => void device.replaced.push(id),
       removed: (id) => void device.removed.push(id),
-      lost: (_id, lease) => void device.lost.push(lease),
+      swap: async (id, _asked, put) => {
+        if (device.busy || !(await put())) return false;
+        device.swapped.push(id);
+        return true;
+      },
+      lost: (_id, lease, taken) => {
+        device.lost.push(lease);
+        device.taken.push(taken);
+      },
       note: (_kind, text) => void device.notes.push(text),
       pick: async (clash) => {
         device.asked.push(clash);
@@ -579,6 +592,157 @@ describe('open on another device', () => {
     await ipad.sync.round(true);
     expect(await ipad.hp('a')).toBe('3');
     expect(ipad.replaced).toEqual(['a']);
+  });
+});
+
+describe('on a bad line: requests without an answer', () => {
+  /** The laptop has character "a" synced; the iPad saved a newer copy of it meanwhile (when `newer`). */
+  async function laptopBehind(newer = true): Promise<{ laptop: Device; ipad: Device }> {
+    const laptop = await Device.on(service);
+    const ipad = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await ipad.sync.connect(CODE, 'iPad');
+    if (newer) {
+      await ipad.store.put(character('a', '7', (await ipad.store.get('a'))!));
+      await ipad.sync.round(false);
+    }
+    return { laptop, ipad };
+  }
+  /** Lets go of a lease request that hangs, without waiting for the patience in real time. */
+  const holdBriefly = (device: Device, id: string) => device.sync.hold(id, false, 10);
+
+  test('a lease that gets no answer lets the character open after a moment, unchecked', async () => {
+    const { laptop } = await laptopBehind();
+    service.silent = true;
+    expect(await holdBriefly(laptop, 'a')).toEqual({ held: false, offline: true });
+    expect(laptop.sync.unchecked).toBe('a');
+    service.loseHanging();
+    laptop.sync.release('a');
+    expect(laptop.sync.unchecked).toBeNull();
+  });
+
+  test('the answer comes later: the newer copy swaps in while nothing changed here', async () => {
+    const { laptop } = await laptopBehind();
+    service.silent = true;
+    await holdBriefly(laptop, 'a');
+    laptop.openId = { id: 'a', editing: true };
+    service.answerHanging();
+    await vi.waitFor(() => expect(laptop.swapped).toEqual(['a']));
+    await vi.waitFor(() => expect(laptop.sync.unchecked).toBeNull());
+    expect(await laptop.hp('a')).toBe('7');
+    expect(laptop.asked).toEqual([]);
+    laptop.sync.release('a');
+  });
+
+  test('the answer comes later: changed here meanwhile, the player picks the copy', async () => {
+    const { laptop } = await laptopBehind();
+    service.silent = true;
+    await holdBriefly(laptop, 'a');
+    laptop.openId = { id: 'a', editing: true };
+    await laptop.store.put(character('a', '15', (await laptop.store.get('a'))!));
+    laptop.answer = 'here';
+    service.answerHanging();
+    await vi.waitFor(() => expect(laptop.sync.unchecked).toBeNull());
+    expect(laptop.asked).toHaveLength(1);
+    expect(laptop.swapped).toEqual([]);
+    expect(await laptop.hp('a')).toBe('15');
+    expect(service.characters.get(1)?.get('a')?.version).toBe(3);
+    laptop.sync.release('a');
+  });
+
+  test('while the player is at the sheet the newer copy waits, and nothing here is overwritten', async () => {
+    const { laptop } = await laptopBehind();
+    service.silent = true;
+    await holdBriefly(laptop, 'a');
+    laptop.openId = { id: 'a', editing: true };
+    laptop.busy = true;
+    service.answerHanging();
+    await vi.waitFor(() => expect(service.log.at(-1)).toBe('GET /characters/a'));
+    await laptop.sync.round(false);
+    expect(await laptop.hp('a')).toBe('20');
+    expect(laptop.sync.unchecked).toBe('a');
+    laptop.busy = false;
+    await laptop.sync.round(true);
+    expect(await laptop.hp('a')).toBe('7');
+    expect(laptop.sync.unchecked).toBeNull();
+    laptop.sync.release('a');
+  });
+
+  test('a download still on its way when the character opens never slips under the open sheet', async () => {
+    const { laptop } = await laptopBehind();
+    service.silent = (request) => request === 'GET /characters/a';
+    const round = laptop.sync.round(true);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    laptop.openId = { id: 'a', editing: true };
+    laptop.busy = true;
+    service.answerHanging();
+    await round;
+    // The old copy stays with its old version: a save from here is then a clash, not a silent overwrite.
+    expect(await laptop.hp('a')).toBe('20');
+    expect((await laptop.store.syncRecords()).get('a')?.version).toBe(1);
+  });
+
+  test('a change saved while the newer copy was on its way is not overwritten by it', async () => {
+    const { laptop } = await laptopBehind();
+    await laptop.sync.hold('a');
+    laptop.openId = { id: 'a', editing: true };
+    service.silent = (request) => request === 'GET /characters/a';
+    const round = laptop.sync.round(true);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    await laptop.store.put(character('a', '15', (await laptop.store.get('a'))!));
+    service.answerHanging();
+    await round;
+    expect(await laptop.hp('a')).toBe('15');
+    expect(laptop.swapped).toEqual([]);
+    laptop.sync.release('a');
+  });
+
+  test('open on another device, learnt late: read only from then on, not "taken over"', async () => {
+    const { laptop, ipad } = await laptopBehind(false);
+    await ipad.sync.hold('a');
+    service.silent = true;
+    await holdBriefly(laptop, 'a');
+    laptop.openId = { id: 'a', editing: true };
+    service.answerHanging();
+    await vi.waitFor(() => expect(laptop.lost).toMatchObject([{ device: 'iPad' }]));
+    expect(laptop.taken).toEqual([false]);
+    ipad.sync.release('a');
+  });
+
+  test('closed before the lease request got an answer: it is let go after it, not before', async () => {
+    const { laptop, ipad } = await laptopBehind(false);
+    service.silent = true;
+    await holdBriefly(laptop, 'a');
+    laptop.sync.release('a');
+    service.answerHanging();
+    await vi.waitFor(() => expect(service.log.at(-1)).toBe('DELETE /characters/a/lease'));
+    expect(await ipad.sync.hold('a')).toEqual({ held: true });
+    ipad.sync.release('a');
+  });
+
+  test('another character opened instead: the first one is let go', async () => {
+    const { laptop, ipad } = await laptopBehind(false);
+    service.silent = true;
+    await holdBriefly(laptop, 'a');
+    service.answerHanging();
+    await laptop.sync.hold('b');
+    await vi.waitFor(() => expect(service.log).toContain('DELETE /characters/a/lease'));
+    expect(await ipad.sync.hold('a')).toEqual({ held: true });
+    laptop.sync.release('b');
+    ipad.sync.release('a');
+  });
+
+  test('rounds that wait behind a stuck one become one', async () => {
+    const { laptop } = await laptopBehind(false);
+    service.log.length = 0;
+    service.silent = true;
+    const stuck = laptop.sync.round(true);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    const rounds = [stuck, laptop.sync.round(false), laptop.sync.round(true), laptop.sync.round(false)];
+    service.answerHanging();
+    await Promise.all(rounds);
+    expect(service.log.filter((line) => line === 'GET /characters')).toHaveLength(2);
   });
 });
 

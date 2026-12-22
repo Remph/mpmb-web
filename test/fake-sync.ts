@@ -115,6 +115,12 @@ export class FakeSync {
   readonly log: string[] = [];
   /** While true, every request fails as if the network were down. */
   offline = false;
+  /**
+   * While true (or for the requests it says yes to, "GET /lager"), a request gets no answer at all, as on a line that
+   * loses packets: it hangs until `answerHanging`, `loseHanging`, or the app gives up on it (its signal).
+   */
+  silent: boolean | ((request: string) => boolean) = false;
+  private readonly hanging = new Set<{ answer: () => void; lose: () => void }>();
   /** The shared Lager while no campaign is set; each campaign keeps its own (FakeCampaign.lager). */
   lager: Lager = EMPTY_LAGER;
   readonly campaigns: FakeCampaign[] = [];
@@ -453,9 +459,48 @@ export class FakeSync {
     return answer(OK, next);
   }
 
+  /** Whether this request gets no answer now (`silent`). */
+  hangs(method: string, url: string): boolean {
+    return typeof this.silent === 'function' ? this.silent(`${method} ${new URL(url).pathname}`) : this.silent;
+  }
+
+  /** How many requests wait for an answer that doesn't come. */
+  get hangingCount(): number {
+    return this.hanging.size;
+  }
+
+  /** The line is back: the hanging requests reach the service now, in the order they were made. */
+  answerHanging(): void {
+    this.silent = false;
+    [...this.hanging].forEach((request) => request.answer());
+  }
+
+  /** The hanging requests are given up, as after the app's timeout. */
+  loseHanging(): void {
+    [...this.hanging].forEach((request) => request.lose());
+  }
+
+  private hang(signal?: AbortSignal | null): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const request = {
+        answer: () => {
+          this.hanging.delete(request);
+          resolve();
+        },
+        lose: () => {
+          this.hanging.delete(request);
+          reject(new DOMException('The operation timed out.', 'TimeoutError'));
+        },
+      };
+      this.hanging.add(request);
+      signal?.addEventListener('abort', request.lose);
+    });
+  }
+
   /** The service as `fetch` (the unit tests' SyncApi uses it). */
   readonly fetcher = async (url: string, init: RequestInit): Promise<Response> => {
     if (this.offline) throw new TypeError('NetworkError when attempting to fetch resource.');
+    if (this.hangs(init.method ?? 'GET', url)) await this.hang(init.signal);
     const headers = Object.fromEntries(
       Object.entries((init.headers ?? {}) as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]),
     );

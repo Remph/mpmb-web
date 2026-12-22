@@ -16,6 +16,7 @@
   import { answered } from '../../offers/offers.ts';
   import type { Offer } from '../../offers/protocol.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
+  import { slow } from '../../slow.svelte.ts';
   import HandOutWindow from './HandOutWindow.svelte';
 
   interface Props {
@@ -86,6 +87,8 @@
   const kindText = (row: Loot) => d[`kind_${row.kind}`];
   const sourceText = (row: Loot) => (row.source ? fill(d.lootFrom, { name: row.source }) : d.lootFound);
 
+  const asking = slow(() => sending);
+
   /** Sends rows one after the other; the fight marks each one that got through. */
   async function send(rows: readonly Loot[]) {
     if (!lager || sending) return;
@@ -99,7 +102,7 @@
         problem = d.lagerNoGroup;
         return done;
       }
-      const ok = await lager.change(plan.ops);
+      const ok = await lager.ask(plan.ops);
       if (!ok) problem = d.lagerFailed;
       return ok ? [...done, row.id] : done;
     }, Promise.resolve([]));
@@ -158,6 +161,7 @@
     <!-- A build without a sync service offers no code on the start page, so don't send the DM looking for one. -->
     <p class="hint">{lager.available ? d.lagerOff : d.lagerNoService}</p>
   {/if}
+  <p class="hint asking" role="status">{asking.now ? d.syncAsking : ''}</p>
   {#if problem}
     <p class="problem" role="alert">{problem}</p>
   {/if}
@@ -260,6 +264,10 @@
     margin: 0.5rem 0 0;
     color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  .asking:empty {
+    margin: 0;
   }
 
   .problem {

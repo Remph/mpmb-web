@@ -100,6 +100,8 @@ async function startSession(
     reset?: 'yes' | 'no';
     /** A stand-in sync service this device can connect to. */
     sync?: FakeSync;
+    /** How long an opening waits for the service (ms). */
+    patience?: number;
   } = {},
 ): Promise<Session> {
   vi.stubGlobal('indexedDB', tab.browser ?? new IDBFactory());
@@ -141,7 +143,9 @@ async function startSession(
     () => t,
     () => new StandInWorker(answer, tab.hold),
     tab.locks,
-    tab.sync ? { fetcher: tab.sync.fetcher, storage: memoryStorage(), base: 'https://sync.test' } : {},
+    tab.sync
+      ? { fetcher: tab.sync.fetcher, storage: memoryStorage(), base: 'https://sync.test', patience: tab.patience }
+      : {},
   );
   const starting = session.start();
   if (tab.waitForStart !== false) await starting;
@@ -421,6 +425,188 @@ async function openNew(session: Session, name = 'Anna'): Promise<string> {
   await session.open(meta.id);
   return meta.id;
 }
+
+describe('opening a character while the sync service gives no answer', () => {
+  const CODE = 'orbit-hazard-melt-ripple';
+  const PATIENCE = 40;
+
+  /** A device with Anna and Bram synced, and the service it talks to. */
+  async function synced(patience = PATIENCE, hold?: (command: Command) => Promise<void> | undefined) {
+    const service = new FakeSync();
+    service.addPlayer('Anna', CODE);
+    const sent: Command[] = [];
+    const session = await startSession({ sync: service, patience, sent, hold });
+    await session.importPdfs([pdf(sheetOf('Anna')), pdf(sheetOf('Bram'))]);
+    await session.connectSync(CODE, 'Laptop');
+    session.sync.stop();
+    const idOf = (name: string): string => session.characters.find((c) => c.name === name)?.id ?? '';
+    sent.length = 0;
+    return { service, session, anna: idOf('Anna'), bram: idOf('Bram'), sent };
+  }
+
+  /** Another of the player's devices saves a newer Anna. */
+  function savedElsewhere(service: FakeSync, id: string): void {
+    const there = service.characters.get(1)?.get(id);
+    if (!there) throw new Error('not at the service');
+    const data = sheetOf('Anna');
+    data.fields.Notes = { value: 'from the iPad' };
+    Object.assign(there, {
+      version: there.version + 1,
+      data: JSON.stringify(data),
+      meta: { ...(there.meta as object), updated: '2027-01-01T00:00:00.000Z' },
+    });
+  }
+
+  const opens = (sent: Command[]) => sent.flatMap((c) => (c.type === 'open' ? [c.character] : []));
+
+  test('says at once which one is opening, and opens the copy on this device after a moment', async () => {
+    const { service, session, anna } = await synced();
+    service.silent = true;
+    const opening = session.open(anna);
+    expect(session.opening).toBe(anna);
+    expect(session.current).toBeNull();
+    expect(await opening).toBe(true);
+    expect(session.opening).toBeNull();
+    expect(session.current).toMatchObject({ meta: { id: anna }, status: 'saved' });
+    // Whether another device has a newer one isn't known: the bar mustn't say "Synced".
+    if (session.current) expect(session.syncMark(session.current)).toBe('offline');
+    service.answerHanging();
+    await vi.waitFor(() => expect(session.current && session.syncMark(session.current)).toBe('synced'));
+    await session.close();
+  });
+
+  test('a newer copy that comes in later replaces the open sheet, and says from where', async () => {
+    const { service, session, anna, sent } = await synced();
+    savedElsewhere(service, anna);
+    service.silent = true;
+    await session.open(anna);
+    expect(opens(sent)).toHaveLength(1);
+    service.answerHanging();
+    await vi.waitFor(() => expect(opens(sent)).toHaveLength(2));
+    await vi.waitFor(() => expect(session.current?.status).toBe('saved'));
+    expect(opens(sent)[1]?.fields.Notes?.value).toBe('from the iPad');
+    expect(session.notes.map((n) => n.text)).toEqual([
+      t.syncNewerHere.replace('{name}', 'Anna').replace('{device}', 'Laptop'),
+    ]);
+    await session.close();
+  });
+
+  test('changed here meanwhile: the player is asked, and the synced copy replaces the open sheet if they want', async () => {
+    const { service, session, anna, sent } = await synced();
+    savedElsewhere(service, anna);
+    service.silent = true;
+    await session.open(anna);
+    await session.change([{ edit: 'Notes', text: 'typed here' }]);
+    expect(session.current?.status).toBe('saved');
+    service.answerHanging();
+    await answer(session, 'there');
+    await vi.waitFor(() => expect(opens(sent)).toHaveLength(2));
+    await vi.waitFor(() => expect(session.current?.status).toBe('saved'));
+    expect(opens(sent)[1]?.fields.Notes?.value).toBe('from the iPad');
+    // The one typed here is a restore point.
+    const points = await session.points();
+    expect(points.some((p) => p.reason === 'sync' && p.data.fields.Notes?.value === 'typed here')).toBe(true);
+    await session.close();
+  });
+
+  test('back to the list while it opens: it stays closed, and nothing is held', async () => {
+    const { service, session, anna } = await synced(400);
+    service.silent = true;
+    const opening = session.open(anna);
+    await vi.waitFor(() => expect(service.hangingCount).toBeGreaterThan(0));
+    await session.close();
+    expect(session.opening).toBeNull();
+    await opening;
+    expect(session.current).toBeNull();
+    service.answerHanging();
+    await vi.waitFor(() => expect(service.log).toContain(`DELETE /characters/${anna}/lease`));
+    expect(service.characters.get(1)?.get(anna)?.lease).toBeNull();
+  });
+
+  test('a tap on another character while the first one waits opens only the second', async () => {
+    const { service, session, anna, bram, sent } = await synced(400);
+    service.silent = true;
+    const first = session.open(anna);
+    await vi.waitFor(() => expect(service.hangingCount).toBeGreaterThan(0));
+    const second = session.open(bram);
+    expect(session.opening).toBe(bram);
+    await Promise.all([first, second]);
+    expect(session.current?.meta.id).toBe(bram);
+    expect(opens(sent).map((c) => c?.fields['PC Name']?.value)).toEqual(['Bram']);
+    service.loseHanging();
+    await session.close();
+  });
+
+  test('open on another device, learnt while the engine still opens the sheet: read only all the same', async () => {
+    let engine: Promise<void> | undefined;
+    const { service, session, anna } = await synced(PATIENCE, (c) => (c.type === 'open' ? engine : undefined));
+    const there = service.characters.get(1)?.get(anna);
+    const ipad = service.handle('POST', 'https://sync.test/login', {}, { code: CODE, device: 'iPad' });
+    if (there) there.lease = { device: (ipad.body as { device: number }).device, since: service.now, until: Infinity };
+    service.silent = true;
+    let ready = (): void => undefined;
+    engine = new Promise((resolve) => (ready = resolve));
+    const opening = session.open(anna);
+    await vi.waitFor(() => expect(session.current?.status).toBe('opening'));
+    service.answerHanging();
+    await vi.waitFor(() => expect(session.current?.status).toBe('readonly'));
+    ready();
+    await opening;
+    expect(session.current?.status).toBe('readonly');
+    await session.close();
+  });
+
+  test('open on another device, learnt late: read only, saying since when it is open there', async () => {
+    const { service, session, anna } = await synced();
+    const there = service.characters.get(1)?.get(anna);
+    const ipad = service.handle('POST', 'https://sync.test/login', {}, { code: CODE, device: 'iPad' });
+    if (there) there.lease = { device: (ipad.body as { device: number }).device, since: service.now, until: Infinity };
+    service.silent = true;
+    await session.open(anna);
+    expect(session.current?.status).toBe('saved');
+    service.answerHanging();
+    await vi.waitFor(() => expect(session.current?.status).toBe('readonly'));
+    expect(session.notes.at(-1)?.text).toMatch(/^Open on iPad since .*: read only here\.$/);
+    await session.close();
+  });
+
+  test('deleted in the list while it waits: it does not come back', async () => {
+    const { service, session, anna } = await synced(400);
+    service.silent = true;
+    const opening = session.open(anna);
+    await vi.waitFor(() => expect(service.hangingCount).toBeGreaterThan(0));
+    const meta = session.characters.find((c) => c.id === anna);
+    if (!meta) throw new Error('no Anna');
+    const removing = session.remove(meta);
+    await answer(session, 'delete');
+    await removing;
+    expect(await opening).toBe(false);
+    expect(session.current).toBeNull();
+    service.loseHanging();
+  });
+
+  test('a question about the two copies is not cut off by the wait', async () => {
+    const { service, session, anna, sent } = await synced();
+    const stored = session.characters.find((c) => c.id === anna);
+    savedElsewhere(service, anna);
+    service.offline = true;
+    await session.open(anna);
+    await session.change([{ edit: 'Notes', text: 'typed here' }]);
+    await session.close();
+    expect(stored).toBeDefined();
+    service.offline = false;
+    sent.length = 0;
+    const opening = session.open(anna);
+    await vi.waitFor(() => expect(session.popUps.entries).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, PATIENCE * 3));
+    expect(session.current).toBeNull();
+    await answer(session, 'there');
+    await opening;
+    expect(opens(sent)).toHaveLength(1);
+    expect(opens(sent)[0]?.fields.Notes?.value).toBe('from the iPad');
+    await session.close();
+  });
+});
 
 describe('changes on the open character (tech review 2026-11-04)', () => {
   test('quick taps in line save once, after the last of them (finding 4a)', async () => {

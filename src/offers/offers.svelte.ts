@@ -62,6 +62,9 @@ export class OfferStore {
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Changes made so far: a read that started before one may answer with the offer from before it. */
   private changes = 0;
+  /** Reads on their way, and answers so far. On a bad line, reads overtake each other. */
+  private reading = 0;
+  private answers = 0;
   /** The request ids of offers made without an answer: tried again with the same id, the service makes no second one. */
   private readonly unanswered = new Map<string, string>();
   /** The player the list belongs to: another player signing in on this device starts with none. */
@@ -113,12 +116,13 @@ export class OfferStore {
     return this.list.find((offer) => offer.id === id);
   }
 
-  async refresh(): Promise<void> {
+  /** Reads the hand-outs. True when the list is what the service has now. */
+  async refresh(): Promise<boolean> {
     const player = this.player();
     if (player === null) {
       this.list = [];
       this.status = 'off';
-      return;
+      return false;
     }
     if (player !== this.of) {
       this.list = [];
@@ -129,15 +133,28 @@ export class OfferStore {
     this.of = player;
     if (this.status === 'off') this.status = 'loading';
     const changes = this.changes;
+    const answers = this.answers;
+    this.reading += 1;
     try {
       const list = await this.api.offers();
+      this.answers += 1;
       // A change answered meanwhile already put the newer offer in; this read may be from before it.
-      if (this.changes !== changes || this.player() !== player) return;
+      if (this.changes !== changes || this.player() !== player) return false;
       this.put(list);
       this.status = 'ready';
+      return true;
     } catch (error) {
-      this.status = error instanceof SyncOffline ? 'offline' : 'error';
+      // Asked before the newest answer came: that one counts.
+      if (this.answers === answers) this.status = error instanceof SyncOffline ? 'offline' : 'error';
+      return false;
+    } finally {
+      this.reading -= 1;
     }
+  }
+
+  /** The clock's read: not behind one still waiting for its answer, or they pile up on a bad line. */
+  look(): void {
+    if (!this.reading) void this.refresh();
   }
 
   private put(list: Offer[]): void {
@@ -156,7 +173,7 @@ export class OfferStore {
     if (this.watchers === 1) {
       void this.refresh();
       this.timer = setInterval(() => {
-        if (typeof document === 'undefined' || document.visibilityState === 'visible') void this.refresh();
+        if (typeof document === 'undefined' || document.visibilityState === 'visible') this.look();
       }, LAGER_POLL_MS);
     }
     let stopped = false;
