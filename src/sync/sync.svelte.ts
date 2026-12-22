@@ -31,7 +31,7 @@ import {
 } from './api.ts';
 import type { Campaign, Fetch, InvitePreview, Lease, ServerCharacter, SyncDevice } from './api.ts';
 import { localMeta, packData, serverMeta, unpackData } from './pack.ts';
-import { changedHere, planSync, serverUpdated } from './plan.ts';
+import { changedHere, landed, planSync, serverUpdated } from './plan.ts';
 import type { SyncRecord, SyncStep } from './plan.ts';
 
 /** Changes go out at most this often (the service's README asks for "every few seconds at most"). */
@@ -51,6 +51,12 @@ const LEASE_RENEW_MS = 45_000;
 const LEASE_RETRY_MS = 10_000;
 /** The player doesn't wait longer than this for the service when a character opens; the rest goes on behind it. */
 export const OPEN_PATIENCE_MS = 3_000;
+
+/**
+ * The most unanswered saves remembered of a character (SyncRecord.sending): an evening without a connection tries again
+ * and again. Past it the newest takes the last place: the oldest ones are more likely to have got through.
+ */
+const MOST_UNANSWERED = 200;
 
 /**
  * What the start page and the top bar say. `synced`: nothing waiting; `waiting`: changes go out in a moment;
@@ -144,6 +150,25 @@ async function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   }
 }
 
+/** The record once a copy goes out: noted before the request, since its answer may never come. */
+const withSending = (record: SyncRecord | undefined, updated: string): SyncRecord => ({
+  version: 0,
+  pushed: '',
+  ...record,
+  sending: [...(record?.sending ?? []).slice(0, MOST_UNANSWERED - 1), updated],
+});
+
+/**
+ * The record once the service refused that copy: it surely wasn't saved. Nothing left to know: no record.
+ */
+function withoutSending(record: SyncRecord | undefined, updated: string): SyncRecord | null {
+  if (!record) return null;
+  const { sending = [], ...rest } = record;
+  const left = sending.filter((sent) => sent !== updated);
+  if (left.length) return { ...rest, sending: left };
+  return rest.version > 0 || rest.deleted ? rest : null;
+}
+
 /** Runs `work` on each item in turn, never two at once (each step may depend on the store as the last left it). */
 async function inTurn<T, R>(items: readonly T[], work: (item: T) => Promise<R>): Promise<R[]> {
   return items.reduce<Promise<R[]>>(async (before, item) => [...(await before), await work(item)], Promise.resolve([]));
@@ -200,6 +225,8 @@ export class Sync {
   /** Characters the service turned away at the cap: said once per page load, not at every round. */
   private readonly capped = new Set<string>();
   private roundTimer: ReturnType<typeof setInterval> | null = null;
+  /** Between start() and stop(), also while auto sync is off and no rounds run. */
+  private started = false;
   /** The round running is one the player asked for: a push refused because it's open elsewhere says so. */
   private byHand = false;
 
@@ -265,6 +292,7 @@ export class Sync {
    */
   start(): void {
     this.stop();
+    this.started = true;
     if (!this.auto) {
       void this.loadRecords();
       return;
@@ -279,6 +307,11 @@ export class Sync {
   }
 
   stop(): void {
+    this.started = false;
+    this.stopRounds();
+  }
+
+  private stopRounds(): void {
     if (this.roundTimer) clearInterval(this.roundTimer);
     this.roundTimer = null;
     if (this.pushTimer) clearTimeout(this.pushTimer);
@@ -387,6 +420,13 @@ export class Sync {
       const gone = takes.filter((id) => this.server[id]?.deleted !== false);
       const available = takes.filter((id) => !gone.includes(id));
       const took = (await inTurn(available, (id) => this.download(store, id, true))).some(Boolean);
+      if (server) {
+        const own = [...landed(await store.syncRecords(), server)];
+        // From the record as it is now: the character may have been deleted here a moment ago.
+        await inTurn(own, ([id, record]) =>
+          store.changeSync(id, (now) => ({ ...record, ...(now?.deleted ? { deleted: true } : {}) })),
+        );
+      }
       const records = await store.syncRecords();
       const local = await store.list();
       const open = this.host.open();
@@ -394,7 +434,20 @@ export class Sync {
       // The open character is left alone but for pushes, unless it opened before anyone knew whether it is the newest.
       const alone = open?.editing && open.id !== this.unchecked ? [open.id] : [];
       const steps = planSync(local, records, server, new Set(alone), leave);
-      const changed = (await inTurn(steps, (step) => this.carryOut(store, step, records))).some(Boolean) || took;
+      let failed = false;
+      const attempt = async (step: SyncStep): Promise<boolean> => {
+        try {
+          return await this.carryOut(store, step, records);
+        } catch (err) {
+          // No connection, or signed out: that ends the round for all of them.
+          if (err instanceof SyncOffline || refused(err, SIGNED_OUT)) throw err;
+          // One character that can't be read or written: the others still sync.
+          console.warn(`Sync of character ${step.id} failed:`, err);
+          failed = true;
+          return false;
+        }
+      };
+      const changed = (await inTurn(steps, attempt)).some(Boolean) || took;
       this.lastContact = Date.now();
       await this.loadRecords();
       if (changed) await this.host.changed();
@@ -410,7 +463,7 @@ export class Sync {
         return;
       }
       const waiting = (await store.list()).some((c) => changedHere(c, this.records[c.id]));
-      this.state = waiting ? 'waiting' : 'synced';
+      this.state = waiting || failed ? 'waiting' : 'synced';
     } catch (err) {
       if (!this.account) return;
       if (refused(err, SIGNED_OUT)) {
@@ -463,16 +516,31 @@ export class Sync {
   private async push(store: CharacterStore, id: string, version: number): Promise<boolean> {
     const character = await store.get(id);
     if (!character) return false;
+    const sent = character.meta.updated;
+    const data = await packData(character.data);
+    // Went out before without an answer: a refusal now says nothing about that first try.
+    let again = false;
+    await store.changeSync(id, (now) => {
+      again = now?.sending?.includes(sent) ?? false;
+      return again && now ? now : withSending(now, sent);
+    });
     try {
-      const sent = character.meta.updated;
-      const answer = await this.api.save(id, version, serverMeta(character.meta), await packData(character.data));
-      await store.setSync(id, { version: answer.version, pushed: sent });
+      const answer = await this.api.save(id, version, serverMeta(character.meta), data);
+      // Deleted here meanwhile (a new one without a note, as nobody knew it yet): it stays deleted, over the version
+      // just saved.
+      const gone = !(await store.get(id));
+      await store.changeSync(id, (now) => ({
+        version: answer.version,
+        pushed: sent,
+        ...(gone || now?.deleted ? { deleted: true } : {}),
+      }));
       // The first push of a character open here: now there is something to hold.
       if (version === 0 && this.held?.id === id) await this.renewNow(id);
       const known = this.server[id];
       if (known) this.server[id] = { ...known, version: answer.version, deleted: false };
     } catch (err) {
       if (!(err instanceof SyncRefused)) throw err;
+      if (!again) await store.changeSync(id, (now) => withoutSending(now, sent));
       // Saved meanwhile from another copy: the next full round keeps this one as a restore point.
       if (err.status === NEWER_VERSION) this.fullSoon = true;
       else if (err.status === OPEN_ELSEWHERE) {
@@ -504,6 +572,7 @@ export class Sync {
   /** The service's copy into the store; `clash`: this browser's copy first becomes a restore point. */
   private async download(store: CharacterStore, id: string, clash: boolean): Promise<boolean> {
     const t = this.texts();
+    const before = await store.get(id);
     const full = await this.api.character(id);
     const meta = localMeta(full.meta, id, (await store.get(id))?.meta);
     if (!meta) return false;
@@ -512,9 +581,15 @@ export class Sync {
     const open = this.host.open();
     const swaps = open?.id === id && open.editing;
     const put = async (): Promise<boolean> => {
+      const here = await store.get(id);
+      if (before && !here) {
+        // Deleted here while the copy was on its way: it stays deleted, over the version just fetched.
+        await store.changeSync(id, (now) => ({ pushed: '', ...now, version: full.version, deleted: true }));
+        return false;
+      }
       // Changed here while the copy was on its way: overwriting would lose that change without a word. The next full
       // round finds two copies that went apart and asks.
-      const mine = clash ? undefined : await store.get(id);
+      const mine = clash ? undefined : here;
       const record = mine && (await store.syncRecords()).get(id);
       if (mine && record && !record.deleted && changedHere(mine.meta, record)) return false;
       // Opened since `swaps`: its sheet may have been read already, and its first save would overwrite
@@ -583,13 +658,13 @@ export class Sync {
       await store.setSync(id, null);
     } catch (err) {
       if (!(err instanceof SyncRefused)) throw err;
-      // Changed elsewhere meanwhile, or gone: the record goes; a newer copy comes with the next full round. Open
-      // on another device: try again later.
-      if (err.status !== OPEN_ELSEWHERE) {
-        await store.setSync(id, null);
-        // Only ever set here: a 409 from a push earlier in the round must not be forgotten.
-        if (err.status === NEWER_VERSION) this.fullSoon = true;
-      }
+      if (err.status === NOT_FOUND) await store.setSync(id, null);
+      // Changed elsewhere, or a save from here whose answer got lost: the service's list tells which, and the plan
+      // then takes the newer copy or deletes over it.
+      else if (err.status === NEWER_VERSION) this.fullSoon = true;
+      // Open on another device, or no time for it now ("too many requests"): said again with the next round. Dropping
+      // the note here once brought the character back on every device.
+      else if (err.status !== OPEN_ELSEWHERE) console.warn('Sync refused a delete:', err);
     }
     return false;
   }
@@ -767,7 +842,7 @@ export class Sync {
       this.state = 'syncing';
       this.start();
     } else {
-      this.stop();
+      this.stopRounds();
       this.letGo();
       this.unchecked = null;
       this.state = 'manual';
@@ -798,7 +873,7 @@ export class Sync {
           id: c.id,
           name: c.name,
           updated: c.updated,
-          known: records.has(c.id) && this.server[c.id]?.deleted !== true,
+          known: (records.get(c.id)?.version ?? 0) > 0 && this.server[c.id]?.deleted !== true,
         }))
     );
   }
@@ -826,8 +901,14 @@ export class Sync {
       return 'offline';
     }
     this.state = 'waiting';
+    this.startRounds();
     await this.round(true);
     return 'ok';
+  }
+
+  /** The page started with auto sync off, and the device was forgotten since: a new sign-in has it on again. */
+  private startRounds(): void {
+    if (this.started && !this.roundTimer) this.start();
   }
 
   /** What an invite link is for (whose, which campaigns, until when), or why it won't work. Uses nothing up. */
@@ -864,6 +945,7 @@ export class Sync {
     };
     writeAccount(this.account, this.storage);
     this.state = 'waiting';
+    this.startRounds();
     void this.round(true);
     return { code: answer.code, player: answer.player, campaigns: answer.campaigns };
   }

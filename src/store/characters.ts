@@ -330,6 +330,20 @@ export class CharacterStore {
   }
 
   /**
+   * Changes a sync record from what it is right now, read and written in one go: the player may have deleted the
+   * character while the service was answering, and that note must not be written over. `change` gets undefined
+   * without a record; null forgets it.
+   */
+  async changeSync(id: string, change: (now: SyncRecord | undefined) => SyncRecord | null): Promise<void> {
+    const tx = this.db.transaction(SYNC, 'readwrite');
+    const store = tx.objectStore(SYNC);
+    const record = change(await done(store.get(id) as IDBRequest<SyncRecord | undefined>));
+    if (record) store.put(record, id);
+    else store.delete(id);
+    await committed(tx);
+  }
+
+  /**
    * A character from the sync service, all or none: the copy and its record together. `point`: this browser's
    * copy first becomes a restore point (it lost a clash), even when its `updated` matches
    * the newest point's, since what it lost against is newer.
