@@ -5,7 +5,9 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { slide } from 'svelte/transition';
   import { fill, type Texts } from '../../i18n.ts';
+  import { motionMs } from '../../motion.ts';
   import type { Session } from '../../session.svelte.ts';
   import type { TurnNews } from '../../turns/protocol.ts';
 
@@ -35,31 +37,48 @@
   let hidden = $state('');
   const shown = $derived(news && keyOf(news) !== hidden ? news : undefined);
 
-  /** Its height on screen (a long name wraps to two lines), as room for what shares its edge (app.css). */
-  let height = $state(0);
-  $effect(() => {
-    if (!shown) return;
+  /** Motion: the strip slides in from its edge and out again, and the page glides along instead of dropping. */
+  const SLIDE_MS = 280;
+
+  /**
+   * Its height on screen (a long name wraps to two lines), as room for what shares its edge (app.css). Followed on the
+   * element itself, so the room grows and shrinks with the strip while it slides.
+   */
+  function keepRoom(strip: HTMLElement): () => void {
     const root = document.documentElement.style;
-    root.setProperty('--turn-height', `${height}px`);
-    return () => root.removeProperty('--turn-height');
-  });
+    const measure = () => root.setProperty('--turn-height', `${strip.offsetHeight}px`);
+    const watch = new ResizeObserver(measure);
+    watch.observe(strip, { box: 'border-box' });
+    measure();
+    return () => {
+      watch.disconnect();
+      root.removeProperty('--turn-height');
+    };
+  }
 </script>
 
 <!-- screen-only: it sticks to the window, so a print would show it. -->
 <div class="place screen-only" role="status">
   {#if shown}
-    <div class="turn" class:now={shown.state === 'now'} bind:offsetHeight={height}>
-      <p>
-        <b>{shown.state === 'now' ? t.turnNow : t.turnNext}</b>
-        <span>
-          {shown.state === 'now'
-            ? fill(t.turnNowLine, { name: shown.name, round: shown.round })
-            : fill(t.turnNextLine, { after: shown.after, round: shown.round })}
-        </span>
-      </p>
-      <button type="button" aria-label={t.turnHide} title={t.turnHide} onclick={() => (hidden = keyOf(shown))}>
-        <span aria-hidden="true">✕</span>
-      </button>
+    <div
+      class="turn"
+      class:now={shown.state === 'now'}
+      {@attach keepRoom}
+      transition:slide={{ duration: motionMs(SLIDE_MS) }}
+    >
+      <div class="line">
+        <p>
+          <b>{shown.state === 'now' ? t.turnNow : t.turnNext}</b>
+          <span>
+            {shown.state === 'now'
+              ? fill(t.turnNowLine, { name: shown.name, round: shown.round })
+              : fill(t.turnNextLine, { after: shown.after, round: shown.round })}
+          </span>
+        </p>
+        <button type="button" aria-label={t.turnHide} title={t.turnHide} onclick={() => (hidden = keyOf(shown))}>
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
     </div>
   {/if}
 </div>
@@ -74,12 +93,20 @@
     position: sticky;
     z-index: 30;
     top: 0;
+    /* While it slides, its line keeps to the strip's moving edge, so it comes in with it. */
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     padding: 0 max(0.25rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
     border-bottom: 2px solid var(--accent);
     background: var(--surface);
     color: var(--ink);
+  }
+
+  .line {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
   }
 
   .turn.now {
@@ -125,6 +152,7 @@
     .turn {
       position: fixed;
       z-index: 6;
+      align-items: flex-start;
       top: auto;
       right: 0;
       bottom: 0;

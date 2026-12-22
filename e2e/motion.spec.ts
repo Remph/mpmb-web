@@ -206,6 +206,46 @@ test.describe('with motion, opening things', () => {
   });
 });
 
+/** Clicks the button and collects where the row below its text is, frame by frame, until it rests. */
+const watchRowBelow = (button: string): string => `(async () => {
+  const tapped = [...document.querySelectorAll('button.name.read')].find((b) => b.textContent.includes('${button}'));
+  const below = tapped.closest('.uses').nextElementSibling.matches('.room')
+    ? tapped.closest('.uses').nextElementSibling.nextElementSibling
+    : tapped.closest('.uses').nextElementSibling;
+  const seen = [below.getBoundingClientRect().top];
+  tapped.click();
+  const end = performance.now() + ${SETTLED};
+  while (performance.now() < end) {
+    await new Promise((done) => requestAnimationFrame(done));
+    seen.push(below.getBoundingClientRect().top);
+  }
+  return seen;
+})()`;
+
+test.describe('with motion, texts that open', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('the rows slide open and shut; the healing glow lies under the buttons', async ({ page }) => {
+    await openPaladin(page);
+    for (const opening of [true, false]) {
+      const tops = (await page.evaluate(watchRowBelow('Lay on Hands'))) as number[];
+      const [from = 0, to = 0] = [tops[0], tops.at(-1)];
+      expect(opening ? to - from : from - to).toBeGreaterThan(50);
+      expect(tops.some((top) => top > Math.min(from, to) + 1 && top < Math.max(from, to) - 1)).toBe(true);
+      // Only one way: it never overshoots or jumps back.
+      expect(
+        tops.every((top, i) => i === 0 || (opening ? top - (tops[i - 1] ?? top) : (tops[i - 1] ?? top) - top) > -1),
+      ).toBe(true);
+    }
+    await expect(page.locator('.room')).toHaveCount(0);
+
+    await takeDamage(page, DAMAGE);
+    const flash = page.locator('section.hp .flash.hurt');
+    await expect(flash).toBeAttached();
+    await expect(flash).toHaveCSS('z-index', '-1');
+  });
+});
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 

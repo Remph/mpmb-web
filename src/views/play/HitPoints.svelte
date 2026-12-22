@@ -55,7 +55,7 @@
   const current = $derived(currentHp(hp));
 
   /*
-   * Motion: the big number counts to its new value and the card glows once, red for damage and green
+   * Motion: the big number counts to its new value and the card turns its colour once, red for damage and green
    * for healing, so everyone at the table sees that the hit points changed and by how much. Only the number on
    * screen counts; every rule still reads `current`. The first value the sheet brings and a device set to reduce
    * motion jump at once.
@@ -337,13 +337,19 @@
     font-size: 0.875rem;
   }
 
-  /* Motion: the glow over the card after a change (the strip on a phone is sticky, so already placed). */
+  /*
+   * Motion: the glow after a change (the strip on a phone is sticky, so already placed). It lies on the card's own
+   * colour but under its text and buttons, and it is opaque: a see-through green over the red card made grey, and it
+   * dimmed the buttons.
+   */
   .hp {
     position: relative;
+    isolation: isolate;
   }
 
   .flash {
     position: absolute;
+    z-index: -1;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
@@ -351,16 +357,16 @@
   }
 
   .flash.hurt {
-    background: color-mix(in srgb, var(--hp) 24%, transparent);
+    background: color-mix(in srgb, var(--hp) 34%, var(--surface));
   }
 
   .flash.healed {
-    background: color-mix(in srgb, var(--ok) 26%, transparent);
+    background: color-mix(in srgb, var(--ok) 30%, var(--surface));
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .flash {
-      animation: hp-flash 700ms ease-out;
+      animation: hp-flash 900ms ease-in;
     }
 
     @keyframes hp-flash {

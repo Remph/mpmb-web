@@ -5,11 +5,13 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
+  import { slide } from 'svelte/transition';
   import { arrowOf, edgeOf, edgeWord, isAttackRoll, isDouble, weaponMarkOf } from '../../play/edge.ts';
   import type { DoubleMarks, Edge, WeaponMark, WeaponMarks } from '../../play/edge.ts';
   import { gearHref } from '../../build/choose-link.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import { motionMs } from '../../motion.ts';
   import type { Step } from '../../session.svelte.ts';
   import type { AttackSetup as AttackSetupValues } from '../../play/attack-setup.ts';
   import { featureRule, readActionList, ruleFor, ruleIndex } from '../../play/actions.ts';
@@ -237,6 +239,8 @@
   );
   const anyRule = $derived(groups.some((g) => g.items.some((i) => i.rule)));
   let ruleOpen: string | null = $state(null);
+  /** How long a rule's text takes to open or close under its name. */
+  const SLIDE_MS = 240;
   let basicOpen = $state(false);
   const ruleKey = (group: ActionGroup, i: number): string => `${group.kind}-${group.items[i]?.key ?? i}`;
   const POOL_STEP = 1;
@@ -414,12 +418,7 @@
         {/if}
       </div>
       {#if rule && featureOpen === feature.row}
-        <div class="rule feature-rule" id={`feature-rule-${feature.row}`}>
-          <b>
-            {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
-          </b>
-          {#each rule.lines as line, i (i)}{@render ruleLine(line)}{/each}
-        </div>
+        {@render ruleText(rule, `feature-rule-${feature.row}`, true)}
       {/if}
     {/each}
   </section>
@@ -518,18 +517,26 @@
             {/if}
           </div>
           {#if rule}
-            <div class="rule" id={`rule-${group.kind}`}>
-              <b>
-                {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
-              </b>
-              {#each rule.lines as line, i (i)}{@render ruleLine(line)}{/each}
-            </div>
+            <!-- Anew for each rule: from one tile to the next, one text closes while the other opens. -->
+            {#key ruleOpen}{@render ruleText(rule, `rule-${group.kind}`)}{/key}
           {/if}
         </div>
       {/each}
     {/if}
   </section>
 {/if}
+
+<!-- A rule's text, opened under its name. -->
+{#snippet ruleText(rule: ActionRule, id: string, ofFeature = false)}
+  <div class="room" {id} transition:slide={{ duration: motionMs(SLIDE_MS) }}>
+    <div class="rule" class:feature-rule={ofFeature}>
+      <b>
+        {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
+      </b>
+      {#each rule.lines as line, i (i)}{@render ruleLine(line)}{/each}
+    </div>
+  </div>
+{/snippet}
 
 <!-- A line of rule text with MPMB's bold and italic, as the Features tab shows it. -->
 {#snippet ruleLine(line: string)}
@@ -768,8 +775,8 @@
   }
 
   /*
-   * Motion: one arrow that turns down as the text opens, instead of two characters swapped, and the
-   * text slides down from its name (.rule below).
+   * Motion: one arrow that turns down as the text opens, instead of two characters swapped. The rows below slide
+   * down and uncover the text (ruleText above).
    */
   @media (prefers-reduced-motion: no-preference) {
     /* The same "▸ " as without motion, so the names stay where they were; it turns about the arrow's middle. */
@@ -779,22 +786,11 @@
       display: inline-block;
       white-space: pre;
       transform-origin: 0.25em 55%;
-      transition: transform 180ms ease-out;
+      transition: transform 240ms ease-out;
     }
 
     button.name.read[aria-expanded='true']::before {
       transform: rotate(90deg);
-    }
-
-    .rule {
-      animation: rule-open 180ms ease-out;
-    }
-
-    @keyframes rule-open {
-      from {
-        opacity: 0;
-        translate: 0 -0.375rem;
-      }
     }
   }
 
@@ -810,7 +806,7 @@
   }
 
   .feature-rule {
-    margin: 0 0 0.375rem;
+    margin-bottom: 0.375rem;
   }
 
   /*
@@ -939,8 +935,21 @@
     color: var(--accent);
   }
 
-  .rule {
+  /* The rule with the space around it: the slide only knows the space inside, the rest would come in one step. */
+  .room {
+    display: flow-root;
     grid-column: 1 / -1;
+  }
+
+  .group > .room {
+    margin-top: -0.25rem;
+  }
+
+  .group > .room > .rule {
+    margin-top: 0.25rem;
+  }
+
+  .rule {
     padding: 0.625rem 0.75rem;
     border-radius: 0.5rem;
     background: var(--paper);
