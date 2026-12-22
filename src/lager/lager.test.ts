@@ -231,7 +231,7 @@ describe('changes shown at once', () => {
   });
 });
 
-describe('typed counts and several at once (session notes 2026-12-16)', () => {
+describe('typed counts and several at once', () => {
   const ore = (lager: Lager) => lager.items.find((item) => item.id === 'f') as LagerItem;
 
   test('a typed count goes as the difference to the count shown now', () => {

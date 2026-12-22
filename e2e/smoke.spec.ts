@@ -517,7 +517,8 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   await window.getByRole('button', { name: `Undo: back to v${OLD}` }).click();
   const stays = page.getByRole('status').filter({ hasText: `stays on MPMB's sheet v${OLD}` });
   await expect(stays).toBeVisible({ timeout: STARTUP });
-  expect(await page.evaluate(STORED)).toMatchObject({ version: OLD, previous: null });
+  // The copy of the undone update goes once the old sheet is on screen, so a moment after the line shows.
+  await expect.poll(() => page.evaluate(STORED)).toMatchObject({ version: OLD, previous: null });
   await stays.getByRole('button', { name: `Update to v${NOW}` }).click();
   await expect(line).toBeVisible({ timeout: STARTUP });
   // ✕ keeps the update: the line goes, and the list no longer marks the character.

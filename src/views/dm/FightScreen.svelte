@@ -1,10 +1,9 @@
 <!--
-  The fight (layout A, picked by Nick and the group's game master on 2026-12-09; mock round 2): the round, the turn
-  and "Next turn: <name>" with the order under it on the left; the stat block of whoever has the turn beside it. A tap
-  on anyone in the order shows their block without moving the turn. On a player's turn the block is the next monster
-  to act. "All" (top bar) shows one block per kind of monster side by side (Nick, 2026-12-09).
-  The right column (PR 1.4): the party with its NPCs (one that fights is in the order too; an escorted one only here)
-  and the loot pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
+  The fight: the round, the turn and "Next turn: <name>" with the order under it on the left; the stat block of
+  whoever has the turn beside it. A tap on anyone in the order shows their block without moving the turn. On a player's
+  turn the block is the next monster to act. "All" (top bar) shows one block per kind of monster side by side. The
+  right column: the party with its NPCs (one that fights is in the order too; an escorted one only here) and the loot
+  pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -19,6 +18,7 @@
     previousTurn,
     roundsLeft,
     withCondition,
+    withFallen,
     withHarm,
     withoutCondition,
     type Combatant,
@@ -154,6 +154,7 @@
     change(previousTurn(fight));
   }
   const harm = (key: string, amount: number) => fight && change(withHarm(fight, key, amount));
+  const fallen = (key: string, down: boolean) => fight && change(withFallen(fight, key, down));
   const addCondition = (key: string, condition: ConditionKey, rounds: number | null) =>
     fight && change(withCondition(fight, key, condition, rounds));
   const removeCondition = (key: string, condition: ConditionKey) =>
@@ -261,7 +262,12 @@
               <!-- Keyed: a damage or condition field left open must close when another creature shows, or the
                    number typed for one would land on the next. -->
               {#key shown.key}
-                <HitPoints combatant={shown} {d} onharm={(amount) => harm(shown.key, amount)} />
+                <HitPoints
+                  combatant={shown}
+                  {d}
+                  onharm={(amount) => harm(shown.key, amount)}
+                  onfallen={(down) => fallen(shown.key, down)}
+                />
                 <div class="conds">
                   <Conditions
                     combatant={shown}

@@ -85,15 +85,20 @@ async function player(name: string): Promise<string> {
 const idOf = async (name: string) =>
   (await db.rows<{ id: number }>('SELECT id FROM players WHERE name = ?', [name]))[0]?.id ?? 0;
 
+/** Campaign 1 saved on the admin page with these players, led by Anna. */
+async function seats(players: string[]): Promise<void> {
+  const form = new URLSearchParams({ saveCampaign: '1', 'name-1': 'Ashfall', 'gm-1': String(await idOf('Anna')) });
+  await Promise.all(players.map(async (name) => form.append('players-1', String(await idOf(name)))));
+  await adminForm(form);
+}
+
 /** Anna leads campaign 1; Bram, Cora and Dana play in it. */
 async function table() {
   const anna = await player('Anna');
   const bram = await player('Bram');
   const cora = await player('Cora');
   const dana = await player('Dana');
-  const form = new URLSearchParams({ saveCampaign: '1', 'name-1': 'Ashfall', 'gm-1': String(await idOf('Anna')) });
-  await Promise.all(['Bram', 'Cora', 'Dana'].map(async (name) => form.append('players-1', String(await idOf(name)))));
-  await adminForm(form);
+  await seats(['Bram', 'Cora', 'Dana']);
   return { anna, bram, cora, dana };
 }
 
@@ -279,7 +284,6 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     expect((await decide(bram, id, { winner: 'Bram' })).status).toBe(FORBIDDEN);
     expect((await decide(anna, id, { winner: 'Zed' })).status).toBe(BAD_REQUEST);
     expect((await decide(anna, id, { winner: 'Cora' })).body).toMatchObject({ state: 'won', winner: 'Cora' });
-    expect((await decide(anna, id, { cancel: true })).status).toBe(CONFLICT);
 
     const next = (await offer(anna, { name: 'Cloak of Elvenkind' })).body as unknown as Offer;
     await answer(bram, next.id, true);
@@ -339,6 +343,86 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     expect(await list(cora)).toEqual([]);
     expect((await answer(cora, made.id, true)).status).toBe(CONFLICT);
     expect((await taken(bram, made.id, { place: 'Wren' })).body).toMatchObject({ state: 'taken' });
+  });
+
+  it('lets the game master take a won item back or send it to the Lager, until it is in a character', async () => {
+    const { anna, bram } = await table();
+    const given = async (name: string) => (await offer(anna, { name, to: 'Bram' })).body as unknown as Offer;
+    const back = await given('Wand of Web');
+    expect((await decide(bram, back.id, { cancel: true })).status).toBe(FORBIDDEN);
+    // Only an end: who gets it was decided.
+    expect((await decide(anna, back.id, { winner: 'Bram' })).status).toBe(CONFLICT);
+    expect((await decide(anna, back.id, { roll: true })).status).toBe(CONFLICT);
+    expect((await decide(anna, back.id, { cancel: true })).body).toMatchObject({ state: 'cancelled', winner: null });
+    expect((await taken(bram, back.id, { place: 'Wren' })).status).toBe(CONFLICT);
+    expect(await lagerItems(anna)).toEqual([]);
+
+    const away = await given('Rope of Climbing');
+    expect((await decide(anna, away.id, { lager: true })).body).toMatchObject({ state: 'lager', winner: null });
+    expect((await decide(anna, away.id, { lager: true })).status).toBe(CONFLICT);
+    expect(await lagerItems(anna)).toEqual([expect.objectContaining({ name: 'Rope of Climbing', place: 'Lager' })]);
+
+    const worn = await given('Cloak of Elvenkind');
+    expect((await taken(bram, worn.id, { place: 'Wren' })).status).toBe(OK);
+    expect((await decide(anna, worn.id, { cancel: true })).status).toBe(CONFLICT);
+    expect((await decide(anna, worn.id, { lager: true })).status).toBe(CONFLICT);
+    expect(await lagerItems(anna)).toHaveLength(2);
+  });
+
+  it('puts a won item on record once when it is taken back into the Lager and into a character at once', async () => {
+    const { anna, bram } = await table();
+    const { id } = (await offer(anna, { name: 'Wand of Web', to: 'Bram' })).body as unknown as Offer;
+    const both = await Promise.all([decide(anna, id, { lager: true }), taken(bram, id, { place: 'Wren' })]);
+    expect(both.map((res) => res.status).sort()).toEqual([OK, CONFLICT]);
+    expect(await lagerItems(anna)).toHaveLength(1);
+  });
+
+  it('no longer waits for a player who left the campaign', async () => {
+    const { anna, bram, cora, dana } = await table();
+    const one = (await offer(anna, { name: 'Wand of Web' })).body as unknown as Offer;
+    await answer(bram, one.id, true);
+    await answer(cora, one.id, false);
+    const none = (await offer(anna, { name: 'Rope of Climbing' })).body as unknown as Offer;
+    await answer(bram, none.id, false);
+    await answer(cora, none.id, false);
+    const open = (await offer(anna, { name: 'Cloak of Elvenkind' })).body as unknown as Offer;
+    await answer(cora, open.id, true);
+    await seats(['Bram', 'Cora']);
+    const states = Object.fromEntries((await list(anna)).map((entry) => [entry.name, entry]));
+    expect(states['Wand of Web']).toMatchObject({ state: 'won', winner: 'Bram' });
+    expect(states['Rope of Climbing']).toMatchObject({ state: 'lager' });
+    expect(states['Cloak of Elvenkind']).toMatchObject({ state: 'open', replies: [{ player: 'Bram' }, {}] });
+    expect(await lagerItems(anna)).toEqual([expect.objectContaining({ name: 'Rope of Climbing', place: 'Lager' })]);
+    // Dana is out of all three; whoever stays is still asked.
+    expect(await list(dana)).toEqual([]);
+    expect((await answer(dana, open.id, true)).status).toBe(FORBIDDEN);
+    expect((await answer(bram, open.id, false)).body).toMatchObject({ state: 'won', winner: 'Cora' });
+  });
+
+  it('no longer waits for a player the admin removed, in the answers or in a roll-off', async () => {
+    const { anna, bram, cora, dana } = await table();
+    const asked = (await offer(anna, { name: 'Wand of Web' })).body as unknown as Offer;
+    await answer(bram, asked.id, true);
+    await answer(cora, asked.id, false);
+    const rolling = (await offer(anna, { name: 'Rope of Climbing' })).body as unknown as Offer;
+    await Promise.all([answer(bram, rolling.id, true), answer(cora, rolling.id, true), answer(dana, rolling.id, true)]);
+    await decide(anna, rolling.id, { roll: true });
+    await adminForm(new URLSearchParams({ removeConfirmed: String(await idOf('Dana')) }));
+    const states = Object.fromEntries((await list(anna)).map((entry) => [entry.name, entry]));
+    expect(states['Wand of Web']).toMatchObject({ state: 'won', winner: 'Bram' });
+    expect(states['Rope of Climbing']).toMatchObject({ state: 'rolling', replies: [{}, {}] });
+    // The last one left in the roll-off gets it without a roll.
+    await adminForm(new URLSearchParams({ removeConfirmed: String(await idOf('Cora')) }));
+    expect((await list(anna)).find((entry) => entry.id === rolling.id)).toMatchObject({ state: 'won', winner: 'Bram' });
+  });
+
+  it('keeps an item won by a player who left, for the game master to end', async () => {
+    const { anna } = await table();
+    const { id } = (await offer(anna, { name: 'Wand of Web', to: 'Dana' })).body as unknown as Offer;
+    await adminForm(new URLSearchParams({ removeConfirmed: String(await idOf('Dana')) }));
+    expect(await list(anna)).toMatchObject([{ state: 'won', winner: null }]);
+    expect((await decide(anna, id, { lager: true })).body).toMatchObject({ state: 'lager' });
+    expect(await lagerItems(anna)).toHaveLength(1);
   });
 
   it('keeps ended offers in the list for an hour, running ones for good', async () => {

@@ -167,7 +167,7 @@
               name="name"
               placeholder={t.lagerAddLine}
               aria-label={`${group.name}: ${t.lagerAddLine}`}
-              maxlength={200}
+              maxlength={LAGER_LIMITS.itemName}
               enterkeyhint="done"
               disabled={readonly}
             />

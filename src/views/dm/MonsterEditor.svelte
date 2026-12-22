@@ -1,8 +1,7 @@
 <!--
-  A monster of the game master's own, new or changed (DM view mock round 2, "paste"; round 1, "form"). Pasting or
-  typing a stat block is the first way (the group's game master, 2026-12-09), the form the second; both describe the same monster, and
-  switching carries it over. Beside them, the stat block as a fight will show it, and under the text what was
-  understood and what was left out, so a line the reader missed is seen before saving.
+  A monster of the game master's own, new or changed. Pasting or typing a stat block comes first, the form second; both
+  describe the same monster, and switching carries it over. Beside them, the stat block as a fight will show it, and
+  under the text what was understood and what was left out, so a line the reader missed is seen before saving.
   Nothing here is ever written into a player's sheet; the monster stays on this device (src/dm/store.ts).
 -->
 <script lang="ts">
@@ -16,6 +15,8 @@
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { leave } from '../../leave.svelte.ts';
+  import Modal from '../../popups/Modal.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
 
@@ -58,6 +59,19 @@
   ]);
   const hasLegendary = $derived(form.rows.some((r) => r.box === 'legendary'));
 
+  /** The monster as text, the same whether it was typed as a block or in the form. */
+  const written = (from: FormState) => statBlockText(dataFromForm(from));
+  // svelte-ignore state_referenced_locally
+  const asOpened = written(formFromData(parseStatBlock(start).monster));
+  let saved = false;
+  /** Something typed or pasted that isn't kept yet: leaving asks first. The template alone is nothing typed. */
+  function unsaved(): boolean {
+    if (saved) return false;
+    if (mode === 'form') return written(form) !== asOpened;
+    return ![start, asOpened, templateText()].some((known) => known.trim() === text.trim());
+  }
+  $effect(() => leave.guard(unsaved));
+
   function pick(next: Mode): void {
     if (next === mode) return;
     if (next === 'form') form = formFromData(parsed.monster);
@@ -86,7 +100,11 @@
     const kept = await ownMonsters.save(monster);
     saving = false;
     problem = kept ? null : 'saveFailed';
-    if (kept) location.hash = dmHref({ place: 'monsters', id: monster.id });
+    saved = kept;
+    if (!kept) return;
+    // A tap that led away while the save ran was held up by the question; now there is nothing to ask any more.
+    if (leave.asked !== null) leave.go();
+    else location.hash = dmHref({ place: 'monsters', id: monster.id });
   }
 
   const modes: { value: Mode; label: 'modePaste' | 'modeForm' }[] = [
@@ -254,6 +272,16 @@
     </div>
   </section>
 </div>
+
+{#if leave.asked !== null}
+  <Modal title={d.leaveTitle} onescape={() => leave.stay()} closeLabel={d.leaveStay} unasked>
+    <p>{d.leaveAsk}</p>
+    {#snippet actions()}
+      <button type="button" onclick={() => leave.go()}>{d.leaveGo}</button>
+      <button type="button" class="primary" onclick={() => leave.stay()}>{d.leaveStay}</button>
+    {/snippet}
+  </Modal>
+{/if}
 
 <style>
   .editor {

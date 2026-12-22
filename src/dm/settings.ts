@@ -18,7 +18,7 @@ export interface DmSettings {
   turns: TurnSettings;
 }
 
-export interface TurnSettings {
+interface TurnSettings {
   on: boolean;
   campaign: number | null;
   /** Campaign id to party name to player name ('' for nobody). */

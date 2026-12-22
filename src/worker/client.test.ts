@@ -2,7 +2,8 @@
 // The page's side of the worker, with a stand-in worker: which worker gets which answer, and what
 // happens to commands when a worker dies.
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { AlertReply } from '../engine/host.ts';
+import type { AlertReply, DialogReply, DialogView } from '../engine/host.ts';
+import { PopUpStack } from '../popups/popups.svelte.ts';
 import { CHANNEL_BYTES, waitForAnswer } from './channel.ts';
 import { EngineClient } from './client.ts';
 import type { PopUps, WorkerLike } from './client.ts';
@@ -121,6 +122,24 @@ describe('engine client', () => {
     const buffer = all[0]?.buffer ?? new SharedArrayBuffer(8);
     await vi.waitFor(() => expect(new Int32Array(buffer)[0]).toBe(1));
     expect(waitForAnswer({ buffer })).toBeNull();
+  });
+
+  test('a worker that crashes takes its open windows with it: nothing would answer them any more', () => {
+    vi.stubGlobal('crossOriginIsolated', true);
+    const { all, make } = workers();
+    const stack = new PopUpStack();
+    const client = new EngineClient(stack, make);
+    client.open().catch(() => undefined);
+    all[0]?.emit({
+      type: 'ask',
+      ask: { kind: 'dialog', view: { title: 'Weapon' } as unknown as DialogView, first: true },
+    });
+    // The app's own question on top has nothing to do with the engine.
+    void stack.choose({ title: 'Delete?', message: '', buttons: [], cancel: 'no' });
+    const [weapon] = stack.entries;
+    stack.answerDialog(weapon?.id ?? 0, {} as DialogReply);
+    all[0]?.onerror?.({ message: 'out of memory' } as ErrorEvent);
+    expect(stack.entries.map((e) => e.kind)).toEqual(['choice']);
   });
 
   test('a worker that fails rejects the commands waiting for it', async () => {

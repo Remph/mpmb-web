@@ -6,6 +6,7 @@
   import type { Snippet } from 'svelte';
   import type { Texts } from '../i18n.ts';
   import type { OpenCharacter } from '../session.svelte.ts';
+  import { typing } from '../typed.svelte.ts';
 
   interface Props {
     open: OpenCharacter;
@@ -29,7 +30,11 @@
   /** While MPMB waits for an answer nothing is being saved: the bar says who it waits for, without the spinner. */
   const waiting = $derived(asking && (open.status === 'working' || open.status === 'saving'));
 
-  const savedText = $derived(sync === 'synced' ? `✓ ${t.synced}` : sync === 'offline' ? t.savedHere : t.saved);
+  /** Text in a box that is only saved a moment after the last key: "Saved" would be wrong until then. */
+  const unsaved = $derived(open.status === 'saved' && typing.unsaved);
+  const savedText = $derived(
+    unsaved ? t.notSavedYet : sync === 'synced' ? `✓ ${t.synced}` : sync === 'offline' ? t.savedHere : t.saved,
+  );
   const statusText = $derived(
     {
       opening: t.opening,
@@ -66,8 +71,8 @@
     <span
       class="status"
       class:busy={open.status !== 'saved' && open.status !== 'readonly'}
-      class:synced={open.status === 'saved' && sync === 'synced'}
-      aria-live="polite"
+      class:synced={open.status === 'saved' && !unsaved && sync === 'synced'}
+      aria-live={unsaved ? 'off' : 'polite'}
     >
       {statusText}
     </span>
@@ -131,6 +136,28 @@
   .status {
     color: var(--on-bar-muted, var(--ink-muted));
     font-size: 0.875rem;
+  }
+
+  /* On a tablet the bar is just wide enough for one row. The words about saving change with every tap and every pause
+     in typing, so they get a place of a fixed size, in two short lines: a longer one once pushed the buttons into a
+     second row, and the page below jumped. */
+  @media (max-width: 1099px) {
+    .top:not(.compact) .status {
+      width: 6.75rem;
+      font-size: 0.8125rem;
+      line-height: 1.2;
+      text-align: end;
+    }
+
+    .top:not(.compact) .who {
+      min-width: 8.5rem;
+    }
+
+    .top:not(.compact) h1 {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   /* MPMB waits for the player: the "where you are" colour and a dot, no spinner (nothing is being saved). */

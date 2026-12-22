@@ -1,11 +1,11 @@
 <!--
   The ult charges card (homebrew, only while its switch is on): a meter that fills over a fight, one
   charge for each turn and each attack (the group's house rule). + is the big button because it is the
-  one tapped every turn; − undoes a mistap. A full meter turns + into "Use ult", which empties it (Remph
-  picked this over a plain − / +, 2026-11-04). Tapping the number types it, for jumps or fixes.
-  Not a sheet field: the charges are saved with the character's list entry and never go into MPMB's PDF (the app's own print shows them).
-  Its window also says where the ult shows on the Combat tab's Actions card (as an action, bonus action or
-  reaction tile, or not at all) and holds its description, folded (Remph picked this, 2026-11-07).
+  one tapped every turn; − undoes a mistap. A full meter turns + into "Use ult", which empties it so one button does
+  both. Tapping the number types it, for jumps or fixes. Not a sheet field: the charges are saved with the character's
+  list entry and never go into MPMB's PDF (the app's own print shows them). Its window also says where the ult shows on
+  the Combat tab's Actions card (as an action, bonus action or reaction tile, or not at all) and holds its description,
+  folded.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

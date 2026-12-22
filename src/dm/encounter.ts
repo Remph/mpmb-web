@@ -395,6 +395,22 @@ export function withHarm(fight: Fight, key: string, amount: number): Fight {
     if (c.hp === null || c.maxHp === null) return c;
     return { ...c, hp: Math.min(c.maxHp, Math.max(0, c.hp - amount)) };
   });
+  return withDrops(after, key);
+}
+
+/**
+ * A monster or NPC without a hit point number (one of the game master's own can have none): damage never brings it to
+ * 0, so the game master says when it falls, and takes that back. 0 stands for fallen, as for the others.
+ */
+export function withFallen(fight: Fight, key: string, down: boolean): Fight {
+  const after = changed(fight, key, (c) =>
+    c.kind === 'player' || c.maxHp !== null ? c : { ...c, hp: down ? 0 : null },
+  );
+  return withDrops(after, key);
+}
+
+/** The fight once a monster's hit points changed: at 0, what its kind still carries is in the loot pile. */
+function withDrops(after: Fight, key: string): Fight {
   const fallen = after.order.find((c) => c.key === key);
   if (!fallen || fallen.kind !== 'monster' || fallen.hp !== 0) return after;
   const drops = after.carried.filter((t) => t.from === fallen.monsterId);

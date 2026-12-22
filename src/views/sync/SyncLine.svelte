@@ -1,7 +1,7 @@
 <!--
-  The start page's sync line (M15, mock A): without a code, the way to type it; with one, whether everything is
-  synced, on which devices, and the way to the devices list and to "Forget this device". Below, the switch for auto
-  sync on this device; off, the line offers "Sync now" (Nick, 2026-11-15, mock A).
+  The start page's sync line: without a code, the way to type it; with one, whether everything is synced, on which
+  devices, and the way to the devices list and to "Forget this device". Below, the switch for auto sync on this device;
+  off, the line offers "Sync now".
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

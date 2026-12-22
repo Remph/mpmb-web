@@ -86,7 +86,7 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await expect(materials.getByRole('listitem')).toHaveCount(1);
   await expect(materials.getByRole('listitem')).toContainText('5');
 
-  // A tap on the count types a new one (session notes 2026-12-16, note 1).
+  // A tap on the count types a new one.
   await materials.getByRole('button', { name: 'How many Iron Ore?' }).click();
   const pad = page.getByRole('dialog', { name: 'How many Iron Ore?' });
   await expect(pad.getByText('Now 5.')).toBeVisible();
@@ -94,7 +94,7 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await pad.getByRole('button', { name: 'Apply' }).click();
   await expect.poll(() => service.lager.items.find((item) => item.name === 'Iron Ore')?.count).toBe(12);
 
-  // "Change several" (note 2): − and + only collect changes until Apply sends them together.
+  // "Change several": − and + only collect changes until Apply sends them together.
   const several = panel.getByRole('button', { name: 'Change several' });
   await several.click();
   await expect(panel.getByText('The Lager changes only when you apply.')).toBeFocused();

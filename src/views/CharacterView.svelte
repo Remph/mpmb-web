@@ -1,8 +1,8 @@
 <!--
-  The play view (M4): the screen a player keeps open at the table. Three columns on a laptop: hit
-  points and conditions left, abilities and skills right, and the middle switches between combat,
-  inventory, features and notes. Narrower (the iPad in portrait), the right column becomes a tab.
-  Every tap goes through MPMB's own fields (session.change), so rules and saving stay MPMB's.
+  The play view: the screen a player keeps open at the table. Three columns on a laptop: hit points and conditions
+  left, abilities and skills right, and the middle switches between combat, inventory, features and notes. Narrower
+  (the iPad in portrait), the right column becomes a tab. Every tap goes through MPMB's own fields (session.change), so
+  rules and saving stay MPMB's.
 -->
 <script lang="ts">
   import { BREAKPOINTS } from '../breakpoints.ts';
@@ -1185,7 +1185,7 @@
 
   /* Room under the page while the roll card is up, so the last rows can scroll out from behind it: the card's
      measured height (it grows with a slot level row, many dice or German buttons) plus its 1.5rem from the bottom
-     and a gap. Review of #114: a fixed 13rem left the last 72 px of the Spells tab under a Fireball card. */
+     and a gap. A fixed height once left the last rows of the Spells tab under a Fireball card. */
   .play.rolling {
     padding-bottom: calc(var(--card-room, 13rem) + 2.5rem + env(safe-area-inset-bottom));
   }

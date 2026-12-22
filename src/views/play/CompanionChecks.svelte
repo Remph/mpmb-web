@@ -1,7 +1,7 @@
 <!--
   A companion's abilities, saves and skills (the right column, or the Checks tab when narrow). Shown as
-  MPMB worked them out. A tap rolls a save or skill on the dice card (M17); a companion page has no advantage
-  marks, so the roll is a straight one and the card offers it again with advantage or disadvantage.
+  MPMB worked them out. A tap rolls a save or skill on the dice card; a companion page has no advantage marks, so the
+  roll is a straight one and the card offers it again with advantage or disadvantage.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

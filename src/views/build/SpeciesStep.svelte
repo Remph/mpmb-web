@@ -1,7 +1,7 @@
 <!--
-  Build step 2: the species (M6, as drawn). MPMB's species from the chosen sources and add-on scripts,
-  with their variants (a dragonborn's ancestry, an elf's lineage). Taking one writes its name into MPMB's
-  "Race" field, which MPMB reads as if the player had typed it, and fills in the traits.
+  Build step 2: the species. MPMB's species from the chosen sources and add-on scripts, with their variants (a
+  dragonborn's ancestry, an elf's lineage). Taking one writes its name into MPMB's "Race" field, which MPMB reads as if
+  the player had typed it, and fills in the traits.
 -->
 <script lang="ts">
   import type { BuilderInfo } from '../../engine/builder.ts';

@@ -1,7 +1,7 @@
 <!--
   Adding monsters to an encounter: search by name or kind, one tap adds one more. The window stays open, so three
   goblins and a worg are four taps; the count beside each says what the encounter holds. The same window picks an
-  NPC's stat block (PR 1.4).
+  NPC's stat block.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

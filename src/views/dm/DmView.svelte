@@ -1,8 +1,8 @@
 <!--
-  The game master's area (M19 "DM view: encounters"): its own top bar and places, on the game master's device only.
-  Nothing from the players' sheets comes in here (Nick, 2026-11-29). A script of its own, loaded the first time the
-  area opens (App.svelte), with the monsters that come with the app.
-  Places: the fight, the encounters (PR 1.3) and the monsters (PR 1.1); NPCs join in PR 1.4.
+  The game master's area: its own top bar and places, on the game master's device only. Nothing from the players'
+  sheets comes in here. A script of its own, loaded the first time the area opens (App.svelte), with the monsters that
+  come with the app.
+  Places: the fight, the encounters and the monsters.
 -->
 <script lang="ts">
   import type { Lang } from '../../i18n.ts';

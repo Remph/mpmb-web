@@ -385,6 +385,26 @@ describe('a new character', () => {
 });
 
 describe('opening a character', () => {
+  test('its card tapped while a new character is being made: the new one is finished and saved first', async () => {
+    let engine: Promise<void> | undefined;
+    const session = await startSession({ hold: (c) => (c.type === 'open' && !c.character ? engine : undefined) });
+    await session.importPdfs([pdf(sheetOf('Anna'))]);
+    const [anna] = session.characters;
+    if (!anna) throw new Error('Anna was not imported');
+    let ready = (): void => undefined;
+    engine = new Promise((resolve) => (ready = resolve));
+    const making = session.create();
+    // As the page's route does: it closes what is open, then opens the one tapped.
+    const opening = session.close().then(() => session.open(anna.id));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    ready();
+    expect(await making).not.toBeNull();
+    expect(await opening).toBe(true);
+    expect(session.current).toMatchObject({ meta: { id: anna.id }, status: 'saved' });
+    expect(session.characters).toHaveLength(2);
+    expect(session.notes).toEqual([]);
+  });
+
   test('opens its saved sheet in the engine', async () => {
     const session = await startSession();
     await session.importPdfs([pdf(sheetOf('Anna'))]);
@@ -556,6 +576,105 @@ describe('opening a character while the sync service gives no answer', () => {
     await session.close();
   });
 
+  /** The iPad takes Anna over: the service gives it the lease. */
+  function takenOnIpad(service: FakeSync, id: string): void {
+    const there = service.characters.get(1)?.get(id);
+    const ipad = service.handle('POST', 'https://sync.test/login', {}, { code: CODE, device: 'iPad' });
+    if (there) there.lease = { device: (ipad.body as { device: number }).device, since: service.now, until: Infinity };
+  }
+
+  test('taken over on another device during a save: read only stays, and nothing more is saved here', async () => {
+    let engine: Promise<void> | undefined;
+    const { service, session, anna, sent } = await synced(PATIENCE, (c) => (c.type === 'save' ? engine : undefined));
+    await session.open(anna);
+    // A change of before, still waiting to go out: its refusal is how this device learns of the take-over.
+    await session.change([{ edit: 'Notes', text: 'before' }]);
+    let ready = (): void => undefined;
+    engine = new Promise((resolve) => (ready = resolve));
+    const saving = session.change([{ edit: 'Notes', text: 'during' }]);
+    await vi.waitFor(() => expect(session.current?.status).toBe('saving'));
+    takenOnIpad(service, anna);
+    await session.sync.round(false);
+    expect(session.current?.status).toBe('readonly');
+    ready();
+    await saving;
+    expect(session.current?.status).toBe('readonly');
+    sent.length = 0;
+    await session.change([{ edit: 'Notes', text: 'after' }]);
+    expect(sent).toEqual([]);
+    await session.close();
+    // Looked at again before the write: the other device's copy is the one that counts now.
+    const store = await CharacterStore.open();
+    expect((await store.get(anna))?.data.fields.Notes?.value).toBe('before');
+  });
+
+  test('taken over while MPMB works on a change: read only stays', async () => {
+    let engine: Promise<void> | undefined;
+    const { service, session, anna, sent } = await synced(PATIENCE, (c) => (c.type === 'edit' ? engine : undefined));
+    await session.open(anna);
+    await session.change([{ edit: 'Notes', text: 'before' }]);
+    let ready = (): void => undefined;
+    engine = new Promise((resolve) => (ready = resolve));
+    const changing = session.change([{ edit: 'Notes', text: 'during' }]);
+    await vi.waitFor(() => expect(session.current?.status).toBe('working'));
+    takenOnIpad(service, anna);
+    await session.sync.round(false);
+    sent.length = 0;
+    ready();
+    await changing;
+    expect(session.current?.status).toBe('readonly');
+    expect(sent).toEqual([]);
+    await session.close();
+  });
+
+  test('back to the sheet from before an update: a tap while it waits for the service changes nothing', async () => {
+    const { service, session, anna, sent } = await synced(400);
+    const store = await CharacterStore.open();
+    const now = await store.get(anna);
+    if (!now) throw new Error('no Anna');
+    const copy = (notes: string): StoredCharacter => {
+      const data = structuredClone(now.data);
+      data.fields.Notes = { value: notes };
+      return { meta: { ...now.meta }, data };
+    };
+    const updated = copy('after the update');
+    updated.meta.sheetUpdate = { from: '24.1', to: SHEET_ID.version, date: '2026-12-01', seen: false, changes: 1 };
+    await store.putUpdated(updated, { ...copy('before the update'), summary: '', changes: [] });
+    await session.open(anna);
+
+    service.silent = true;
+    const undoing = session.undoUpdate();
+    await vi.waitFor(() => expect(session.opening).toBe(anna));
+    expect(session.current?.status).toBe('opening');
+    // Until the sheet is open, the way back is still there.
+    expect(await store.previous(anna)).toBeDefined();
+    await session.change([{ edit: 'Notes', text: 'a tap' }]);
+    await undoing;
+    expect((await store.get(anna))?.data.fields.Notes?.value).toBe('before the update');
+    expect(opens(sent).at(-1)?.fields.Notes?.value).toBe('before the update');
+    expect(session.current).toMatchObject({ status: 'saved', meta: { sheetUpdate: { undone: true } } });
+    expect(session.notes.filter((n) => n.kind === 'error')).toEqual([]);
+    expect(await store.previous(anna)).toBeUndefined();
+    await session.close();
+  });
+
+  test('rolling back: a tap while it waits for the service changes nothing and says nothing', async () => {
+    const { service, session, anna } = await synced(400);
+    await session.open(anna);
+    await session.change([{ edit: 'Notes', text: 'later' }]);
+    const [opened] = await session.points();
+    if (!opened) throw new Error('no point on opening');
+    service.silent = true;
+    const rolling = session.rollBack(opened, 'Today, 19:42');
+    await answer(session, 'rollback');
+    await vi.waitFor(() => expect(session.opening).toBe(anna));
+    await session.change([{ edit: 'Notes', text: 'a tap' }]);
+    await rolling;
+    expect(session.notes.map((n) => n.kind)).toEqual(['ok']);
+    expect(session.current?.fields.Notes?.value).toBeUndefined();
+    await session.close();
+  });
+
   test('open on another device, learnt late: read only, saying since when it is open there', async () => {
     const { service, session, anna } = await synced();
     const there = service.characters.get(1)?.get(anna);
@@ -658,8 +777,8 @@ describe('opening a character while the sync service gives no answer', () => {
   });
 });
 
-describe('changes on the open character (tech review 2026-11-04)', () => {
-  test('quick taps in line save once, after the last of them (finding 4a)', async () => {
+describe('changes on the open character', () => {
+  test('quick taps in line save once, after the last of them', async () => {
     const sent: Command[] = [];
     const session = await startSession({ sent });
     await openNew(session);
@@ -752,7 +871,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(sent).toEqual([]);
   });
 
-  test('a second tap on a menu button before its menu is answered does nothing (playtest 2026-11-14)', async () => {
+  test('a second tap on a menu button before its menu is answered does nothing', async () => {
     const sent: Command[] = [];
     let answerMenu = (): void => undefined;
     const hold = (command: Command): Promise<void> | undefined =>
@@ -790,7 +909,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(sent.filter((c) => c.type === 'click')).toHaveLength(2);
   });
 
-  test('a new maximum takes the "current maximum" box along (level up, 2026-11-07)', async () => {
+  test('a new maximum takes the "current maximum" box along (level up)', async () => {
     const sent: Command[] = [];
     const session = await startSession({ sent });
     await openNew(session);
@@ -810,7 +929,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(sent.filter((c) => c.type === 'save')).toHaveLength(1);
   });
 
-  test('a failed change offers to reopen the character, which loads what was saved (finding 6)', async () => {
+  test('a failed change offers to reopen the character, which loads what was saved', async () => {
     const session = await startSession();
     await openNew(session);
     await session.change([{ edit: 'Notes', text: 'kept' }]);
@@ -823,7 +942,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(session.notes).toEqual([]);
   });
 
-  test('ult charges count as a change: the date moves on (finding 13)', async () => {
+  test('ult charges count as a change: the date moves on', async () => {
     const session = await startSession();
     await openNew(session);
     const before = session.current?.meta.updated ?? '';
@@ -834,7 +953,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
   });
 });
 
-describe('the same character in two tabs (finding 2)', () => {
+describe('the same character in two tabs', () => {
   async function twoTabs(): Promise<{ first: Session; second: Session; firstSent: Command[] }> {
     const browser = new IDBFactory();
     const locks = new StandInLocks();
@@ -925,7 +1044,7 @@ describe('the same character in two tabs (finding 2)', () => {
   });
 });
 
-describe('backups and the reminder (finding 1)', () => {
+describe('backups and the reminder', () => {
   test('a backup notes its date without moving the character in the list', async () => {
     const session = await startSession();
     await session.importPdfs([pdf(sheetOf('Anna'))]);
@@ -950,7 +1069,7 @@ describe('backups and the reminder (finding 1)', () => {
   });
 });
 
-describe('restore points (2026-11-08)', () => {
+describe('restore points', () => {
   // Points are keyed by the time they were taken, and a change is told apart by its date: a minute between
   // the steps, as between a player's, so a fast test machine doesn't make two steps the same millisecond.
   let clock = Date.parse('2026-11-08T19:00:00Z');
@@ -1005,7 +1124,7 @@ describe('restore points (2026-11-08)', () => {
     expect(session.current?.fields['PC Name']?.value).toBe('');
   });
 
-  test('"No" to "Start over" keeps no point (UI review 3, finding 03)', async () => {
+  test('"No" to "Start over" keeps no point', async () => {
     const session = await startSession({ reset: 'no' });
     await openNew(session);
     later();

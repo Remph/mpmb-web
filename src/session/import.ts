@@ -188,9 +188,16 @@ export abstract class SessionImport extends SessionCore {
    * and source pop-ups, as in Acrobat; with the guide (`guided`) the Source Selection takes its defaults, and the
    * guide's first step asks about books and add-on scripts instead.
    */
-  async create(guided = false): Promise<string | null> {
+  create(guided = false): Promise<string | null> {
+    const making = this.createAfter(this.running, guided);
+    // In line like an import: a character tapped in the list meanwhile would end the worker that makes this one.
+    this.running = making.then(() => undefined);
+    return making;
+  }
+
+  private async createAfter(before: Promise<void>, guided: boolean): Promise<string | null> {
     await this.started;
-    await this.running;
+    await settled(before);
     this.clearNotes();
     try {
       await this.client.open(null, undefined, guided);

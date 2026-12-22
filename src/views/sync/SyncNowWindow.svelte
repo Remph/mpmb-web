@@ -1,8 +1,8 @@
 <!--
-  "Sync now" with auto sync off (Nick, 2026-11-15, mock A): before anything goes out, the characters changed on this
-  device are listed, and the player says per character whether it goes out, stays here for now, or gives way to
-  the synced copy. So tapping "Sync now" to fetch the other devices' changes never sends a try-out by accident.
-  `again`: the player turns auto sync back on; "keep it here" isn't offered then, since the next round would send it.
+  "Sync now" with auto sync off: before anything goes out, the characters changed on this device are listed, and the
+  player says per character whether it goes out, stays here for now, or gives way to the synced copy. So tapping "Sync
+  now" to fetch the other devices' changes never sends a try-out by accident. `again`: the player turns auto sync back
+  on; "keep it here" isn't offered then, since the next round would send it.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

@@ -1,8 +1,7 @@
 <!--
-  The Attacks card's Edit mode (session notes 2026-12-16; Remph picked "B: an Edit button on the Attacks card"):
-  every row with arrows to change the order and boxes for its name, to hit and damage. A typed number goes into
-  MPMB's blue boxes as the difference to MPMB's own (src/play/attack-edit.ts), so MPMB keeps working the row out.
-  A box applies when the player leaves it, like the blue boxes in the attack's window.
+  The Attacks card's Edit mode: every row with arrows to change the order and boxes for its name, to hit and damage. A
+  typed number goes into MPMB's blue boxes as the difference to MPMB's own (src/play/attack-edit.ts), so MPMB keeps
+  working the row out. A box applies when the player leaves it, like the blue boxes in the attack's window.
 -->
 <script lang="ts">
   import { tick } from 'svelte';

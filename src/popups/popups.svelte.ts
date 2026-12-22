@@ -126,6 +126,14 @@ export class PopUpStack implements PopUps {
     if (top) this.remove(top.id);
   }
 
+  /**
+   * The engine crashed: its windows go. A dialog waits for the worker's word before it closes, so nothing else could
+   * close it, and it would lie over the page until a reload. The app's own questions stay.
+   */
+  crashed(): void {
+    this.entries = this.entries.filter((e) => e.kind === 'choice');
+  }
+
   /** Acrobat's file picker, for MPMB's "Add file": the chosen file's text, or null. */
   openFile(): Promise<string | null> {
     return new Promise((resolve) => this.push({ kind: 'file', resolve }));

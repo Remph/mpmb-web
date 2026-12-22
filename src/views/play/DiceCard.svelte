@@ -1,10 +1,9 @@
 <!--
-  The roll card (M14, mock B, Nick 2026-11-15): a tap on a to-hit, save, skill or initiative rolls at once and
-  this card shows it at the bottom of the play view, above a phone's tab bar, so the sheet stays in view. An
-  attack's damage is its main button (doubled dice after a natural 20); "again with advantage or disadvantage"
-  rolls the same thing once more that way; Mark opens the advantage pop-up the tap used to open.
-  Not a window: the page stays usable, and the next tap replaces the roll. The play view reads each roll out
-  (its live region stays while the card comes and goes).
+  The roll card: a tap on a to-hit, save, skill or initiative rolls at once and this card shows it at the bottom of the
+  play view, above a phone's tab bar, so the sheet stays in view. An attack's damage is its main button (doubled dice
+  after a natural 20); "again with advantage or disadvantage" rolls the same thing once more that way; Mark opens the
+  advantage pop-up. Not a window: the page stays usable, and the next tap replaces the roll. The play view reads each
+  roll out (its live region stays while the card comes and goes).
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
@@ -44,7 +43,6 @@
     if (shown.kind === 'd20') return shown.ask.bonus;
     return shown.roll ? shown.roll.formula.bonus : 0;
   });
-  /** A drunk potion's total is healing: "+7". */
   /** "d20 + 8 · with advantage" under the dice. */
   const line = $derived.by(() => {
     if (shown.kind === 'damage') {
@@ -145,6 +143,7 @@
   {#key dice.count}
     <div class="result">
       <span class="total" class:heal={shown.kind === 'heal'}>
+        <!-- A drunk potion's total is healing: "+7". -->
         <Tumble {total} prefix={shown.kind === 'heal' ? '+' : ''} />
       </span>
       <span class="what">

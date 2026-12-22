@@ -295,15 +295,10 @@ export class CharacterStore {
     await committed(tx);
   }
 
-  /**
-   * Undoes the last sheet update: the copy from before becomes the character again (with this list entry),
-   * and the copy is gone.
-   */
-  async putBack(character: StoredCharacter): Promise<void> {
-    const tx = this.db.transaction([META, DATA, PREVIOUS], 'readwrite');
-    tx.objectStore(META).put(character.meta);
-    tx.objectStore(DATA).put(character.data, character.meta.id);
-    tx.objectStore(PREVIOUS).delete(character.meta.id);
+  /** Drops the copy from before the last sheet update: the player went back to it, and it is open again. */
+  async dropPrevious(id: string): Promise<void> {
+    const tx = this.db.transaction(PREVIOUS, 'readwrite');
+    tx.objectStore(PREVIOUS).delete(id);
     await committed(tx);
   }
 
@@ -326,6 +321,20 @@ export class CharacterStore {
     const tx = this.db.transaction(SYNC, 'readwrite');
     if (record) tx.objectStore(SYNC).put(record, id);
     else tx.objectStore(SYNC).delete(id);
+    await committed(tx);
+  }
+
+  /**
+   * Changes a sync record from what it is right now, read and written in one go: the player may have deleted the
+   * character while the service was answering, and that note must not be written over. `change` gets undefined
+   * without a record; null forgets it.
+   */
+  async changeSync(id: string, change: (now: SyncRecord | undefined) => SyncRecord | null): Promise<void> {
+    const tx = this.db.transaction(SYNC, 'readwrite');
+    const store = tx.objectStore(SYNC);
+    const record = change(await done(store.get(id) as IDBRequest<SyncRecord | undefined>));
+    if (record) store.put(record, id);
+    else store.delete(id);
     await committed(tx);
   }
 

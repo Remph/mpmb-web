@@ -322,12 +322,13 @@ function attackRange(item: Obj, activity: Activity): string {
   const range = own.override === true ? own : obj(obj(item.system).range);
   const units = text(range.units) || 'ft';
   const props = list(obj(item.system).properties);
+  // An empty field comes as null or as '', and Number('') is 0: both mean none given.
   const reach =
-    num(Number(range.reach ?? NaN)) ??
-    num(Number(own.value ?? NaN)) ??
+    num(Number(range.reach || NaN)) ??
+    num(Number(own.value || NaN)) ??
     (props.includes('rch') ? LONG_REACH : DEFAULT_REACH);
-  const near = num(Number(range.value ?? NaN));
-  const far = num(Number(range.long ?? NaN));
+  const near = num(Number(range.value || NaN));
+  const far = num(Number(range.long || NaN));
   const ranged = near ? `range ${near}${far ? `/${far}` : ''} ${units}` : '';
   if (!isMelee(activity)) return ranged || `range ${reach} ${units}`;
   const thrown = list(obj(item.system).properties).includes('thr') && ranged;

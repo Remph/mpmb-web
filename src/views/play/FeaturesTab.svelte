@@ -1,6 +1,6 @@
 <!--
-  Senses and defenses, the proficiencies (M6.5: armour, weapons, tools, languages), then MPMB's feature
-  texts: class, species, feats, background.
+  Senses and defenses, the proficiencies (armour, weapons, tools, languages), then MPMB's feature texts: class,
+  species, feats, background.
 -->
 <script lang="ts">
   import { choicesHref } from '../../build/choose-link.ts';

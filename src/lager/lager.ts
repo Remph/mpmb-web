@@ -3,6 +3,7 @@
 // it runs in the tests as it runs in the panel. The service's side is server/lager.ts; the two must agree on the
 // ops, which test/sync-real.test.ts checks against the real service. Types and limits come from protocol.ts,
 // which the service imports too.
+import { localDay } from '../local-day.ts';
 import {
   LAGER_LIMITS,
   RARITIES,
@@ -186,8 +187,8 @@ export function sameItem(lager: Lager, group: string, name: string): LagerItem |
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
 
 /**
- * A typed count (session notes 2026-12-16, note 1) as the op that gets there: the difference to the count shown now,
- * like the gold box, so a "+1" someone else sent meanwhile isn't undone. Null when nothing changes or the item is gone.
+ * A typed count as the op that gets there: the difference to the count shown now, like the gold box, so a "+1" someone
+ * else sent meanwhile isn't undone. Null when nothing changes or the item is gone.
  */
 export function countTo(lager: Lager, id: string, to: number): Op | null {
   const item = lager.items.find((entry) => entry.id === id);
@@ -197,8 +198,8 @@ export function countTo(lager: Lager, id: string, to: number): Op | null {
 }
 
 /**
- * "Change several" (note 2): per item, the change it will get once the player applies. Kept as differences, not
- * totals, for the same reason as countTo; the row shows where the count will end up.
+ * "Change several": per item, the change it will get once the player applies. Kept as differences, not totals, for the
+ * same reason as countTo; the row shows where the count will end up.
  */
 export type CountDraft = Readonly<Record<string, number>>;
 
@@ -445,8 +446,4 @@ export function lagerFile(lager: Lager): LagerFile {
 }
 
 /** The copy's file name, with the day: "mpmb-web-lager-2026-11-16.json". */
-export function lagerFileName(now = new Date()): string {
-  // The local day, not UTC's: a copy saved after midnight in Germany is the new day's.
-  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0'));
-  return `mpmb-web-lager-${day.join('-')}.json`;
-}
+export const lagerFileName = (now = new Date()): string => `mpmb-web-lager-${localDay(now)}.json`;

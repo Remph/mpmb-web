@@ -1,11 +1,11 @@
 <!--
-  Where an item is (M16): one chip each for the Lager, the characters items are with already (most used first) and
-  gone, and a box for someone new. The add window, the item window and the place window share it.
+  Where an item is: one chip each for the Lager, the characters items are with already (most used first) and gone, and
+  a box for someone new. The add window, the item window and the place window share it.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Texts } from '../../i18n.ts';
-  import { IN_LAGER, placeKind, placesUsed, type Lager } from '../../lager/lager.ts';
+  import { IN_LAGER, LAGER_LIMITS, placeKind, placesUsed, type Lager } from '../../lager/lager.ts';
 
   interface Props {
     value: string;
@@ -67,7 +67,7 @@
     type="text"
     value={typed}
     placeholder={t.lagerPlaceOther}
-    maxlength={80}
+    maxlength={LAGER_LIMITS.place}
     {disabled}
     oninput={(event) => type(event.currentTarget.value)}
   />

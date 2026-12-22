@@ -1,8 +1,8 @@
 <!--
-  The layout of the species and background steps (M6, as drawn): MPMB's list on one side, what the
-  chosen entry brings on the other, with its one main action ("Take Dwarf") at the bottom. A tap in the
-  list only shows the entry; nothing changes on the sheet before the main action. Where the step is
-  narrow (iPad upright), the details come first and a tap in the list brings them into view.
+  The layout of the species and background steps: MPMB's list on one side, what the chosen entry brings on the other,
+  with its one main action ("Take Dwarf") at the bottom. A tap in the list only shows the entry; nothing changes on the
+  sheet before the main action. Where the step is narrow (iPad upright), the details come first and a tap in the list
+  brings them into view.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

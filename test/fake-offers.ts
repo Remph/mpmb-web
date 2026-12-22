@@ -156,7 +156,9 @@ export class FakeOffers {
 
   private decide(offer: Offer, player: number, input: Record<string, unknown>): Answer | null {
     if (!this.leads(offer.campaign, player)) return refuse(FORBIDDEN, 'not the game master');
-    if (!DECIDABLE.includes(offer.state)) return refuse(CONFLICT, 'decided');
+    // Once won, it can only be ended: taken back, or sent to the Lager.
+    const ends = input.lager === true || input.cancel === true;
+    if (!DECIDABLE.includes(offer.state) && !(offer.state === 'won' && ends)) return refuse(CONFLICT, 'decided');
     const set = (state: OfferState, winner: string | null) => {
       Object.assign(offer, { state, winner, updated: this.host.clock() });
       return null;

@@ -1,6 +1,6 @@
 <!--
-  What MPMB's import changed when the character moved to a new sheet version (M11): each entry before and now,
-  MPMB's own notes folded away, and the choice to keep the update or go back to the copy from before.
+  What MPMB's import changed when the character moved to a new sheet version: each entry before and now, MPMB's own
+  notes folded away, and the choice to keep the update or go back to the copy from before.
 -->
 <script lang="ts">
   import Modal from '../../popups/Modal.svelte';

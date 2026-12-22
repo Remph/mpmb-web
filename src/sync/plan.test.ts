@@ -2,7 +2,7 @@
 // What a sync round does with each character (plan.ts): every case of here, there and the record between.
 import { describe, expect, test } from 'vitest';
 import type { ServerCharacter } from './api.ts';
-import { planSync } from './plan.ts';
+import { landed, planSync } from './plan.ts';
 import type { SyncRecord } from './plan.ts';
 
 const T1 = '2026-11-15T18:00:00.000Z';
@@ -110,6 +110,38 @@ describe('planSync with the service list', () => {
     ]);
     expect(planSync([], records({}), [server('b', 2, T1, true)])).toEqual([]);
     expect(planSync([], records({ c: { version: 2, pushed: T1 } }), [])).toEqual([{ kind: 'drop', id: 'c' }]);
+  });
+});
+
+describe('landed: saves of this browser whose answer got lost', () => {
+  test('the service has exactly the copy that was sent: its version is known now', () => {
+    const before = records({ a: { version: 2, pushed: T1, sending: [T2, T3] } });
+    expect(landed(before, [server('a', 3, T2)])).toEqual(records({ a: { version: 3, pushed: T2 } }));
+  });
+
+  test('a copy from elsewhere, a save that never arrived, or nothing sent: nothing to know', () => {
+    const sent = records({ a: { version: 2, pushed: T1, sending: [T2] } });
+    expect(landed(sent, [server('a', 3, T3)])).toEqual(records({}));
+    expect(landed(sent, [server('a', 2, T1)])).toEqual(records({}));
+    expect(landed(sent, [])).toEqual(records({}));
+    expect(landed(records({ a: { version: 2, pushed: T1 } }), [server('a', 3, T2)])).toEqual(records({}));
+  });
+
+  test('deleted here since: the delete stays, now over that version', () => {
+    const before = records({ a: { version: 0, pushed: '', sending: [T1], deleted: true } });
+    const after = landed(before, [server('a', 1, T1)]);
+    expect(after).toEqual(records({ a: { version: 1, pushed: T1, deleted: true } }));
+    expect(planSync([], after, [server('a', 1, T1)])).toEqual([{ kind: 'delete', id: 'a', version: 1 }]);
+  });
+
+  test('a first save not answered yet counts as a character without a record', () => {
+    const unanswered = records({ a: { version: 0, pushed: '', sending: [T1] } });
+    expect(planSync([{ id: 'a', updated: T2 }], unanswered, [])).toEqual([{ kind: 'push', id: 'a', version: 0 }]);
+    expect(planSync([{ id: 'a', updated: T2 }], unanswered, null)).toEqual([{ kind: 'push', id: 'a', version: 0 }]);
+    expect(planSync([{ id: 'a', updated: T2 }], unanswered, [server('a', 4, T3)])).toMatchObject([{ kind: 'clash' }]);
+    // Deleted before the service answered: there is no version to delete over until the list says so.
+    const gone = records({ a: { version: 0, pushed: '', sending: [T1], deleted: true } });
+    expect(planSync([], gone, null)).toEqual([]);
   });
 });
 

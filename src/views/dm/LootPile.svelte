@@ -71,7 +71,7 @@
       return fill(d.handedWaiting, { answered: answered(offer), asked: offer.replies.length });
     if (offer.state === 'contested') return d.handedContested;
     if (offer.state === 'rolling') return d.handedRolling;
-    if (offer.state === 'won') return fill(d.handedWon, { name: offer.winner ?? '' });
+    if (offer.state === 'won') return fill(d.handedWon, { name: offer.winner ?? '?' });
     if (offer.state === 'taken') return fill(d.handedTaken, { name: offer.winner ?? '' });
     if (offer.state === 'lager') return d.inLager;
     return d.handedGone;

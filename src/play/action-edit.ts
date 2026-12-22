@@ -15,7 +15,7 @@ import { rows, valueOf } from './read.ts';
 export type ActionKind = 'action' | 'bonus' | 'reaction';
 
 /** The sheet's field name before the row number, by kind. */
-export const KIND_FIELD: Record<ActionKind, string> = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' };
+const KIND_FIELD: Record<ActionKind, string> = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' };
 
 /** One filled row, as the Edit mode lists it. */
 export interface ActionRow {

@@ -1,9 +1,9 @@
 <!--
   The Notes tab: the session notes in the sheet's notes field (Extra.Notes, page 3 of the PDF), and the
-  sheet's extra notes pages (M6.5), one named tab each. A page shows its two columns as MPMB's text with
-  its marks; Edit gives its title and columns as fields. Pages are added and removed with MPMB's own menu
-  on the page's button, so MPMB asks before it deletes one, as in Acrobat. Fields are saved when they
-  lose focus, so typing doesn't run MPMB's scripts on every key.
+  sheet's extra notes pages, one named tab each. A page shows its two columns as MPMB's text with its marks; Edit gives
+  its title and columns as fields. Pages are added and removed with MPMB's own menu on the page's button, so MPMB asks
+  before it deletes one, as in Acrobat. Fields are saved a moment after the last key (typed.svelte.ts), so typing
+  doesn't run MPMB's scripts on every key.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
@@ -19,6 +19,7 @@
   } from '../../play/notes.ts';
   import type { NotesPage } from '../../play/notes.ts';
   import { valueOf } from '../../play/read.ts';
+  import { savesTyped } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import RichText from './RichText.svelte';
 
@@ -62,14 +63,13 @@
   /** MPMB's fields keep "\r" between lines; a textarea gives "\n". */
   const lines = (text: string): string => text.replace(/\r\n?/g, '\n');
 
-  function save(field: string, before: string, event: Event) {
-    const text = (event.currentTarget as HTMLTextAreaElement | HTMLInputElement).value;
+  function save(field: string, before: string, text: string) {
     if (text.trim() !== lines(before).trim()) change([{ edit: field, text }]);
   }
 
   /** An empty title goes back to MPMB's own. */
-  function saveTitle(p: NotesPage, event: Event) {
-    const text = (event.currentTarget as HTMLInputElement).value.trim() || DEFAULT_NOTES_TITLE;
+  function saveTitle(p: NotesPage, typed: string) {
+    const text = typed.trim() || DEFAULT_NOTES_TITLE;
     if (text !== p.title) change([{ edit: notesFields(p.prefix).title, text }]);
   }
 
@@ -124,10 +124,12 @@
       <input
         id="page-title-field"
         type="text"
-        value={page.title === DEFAULT_NOTES_TITLE ? '' : page.title}
         placeholder={titleOf(page, i)}
         {disabled}
-        onchange={(e) => saveTitle(page, e)}
+        {@attach savesTyped(
+          () => (page.title === DEFAULT_NOTES_TITLE ? '' : page.title),
+          (text) => saveTitle(page, text),
+        )}
       />
       <div class="columns">
         <div>
@@ -135,18 +137,22 @@
           <textarea
             id="page-left"
             rows="14"
-            value={lines(page.left)}
             {disabled}
-            onchange={(e) => save(f.left, page.left, e)}></textarea>
+            {@attach savesTyped(
+              () => lines(page.left),
+              (text) => save(f.left, page.left, text),
+            )}></textarea>
         </div>
         <div>
           <label for="page-right">{t.notesRight}</label>
           <textarea
             id="page-right"
             rows="14"
-            value={lines(page.right)}
             {disabled}
-            onchange={(e) => save(f.right, page.right, e)}></textarea>
+            {@attach savesTyped(
+              () => lines(page.right),
+              (text) => save(f.right, page.right, text),
+            )}></textarea>
         </div>
       </div>
     {:else}
@@ -173,10 +179,12 @@
     <textarea
       id="notes"
       rows="16"
-      value={stored}
       {disabled}
       onfocus={() => (mainEditing = true)}
-      onchange={(e) => save(FIELD, stored, e)}></textarea>
+      {@attach savesTyped(
+        () => stored,
+        (text) => save(FIELD, stored, text),
+      )}></textarea>
   </section>
 {:else}
   <section class="panel" aria-labelledby="notes-title">

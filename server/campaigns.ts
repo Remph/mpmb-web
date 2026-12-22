@@ -12,7 +12,7 @@ import type { Queries } from './db.ts';
 import { BAD_REQUEST, FORBIDDEN, isRecord, Refusal, UNAUTHORIZED } from './http.ts';
 import { cleanName, type Context, type Device } from './sync.ts';
 
-export const INVITE_DAYS = 7;
+const INVITE_DAYS = 7;
 const HOURS_PER_DAY = 24;
 const MS_PER_HOUR = 3_600_000;
 const DAY_MS = HOURS_PER_DAY * MS_PER_HOUR;

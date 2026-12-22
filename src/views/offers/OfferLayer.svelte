@@ -21,6 +21,7 @@
   import { readOnly, type Session } from '../../session.svelte.ts';
   import { rarityWord } from '../lager/rarity.ts';
   import { slow } from '../../slow.svelte.ts';
+  import { placeName } from '../../lager/take-store.ts';
   import { putIn, type PutInResult } from './put-in.ts';
 
   interface Props {
@@ -167,6 +168,19 @@
     } finally {
       putting = false;
     }
+  }
+
+  /**
+   * The winner has the item already (written in by hand, or no free row): it is listed in the Lager with the picked
+   * character, or with the player when this device has none, and no sheet changes. Safe to send again after a lost
+   * answer: the service lists it once.
+   */
+  async function haveIt(offer: Offer): Promise<void> {
+    result = null;
+    resultFor = offer.id;
+    const place = placeName(into ? into.name || t.unnamed : (player ?? ''));
+    if (await offers.taken({ offer: offer.id, character: into?.id ?? '', place, name: offer.name })) return;
+    result = offers.failed === 'offline' ? 'offline' : 'refused';
   }
 
   function resultText(name: string): string {
@@ -322,8 +336,19 @@
     {:else}
       <p class="hint">{t.offerNoCharacters}</p>
     {/if}
+    {#if !pendingName}
+      <div class="more">
+        <button type="button" class="link" disabled={putting || offers.busy} onclick={() => void haveIt(offer)}>
+          {into ? fill(t.offerHasIt, { name }) : t.offerHaveIt}
+        </button>
+      </div>
+    {/if}
     {#if resultText(name)}<p class="problem" role="alert">{resultText(name)}</p>{/if}
-    {#if putting}<p class="hint" role="status">{t.offerPutting}</p>{/if}
+    {#if putting}
+      <p class="hint" role="status">{t.offerPutting}</p>
+    {:else}
+      <p class="hint asking" role="status">{asking.now ? t.offerAsking : ''}</p>
+    {/if}
     {#snippet actions()}
       <button type="button" class="quiet" disabled={putting} onclick={() => laterRead(offer)}>{t.offerLater}</button>
       {#if pendingName}
@@ -352,7 +377,7 @@
       {:else if offer.state === 'rolling'}
         {t.offerRollingHint}
       {:else if offer.state === 'won'}
-        {fill(t.offerStateWon, { name: offer.winner ?? '' })}
+        {fill(t.offerStateWon, { name: offer.winner ?? '?' })}
       {:else if offer.state === 'taken'}
         {fill(t.offerStateTaken, { name: offer.winner ?? '' })}
       {:else if offer.state === 'lager'}
@@ -361,7 +386,8 @@
         {t.offerStateCancelled}
       {/if}
     </p>
-    {#if deciding}
+    <!-- Once won too: the winner may never put it into a character. -->
+    {#if deciding || offer.state === 'won'}
       <div class="more">
         <button
           type="button"

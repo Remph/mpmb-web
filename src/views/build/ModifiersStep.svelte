@@ -1,9 +1,8 @@
 <!--
-  Build step 7: the modifiers (M6, as drawn): MPMB's blue fields, where the player adds to what MPMB
-  works out, in four groups. Each takes what the PDF's field takes (a number, or an ability such as "Cha",
-  see MPMB's tooltips) and goes onto the sheet when the player leaves the field, as typing in the PDF
-  would; next to it what MPMB makes of it. The six saves and the 18 skills one by one are folded away:
-  most characters never need them.
+  Build step 7: the modifiers, MPMB's blue fields, where the player adds to what MPMB works out, in four groups. Each
+  takes what the PDF's field takes (a number, or an ability such as "Cha", see MPMB's tooltips) and goes onto the sheet
+  when the player leaves the field, as typing in the PDF would; next to it what MPMB makes of it. The six saves and the
+  18 skills one by one are folded away: most characters never need them.
 -->
 <script lang="ts">
   import {

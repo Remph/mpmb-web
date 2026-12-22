@@ -1,7 +1,7 @@
 <!--
-  "Change magic items" on the Inventory tab (session feedback, 2026-11-04): the character's magic items with
-  Swap and Remove, and Add from MPMB's own list. The app writes the name into MPMB's magic item field, as
-  typing it in Acrobat does, so MPMB fills in the rest and asks its own questions (which version, …).
+  "Change magic items" on the Inventory tab: the character's magic items with Swap and Remove, and Add from MPMB's own
+  list. The app writes the name into MPMB's magic item field, as typing it in Acrobat does, so MPMB fills in the rest
+  and asks its own questions (which version, …).
 -->
 <script lang="ts">
   import { onMount } from 'svelte';

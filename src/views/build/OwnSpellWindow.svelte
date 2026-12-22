@@ -1,6 +1,6 @@
 <!--
-  The form for an own spell (Remph picked design A, 2026-11-08): a spell MPMB doesn't know, typed in once and
-  added to one spell source as an extra row. Saving hands the values back; the step writes the script.
+  The form for an own spell: a spell MPMB doesn't know, typed in once and added to one spell source as an extra row.
+  Saving hands the values back; the step writes the script.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

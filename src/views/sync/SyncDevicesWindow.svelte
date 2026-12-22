@@ -1,9 +1,10 @@
 <!--
-  The player's devices (M15, mock A's "Devices"): where their code is used and when each was last seen. Another
-  device can be forgotten from here (a lost phone): it stops syncing at once. This device is forgotten from the
-  start page's "Forget this device", which also takes the characters out of this browser.
+  The player's devices: where their code is used and when each was last seen. Another device can be forgotten from here
+  (a lost phone): it stops syncing at once. This device is forgotten from the start page's "Forget this device", which
+  also takes the characters out of this browser.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -21,8 +22,9 @@
   let loading = $state(true);
   let failed = $state(false);
 
+  // Once, when the window opens: untracked, or every change to the account would read the list again.
   $effect(() => {
-    void load();
+    untrack(() => void load());
   });
 
   async function load() {

@@ -291,3 +291,67 @@ test('a hand-out taken back leaves the loot row free, also after the service for
   await expect(loot.getByRole('button', { name: 'To the Lager', exact: true })).toBeVisible();
   await expect(loot).not.toContainText('Handed out');
 });
+
+test('a winner who has the item already says so, and the game master can still end a won hand-out', async ({
+  browser,
+}) => {
+  const service = table();
+  const mara = await device(browser, service, 'Mara');
+  const bram = await device(browser, service, 'Bram');
+  await fightWithLoot(mara, 'Wand of Web');
+  const loot = mara.getByRole('region', { name: 'Loot pile' });
+  const give = async () => {
+    await loot.getByRole('button', { name: 'Hand out' }).click();
+    const handOut = mara.getByRole('dialog', { name: 'Loot pile Hand out Wand of Web' });
+    await handOut.getByRole('radio', { name: 'Bram' }).check();
+    await handOut.getByRole('button', { name: 'Hand out', exact: true }).click();
+    await expect(loot).toContainText('✓ Bram gets it');
+  };
+  const won = bram.getByRole('dialog', { name: 'Mara hands out Wand of Web is yours' });
+  const answers = mara.getByRole('dialog', { name: 'Handed out · answers Wand of Web' });
+
+  // Taken back, Bram's window goes and the item is free to hand out again.
+  await give();
+  await expect(won).toBeVisible();
+  await loot.getByRole('button', { name: 'Answers' }).click();
+  await answers.getByRole('button', { name: 'Take back' }).click();
+  await expect(answers).toContainText('Taken back');
+  await expect(answers.getByRole('button', { name: 'Take back' })).toBeHidden();
+  await answers.getByText('Close', { exact: true }).click();
+  await expect(won).toBeHidden();
+
+  // Without a character on this device, the Lager lists it with the player.
+  await give();
+  await won.getByRole('button', { name: 'I have it already' }).click();
+  await expect(won).toBeHidden();
+  await expect(loot).toContainText('✓ Bram has it');
+  expect(service.lagerOf(1).items.map((item) => [item.name, item.place])).toEqual([['Wand of Web', 'Bram']]);
+
+  // With one, it is listed with the character, whose sheet stays as it is.
+  await bram.getByRole('button', { name: 'New character' }).click();
+  await bram
+    .getByRole('dialog', { name: 'Source selection' })
+    .getByRole('button', { name: 'Apply' })
+    .click({ timeout: STARTUP });
+  const name = bram.getByRole('textbox', { name: 'Name', exact: true });
+  await name.fill('Wren');
+  await name.press('Tab');
+  await bram.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
+  const { body } = service.handle('POST', 'https://sync.remph.de/login', {}, { code: CODES.Mara, device: 'Phone' });
+  const asMara = { authorization: `Bearer ${(body as { token: string }).token}` };
+  service.handle('POST', 'https://sync.remph.de/offers', asMara, { campaign: 1, name: 'Bag of Holding', to: 'Bram' });
+  const bag = bram.getByRole('dialog', { name: 'Mara hands out Bag of Holding is yours' });
+  // The window grows when the item's text comes; a click just then would miss.
+  await expect(bag.getByRole('region', { name: 'What it does' })).toBeVisible({ timeout: STARTUP });
+  await bag.getByRole('button', { name: 'Wren has it already' }).click();
+  await expect(bag).toBeHidden();
+  expect(service.lagerOf(1).items.map((item) => [item.name, item.place])).toContainEqual(['Bag of Holding', 'Wren']);
+  const changesAlert = bram.getByRole('dialog', { name: 'MPMB says What changed' });
+  await bram.addLocatorHandler(changesAlert, async () => {
+    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
+  });
+  await bram.getByRole('tab', { name: 'Inventory' }).click();
+  const magicCard = bram.locator('section.panel').filter({ has: bram.locator('#magic-title') });
+  await expect(magicCard).toBeVisible();
+  await expect(magicCard).not.toContainText('Bag of Holding');
+});

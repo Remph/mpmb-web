@@ -29,6 +29,16 @@ for needed in index.html .htaccess assets; do
   fi
 done
 
+# The host sends a file of 1,024 bytes or more without .htaccess's headers (tools/live-headers.ts), and the page needs
+# them: stop here, while the live page still works, instead of finding out after the upload.
+page_max=1000
+page_size="$(wc -c <"$local_dir/index.html" | tr -d ' ')"
+if [ "$page_size" -gt "$page_max" ]; then
+  echo "error: $local_dir/index.html is $page_size bytes; above $page_max the host may send it without its headers" >&2
+  echo "Make it smaller (move something into a script or stylesheet of its own), refusing to deploy" >&2
+  exit 1
+fi
+
 # lftp reads its commands from stdin, so the password never shows up in a process list.
 # Inside double quotes lftp only needs \ and " escaped.
 quote() { local s="${1//\\/\\\\}"; printf '"%s"' "${s//\"/\\\"}"; }

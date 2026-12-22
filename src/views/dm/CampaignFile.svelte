@@ -1,8 +1,8 @@
 <!--
-  The campaign file (M19 PR 1.5): the game master's own monsters, encounters and party in one file, saved and loaded
-  from the foot of the monster list and of the encounter list. Loading adds: a monster or encounter with the same id
-  replaces the one here (it is the same one, maybe newer), the rest stays. The party's names come from the file when
-  it has some. Under the monster list a third button brings monsters in from Foundry VTT (PR 1.6, foundry.ts).
+  The campaign file: the game master's own monsters, encounters and party in one file, saved and loaded from the foot
+  of the monster list and of the encounter list. Loading adds: a monster or encounter with the same id replaces the one
+  here (it is the same one, maybe newer), the rest stays. The party's names come from the file when it has some. Under
+  the monster list a third button brings monsters in from Foundry VTT (foundry.ts).
 -->
 <script lang="ts">
   import { counted, fill } from '../../i18n.ts';
@@ -46,8 +46,15 @@
   async function load(): Promise<void> {
     const file = input?.files?.[0];
     if (!file) return;
-    const loaded = readFile(await file.text());
+    // A file gone from the disk since (or a drive pulled out) fails here. The input is emptied either way, or picking
+    // the same file again would change nothing.
+    const source = await file.text().catch(() => null);
     if (input) input.value = '';
+    if (source === null) {
+      note = d.fileUnread;
+      return;
+    }
+    const loaded = readFile(source);
     if (loaded === 'notJson' || loaded === 'notOurs') {
       note = d.fileNotOurs;
       return;

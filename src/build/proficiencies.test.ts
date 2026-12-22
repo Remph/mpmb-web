@@ -228,7 +228,7 @@ describe('languages and tools', () => {
     ]);
   });
 
-  it("a choice answered with OK keeps MPMB's stand-in name and counts as still open (UI review 5, 03)", () => {
+  it("a choice answered with OK keeps MPMB's stand-in name and counts as still open", () => {
     const engine = openSheet();
     engine.edit('Class and Levels', 'Rogue 1');
     engine.edit('Race', 'Halfling');

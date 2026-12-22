@@ -419,6 +419,219 @@ describe('two devices', () => {
     expect(await ipad.store.get('b')).toBeDefined();
   });
 
+  /** Deletes a character on a device as the session does: with the note that the service has to hear of it. */
+  const deleteOn = async (device: Device, id: string) =>
+    device.store.delete(id, (await device.store.syncRecords()).get(id));
+
+  test('deleted here while its save is on its way: it stays deleted, on every device', async () => {
+    const laptop = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await laptop.store.put(character('a', '15', (await laptop.store.get('a'))!));
+    service.silent = (request) => request === 'PUT /characters/a';
+    const round = laptop.sync.round(false);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    await deleteOn(laptop, 'a');
+    service.answerHanging();
+    await round;
+    expect((await laptop.store.syncRecords()).get('a')).toMatchObject({ version: 2, deleted: true });
+    await laptop.sync.round(true);
+    expect(await laptop.store.get('a')).toBeUndefined();
+    expect(service.characters.get(1)?.get('a')?.deleted).toBe(true);
+  });
+
+  test('a new character deleted while its first save is on its way does not come back', async () => {
+    const laptop = await Device.on(service);
+    await laptop.sync.connect(CODE, 'Laptop');
+    await laptop.store.put(character('a', '20'));
+    service.silent = (request) => request === 'PUT /characters/a';
+    const round = laptop.sync.round(false);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    await deleteOn(laptop, 'a');
+    service.answerHanging();
+    await round;
+    await laptop.sync.round(true);
+    expect(await laptop.store.get('a')).toBeUndefined();
+    expect(service.characters.get(1)?.get('a')?.deleted).toBe(true);
+  });
+
+  test('a new character deleted in the moment its first save goes out does not come back', async () => {
+    const laptop = await Device.on(service);
+    await laptop.sync.connect(CODE, 'Laptop');
+    await laptop.store.put(character('a', '20'));
+    service.silent = (request) => request === 'PUT /characters/a';
+    const round = laptop.sync.round(false);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    // The list was read before the save was noted: no record to mark.
+    await laptop.store.delete('a');
+    service.answerHanging();
+    await round;
+    await laptop.sync.round(true);
+    expect(await laptop.store.get('a')).toBeUndefined();
+    expect(service.characters.get(1)?.get('a')?.deleted).toBe(true);
+  });
+
+  test('deleted here while a newer copy is coming in: it stays deleted', async () => {
+    const laptop = await Device.on(service);
+    const ipad = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await ipad.sync.connect(CODE, 'iPad');
+    await ipad.store.put(character('a', '7', (await ipad.store.get('a'))!));
+    await ipad.sync.round(false);
+    service.silent = (request) => request === 'GET /characters/a';
+    const round = laptop.sync.round(true);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    await deleteOn(laptop, 'a');
+    service.answerHanging();
+    await round;
+    expect(await laptop.store.get('a')).toBeUndefined();
+    await laptop.sync.round(true);
+    expect(await laptop.store.get('a')).toBeUndefined();
+    expect(service.characters.get(1)?.get('a')?.deleted).toBe(true);
+  });
+
+  test('a delete the service had no time for ("too many requests") is said again', async () => {
+    const laptop = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await deleteOn(laptop, 'a');
+    const handle = service.handle.bind(service);
+    service.handle = (method, ...rest) =>
+      method === 'DELETE' ? { status: 429, body: { error: 'too many requests' } } : handle(method, ...rest);
+    await laptop.sync.round(false);
+    service.handle = handle;
+    await laptop.sync.round(true);
+    expect(await laptop.store.get('a')).toBeUndefined();
+    expect(service.characters.get(1)?.get('a')?.deleted).toBe(true);
+    expect((await laptop.store.syncRecords()).has('a')).toBe(false);
+  });
+
+  test('a delete against a copy another device saved meanwhile: the change wins', async () => {
+    const laptop = await Device.on(service);
+    const ipad = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await ipad.sync.connect(CODE, 'iPad');
+    await ipad.store.put(character('a', '7', (await ipad.store.get('a'))!));
+    await ipad.sync.round(false);
+    await deleteOn(laptop, 'a');
+    await laptop.sync.round(false);
+    await laptop.sync.round(true);
+    expect(await laptop.hp('a')).toBe('7');
+  });
+
+  /** The service gets the next saves, but its answers are lost on the way back. */
+  function loseAnswers(): () => void {
+    const handle = service.handle.bind(service);
+    service.handle = (method, ...rest) => {
+      const reply = handle(method, ...rest);
+      if (method === 'PUT') throw new TypeError('answer lost');
+      return reply;
+    };
+    return () => (service.handle = handle);
+  }
+
+  test('a save whose answer got lost is recognised as this device’s own: no question', async () => {
+    const laptop = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await laptop.store.put(character('a', '15', (await laptop.store.get('a'))!));
+    const found = loseAnswers();
+    await laptop.sync.round(false);
+    found();
+    await laptop.sync.round(true);
+    expect(laptop.asked).toEqual([]);
+    expect(laptop.sync.state).toBe('synced');
+    expect((await laptop.store.syncRecords()).get('a')).toEqual({
+      version: 2,
+      pushed: (await laptop.store.get('a'))?.meta.updated,
+    });
+  });
+
+  test('the first save of a new character with a lost answer, and played on: no question either', async () => {
+    const laptop = await Device.on(service);
+    await laptop.sync.connect(CODE, 'Laptop');
+    await laptop.store.put(character('a', '20'));
+    const found = loseAnswers();
+    await laptop.sync.round(false);
+    found();
+    await laptop.store.put(character('a', '15', (await laptop.store.get('a'))!));
+    await laptop.sync.round(true);
+    expect(laptop.asked).toEqual([]);
+    expect(service.characters.get(1)?.get('a')?.version).toBe(2);
+    expect(laptop.sync.state).toBe('synced');
+  });
+
+  test('a lost answer while the character is open: what is played on still reaches the service', async () => {
+    const laptop = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await laptop.sync.hold('a');
+    laptop.openId = { id: 'a', editing: true };
+    await laptop.sync.round(true);
+    const play = async (hp: string) => {
+      await laptop.store.put(character('a', hp, (await laptop.store.get('a'))!));
+      await laptop.sync.round(false);
+    };
+    const found = loseAnswers();
+    // The first of these reaches the service; the next ones are refused as older, and that answer is lost too.
+    await play('15');
+    await play('12');
+    found();
+    await play('9');
+    await laptop.sync.round(true);
+    expect((service.characters.get(1)?.get('a')?.meta as { updated: string }).updated).toBe(
+      (await laptop.store.get('a'))?.meta.updated,
+    );
+    expect(laptop.asked).toEqual([]);
+    laptop.sync.release('a');
+  });
+
+  test('a lost answer, then a save from another device: that is a real question', async () => {
+    const laptop = await Device.on(service);
+    const ipad = await Device.on(service);
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await ipad.sync.connect(CODE, 'iPad');
+    await laptop.store.put(character('a', '15', (await laptop.store.get('a'))!));
+    const found = loseAnswers();
+    await laptop.sync.round(false);
+    found();
+    await ipad.sync.round(true);
+    await ipad.store.put(character('a', '7', (await ipad.store.get('a'))!));
+    await ipad.sync.round(false);
+    await laptop.store.put(character('a', '12', (await laptop.store.get('a'))!));
+    laptop.answer = 'later';
+    await laptop.sync.round(true);
+    expect(laptop.asked).toMatchObject([{ id: 'a', device: 'iPad' }]);
+  });
+
+  test('one character that can’t be read doesn’t keep the others from syncing', async () => {
+    const laptop = await Device.on(service);
+    await laptop.store.put(character('a', '20'), character('b', '20'), character('c', '20'));
+    const get = laptop.store.get.bind(laptop.store);
+    laptop.store.get = (id) => (id === 'b' ? Promise.reject(new Error('broken')) : get(id));
+    await laptop.sync.connect(CODE, 'Laptop');
+    expect([...(service.characters.get(1)?.keys() ?? [])].sort()).toEqual(['a', 'c']);
+    expect(laptop.sync.state).toBe('waiting');
+  });
+
+  test('signed in again after "Forget this device" with auto sync off: it syncs by itself without a reload', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const laptop = await Device.on(service);
+    await laptop.sync.connect(CODE, 'Laptop');
+    laptop.sync.setAuto(false);
+    // The page loads with auto sync off.
+    laptop.sync.start();
+    expect(await laptop.sync.forgetThisDevice()).toBe('ok');
+    await laptop.sync.connect(CODE, 'Laptop');
+    service.log.length = 0;
+    vi.advanceTimersByTime(60_000);
+    await vi.waitFor(() => expect(service.log).toContain('GET /characters'));
+    laptop.sync.stop();
+  });
+
   test('changes go out at most every few seconds, however often the character is saved', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     const laptop = await Device.on(service);

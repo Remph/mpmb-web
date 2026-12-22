@@ -167,12 +167,14 @@ describe('CharacterStore', () => {
     expect((await store.get('anna'))?.meta.sheetUpdate?.seen).toBe(true);
     expect(await store.previous('anna')).toBeDefined();
     const undone = { ...before.meta, sheetUpdate: { ...sheetUpdate, seen: true, undone: true } };
-    await store.putBack({ meta: undone, data: before.data });
+    await store.put({ meta: undone, data: before.data });
+    expect(await store.previous('anna')).toBeDefined();
+    await store.dropPrevious('anna');
     expect(await store.get('anna')).toEqual({ meta: undone, data: before.data });
     expect(await store.previous('anna')).toBeUndefined();
   });
 
-  test('a database of the first version (before M11) opens with its characters and gets the new store', async () => {
+  test('a database of the first version opens with its characters and gets the new store', async () => {
     const browser = new IDBFactory();
     const request = browser.open('mpmb-web', 1);
     request.onupgradeneeded = () => {
@@ -319,7 +321,7 @@ describe('restore points', () => {
   });
 });
 
-describe('sync records (M15)', () => {
+describe('sync records', () => {
   const anna = (day: string, hp = '20'): StoredCharacter => {
     const data = sheetOf({ 'PC Name': 'Anna', 'HP Current': hp });
     return { meta: describeCharacter(data, NO_ADD_ONS, { id: 'anna', created: day }, new Date(day)), data };
@@ -448,6 +450,17 @@ describe('backups', () => {
   test('a filled MPMB PDF is named after the character and the day', () => {
     expect(filledPdfName('Zoë Ånneliese & Co.', now)).toBe('zoe-anneliese-co-mpmb-2026-10-29.pdf');
     expect(filledPdfName('', now)).toBe('character-mpmb-2026-10-29.pdf');
+    // Just after midnight in Germany, it is still the day before in UTC.
+    const zone = process.env.TZ;
+    process.env.TZ = 'Europe/Berlin';
+    try {
+      const late = new Date(2026, 11, 22, 0, 20);
+      expect(filledPdfName('', late)).toBe('character-mpmb-2026-12-22.pdf');
+      expect(backupFileName([], late)).toBe('mpmb-web-backup-2026-12-22.json');
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
   });
 
   test('restoring adds new characters and replaces those with the same id, warning when older', () => {

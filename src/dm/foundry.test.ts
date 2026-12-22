@@ -412,6 +412,12 @@ describe('attacks as dnd5e works them out', () => {
       'own:x',
     )?.groups[0]?.entries[0]?.text;
 
+  it('reads an empty reach or range as none given', () => {
+    const blank = { value: '', long: '', reach: '', units: 'ft' };
+    expect(nimble(weapon({ range: blank }))).toContain('Melee Attack Roll: +3, reach 5 ft.');
+    expect(nimble(weapon({ range: { ...blank, reach: '10' } }))).toContain('reach 10 ft.');
+  });
+
   it('gives a natural weapon the better of Strength and Dexterity', () => {
     expect(nimble(weapon({ type: { value: 'natural' } }))).toBe(
       'Melee Attack Roll: +7, reach 5 ft. *Hit:* 6 (1d6 + 3) Piercing damage.',

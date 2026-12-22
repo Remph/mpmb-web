@@ -81,9 +81,11 @@
         guide.answer(answer === 'yes');
       }
       const guided = guide.store.next;
+      const list = location.hash;
       const id = await session.create(guided);
       if (id && guided) guide.start(id);
-      if (id) location.hash = `#/character/${encodeURIComponent(id)}/build`;
+      // Another character tapped while this one was being made: the player is on the way there.
+      if (id && location.hash === list) location.hash = `#/character/${encodeURIComponent(id)}/build`;
     } finally {
       creating = false;
     }
@@ -104,8 +106,8 @@
       {t.getPdf}
     </a>
     <!--
-      While no character exists, making one is the main action, last in the row (finding 09, Nick picked A,
-      2026-12-11): a newcomer without MPMB's PDF needs none. Once there are characters, importing leads again.
+      While no character exists, making one is the main action, last in the row: a newcomer without MPMB's PDF needs
+      none. Once there are characters, importing leads again.
     -->
     {#if empty}
       <button type="button" disabled={importing} onclick={() => pdfInput?.click()}>{t.importPdf}</button>

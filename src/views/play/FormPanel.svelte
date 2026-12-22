@@ -1,7 +1,7 @@
 <!--
-  The top of the left column while a Wild Shape form is shown (Remph picked A, 2026-11-08): which beast, the
-  uses left, and the one main action: "Change into …" (spends a use, gives the Temp HP) or, in that form,
-  "Leave form". The character's own hit points follow below it (Vitals), as the 2024 rules keep them.
+  The top of the left column while a Wild Shape form is shown: which beast, the uses left, and the one main action:
+  "Change into …" (spends a use, gives the Temp HP) or, in that form, "Leave form". The character's own hit points
+  follow below it (Vitals), as the 2024 rules keep them.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

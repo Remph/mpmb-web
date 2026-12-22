@@ -1,7 +1,7 @@
 <!--
-  The Build screen (M6, Remph picked its own screen, 2026-10-31): the steps on the left, each with what
-  the character has, the chosen step on the right. Opened from the sheet menu (Build character, Level up)
-  and for a new character. Every change goes through MPMB's own fields, as in the play view.
+  The Build screen: the steps on the left, each with what the character has, the chosen step on the right. Opened from
+  the sheet menu (Build character, Level up) and for a new character. Every change goes through MPMB's own fields, as
+  in the play view.
 -->
 <script lang="ts">
   import { BREAKPOINTS } from '../../breakpoints.ts';
@@ -193,9 +193,9 @@
         .join(' · ') || t.buildNone,
     modifiers: modifiersSet ? fill(t.buildModSetCount, { n: String(modifiersSet) }) : t.buildNone,
   });
-  /** Shown as a badge on the step: what still waits for the player. */
   /** Spells step picks not on the spell sheet yet: the player left the step before "Update spell sheet". */
   const unsent = $derived(unsentFor(open.meta.id, open.meta.updated)?.changes ?? 0);
+  /** Shown as a badge on the step: what still waits for the player. */
   const badges = $derived<Partial<Record<BuildStep, number>>>({
     skills: skillsOpen,
     choices: openChoices,

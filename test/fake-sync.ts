@@ -24,7 +24,7 @@ const NOT_FOUND = 404;
 const CONFLICT = 409;
 const LOCKED = 423;
 const TOO_MANY = 429;
-/** 2026-11-15 18:00 UTC, a Sunday evening at the table. */
+/** A Sunday evening at the table, 18:00 UTC. */
 const START = Date.parse('2026-11-15T18:00:00Z');
 /** A token's random part: base 36 digits after "0.". */
 const BASE36 = 36;
@@ -106,8 +106,10 @@ export class FakeSync {
   now = START;
   readonly players: { id: number; name: string; code: string }[] = [];
   readonly devices: FakeDevice[] = [];
-  /** Caps per player as the service has them (server/sync.ts CAPS); none unless a test sets them. */
-  /** As server/sync.ts CAPS; `megabytes` counts the saves' bytes like the service (in megabytes of 1,048,576). */
+  /**
+   * Caps per player, as server/sync.ts CAPS; none unless a test sets them. `megabytes` counts the saves' bytes like the
+   * service (in megabytes of 1,048,576).
+   */
   caps = { characters: Infinity, devices: Infinity, megabytes: Infinity };
   /** By player, then character id. */
   readonly characters = new Map<number, Map<string, FakeCharacter>>();

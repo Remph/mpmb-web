@@ -163,7 +163,7 @@ describe("picks through MPMB's spell dialogs", () => {
   });
 });
 
-describe("MPMB's own new spell sheet (playtest 2026-11-14, note 2)", () => {
+describe("MPMB's own new spell sheet", () => {
   it('keeps the prepared spells that are still on the sheet, wherever MPMB makes it', () => {
     const wizard = openSheet(referenceSheet('wizard10-evoker'));
     wizard.evaluate(COUNT_SPELL_SHEETS_SCRIPT);

@@ -52,7 +52,7 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
 | `POST /offers`                  | `{campaign, name, …, to?}` | the offer; GM only (`403`); `to`: one player; `request`: made once  |
 | `POST /offers/:id/answer`       | `{want}`                   | the offer; `409` once it isn't open                                 |
 | `POST /offers/:id/roll`         |                            | the offer with this player's d20, rolled here; once per round       |
-| `POST /offers/:id/decide`       | `{winner}` or `{roll}` …   | the offer: a winner, a roll-off, `{lager}` or `{cancel}`; GM only   |
+| `POST /offers/:id/decide`       | `{winner}` or `{roll}` …   | a winner, a roll-off, `{lager}` or `{cancel}` (once won too); GM    |
 | `POST /offers/:id/taken`        | `{place, name?}`           | the offer, taken; the Lager lists it with that character, once      |
 | `GET /turns`                    |                            | `{turns}`: where this player has the turn or is next (2 h at most)  |
 | `PUT /turns/:campaign`          | `{round, now, nowName, …}` | `{}`; GM only (`403`); `now`/`next`: the campaign's players or null |

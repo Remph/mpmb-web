@@ -1,7 +1,7 @@
 <!--
-  "+ Add" in the Lager (M16; Nick: "we need to be able to add items"). A name, its group (or a new one), where it
-  is or how many, and a note or the item's text. A name the count group has already counts up instead of making a
-  second row ("Add 3 to Iron Ore"), so two players adding the same material don't end up with two lines.
+  "+ Add" in the Lager. A name, its group (or a new one), where it is or how many, and a note or the item's text. A
+  name the count group has already counts up instead of making a second row ("Add 3 to Iron Ore"), so two players
+  adding the same material don't end up with two lines.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
@@ -27,8 +27,6 @@
 
   interface Props {
     lager: Lager;
-    /** The group to add to at first; null: the first one. */
-    group: string | null;
     /** MPMB's magic items, to fill in the name, rarity and text from. */
     mpmb: MpmbMagicItems;
     onadd: (ops: Op[]) => void;
@@ -36,13 +34,13 @@
     t: Texts;
   }
 
-  let { lager, group, mpmb, onadd, oncancel, t }: Props = $props();
+  let { lager, mpmb, onadd, oncancel, t }: Props = $props();
 
   /** The select's value for "New group …"; never an id the app makes (those are UUIDs). */
   const NEW_GROUP = 'new';
 
   let name = $state('');
-  let groupId = $state(untrack(() => group ?? lager.groups[0]?.id ?? NEW_GROUP));
+  let groupId = $state(untrack(() => lager.groups[0]?.id ?? NEW_GROUP));
   let groupName = $state('');
   let kind = $state<GroupKind>('place');
   let place = $state(IN_LAGER);

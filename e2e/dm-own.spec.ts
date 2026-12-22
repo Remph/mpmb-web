@@ -214,3 +214,79 @@ test('a monster comes in from a Foundry export, with its numbers worked out', as
   await expect(block.locator('.tile.ac')).toContainText('12');
   await expect(block.locator('.entry', { hasText: 'Bite.' })).toContainText('Melee Attack Roll: +4, reach 1.5 m');
 });
+
+test('leaving a monster that is not saved asks first, by Cancel, the top bar and the browser’s Back', async ({
+  page,
+}) => {
+  await page.goto('./#/dm');
+  await page.getByRole('link', { name: '+ New monster' }).click();
+  const box = page.getByLabel('Stat block');
+  const ask = page.getByRole('dialog', { name: 'Not saved yet' });
+  // Nothing typed: no question.
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(LIST_URL);
+  await page.getByRole('link', { name: '+ New monster' }).click();
+  await box.fill(GRIST);
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await ask.getByRole('button', { name: 'Keep editing' }).last().click();
+  await expect(page).toHaveURL(NEW_URL);
+  await expect(box).toHaveValue(GRIST);
+  await page.goBack();
+  await expect(ask).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(ask).toBeHidden();
+  // In the form too, where the text box is gone.
+  await page.getByRole('button', { name: 'Fill in the form' }).click();
+  await page.getByRole('link', { name: 'Encounters' }).click();
+  await ask.getByRole('button', { name: 'Throw it away' }).click();
+  await expect(page.getByRole('button', { name: '+ New' })).toBeVisible();
+  await expect(page).toHaveURL('./#/dm/encounters');
+
+  // Saved, it goes on without a question; opened to change it and left as it was, too.
+  await page.goto('./#/dm/new');
+  await box.fill(GRIST);
+  await page.getByRole('button', { name: 'Save monster' }).click();
+  await expect(page).toHaveURL(OWN_URL);
+  await page.getByRole('link', { name: 'Change', exact: true }).click();
+  await expect(page).toHaveURL(EDIT_URL);
+  await page.getByRole('button', { name: 'Fill in the form' }).click();
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(OWN_URL);
+  await expect(ask).toHaveCount(0);
+
+  // Off to somewhere else while the save still runs: once it is done, the page goes there by itself.
+  await page.goto('./#/dm/new');
+  await box.fill(GRIST);
+  await page.evaluate(`
+    [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Save monster').click();
+    location.hash = '#/dm/encounters';
+  `);
+  await expect(page.getByRole('button', { name: '+ New' })).toBeVisible();
+  await expect(ask).toHaveCount(0);
+});
+
+test('a campaign file that can’t be read says so, and can be picked again', async ({ page }) => {
+  // As when a memory stick is pulled out between picking the file and reading it: the first read fails.
+  await page.addInitScript(`{
+    const read = File.prototype.text;
+    let first = true;
+    File.prototype.text = function () {
+      if (!first) return read.call(this);
+      first = false;
+      return Promise.reject(new DOMException('gone', 'NotFoundError'));
+    };
+  }`);
+  await page.goto('./#/dm');
+  const file = JSON.stringify({ format: 'mpmb-web-dm', version: 2, monsters: [], encounters: [], party: ['Ysolde'] });
+  const pick = () =>
+    page
+      .locator('.files input[type=file]')
+      .first()
+      .setInputFiles({ name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  await pick();
+  const note = page.locator('.note[role=status]');
+  await expect(note).toHaveText("The file can't be read. Is it still where you picked it?");
+  expect(await page.locator('.files input[type=file]').first().inputValue()).toBe('');
+  await pick();
+  await expect(note).toContainText('Ysolde');
+});

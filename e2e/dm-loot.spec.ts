@@ -106,3 +106,34 @@ test('NPCs fight along or are escorted, and the loot goes to the Lager', async (
   ]);
   await context.close();
 });
+
+test('a monster without hit points falls when the game master says so, and drops what it carries', async ({ page }) => {
+  await page.goto('./#/dm/new');
+  await page.getByLabel('Stat block').fill('Mill Shade\nMedium Undead, CR 1\nAC 12, Speed 9 m, Initiative +1');
+  await page.getByRole('button', { name: 'Save monster' }).click();
+  await page.goto('./#/dm/encounters');
+  await page.getByRole('button', { name: '+ New' }).click();
+  await page.getByRole('button', { name: '+ Add monsters' }).click();
+  const picker = page.getByRole('dialog', { name: 'Add monsters' });
+  await picker.getByLabel('Search').fill('mill shade');
+  await picker.getByRole('button', { name: 'Add Mill Shade' }).click();
+  await picker.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: '+ Add treasure' }).click();
+  await page.getByLabel('What').fill('Silver key');
+  await page.getByLabel('What').press('Tab');
+  await page.getByRole('button', { name: 'Change' }).click();
+  await page.getByLabel('Players, separated by commas').fill('Ysolde');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  const start = page.getByRole('dialog', { name: 'Initiative' });
+  await start.getByLabel('Initiative of Ysolde').fill('5');
+  await start.getByLabel('Initiative of Mill Shade').fill('12');
+  await start.getByRole('button', { name: 'Begin round 1' }).click();
+  const loot = page.getByRole('region', { name: 'Loot pile' });
+  await expect(loot).not.toContainText('Silver key');
+  await page.getByRole('button', { name: 'Mark as slain' }).click();
+  await expect(loot).toContainText('from Mill Shade');
+  await expect(page.locator('.hp .now')).toContainText('Slain');
+  await page.getByRole('button', { name: 'Not slain after all' }).click();
+  await expect(page.getByRole('button', { name: 'Mark as slain' })).toBeVisible();
+});

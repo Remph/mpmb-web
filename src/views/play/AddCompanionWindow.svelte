@@ -1,8 +1,7 @@
 <!--
-  "+ Companion" and "Cast … again" (Remph picked the mock-ups' window and "the page stays", 2026-11-07).
-  It lists every companion template the sheet's lists offer with the creatures it takes (MPMB's own Find
-  Familiar and Pact of the Chain, the app's Find Steed, and whatever an add-on script adds), so nothing here
-  names a creature. A creature that grows with its spell's level asks for the spell slot level and shows
+  "+ Companion" and "Cast … again" list every companion template the sheet's lists offer with the creatures it takes
+  (MPMB's own Find Familiar and Pact of the Chain, the app's Find Steed, and whatever an add-on script adds), so
+  nothing here names a creature. A creature that grows with its spell's level asks for the spell slot level and shows
   what that gives. Cast again (`page`), it lists only that page's template, with its creature and level picked.
 -->
 <script lang="ts">

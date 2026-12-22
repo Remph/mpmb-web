@@ -11,12 +11,18 @@ import type { ServerCharacter } from './api.ts';
 
 /** What this browser knows of a character at the service. */
 export interface SyncRecord {
-  /** The service's version this browser's copy is based on. */
+  /** The service's version this browser's copy is based on; 0 while its first save hasn't been answered. */
   version: number;
   /** The `updated` of the copy last sent or received: a different `updated` here means a change not sent yet. */
   pushed: string;
   /** Deleted here, and the service doesn't know yet. */
   deleted?: boolean;
+  /**
+   * The `updated` of copies that went out and were never answered, the oldest first. On a bad line a save can reach
+   * the service while its answer gets lost: the service's version is then one this browser doesn't know, which looks
+   * like another device's save (see `landed`).
+   */
+  sending?: string[];
 }
 
 /** A character in this browser, as far as the plan needs it. */
@@ -52,6 +58,25 @@ export const serverUpdated = (server: ServerCharacter): string | undefined => {
 };
 
 /**
+ * The records of characters whose copy at the service is one this browser sent without hearing back: the version is
+ * its own, so there is nothing to ask the player. Only the records that change.
+ */
+export function landed(
+  records: ReadonlyMap<string, SyncRecord>,
+  server: ServerCharacter[],
+): ReadonlyMap<string, SyncRecord> {
+  const found = new Map<string, SyncRecord>();
+  server.forEach((there) => {
+    const record = records.get(there.id);
+    const updated = serverUpdated(there);
+    if (!record?.sending || updated === undefined || !record.sending.includes(updated)) return;
+    const { sending: _sending, ...rest } = record;
+    found.set(there.id, { ...rest, version: there.version, pushed: updated });
+  });
+  return found;
+}
+
+/**
  * The steps for one sync round. `server` null: push only (between full rounds, after a save; the service's list
  * isn't asked for). `hold`: characters left alone except for pushes (the one open here, while this device edits
  * it: a download would swap the sheet under the player). `leave`: characters left out of this round altogether
@@ -75,8 +100,10 @@ export function planSync(
       if (server && !here.has(id) && (!found || found.deleted)) steps.push({ kind: 'drop', id });
       return;
     }
-    if (!server) steps.push({ kind: 'delete', id, version: record.version });
-    else if (!found || found.deleted) steps.push({ kind: 'drop', id });
+    if (!server) {
+      // Its first save was never answered: only the service's list says over which version it is deleted, if any.
+      if (record.version > 0) steps.push({ kind: 'delete', id, version: record.version });
+    } else if (!found || found.deleted) steps.push({ kind: 'drop', id });
     else if (found.version === record.version) steps.push({ kind: 'delete', id, version: record.version });
     // Changed elsewhere after this browser's copy: the change wins, the character comes back.
     else if (!hold.has(id)) steps.push({ kind: 'download', id, server: found });
@@ -84,7 +111,9 @@ export function planSync(
 
   here.forEach((character, id) => {
     if (leave.has(id)) return;
-    const record = records.get(id);
+    const known = records.get(id);
+    // A first save that was never answered says nothing about a copy at the service.
+    const record = known && known.version > 0 ? known : undefined;
     const changed = changedHere(character, record);
     if (!server) {
       if (changed) steps.push({ kind: 'push', id, version: record?.version ?? 0 });

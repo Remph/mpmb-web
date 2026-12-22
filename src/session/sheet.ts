@@ -166,8 +166,7 @@ export abstract class SessionSheet extends SessionOpen {
         if (this.queued === 0) await this.saveOpen();
       } catch (err) {
         onFail?.();
-        if (open.status !== 'elsewhere') open.status = 'error';
-        this.failed(err);
+        this.stopped(open, err);
       }
     };
     this.running = run();
@@ -334,8 +333,7 @@ export abstract class SessionSheet extends SessionOpen {
   /** One piece of work on the open sheet that isn't a play view change (a menu entry, the units); saved after. */
   private work(job: () => Promise<unknown>): Promise<void> {
     const open = this.current;
-    if (!open || open.status === 'opening' || open.status === 'working' || open.status === 'elsewhere')
-      return this.running;
+    if (!open || ['opening', 'working', 'elsewhere', 'readonly'].includes(open.status)) return this.running;
     this.clearNotes();
     open.status = 'working';
     this.queued++;
@@ -348,8 +346,7 @@ export abstract class SessionSheet extends SessionOpen {
         }
         await this.saveOpen();
       } catch (err) {
-        open.status = 'error';
-        this.failed(err);
+        this.stopped(open, err);
       }
     };
     this.running = run();
@@ -451,9 +448,17 @@ export abstract class SessionSheet extends SessionOpen {
     return fields;
   }
 
+  /** Work on the open sheet failed: it takes no changes until it is opened again. */
+  private stopped(open: OpenCharacter, err: unknown): void {
+    // Another tab or device has it by now, which stays the reason it takes none.
+    if (open.status !== 'elsewhere' && open.status !== 'readonly') open.status = 'error';
+    this.failed(err);
+  }
+
   private async saveOpen(): Promise<void> {
     const open = this.current;
-    if (!open) return;
+    // Taken over on another device while the change ran: from then on that device saves it, not this one.
+    if (!open || readOnly(open.status)) return;
     // Another tab took the character over: its saves count from now on, not this tab's.
     if (!this.tabLock.holds(open.meta.id)) return;
     if (!this.dirty) {
@@ -466,13 +471,14 @@ export abstract class SessionSheet extends SessionOpen {
     const addOns = await this.client.addOns();
     const meta = describeCharacter(data, addOns, open.meta);
     // Asked again: another tab may have taken the character over while the engine was busy. That tab has
-    // read the character already, and a write now would leave it showing an older one than is saved.
-    if (!this.tabLock.holds(open.meta.id)) return;
+    // read the character already, and a write now would leave it showing an older one than is saved. The same for
+    // another device, whose copy would then clash with the one written here.
+    if (readOnly(open.status) || !this.tabLock.holds(open.meta.id)) return;
     await this.save({ meta, data });
     this.dirty = false;
     // A tap on the ult charges while this save ran is newer than `meta`; its own write came after this one.
     open.meta = open.meta.homebrew ? { ...meta, homebrew: copyHomebrew(open.meta.homebrew) } : meta;
-    open.status = this.settledStatus();
+    if (!readOnly(open.status)) open.status = this.settledStatus();
     await this.refresh();
   }
 

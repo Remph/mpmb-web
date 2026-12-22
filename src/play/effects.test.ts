@@ -126,6 +126,40 @@ describe('switching an effect on and off', () => {
     expect(switchOff(replaced, { ...stance, applied, acAbility: '' })).toEqual([]);
   });
 
+  it('finds an attack that was moved to another row, and gives its ability back there', () => {
+    const fields = viewsOf(wizard().doc);
+    const grip = effect({ weaponAbility: 'Int' });
+    const attack = (row: number, weapon: string, mod: string) => ({
+      [`Attack.${row}.Weapon Selection`]: weapon,
+      [`Attack.${row}.Mod`]: mod,
+      [`Attack.${row}.Proficiency`]: 'On',
+    });
+    const two = withValues(fields, { ...attack(1, 'Dagger', 'Dex Mod'), ...attack(2, 'Mace', 'Str Mod') });
+    const { applied } = switchOn(two, grip);
+    expect(applied.attacks).toHaveLength(2);
+    const swapped = withValues(two, { ...attack(1, 'Mace', 'Int Mod'), ...attack(2, 'Dagger', 'Int Mod') });
+    expect(switchOff(swapped, { ...grip, applied })).toEqual([
+      { edit: 'Attack.2.Mod', text: 'Dex Mod' },
+      { edit: 'Attack.1.Mod', text: 'Str Mod' },
+    ]);
+    // Two daggers, one of them moved: each gets its own back, none is left with the effect's.
+    const daggers = withValues(fields, { ...attack(1, 'Dagger', 'Dex Mod'), ...attack(2, 'Dagger', 'Dex Mod') });
+    const both = switchOn(daggers, grip).applied;
+    const moved = withValues(daggers, {
+      ...attack(1, 'Mace', 'Str Mod'),
+      ...attack(2, 'Dagger', 'Int Mod'),
+      ...attack(3, 'Dagger', 'Int Mod'),
+    });
+    expect(
+      switchOff(moved, { ...grip, applied: both })
+        .map((step) => ('edit' in step ? step.edit : ''))
+        .sort(),
+    ).toEqual(['Attack.2.Mod', 'Attack.3.Mod']);
+    // Moved, then given another ability by the player: that stays.
+    const own = withValues(swapped, { 'Attack.1.Mod': 'Cha Mod', 'Attack.2.Mod': 'Wis Mod' });
+    expect(switchOff(own, { ...grip, applied })).toEqual([]);
+  });
+
   it('keeps a weapon whose own modifier is higher', () => {
     const fields = withValues(viewsOf(wizard().doc), { 'Str Mod': '4' });
     expect(weaponRows(fields, 'Int')).toEqual([]);

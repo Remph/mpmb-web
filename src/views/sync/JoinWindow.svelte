@@ -58,13 +58,23 @@
     });
   }
 
+  /**
+   * Not while joining: the link is used up with the request, and the answer is the only time the code is shown. The
+   * request ends by itself when no answer comes, so the window never stays shut in for long.
+   */
+  const close = () => {
+    if (!busy) onclose();
+  };
+
   async function join(event: SubmitEvent) {
     event.preventDefault();
     if (busy) return;
     busy = true;
     problem = '';
-    const result = await session.joinSync(invite, name.trim() || guessDeviceName('', 0));
-    busy = false;
+    const result = await session
+      .joinSync(invite, name.trim() || guessDeviceName('', 0))
+      .catch(() => 'offline' as const)
+      .finally(() => (busy = false));
     if (typeof result === 'object') joined = { code: result.code, player: result.player };
     else if (result === 'signedIn') problem = fill(t.joinSignedIn, { player: session.sync.account?.player ?? '' });
     else problem = { used: t.joinUsed, wait: t.syncWait, offline: t.syncNoAnswer }[result];
@@ -106,7 +116,7 @@
   <Modal
     {title}
     eyebrow={preview ? fill(t.joinEyebrow, { player: preview.player }) : undefined}
-    onescape={onclose}
+    onescape={close}
     closeLabel={t.close}
   >
     <form id="sync-join" onsubmit={join}>
@@ -128,7 +138,7 @@
       {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     </form>
     {#snippet actions()}
-      <button type="button" class="quiet" onclick={onclose}>{t.syncNotNow}</button>
+      <button type="button" class="quiet" disabled={busy} onclick={close}>{t.syncNotNow}</button>
       <button type="submit" form="sync-join" class="primary" disabled={busy}>
         {busy ? t.joinBusy : t.joinButton}
       </button>

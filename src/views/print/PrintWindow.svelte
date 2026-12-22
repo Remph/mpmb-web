@@ -1,7 +1,6 @@
 <!--
-  "Print" from the sheet menu (M10): which parts go on paper and whether what changes in play is left blank
-  for a pencil. "Print" hands over to the browser's own print dialog, where the player picks the printer,
-  A4 and "Save as PDF".
+  "Print" from the sheet menu: which parts go on paper and whether what changes in play is left blank for a pencil.
+  "Print" hands over to the browser's own print dialog, where the player picks the printer, A4 and "Save as PDF".
 -->
 <script lang="ts">
   import type { Texts } from '../../i18n.ts';

@@ -1,6 +1,6 @@
 <!--
-  Build step 1: name, classes and levels (M6). It replaces MPMB's Class Selection dialog: one row per class,
-  each change written to MPMB's "Class and Levels" field, which MPMB reads as if the player had typed it.
+  Build step 1: name, classes and levels. It replaces MPMB's Class Selection dialog: one row per class, each change
+  written to MPMB's "Class and Levels" field, which MPMB reads as if the player had typed it.
 -->
 <script lang="ts">
   import {

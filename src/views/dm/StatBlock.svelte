@@ -1,8 +1,8 @@
 <!--
-  The condensed stat block (DM view mock round 2, from the game master's answers): saves up front as the big number, one box per
-  kind of action with its key words marked, the rest in one muted line. Its own width decides the layout (a container
-  query), so the same block fits the monster list, a fight's middle column and a card in "All" later.
-  The SRD's monster texts are English in either language of the app; they carry lang="en" for screen readers.
+  The condensed stat block: saves up front as the big number, one box per kind of action with its key words marked, the
+  rest in one muted line. Its own width decides the layout (a container query), so the same block fits the monster
+  list, a fight's middle column and a card in "All". The SRD's monster texts are English in either language of the app;
+  they carry lang="en" for screen readers.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

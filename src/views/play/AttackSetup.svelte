@@ -1,7 +1,7 @@
 <!--
-  An attack row's proficiency and ability (the PDF's two boxes in front of the row; Remph picked "a chip
-  and a small window", 2026-11-07): the chip names both, a tap opens the window. Each choice goes into
-  the sheet at once and MPMB works out the numbers, so the window shows them as they change.
+  An attack row's proficiency and ability (the PDF's two boxes in front of the row): the chip names both, a tap opens
+  the window. Each choice goes into the sheet at once and MPMB works out the numbers, so the window shows them as they
+  change.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
@@ -241,7 +241,7 @@
     color: var(--ink);
     font: inherit;
     /* Not the label's smaller size: Firefox on Android and Safari zoom the page into a text box under 16 px
-       and stay zoomed, which pushed this window's top and left edge off the screen (2026-11-08). */
+       and stay zoomed, which pushed this window's top and left edge off the screen. */
     font-size: 1rem;
     font-weight: 700;
   }
