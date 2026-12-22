@@ -7,7 +7,7 @@ the last step's `tools/live-headers.ts` call.
 Every push to `main` (a merged pull request) runs
 `.github/workflows/deploy.yml`: install, unit tests, database tests (a MariaDB container), type check, browser tests,
 build, then `scripts/deploy.sh` uploads `dist/` into that folder over FTP with TLS. The upload runs in a job of its
-own, the only one with the FTP login: it gets just the built `dist/` and runs no dependency code. The folder then
+own, the only kind with the FTP login: it gets just the built `dist/` and runs no dependency code. The folder then
 holds this build and the previous one; characters are not on the server (they live in each player's browser), so a
 deploy never touches them.
 
@@ -18,6 +18,13 @@ deploy never touches them.
   the page as before: the app may be unprotected (no CSP) or broken (no isolation, no pop-ups). Look at the host's Apache
   and nginx settings for the domain first. (The scripts and styles come from nginx without these headers, which is
   fine: only the page's count.)
+- The upload job first asks whether the FTP server answers its machine (`scripts/ftp-answers.sh`). GitHub picks the
+  machines from several clouds, and the server may not answer all of them. Without an answer the job uploads
+  nothing, stays green with a warning, and the next one (`upload-2` to `upload-5`) starts on another machine; the jobs
+  after the one that uploads are skipped. When `upload-5` is red with "answered none of the machines", nothing on the
+  server has changed: "Re-run failed jobs" tries one more machine, and if that keeps failing, the server is down or
+  blocks GitHub's machines (each job's "Set up job" names its cloud). Only do that on the newest run: a rerun uploads
+  that run's own build, so an older one would put an older version online.
 - A red browser test stops the run before the upload. Its error files (what the page showed when each test
   failed) are on the run's page on GitHub, under Artifacts, as `browser-test-results`, for 7 days.
 - The folder needs Apache with `mod_headers`: `public/.htaccess` sends the two cross-origin isolation
