@@ -44,6 +44,7 @@ class OwnMonstersState {
       const store = await this.open();
       await store.put(...monsters);
       this.list = await store.list();
+      this.failed = false;
       return true;
     } catch {
       this.fail();
@@ -56,6 +57,7 @@ class OwnMonstersState {
       const store = await this.open();
       await store.delete(id);
       this.list = await store.list();
+      this.failed = false;
       return true;
     } catch {
       this.fail();

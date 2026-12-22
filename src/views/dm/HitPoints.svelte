@@ -1,6 +1,7 @@
 <!--
   A monster's hit points in a fight: now and at full, a bar, and "− Damage" / "+ Heal", which open one number field
-  in place (Enter applies it). At 0 the monster is slain and its turns are skipped until it is healed.
+  in place (Enter applies it). At 0 the monster is slain and its turns are skipped until it is healed. One without a
+  hit point number has a button for that instead.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
@@ -12,9 +13,11 @@
     d: DmTexts;
     /** Damage as a positive amount, healing as a negative one. */
     onharm: (amount: number) => void;
+    /** For one without hit points: it falls, or doesn't after all. */
+    onfallen: (down: boolean) => void;
   }
 
-  let { combatant, d, onharm }: Props = $props();
+  let { combatant, d, onharm, onfallen }: Props = $props();
   let mode: 'damage' | 'heal' | null = $state(null);
   let amount = $state('');
 
@@ -22,6 +25,8 @@
   const filled = $derived(
     combatant.hp !== null && combatant.maxHp ? Math.round((combatant.hp / combatant.maxHp) * PERCENT) : 0,
   );
+
+  const down = $derived(combatant.hp === 0);
 
   function apply(event: SubmitEvent) {
     event.preventDefault();
@@ -35,12 +40,22 @@
 <div class="hp">
   <span class="label">{d.hitPoints}</span>
   <p class="now">
-    <span class="sr">{fill(d.hpOf, { hp: combatant.hp ?? '–', max: combatant.maxHp ?? '–' })}</span>
-    <b aria-hidden="true">{combatant.hp ?? '–'}</b><small aria-hidden="true">{' / '}{combatant.maxHp ?? '–'}</small>
-    {#if combatant.hp === 0}<em>{d.slain}</em>{/if}
+    {#if combatant.maxHp === null}
+      <b class="none">{d.noHitPoints}</b>
+    {:else}
+      <span class="sr">{fill(d.hpOf, { hp: combatant.hp ?? '–', max: combatant.maxHp })}</span>
+      <b aria-hidden="true">{combatant.hp ?? '–'}</b><small aria-hidden="true">{' / '}{combatant.maxHp}</small>
+    {/if}
+    {#if down}<em>{d.slain}</em>{/if}
   </p>
-  <div class="bar" aria-hidden="true"><span style:width="{filled}%"></span></div>
-  {#if mode}
+  {#if combatant.maxHp !== null}
+    <div class="bar" aria-hidden="true"><span style:width="{filled}%"></span></div>
+  {/if}
+  {#if combatant.maxHp === null}
+    <div class="buttons">
+      <button type="button" onclick={() => onfallen(!down)}>{down ? d.notSlain : d.markSlain}</button>
+    </div>
+  {:else if mode}
     <!-- svelte-ignore a11y_autofocus -->
     <form class="amount" onsubmit={apply}>
       <label>
@@ -86,6 +101,12 @@
     font-weight: 800;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
+  }
+
+  .now b.none {
+    color: var(--ink-muted);
+    font-size: 1rem;
+    letter-spacing: 0;
   }
 
   .now small {

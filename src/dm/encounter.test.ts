@@ -22,6 +22,7 @@ import {
   startFight,
   withCondition,
   withCount,
+  withFallen,
   withHarm,
   withInitiative,
   withoutCondition,
@@ -31,6 +32,7 @@ import {
   type Combatant,
   type Encounter,
   type Fight,
+  type Treasure,
 } from './encounter.ts';
 import type { Monster } from './monster.ts';
 
@@ -166,6 +168,33 @@ describe('the fight', () => {
     const healed = withHarm(down, 'm:own:sprite:1', -5);
     expect(healed.order[2]!.hp).toBe(5);
     expect(withHarm(healed, 'm:own:sprite:1', -99).order[2]!.hp).toBe(22);
+  });
+
+  it('lets the game master say when a monster without hit points falls, with its drops, and stands up again', () => {
+    const shade = { ...monster('own:shade', 'Shade', 0, 10), hp: null };
+    const ring: Treasure = { id: 't1', name: 'Ring', kind: 'magic', count: 1, from: 'own:shade' };
+    const encounter = {
+      ...newEncounter('enc:1', 'Crypt', new Date()),
+      monsters: [{ monsterId: 'own:shade', count: 1 }],
+      treasure: [ring],
+    };
+    const order = combatantsFor(encounter, () => shade, ['Ana']).map((c, i) => ({ ...c, initiative: 20 - i }));
+    const start = startFight('fight:1', encounter, order);
+    const key = 'm:own:shade:1';
+    // Damage has nothing to come off.
+    expect(isDown(combatantIn(withHarm(start, key, 99), key)!)).toBe(false);
+    const down = withFallen(start, key, true);
+    expect(isDown(combatantIn(down, key)!)).toBe(true);
+    expect(down.carried).toEqual([]);
+    expect(down.loot).toMatchObject([{ name: 'Ring', source: 'Shade' }]);
+    // The turn skips it.
+    expect(nextTurn(down)).toMatchObject({ round: 2, turn: 0 });
+    const up = withFallen(down, key, false);
+    expect(combatantIn(up, key)).toMatchObject({ hp: null, maxHp: null });
+    expect(up.loot).toHaveLength(1);
+    // Never a player, nor a monster that has hit points to count.
+    expect(withFallen(start, 'p:Ana', true)).toEqual(start);
+    expect(withFallen(fight(), 'm:own:sprite:1', true)).toEqual(fight());
   });
 
   it('never changes a player', () => {

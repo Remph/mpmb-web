@@ -19,6 +19,7 @@
     previousTurn,
     roundsLeft,
     withCondition,
+    withFallen,
     withHarm,
     withoutCondition,
     type Combatant,
@@ -154,6 +155,7 @@
     change(previousTurn(fight));
   }
   const harm = (key: string, amount: number) => fight && change(withHarm(fight, key, amount));
+  const fallen = (key: string, down: boolean) => fight && change(withFallen(fight, key, down));
   const addCondition = (key: string, condition: ConditionKey, rounds: number | null) =>
     fight && change(withCondition(fight, key, condition, rounds));
   const removeCondition = (key: string, condition: ConditionKey) =>
@@ -261,7 +263,12 @@
               <!-- Keyed: a damage or condition field left open must close when another creature shows, or the
                    number typed for one would land on the next. -->
               {#key shown.key}
-                <HitPoints combatant={shown} {d} onharm={(amount) => harm(shown.key, amount)} />
+                <HitPoints
+                  combatant={shown}
+                  {d}
+                  onharm={(amount) => harm(shown.key, amount)}
+                  onfallen={(down) => fallen(shown.key, down)}
+                />
                 <div class="conds">
                   <Conditions
                     combatant={shown}

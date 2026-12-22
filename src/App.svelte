@@ -19,6 +19,7 @@
   import { sheetColor } from './look.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
   import { dmPlace, type DmPlace } from './dm/route.ts';
+  import { leave } from './leave.svelte.ts';
   import { typing } from './typed.svelte.ts';
 
   // main.ts picks the language and loads its texts before the app starts; a switch loads the other one.
@@ -114,6 +115,7 @@
   async function route() {
     // The browser's Back while a box still has the focus: its text belongs to the place that is left here.
     typing.flush();
+    if (leave.stops()) return;
     const join = JOIN_ROUTE.exec(location.hash);
     if (join?.[1]) {
       invite = join[1];

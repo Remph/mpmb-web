@@ -16,6 +16,8 @@
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { leave } from '../../leave.svelte.ts';
+  import Modal from '../../popups/Modal.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
 
@@ -58,6 +60,19 @@
   ]);
   const hasLegendary = $derived(form.rows.some((r) => r.box === 'legendary'));
 
+  /** The monster as text, the same whether it was typed as a block or in the form. */
+  const written = (from: FormState) => statBlockText(dataFromForm(from));
+  // svelte-ignore state_referenced_locally
+  const asOpened = written(formFromData(parseStatBlock(start).monster));
+  let saved = false;
+  /** Something typed or pasted that isn't kept yet: leaving asks first. The template alone is nothing typed. */
+  function unsaved(): boolean {
+    if (saved) return false;
+    if (mode === 'form') return written(form) !== asOpened;
+    return ![start, asOpened, templateText()].some((known) => known.trim() === text.trim());
+  }
+  $effect(() => leave.guard(unsaved));
+
   function pick(next: Mode): void {
     if (next === mode) return;
     if (next === 'form') form = formFromData(parsed.monster);
@@ -86,6 +101,7 @@
     const kept = await ownMonsters.save(monster);
     saving = false;
     problem = kept ? null : 'saveFailed';
+    saved = kept;
     if (kept) location.hash = dmHref({ place: 'monsters', id: monster.id });
   }
 
@@ -254,6 +270,16 @@
     </div>
   </section>
 </div>
+
+{#if leave.asked !== null}
+  <Modal title={d.leaveTitle} onescape={() => leave.stay()} closeLabel={d.leaveStay} unasked>
+    <p>{d.leaveAsk}</p>
+    {#snippet actions()}
+      <button type="button" onclick={() => leave.go()}>{d.leaveGo}</button>
+      <button type="button" class="primary" onclick={() => leave.stay()}>{d.leaveStay}</button>
+    {/snippet}
+  </Modal>
+{/if}
 
 <style>
   .editor {

@@ -46,8 +46,15 @@
   async function load(): Promise<void> {
     const file = input?.files?.[0];
     if (!file) return;
-    const loaded = readFile(await file.text());
+    // A file gone from the disk since (or a drive pulled out) fails here. The input is emptied either way, or picking
+    // the same file again would change nothing.
+    const source = await file.text().catch(() => null);
     if (input) input.value = '';
+    if (source === null) {
+      note = d.fileUnread;
+      return;
+    }
+    const loaded = readFile(source);
     if (loaded === 'notJson' || loaded === 'notOurs') {
       note = d.fileNotOurs;
       return;
