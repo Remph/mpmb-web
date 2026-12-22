@@ -7,6 +7,7 @@
   import { fill, type Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import { readOnly, type Session } from '../../session.svelte.ts';
+  import RadioList from '../RadioList.svelte';
   import { campaignLine } from './campaign-line.ts';
 
   interface Props {
@@ -37,31 +38,23 @@
 
 <Modal title={fill(t.campaignTitle, { name })} onescape={onclose} closeLabel={t.close}>
   {#if campaigns.list?.length}
-    <fieldset>
-      <legend>{t.campaignPlaysIn}</legend>
-      {#each campaigns.list as campaign (campaign.id)}
-        <label class="row">
-          <input
-            type="radio"
-            name="campaign"
-            checked={shown === campaign.id}
-            disabled={locked}
-            onchange={() => (picked = campaign.id)}
-          />
-          <span><b>{campaign.name}</b><small>{campaignLine(campaign, t)}</small></span>
-        </label>
-      {/each}
-      <label class="row">
-        <input
-          type="radio"
-          name="campaign"
-          checked={shown === 'none'}
-          disabled={locked}
-          onchange={() => (picked = 'none')}
-        />
-        <span><b>{t.campaignNone}</b><small>{t.campaignNoneLine}</small></span>
-      </label>
-    </fieldset>
+    <div class="names">
+      <RadioList
+        legend={t.campaignPlaysIn}
+        name="campaign"
+        options={[
+          ...campaigns.list.map((campaign) => ({
+            value: campaign.id,
+            title: campaign.name,
+            line: campaignLine(campaign, t),
+          })),
+          { value: 'none' as const, title: t.campaignNone, line: t.campaignNoneLine },
+        ]}
+        value={shown}
+        disabled={locked}
+        onpick={(id) => (picked = id)}
+      />
+    </div>
     <p class="hint">{fill(t.campaignHint, { name })}</p>
   {:else if campaigns.status === 'loading'}
     <p class="hint" role="status">{t.campaignLoading}</p>
@@ -82,56 +75,11 @@
 </Modal>
 
 <style>
-  fieldset {
-    display: grid;
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    margin-bottom: 0.5rem;
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    cursor: pointer;
-  }
-
-  .row:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  .row input {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin: 0;
+  /* Campaign names are typed on the admin page: a long one-word German name ran past the window at 320 px. */
+  .names {
     accent-color: var(--accent);
-  }
-
-  .row span {
-    display: grid;
-    /* Campaign names are typed on the admin page: a long one-word German name ran past the window at 320 px. */
-    min-width: 0;
     overflow-wrap: anywhere;
     hyphens: auto;
-  }
-
-  .row small {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
   }
 
   .hint {

@@ -8,23 +8,10 @@
 // The Lager needs the player's sync code (the token), but not auto sync: it is the group's, not a try-out on one
 // device, so it talks to the service even while this device's auto sync is off.
 import type { KeyValues } from '../sync/account.ts';
+import { NewsFeed } from '../news/feed.ts';
 import { CAP_REACHED, SIGNED_OUT, SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
 import { applyOps, isLager, withRarities, type Lager, type Op } from './lager.ts';
 import { canGrow, dropUnsent, keepUnsent, loadUnsent, type Unsent } from './unsent.ts';
-
-const DEFAULT_POLL_MS = 5_000;
-
-/** The wait between two reads: `setting` in milliseconds, or the normal pace when it is missing or no positive number. */
-export function pollMs(setting: string | undefined): number {
-  const ms = Number(setting);
-  return ms > 0 && Number.isFinite(ms) ? ms : DEFAULT_POLL_MS;
-}
-
-/**
- * How often an open Lager asks for changes: a change shows on the other devices within about this long. The browser
- * tests' build sets `VITE_LAGER_POLL_MS` (playwright.config.ts), so they don't sit out the wait. Never set for the site.
- */
-export const LAGER_POLL_MS = pollMs(import.meta.env.VITE_LAGER_POLL_MS as string | undefined);
 
 /** After a second try without an answer: the wait before the next one, doubled each time up to RETRY_MAX_MS. */
 const RETRY_MS = 3_000;
@@ -92,9 +79,6 @@ export class LagerStore {
   /** Tries in a row that got no answer. */
   private lost = 0;
 
-  /** The places that want fresh numbers (the open panel, the Inventory tab's line). */
-  private watchers = 0;
-  private timer: ReturnType<typeof setInterval> | null = null;
   /** Reads on their way: the clock doesn't start another one behind them. */
   private reading = 0;
   /** Reads in a row that got no answer. */
@@ -109,6 +93,7 @@ export class LagerStore {
   private shown: LagerCampaign = null;
   private readonly storage: KeyValues | null;
   private readonly retryMs: number;
+  private readonly news: NewsFeed;
 
   constructor(
     private readonly api: SyncApi,
@@ -117,10 +102,15 @@ export class LagerStore {
     private readonly clock: () => number = Date.now,
     /** Which campaign's Lager to show (the open character's). */
     private readonly campaign: () => LagerCampaign = () => null,
-    { storage = browserStorage(), retryMs = RETRY_MS }: { storage?: KeyValues | null; retryMs?: number } = {},
+    {
+      storage = browserStorage(),
+      retryMs = RETRY_MS,
+      news = new NewsFeed(api),
+    }: { storage?: KeyValues | null; retryMs?: number; news?: NewsFeed } = {},
   ) {
     this.storage = storage;
     this.retryMs = retryMs;
+    this.news = news;
     if (typeof window === 'undefined') return;
     // Back on the net or back in front of the player: no need to sit out the wait.
     window.addEventListener('online', () => this.sendNow());
@@ -177,8 +167,11 @@ export class LagerStore {
     this.sendNow();
   }
 
-  /** Reads the Lager, or only learns that it hasn't changed. True when what shows is what the service has now. */
-  async refresh(): Promise<boolean> {
+  /**
+   * Reads the Lager, or only learns that it hasn't changed. True when what shows is what the service has now.
+   * `byClock` asks for the version first, in the one question the page asks every few seconds.
+   */
+  async refresh(byClock = false): Promise<boolean> {
     this.resume();
     if (!this.on) {
       this.status = 'off';
@@ -200,7 +193,9 @@ export class LagerStore {
     const answers = this.answers;
     this.reading += 1;
     try {
-      const answer = await this.api.lager(this.confirmed?.version ?? null, campaign);
+      const version = this.confirmed?.version ?? null;
+      const same = byClock && version !== null && (await this.stillAt(version, campaign));
+      const answer = same ? null : await this.api.lager(version, campaign);
       this.answered();
       // A change made meanwhile may have been answered already: this older read would undo it on screen until the
       // next one, and a player who sees their "+1" vanish taps it again. The next read brings the news anyway.
@@ -231,31 +226,25 @@ export class LagerStore {
     }
   }
 
+  /** Whether the service's Lager is still at this version. Throws when no answer came. */
+  private async stillAt(version: number, campaign: number | null): Promise<boolean> {
+    try {
+      return (await this.news.read(campaign)).lager === version;
+    } catch (error) {
+      if (error instanceof SyncOffline) throw error;
+      // Refused, for a reason that may have nothing to do with the Lager: reading the Lager itself tells.
+      return false;
+    }
+  }
+
   /** The clock's read: not behind one still waiting for its answer, or they pile up on a bad line. */
   look(): void {
-    if (!this.reading) void this.refresh();
+    if (!this.reading) void this.refresh(true);
   }
 
   /** Keeps the Lager fresh while the caller looks at it; returns the function that stops that. */
   watch(): () => void {
-    this.watchers += 1;
-    if (this.watchers === 1) {
-      void this.refresh();
-      this.timer = setInterval(() => {
-        // A tab in the background doesn't need fresh numbers; it reads again when it is shown.
-        if (typeof document === 'undefined' || document.visibilityState === 'visible') this.look();
-      }, LAGER_POLL_MS);
-    }
-    let stopped = false;
-    return () => {
-      if (stopped) return;
-      stopped = true;
-      this.watchers -= 1;
-      if (this.watchers === 0 && this.timer) {
-        clearInterval(this.timer);
-        this.timer = null;
-      }
-    };
+    return this.news.watch(this);
   }
 
   /**

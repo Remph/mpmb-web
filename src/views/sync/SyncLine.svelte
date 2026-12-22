@@ -7,6 +7,7 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Session } from '../../session.svelte.ts';
+  import OnOffSwitch from '../OnOffSwitch.svelte';
   import SyncCodeWindow from './SyncCodeWindow.svelte';
   import SyncDevicesWindow from './SyncDevicesWindow.svelte';
   import SyncNowWindow from './SyncNowWindow.svelte';
@@ -117,17 +118,8 @@
       <span class="auto-text" id="sync-auto">
         <b>{t.syncAutoTitle}</b><small>{sync.auto ? t.syncAutoOnLine : t.syncAutoOffLine}</small>
       </span>
-      <!-- A switch, as in Homebrew rules: it acts at once (back on, after the window's question). -->
-      <button
-        type="button"
-        role="switch"
-        class="switch"
-        aria-checked={sync.auto}
-        aria-labelledby="sync-auto"
-        onclick={toggle}
-      >
-        <span class="track"><span class="knob"></span></span>{sync.auto ? t.switchOn : t.switchOff}
-      </button>
+      <!-- Back on only after the window's question. -->
+      <OnOffSwitch on={sync.auto} labelledby="sync-auto" onchange={toggle} {t} />
     </div>
   {/if}
 </section>
@@ -229,57 +221,5 @@
   .auto-text small {
     color: var(--ink-muted);
     font-size: 0.875rem;
-  }
-
-  /* The Homebrew rules switch (HomebrewWindow.svelte), the same look and size. */
-  .switch {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 6rem;
-    padding: 0 0.75rem;
-    border-color: transparent;
-    background: none;
-    font-weight: 600;
-  }
-
-  .track {
-    position: relative;
-    width: 2.75rem;
-    height: 1.5rem;
-    border-radius: 0.75rem;
-    background: var(--used);
-    transition: background 0.15s;
-  }
-
-  .knob {
-    position: absolute;
-    top: 0.1875rem;
-    left: 0.1875rem;
-    width: 1.125rem;
-    height: 1.125rem;
-    border-radius: 50%;
-    background: var(--surface);
-    transition: transform 0.15s;
-  }
-
-  .switch[aria-checked='true'] {
-    color: var(--accent);
-  }
-
-  .switch[aria-checked='true'] .track {
-    background: var(--accent);
-  }
-
-  .switch[aria-checked='true'] .knob {
-    transform: translateX(1.25rem);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .track,
-    .knob {
-      transition: none;
-    }
   }
 </style>

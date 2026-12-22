@@ -76,7 +76,9 @@ only the engine's answer or the opened store shows, never for a fixed time.
   start page's line.
 - `src/lager/`: the group's Lager as the app sees it (search, places, the small changes it sends), its panel in
   `src/views/lager/`.
-- `server/`: the sync service behind both, on its own subdomain (Node and MySQL or MariaDB; the app's
+- `src/news/`: the one question an open page asks the service every few seconds (hand-outs, "Your turn", the open
+  Lager's version); `src/offers/`, `src/turns/` and `src/lager/` each take their part of the answer.
+- `server/`: the sync service behind all of it, on its own subdomain (Node and MySQL or MariaDB; the app's
   deploy doesn't upload it). How it works, how to upload it and its tests: `server/README.md`.
 - `src/popups/`: the page's side of MPMB's pop-ups (alerts, menus, dialogs) and the app's own questions.
 - `src/views/`, `src/App.svelte`: the pages. `src/session.svelte.ts` is the one object they call for everything they do

@@ -219,7 +219,7 @@ describe('the hand-out store', () => {
     service.loseHanging();
     await vi.waitFor(() => {
       bram.look();
-      expect(service.log.filter((line) => line === 'GET /offers')).toHaveLength(2);
+      expect(service.log.filter((line) => line === 'GET /news')).toHaveLength(2);
     });
     expect(bram.status).toBe('ready');
     service.offline = true;

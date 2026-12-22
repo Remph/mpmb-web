@@ -12,6 +12,7 @@
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import { IN_LAGER, LAGER_LIMITS, placeKind, type Lager, type LagerItem, type Op } from '../../lager/lager.ts';
+  import LagerField from './LagerField.svelte';
   import PlaceChips from './PlaceChips.svelte';
   import RaritySelect from './RaritySelect.svelte';
   import { changedWhen } from './when.ts';
@@ -170,11 +171,10 @@
         <button type="button" onclick={fillIn}>{t.lagerFillIn}</button>
       </div>
     {/if}
-    <label class="field">
-      <span>{t.lagerNote}</span>
+    <LagerField label={t.lagerNote}>
       <textarea rows="6" bind:this={noteBox} bind:value={note} maxlength={LAGER_LIMITS.note} disabled={readonly}
       ></textarea>
-    </label>
+    </LagerField>
 
     {#if kind === 'place'}
       <RaritySelect bind:value={rarity} disabled={readonly} {t} />
@@ -183,8 +183,7 @@
         <PlaceChips bind:value={place} {lager} disabled={readonly} {t} />
       </fieldset>
     {:else}
-      <label class="field">
-        <span>{t.lagerCount}</span>
+      <LagerField label={t.lagerCount}>
         <input
           type="number"
           inputmode="numeric"
@@ -194,21 +193,19 @@
           bind:value={count}
           disabled={readonly}
         />
-      </label>
+      </LagerField>
     {/if}
 
-    <label class="field">
-      <span>{t.lagerName}</span>
+    <LagerField label={t.lagerName}>
       <input type="text" bind:value={name} maxlength={LAGER_LIMITS.itemName} required disabled={readonly} />
-    </label>
-    <label class="field">
-      <span>{t.lagerGroup}</span>
+    </LagerField>
+    <LagerField label={t.lagerGroup}>
       <select bind:value={groupId} disabled={readonly}>
         {#each lager.groups as group (group.id)}
           <option value={group.id}>{group.name}</option>
         {/each}
       </select>
-    </label>
+    </LagerField>
   </form>
 
   {#snippet actions()}
@@ -233,12 +230,6 @@
     gap: 0.875rem;
   }
 
-  .field {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .field > span,
   legend {
     color: var(--ink-muted);
     font-size: 0.875rem;
@@ -260,26 +251,6 @@
   legend {
     margin-bottom: 0.375rem;
     padding: 0;
-  }
-
-  input[type='text'],
-  input[type='number'],
-  select,
-  textarea {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-  }
-
-  textarea {
-    padding: 0.5rem 0.625rem;
-    resize: vertical;
   }
 
   /* Take or Store: the window's main action, in a band of its own over the item's fields. */

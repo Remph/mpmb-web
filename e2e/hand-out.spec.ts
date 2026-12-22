@@ -45,7 +45,7 @@ async function twoMinutesLater(page: Page): Promise<void> {
 
 /** Waits until the page has read the hand-outs twice more, so what a read brings back is on screen. */
 async function twoReads(page: Page): Promise<void> {
-  const read = () => page.waitForResponse((answer) => answer.url().endsWith('/offers'));
+  const read = () => page.waitForResponse((answer) => new URL(answer.url()).pathname === '/news');
   await read();
   await read();
 }

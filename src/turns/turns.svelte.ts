@@ -1,7 +1,7 @@
 // "Your turn" as this page keeps it. A player's device reads its news every few seconds while a sync code is set (a
 // fight can start at any moment); the game master's device sends whose turn it is after each turn, one request at a
 // time and only the newest, so quick taps on Next can't land in the wrong order.
-import { LAGER_POLL_MS } from '../lager/lager.svelte.ts';
+import { NewsFeed } from '../news/feed.ts';
 import { SyncOffline, type SyncApi } from '../sync/api.ts';
 import type { TurnNews, TurnSend } from './protocol.ts';
 
@@ -22,8 +22,6 @@ export class TurnStore {
   /** The game master's last send, or null before any. */
   sent: TurnSent | null = $state(null);
 
-  private watchers = 0;
-  private timer: ReturnType<typeof setInterval> | null = null;
   private of: string | null = null;
   /** By campaign: the newest turn to send, and the last one the service has. */
   private readonly wanted = new Map<number, Wanted>();
@@ -36,6 +34,7 @@ export class TurnStore {
     private readonly api: SyncApi,
     /** The player's name, or null without a sync code. */
     readonly player: () => string | null,
+    private readonly feed = new NewsFeed(api),
   ) {}
 
   async refresh(): Promise<void> {
@@ -45,9 +44,9 @@ export class TurnStore {
     if (player === null) return;
     this.reading += 1;
     try {
-      const news = await this.api.turns();
+      const { turns } = await this.feed.read();
       if (this.player() !== player) return;
-      this.news = news;
+      this.news = turns;
     } catch {
       // Offline for a moment: the bar keeps what it showed, and the next read tries again.
       return;
@@ -66,23 +65,7 @@ export class TurnStore {
 
   /** Keeps the news fresh while the caller is shown; returns the function that stops that. */
   watch(): () => void {
-    this.watchers += 1;
-    if (this.watchers === 1) {
-      void this.refresh();
-      this.timer = setInterval(() => {
-        if (typeof document === 'undefined' || document.visibilityState === 'visible') this.look();
-      }, LAGER_POLL_MS);
-    }
-    let stopped = false;
-    return () => {
-      if (stopped) return;
-      stopped = true;
-      this.watchers -= 1;
-      if (this.watchers === 0 && this.timer) {
-        clearInterval(this.timer);
-        this.timer = null;
-      }
-    };
+    return this.feed.watch(this);
   }
 
   /** The game master's fight after a turn; a turn the service already has isn't sent again. */

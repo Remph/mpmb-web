@@ -72,9 +72,8 @@ import type {
   Opened,
   ToWorker,
 } from './protocol.ts';
-import { changedViews, viewsOf } from './views.ts';
+import { ONLY_READ, ShownViews, viewsOf } from './views.ts';
 import { lockDown } from './lockdown.ts';
-import type { FieldViews } from './views.ts';
 
 // The worker's global scope, typed by hand: the app's TypeScript setup has the DOM types, not the
 // worker ones, and this is all the worker needs of it.
@@ -106,8 +105,10 @@ function usePack(pack: SheetPack | undefined): void {
   const blank = unpackSheet(pack.sheet);
   sheetVersion = { blank: () => blank, scripts: pack.scripts };
 }
-let shown: FieldViews = {};
+const shown = new ShownViews();
 let shownMenu = '';
+/** A command that may have changed the sheet ran, and the page hasn't heard what changed yet. */
+let unsent = false;
 
 /** A failure the page explains in the player's language (see FailureCode). */
 class CommandError extends Error {
@@ -204,9 +205,7 @@ const host: Host = {
 /** Sends the page every field that looks different since the last time. */
 function sendFields(): void {
   if (!engine) return;
-  const now = viewsOf(engine.doc);
-  const { changed, removed } = changedViews(shown, now);
-  shown = now;
+  const { changed, removed } = shown.update(engine.doc);
   if (Object.keys(changed).length || removed.length) post({ type: 'fields', changed, removed });
 }
 
@@ -284,7 +283,7 @@ async function readPdf(bytes: ArrayBuffer): Promise<SheetSnapshot> {
  */
 const keeping = <T>(job: (sheet: Engine) => T): T => {
   const sheet = opened();
-  return keepingPrepared(sheet, shown, () => job(sheet));
+  return keepingPrepared(sheet, shown.views, () => job(sheet));
 };
 
 const COMMANDS: { [K in Command['type']]: (command: Extract<Command, { type: K }>) => unknown } = {
@@ -521,12 +520,18 @@ function switchUnits(sheet: Engine, system: UnitSystem): void {
 async function run(id: number, command: Command): Promise<void> {
   try {
     const handler = COMMANDS[command.type] as (c: Command) => unknown;
-    // Any command may switch units (the app's own switch, MPMB's bookmark in the sheet menu, an import).
-    const settings = engine ? displaySettings(engine) : null;
+    const changes = !ONLY_READ.has(command.type);
+    // Stays set when the command fails halfway: the next one that works then tells the page what it did change.
+    if (changes) unsent = true;
+    // Any of these may switch units (the app's own switch, MPMB's bookmark in the sheet menu, an import).
+    const settings = engine && changes ? displaySettings(engine) : null;
     const result = await handler(command);
     if (engine && settings !== null) refreshFormats(engine, settings);
-    sendFields();
-    sendMenu();
+    if (unsent) {
+      sendFields();
+      sendMenu();
+      unsent = false;
+    }
     const stats = engine?.stats;
     post(
       {

@@ -13,6 +13,7 @@
   import Modal from '../../popups/Modal.svelte';
   import { slow } from '../../slow.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
+  import RadioList from '../RadioList.svelte';
 
   interface Props {
     row: Loot;
@@ -56,35 +57,29 @@
 <Modal title={fill(d.handOutTitle, { item: row.name })} eyebrow={d.lootPile} onescape={onclose} closeLabel={d.close}>
   {#if campaign}
     {#if led.length > 1}
-      <fieldset>
-        <legend>{d.handOutCampaign}</legend>
-        {#each led as entry (entry.id)}
-          <label class="row">
-            <input
-              type="radio"
-              name="handout-campaign"
-              checked={campaign.id === entry.id}
-              onchange={() => (pickedCampaign = entry.id)}
-            />
-            <span><b>{entry.name}</b><small>{entry.group}</small></span>
-          </label>
-        {/each}
-      </fieldset>
+      <div class="part">
+        <RadioList
+          legend={d.handOutCampaign}
+          name="handout-campaign"
+          options={led.map((entry) => ({ value: entry.id, title: entry.name, line: entry.group }))}
+          value={campaign.id}
+          onpick={(id) => (pickedCampaign = id)}
+        />
+      </div>
     {/if}
     {#if players.length}
-      <fieldset>
-        <legend>{d.handOutTo}</legend>
-        <label class="row">
-          <input type="radio" name="handout-to" checked={shownTo === null} onchange={() => (to = null)} />
-          <span><b>{d.handOutEveryone}</b><small>{d.handOutEveryoneLine}</small></span>
-        </label>
-        {#each players as name (name)}
-          <label class="row">
-            <input type="radio" name="handout-to" checked={shownTo === name} onchange={() => (to = name)} />
-            <span><b>{name}</b><small>{d.handOutOne}</small></span>
-          </label>
-        {/each}
-      </fieldset>
+      <div class="part">
+        <RadioList
+          legend={d.handOutTo}
+          name="handout-to"
+          options={[
+            { value: null, title: d.handOutEveryone, line: d.handOutEveryoneLine },
+            ...players.map((name) => ({ value: name, title: name, line: d.handOutOne })),
+          ]}
+          value={shownTo}
+          onpick={(player) => (to = player)}
+        />
+      </div>
       <p class="hint">{d.handOutHint}</p>
     {:else}
       <p class="hint">{fill(d.handOutNoPlayers, { campaign: campaign.name })}</p>
@@ -108,56 +103,8 @@
 </Modal>
 
 <style>
-  fieldset {
-    display: grid;
-    gap: 0.5rem;
+  .part {
     margin: 0 0 0.75rem;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    margin-bottom: 0.5rem;
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    cursor: pointer;
-  }
-
-  .row:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  .row input {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin: 0;
-  }
-
-  .row span {
-    display: grid;
-    min-width: 0;
-  }
-
-  .row b {
-    overflow-wrap: anywhere;
-  }
-
-  .row small {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
   }
 
   .hint {

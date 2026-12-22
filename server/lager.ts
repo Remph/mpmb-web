@@ -179,6 +179,13 @@ interface LagerRow {
   by_name: string | null;
 }
 
+/** The version a campaign's Lager is at, for GET /news. */
+export async function lagerVersion({ db }: Context, campaign: number): Promise<number> {
+  const [head] = await db.rows<{ version: number }>('SELECT version FROM lager WHERE id = ?', [campaign]);
+  if (!head) throw new Error('the lager row is missing');
+  return head.version;
+}
+
 /** GET /lager: the whole Lager, or only `{version}` when it is still at `since` (the app's polling). */
 export async function readLager(
   { db }: Context,

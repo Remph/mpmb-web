@@ -286,12 +286,12 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
         .catch((error: { status?: number }) => error.status);
       seen.push(refused);
       const one = keep(await api('Mara').offer({ campaign, name: 'Wand of Web', to: 'Bram' }));
-      seen.push((await api('Bram').offers()).map((offer) => offer.name));
+      seen.push((await api('Bram').news()).offers.map((offer) => offer.name));
       seen.push(one.state);
       // The same request twice (its answer got lost) is one hand-out.
       const rope = { campaign, name: 'Rope of Climbing', request: 'row-1' };
       const twice = [await api('Mara').offer(rope), await api('Mara').offer(rope)];
-      seen.push(twice[0]?.id === twice[1]?.id, (await api('Mara').offers()).length);
+      seen.push(twice[0]?.id === twice[1]?.id, (await api('Mara').news()).offers.length);
       // "Your turn": each player hears only their own news; a stranger's name is refused.
       await api('Mara').sendTurn(campaign, {
         round: 2,
@@ -300,7 +300,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
         next: 'Cora',
         nextName: 'Ysolde',
       });
-      const news = async (who: string) => (await api(who).turns()).map(({ updated: _updated, ...rest }) => rest);
+      const news = async (who: string) => (await api(who).news()).turns.map(({ updated: _updated, ...rest }) => rest);
       seen.push(await news('Bram'), await news('Cora'), await news('Mara'));
       seen.push(
         await api('Mara')
@@ -312,6 +312,14 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
       );
       await api('Mara').endTurns(campaign);
       seen.push(await news('Bram'));
+      // The Lager's version comes with the news when it is asked for; for a campaign that isn't theirs it is null.
+      const lagers = [undefined, null, campaign, campaign + 1];
+      seen.push(await Promise.all(lagers.map(async (lager) => (await api('Bram').news(lager)).lager)));
+      seen.push(
+        await api('Bram')
+          .news(-1)
+          .catch((error: { status?: number }) => error.status),
+      );
       return seen;
     };
     // The real service: Mara leads campaign 1, Bram and Cora play in it.
