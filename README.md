@@ -1,39 +1,107 @@
-# MPMB Web
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-header-dark.webp">
+    <img src="docs/images/readme-header-light.webp" alt="MPMB Web" width="400">
+  </picture>
+</h1>
 
-Build and play D&D 5.5e (2024) characters in the browser. Underneath runs
+<p align="center">
+  <b>MPMB's D&amp;D 5.5e (2024) character sheet, in your browser. No Acrobat needed.</b><br>
+  Build a character, roll from the sheet, share the loot and run the fight, on a laptop, tablet or phone.
+</p>
+
+<p align="center">
+  <b><a href="https://remph.de/mpmb/">Open MPMB Web</a></b>
+  &nbsp;·&nbsp; <a href="docs/features.md">Everything it does</a>
+  &nbsp;·&nbsp; <a href="docs/self-hosting.md">Host it yourself</a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-sheet-dark.webp">
+  <img src="docs/images/readme-sheet-light.webp" alt="The sheet of a level 10 paladin and warlock on a laptop: hit points, attacks, spell slots and skills, with a halberd attack just rolled for 23. In front of it a wizard's spells on a phone">
+</picture>
+
+> MPMB Web is an unofficial fan project, not affiliated with or endorsed by MorePurpleMoreBetter (Joost Wijnen). Get
+> the PDF sheets from MPMB directly: [MPMB's website](https://www.flapkan.com/download/#charactersheets) or
+> [MPMB's Patreon](https://www.patreon.com/morepurplemorebetter).
+
+## Still MPMB's sheet
+
+Underneath run the scripts of
 [MorePurpleMoreBetter's Character Record Sheet](https://github.com/morepurplemorebetter/2024_MPMBs-Character-Record-Sheet),
-so it behaves like MPMB's PDF, without Adobe Acrobat.
+unchanged. MPMB Web is a drop-in replacement for the PDF, and it stays one:
 
-**Open it: <https://remph.de/mpmb/>**
+- **Bring your character.** Import a filled MPMB PDF, with the add-on scripts in it.
+- **Take it back any time.** Fill a blank MPMB PDF and go on in Acrobat.
+- **Keep your add-ons.** MPMB add-on scripts for more classes, species and spells load here too.
+- **Same numbers.** Automatic tests compare every field of the reference characters with what Acrobat saved.
 
-MPMB Web is an unofficial fan project, not affiliated with or endorsed by MorePurpleMoreBetter (Joost Wijnen). Get
-the PDF sheets from MPMB directly: [MPMB's website](https://www.flapkan.com/download/#charactersheets) or
-[MPMB's Patreon](https://www.patreon.com/morepurplemorebetter).
+## What the browser adds
 
-## How to use it
+- **Tap to roll.** Checks, saves, attacks, damage and spells, with advantage and critical hits. Potions heal when you
+  drink them.
+- **A guide for new players.** Nine steps from an empty sheet to a first character, each choice explained.
+- **Made for the table.** Spell slots, rests, conditions, Wild Shape and companions are a tap away. Rage and other
+  effects switch on and off.
+- **Every device.** A real phone layout, and it works offline once opened. With a code from your group's sync service,
+  your characters follow you.
+- **One party stash.** The group shares its items and gold in one list, the Lager. Take a magic item out and it is on your
+  sheet.
+- **Hard to lose.** Three restore points per character, and backup files whenever you like.
+- **Your look.** Three themes, light and dark, in English and German.
 
-1. Open the app on a laptop or tablet (phones work too).
-2. Start a new character, or import a filled MPMB PDF (Colorful A4 v24.2.1).
-3. Build it: class, species, background, feats, spells and gear.
-4. Play it: tap a check, an attack or a spell to roll it; track hit points, spell slots and rests.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-phone-guide-dark.webp">
+    <img src="docs/images/readme-phone-guide-light.webp" alt="The guide on a phone, step 2 of 9: what a class is, and a tip for new players" width="30%">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-phone-lager-dark.webp">
+    <img src="docs/images/readme-phone-lager-light.webp" alt="The Lager on a phone: the group's gold and its magic items, each with its rarity and who carries it" width="30%">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-phone-handout-dark.webp">
+    <img src="docs/images/readme-phone-handout-light.webp" alt="A hand-out on a phone: the game master offers a Cloak of Protection, with the buttons Pass and Want" width="30%">
+  </picture>
+</p>
 
-Your characters stay in your browser. Save a backup file now and then. With a code from your group's sync service,
-they follow you to every device.
+## For the game master too
 
-Also: print on A4 or fill a blank MPMB PDF, use it offline once opened, switch on house rules, and add your own MPMB
-add-on scripts. The full list is in [docs/features.md](docs/features.md).
+Prepare encounters from the SRD's monsters or paste in your own stat blocks, then run the fight: initiative, turns, hit
+points, conditions and loot. Hand out an item and every player answers Want or Pass on their own device, with a roll-off
+if several want it. Players also see when it is their turn. (Hand-outs and turns need the sync service.)
 
-Still in development. It was built for one play group first, so it fits a group of a few players with laptops and
-tablets best.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-fight-dark.webp">
+  <img src="docs/images/readme-fight-light.webp" alt="The game master's fight screen: the initiative order on the left, the owlbear whose turn it is with its hit points and actions in the middle, the party and the loot pile on the right">
+</picture>
 
-## Develop
+## Start playing
 
-Node 26 and pnpm 10: `pnpm install`, then `pnpm dev`. Commands and where things are:
-[docs/development.md](docs/development.md). How it goes live: [docs/deploy.md](docs/deploy.md).
+1. Open **<https://remph.de/mpmb/>**. There is no account and nothing to install.
+2. Choose **New character**, or **Import PDF** for a filled sheet (Colorful or Printer Friendly, v24.2.1).
+3. Play. Your characters stay in your browser, so save a backup file now and then.
 
-## Host it yourself
+It is still in development. It was built for one play group first, so it fits a few players with laptops and tablets
+best.
 
-A static site plus a few required headers, and an optional sync service: [docs/self-hosting.md](docs/self-hosting.md).
+## Develop and host
+
+Node 26 and pnpm 10:
+
+```sh
+pnpm install
+pnpm dev
+```
+
+- [Development](docs/development.md): commands, tests and where things are.
+- [Self-hosting](docs/self-hosting.md): your own copy is a static site, plus the sync service if you want it. The one at
+  remph.de is for its own group only.
+- [Deploy](docs/deploy.md): how remph.de/mpmb goes live.
+
+Found a bug or have an idea? [Open an issue](https://github.com/Remph/mpmb-web/issues).
 
 ## Credits and licence
 
