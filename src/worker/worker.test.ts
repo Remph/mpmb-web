@@ -11,7 +11,7 @@ import { magicItemScript, readMagicItem } from '../engine/magic-item-text.ts';
 import { fieldValues } from '../engine/sheet-changes.ts';
 import { diffCharacter } from '../engine/sheet-data.ts';
 import { blankSheet } from '../engine/sheet.ts';
-import { preparedSpells, readSpellsInfo, SPELLS_READ_SCRIPT } from '../engine/spells.ts';
+import { preparedSpells, SPELLS_READ_SCRIPT } from '../engine/spells.ts';
 import { readWildShapeOptions, WILD_SHAPE_OPTIONS_SCRIPT } from '../engine/wild-shape-options.ts';
 import { createChannel, fitsChannel, sendAnswer, waitForAnswer } from './channel.ts';
 import { ONLY_READ, ShownViews, viewsOf } from './views.ts';
@@ -113,7 +113,6 @@ describe('commands that only read', () => {
     save: (engine) => diffCharacter(blankSheet(), engine.snapshot()),
     addOns: addOnsOf,
     builder: (engine) => readBuilderInfo(engine.evaluate(BUILDER_INFO_SCRIPT)),
-    spells: (engine) => readSpellsInfo(engine.evaluate(SPELLS_READ_SCRIPT)),
     scriptFiles: scriptFilesOf,
     companionOptions: (engine) => readCompanionOptions(engine.evaluate(COMPANION_OPTIONS_SCRIPT)),
     wildShapeOptions: (engine) => readWildShapeOptions(engine.evaluate(WILD_SHAPE_OPTIONS_SCRIPT)),
@@ -128,8 +127,12 @@ describe('commands that only read', () => {
     expect(Object.keys(jobs).sort()).toEqual([...ONLY_READ].sort());
   });
 
-  test.each(REFERENCE_CHARACTERS)('they leave every field and menu of %s as it was', (name) => {
+  test.each([
+    ...REFERENCE_CHARACTERS.map((name) => ({ name, classes: '' })),
+    { name: REFERENCE_CHARACTERS[1], classes: 'Fighter 3' },
+  ])('they leave every field and menu of $name $classes as it was', ({ name, classes }) => {
     const engine = openSheet(referenceSheet(name));
+    if (classes) engine.edit('Class and Levels', classes);
     const shown = new ShownViews();
     shown.update(engine.doc);
     const menu = () => JSON.stringify(engine.doc.bookmarkRoot, (key, value: unknown) => (key === 'parent' ? 0 : value));
@@ -139,5 +142,16 @@ describe('commands that only read', () => {
       expect({ command, ...shown.update(engine.doc) }).toEqual({ command, changed: {}, removed: [] });
     });
     expect(menu()).toBe(before);
+  });
+
+  test("reading the spells isn't one of them: MPMB may work out a spell save DC again on the way", () => {
+    const engine = openSheet(referenceSheet('wizard10-evoker'));
+    // The wizard's spell sheet stays, its class is gone.
+    engine.edit('Class and Levels', 'Fighter 3');
+    const shown = new ShownViews();
+    shown.update(engine.doc);
+    engine.evaluate(SPELLS_READ_SCRIPT);
+    expect(Object.keys(shown.update(engine.doc).changed)).toContain('P7.SSmore.spellshead.dc.0');
+    expect(ONLY_READ.has('spells')).toBe(false);
   });
 });

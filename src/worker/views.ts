@@ -68,12 +68,13 @@ export function viewsOf(doc: SheetDocument): FieldViews {
 /**
  * The commands that change nothing on the sheet, so no field has to be compared after them. A command missing here
  * only costs time; one that writes a field and is listed leaves the page with the old value until the next change.
+ * `spells` is not here: it only asks, but it runs MPMB's own spell dialogs, and on some characters MPMB works out spell
+ * save DCs and attack bonuses again on the way.
  */
 export const ONLY_READ: ReadonlySet<Command['type']> = new Set<Command['type']>([
   'save',
   'addOns',
   'builder',
-  'spells',
   'scriptFiles',
   'companionOptions',
   'wildShapeOptions',
