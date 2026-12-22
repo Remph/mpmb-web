@@ -1,7 +1,6 @@
 <!--
-  "Roll back to an earlier save" (Remph picked the plain list, A, 2026-11-08): the open character's restore
-  points, the newest first, each with when and why it was taken and the class and hit points it had then, to
-  tell them apart. Opened from the sheet menu, in its place.
+  "Roll back to an earlier save": the open character's restore points, the newest first, each with when and why it was
+  taken and the class and hit points it had then, to tell them apart. Opened from the sheet menu, in its place.
 -->
 <script lang="ts">
   import { KEEP_POINTS, pointHp, pointWhen } from '../../store/restore-points.ts';

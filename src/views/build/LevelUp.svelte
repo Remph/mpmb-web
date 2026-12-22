@@ -1,7 +1,7 @@
 <!--
-  Level up (M6): which class gets the next level, with what that level brings, or a new class
-  (multiclassing). The answer becomes the new text of MPMB's class field; MPMB does the rest (hit points,
-  features, spell slots) as when the player types a higher level into the PDF.
+  Level up: which class gets the next level, with what that level brings, or a new class (multiclassing). The answer
+  becomes the new text of MPMB's class field; MPMB does the rest (hit points, features, spell slots) as when the player
+  types a higher level into the PDF.
 -->
 <script lang="ts">
   import {

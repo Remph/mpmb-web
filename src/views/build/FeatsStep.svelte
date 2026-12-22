@@ -1,9 +1,8 @@
 <!--
-  Build step 5: the feats (M6). The character's feats from MPMB's nine "Feat Name" lines, each with what
-  it does, and one way to add another: MPMB's feats from the chosen sources, each to read before it is taken
-  (FeatPicker, parked item 18), then the feat's form when it
-  has several (Magic Initiate: Cleric, Druid or Wizard). The name goes into the first free line as MPMB
-  would read it typed ("Magic Initiate [Cleric]"); MPMB checks the prerequisites itself and asks.
+  Build step 5: the feats. The character's feats from MPMB's nine "Feat Name" lines, each with what it does, and one
+  way to add another: MPMB's feats from the chosen sources, each to read before it is taken (FeatPicker), then the
+  feat's form when it has several (Magic Initiate: Cleric, Druid or Wizard). The name goes into the first free line as
+  MPMB would read it typed ("Magic Initiate [Cleric]"); MPMB checks the prerequisites itself and asks.
 -->
 <script lang="ts">
   import type { BuilderInfo } from '../../engine/builder.ts';

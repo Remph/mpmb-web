@@ -1,7 +1,6 @@
 <!--
-  Experience points in the play view (the Profile tab's first card, the owner's pick of 2026-11-04), so
-  adding them after a session needs no Build screen. MPMB adds them (src/play/experience.ts) and asks
-  about a new level itself, as in Acrobat.
+  Experience points in the play view (the Profile tab's first card), so adding them after a session needs no Build
+  screen. MPMB adds them (src/play/experience.ts) and asks about a new level itself, as in Acrobat.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

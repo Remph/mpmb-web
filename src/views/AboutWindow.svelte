@@ -1,8 +1,8 @@
 <!--
-  The About window (playtest 2026-11-14, note 4): what MPMB Web is, thanks to the group that played the first
-  sessions with it, and the credits the app has to show anyway (MPMB, the SRD's CC-BY-4.0 attribution, the
-  GPL source of this exact build). Opened from the play view's sheet menu and from the start page. The
-  players' first names appear here and nowhere else in the repo (Remph's exception, 2026-11-14).
+  The About window: what MPMB Web is, thanks to the group that played the first sessions with it, and the credits the
+  app has to show anyway (MPMB, the SRD's CC-BY-4.0 attribution, the GPL source of this exact build). Opened from the
+  play view's sheet menu and from the start page. The players' first names appear here and nowhere else in the repo:
+  they are private otherwise.
 -->
 <script lang="ts">
   import { fill } from '../i18n.ts';

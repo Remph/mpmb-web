@@ -1,7 +1,7 @@
 <!--
-  An item of the Lager (M16): its text, and every field to change, from a tap on its name. Save sends only what
-  changed, and a count as the difference to what the window showed, so a change someone else made meanwhile stays.
-  Remove asks once more on the same button row. Offline, the window shows the item read only.
+  An item of the Lager: its text, and every field to change, from a tap on its name. Save sends only what changed, and
+  a count as the difference to what the window showed, so a change someone else made meanwhile stays. Remove asks once
+  more on the same button row. Offline, the window shows the item read only.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

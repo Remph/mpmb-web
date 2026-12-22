@@ -1,7 +1,7 @@
 <!--
-  The guide's card on top of a step (design A): where the player is, what the step is about, and one tip. The
-  accent ground says "the guide speaks"; it has no surface of its own beyond that. Phones leave out the eyebrow
-  (the step picker above says "Step 2 of 9" already).
+  The guide's card on top of a step: where the player is, what the step is about, and one tip. The accent ground says
+  "the guide speaks"; it has no surface of its own beyond that. Phones leave out the eyebrow (the step picker above
+  says "Step 2 of 9" already).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

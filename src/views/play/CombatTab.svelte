@@ -1,7 +1,7 @@
 <!--
-  The middle column's first tab: what a turn needs. Attacks (a tap on a to-hit number or a damage rolls it, M14;
-  the roll card's Mark opens the advantage pop-up for every attack roll, the PDF's "Att Adv"/"Att Dis"),
-  ammunition, spell slots, limited features, actions.
+  The middle column's first tab: what a turn needs. Attacks (a tap on a to-hit number or a damage rolls it; the roll
+  card's Mark opens the advantage pop-up for every attack roll, the PDF's "Att Adv"/"Att Dis"), ammunition, spell
+  slots, limited features, actions.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
@@ -683,7 +683,7 @@
   }
 
   /* "▼▼ doppelter Nachteil" on one line widened the to-hit column on a phone until the name column was
-     narrower than the attack's setup chip, which then lay over the button (review of #95, 360 px German). */
+     narrower than the attack's setup chip, which then lay over the button (at 360 px, in German). */
   .badge small.edge {
     max-width: 5.5rem;
   }

@@ -1,10 +1,9 @@
 <!--
-  Build step 6: the choices (M6, as drawn). On one side what the class features, the species and the feats
-  let the player choose, grouped by whose choice it is, each with what is chosen and whether something is
-  still open; on the other the options of the choice in view. A tap on an option picks it right away,
-  through MPMB's own menu (the app answers it in the player's place), so MPMB applies it as after a pick
-  in the PDF. Where several may be chosen (invocations), a second tap on a chosen one takes it back.
-  The arrow beside an option opens its whole text under it, without picking it.
+  Build step 6: the choices. On one side what the class features, the species and the feats let the player choose,
+  grouped by whose choice it is, each with what is chosen and whether something is still open; on the other the options
+  of the choice in view. A tap on an option picks it right away, through MPMB's own menu (the app answers it in the
+  player's place), so MPMB applies it as after a pick in the PDF. Where several may be chosen (invocations), a second
+  tap on a chosen one takes it back. The arrow beside an option opens its whole text under it, without picking it.
 -->
 <script lang="ts">
   import { choiceNamed } from '../../build/choose-link.ts';

@@ -1,7 +1,6 @@
 <!--
-  Under a Build step's lists (M9, as in Remph's pick, 2026-11-03): where what they offer comes from, the
-  sources switched on and the add-on scripts, with a way to change either. "Sources" is MPMB's own Source
-  Selection; "Add-on scripts" the app's window.
+  Under a Build step's lists: where what they offer comes from, the sources switched on and the add-on scripts, with a
+  way to change either. "Sources" is MPMB's own Source Selection; "Add-on scripts" the app's window.
 -->
 <script lang="ts">
   import { counted, fill } from '../../i18n.ts';

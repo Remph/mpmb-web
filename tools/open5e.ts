@@ -89,7 +89,7 @@ const CORRECTIONS: Record<string, Partial<Open5eCreature>> = {
     saving_throw_constitution: 0,
     saving_throw_charisma: -3,
   },
-  // Saves, skills and languages that differ from the SRD 5.2.1 (compared against the PDF, 2026-12-10).
+  // Saves, skills and languages that differ from the SRD 5.2.1 (compared against the PDF on 2026-12-10).
   'srd-2024_mastiff': { saving_throw_wisdom: 3 },
   'srd-2024_swarm-of-rats': { saving_throw_dexterity: 2 },
   'srd-2024_panther': { skill_bonus_stealth: 7 },
@@ -98,7 +98,7 @@ const CORRECTIONS: Record<string, Partial<Open5eCreature>> = {
 };
 /**
  * Actions that differ from the SRD 5.2.1 (Open5e's are the SRD 5.2's), by Open5e's key. Every attack bonus, save DC,
- * damage and entry name of the 331 was compared against the PDF (2026-12-10); these were all that differed.
+ * damage and entry name of the 331 was compared against the PDF on 2026-12-10; these were all that differed.
  */
 const ACTION_CORRECTIONS: Record<string, Partial<Open5eAction>> = {
   'srd-2024_awakened-tree_slam': { desc: 'Melee Attack Roll: +6, reach 10 ft. 14 (3d6 + 4) Bludgeoning damage.' },

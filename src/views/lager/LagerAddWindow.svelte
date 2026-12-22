@@ -1,7 +1,7 @@
 <!--
-  "+ Add" in the Lager (M16; Nick: "we need to be able to add items"). A name, its group (or a new one), where it
-  is or how many, and a note or the item's text. A name the count group has already counts up instead of making a
-  second row ("Add 3 to Iron Ore"), so two players adding the same material don't end up with two lines.
+  "+ Add" in the Lager. A name, its group (or a new one), where it is or how many, and a note or the item's text. A
+  name the count group has already counts up instead of making a second row ("Add 3 to Iron Ore"), so two players
+  adding the same material don't end up with two lines.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';

@@ -1,7 +1,7 @@
 <!--
-  The player's devices (M15, mock A's "Devices"): where their code is used and when each was last seen. Another
-  device can be forgotten from here (a lost phone): it stops syncing at once. This device is forgotten from the
-  start page's "Forget this device", which also takes the characters out of this browser.
+  The player's devices: where their code is used and when each was last seen. Another device can be forgotten from here
+  (a lost phone): it stops syncing at once. This device is forgotten from the start page's "Forget this device", which
+  also takes the characters out of this browser.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

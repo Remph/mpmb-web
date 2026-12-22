@@ -1,9 +1,9 @@
 <!--
-  Build step 4: the ability scores (M6, as drawn). One row per ability with MPMB's columns: the base
-  score (made by the standard array, point buy or typed in), the background's +2/+1, feats & level-ups,
-  magic (read only: it comes from the magic items) and the total. Every change goes into MPMB's own
-  columns through its Ability Scores dialog, which the app answers, so MPMB adds them up as always.
-  With the homebrew switch "background boosts anywhere" the background's bonus may go to any ability.
+  Build step 4: the ability scores. One row per ability with MPMB's columns: the base score (made by the standard
+  array, point buy or typed in), the background's +2/+1, feats & level-ups, magic (read only: it comes from the magic
+  items) and the total. Every change goes into MPMB's own columns through its Ability Scores dialog, which the app
+  answers, so MPMB adds them up as always. With the homebrew switch "background boosts anywhere" the background's bonus
+  may go to any ability.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -738,9 +738,9 @@
   }
 
   /*
-   * Phones come later (roadmap). Until then the table keeps its columns and scrolls sideways inside its
-   * card: anything wider than the screen would make the whole page scroll sideways, and Chrome on Android
-   * then zooms the page out and keeps it that way. 29.25 rem is the columns above plus their gaps.
+   * On a phone the table keeps its columns and scrolls sideways inside its card: anything wider than the screen would
+   * make the whole page scroll sideways, and Chrome on Android then zooms the page out and keeps it that way. 29.25
+   * rem is the columns above plus their gaps.
    */
   @media (max-width: 699px) {
     .table {

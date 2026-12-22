@@ -1,11 +1,10 @@
 <!--
-  The bar under the top bar on a sheet with companions (Remph picked "switch the whole view", 2026-11-04).
-  Closed it is one line: who is shown, the way back to the character and the button that opens the list.
-  Open it lists the character and every companion with its hit points, plus "+ Companion". Whether the
-  list is open is kept for this browser, like the language. A druid's Wild Shape forms get a row of their
-  own under the companions, with the uses left (Remph picked A, 2026-11-08).
-  Phones (M13, mock-up pass 2): the list lives in a sheet opened from the "+1 ▾" badge after the name in the top
-  bar; the bar itself shows only on a companion's or form's page, with the way back.
+  The bar under the top bar on a sheet with companions: picking one switches the whole view. Closed it is one line: who
+  is shown, the way back to the character and the button that opens the list. Open it lists the character and every
+  companion with its hit points, plus "+ Companion". Whether the list is open is kept for this browser, like the
+  language. A druid's Wild Shape forms get a row of their own under the companions, with the uses left. Phones: the
+  list lives in a sheet opened from the "+1 ▾" badge after the name in the top bar; the bar itself shows only on a
+  companion's or form's page, with the way back.
 -->
 <script lang="ts">
   import { tick } from 'svelte';

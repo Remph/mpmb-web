@@ -1,8 +1,7 @@
 <!--
   Abilities, saving throws and skills: on screen all the time on a laptop (the right column), a tab of
   its own on the iPad in portrait. A dot marks proficiency, a ring around it expertise. Tapping a skill or
-  a saving throw rolls it with its mark (M14); the roll card's Mark opens the advantage pop-up the tap used
-  to open (the owner chose marks on skills 2026-10-31, on saves in the M6.5 fix round).
+  a saving throw rolls it with its mark; the roll card's Mark opens the advantage pop-up.
 -->
 <script lang="ts">
   import { tick } from 'svelte';

@@ -1,7 +1,7 @@
 <!--
-  The Spells step's list to add from (M7): the spells MPMB's dialog offers for one source, by level, with a
-  search; or, with "Prepared spells only", the spells its prepared spells dialog offers. Next to the chosen
-  spells on wide screens, in a pop-up from "+ Add spells" on narrow ones.
+  The Spells step's list to add from: the spells MPMB's dialog offers for one source, by level, with a search; or, with
+  "Prepared spells only", the spells its prepared spells dialog offers. Next to the chosen spells on wide screens, in a
+  pop-up from "+ Add spells" on narrow ones.
 -->
 <script lang="ts">
   import { addList, filtersOf } from '../../build/spells.ts';

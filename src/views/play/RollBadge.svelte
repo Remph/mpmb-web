@@ -1,7 +1,7 @@
 <!--
-  A number on the sheet that a tap rolls (M14's look, M17 for companions, Wild Shape forms and spells): the to-hit
-  in the accent tint, damage in a quiet one with its type underneath. The Combat tab's own badges carry the
-  advantage mark as well and stay there.
+  A number on the sheet that a tap rolls, on companions, Wild Shape forms and spells: the to-hit in the accent tint,
+  damage in a quiet one with its type underneath. The Combat tab's own badges carry the advantage mark as well and stay
+  there.
 -->
 <script lang="ts">
   interface Props {

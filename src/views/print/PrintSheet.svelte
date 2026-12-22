@@ -1,11 +1,9 @@
 <!--
-  The app's own print layout (M10): the character on A4 paper, in the app's look, not the PDF's.
-  CharacterView mounts it only while the browser prints (`beforeprint` to `afterprint`), and `@media print`
-  in app.css hides everything else, so the browser's own print dialog does the paging, the paper size and
-  "Save as PDF".
-  The compact layout the owner picked (2026-11-03): what a turn needs on the first page, the long texts in two
-  columns, the short parts sharing a sheet. With `blank`, what changes during play
-  (current hit points, used uses and slots) is left empty for a pencil.
+  The app's own print layout: the character on A4 paper, in the app's look, not the PDF's. CharacterView mounts it only
+  while the browser prints (`beforeprint` to `afterprint`), and `@media print` in app.css hides everything else, so the
+  browser's own print dialog does the paging, the paper size and "Save as PDF".
+  The layout is compact: what a turn needs on the first page, the long texts in two columns, the short parts sharing a
+  sheet. With `blank`, what changes during play (current hit points, used uses and slots) is left empty for a pencil.
 -->
 <script lang="ts">
   import { hasProficiencies, moreProficiencies, readProficiencies } from '../../build/proficiencies.ts';

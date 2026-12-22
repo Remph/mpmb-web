@@ -106,8 +106,8 @@
       {t.getPdf}
     </a>
     <!--
-      While no character exists, making one is the main action, last in the row (finding 09, Nick picked A,
-      2026-12-11): a newcomer without MPMB's PDF needs none. Once there are characters, importing leads again.
+      While no character exists, making one is the main action, last in the row: a newcomer without MPMB's PDF needs
+      none. Once there are characters, importing leads again.
     -->
     {#if empty}
       <button type="button" disabled={importing} onclick={() => pdfInput?.click()}>{t.importPdf}</button>

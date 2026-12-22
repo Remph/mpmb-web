@@ -1,7 +1,7 @@
 <!--
-  Build step 3: the background (M6), laid out like the species. Taking one writes its name into MPMB's
-  "Background" field; MPMB fills in the skills, tools and equipment. Its ability score increase is set
-  in the ability scores step, where the +2 and +1 go.
+  Build step 3: the background, laid out like the species. Taking one writes its name into MPMB's "Background" field;
+  MPMB fills in the skills, tools and equipment. Its ability score increase is set in the ability scores step, where
+  the +2 and +1 go.
 -->
 <script lang="ts">
   import type { BuilderInfo } from '../../engine/builder.ts';

@@ -777,8 +777,8 @@ describe('opening a character while the sync service gives no answer', () => {
   });
 });
 
-describe('changes on the open character (tech review 2026-11-04)', () => {
-  test('quick taps in line save once, after the last of them (finding 4a)', async () => {
+describe('changes on the open character', () => {
+  test('quick taps in line save once, after the last of them', async () => {
     const sent: Command[] = [];
     const session = await startSession({ sent });
     await openNew(session);
@@ -871,7 +871,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(sent).toEqual([]);
   });
 
-  test('a second tap on a menu button before its menu is answered does nothing (playtest 2026-11-14)', async () => {
+  test('a second tap on a menu button before its menu is answered does nothing', async () => {
     const sent: Command[] = [];
     let answerMenu = (): void => undefined;
     const hold = (command: Command): Promise<void> | undefined =>
@@ -909,7 +909,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(sent.filter((c) => c.type === 'click')).toHaveLength(2);
   });
 
-  test('a new maximum takes the "current maximum" box along (level up, 2026-11-07)', async () => {
+  test('a new maximum takes the "current maximum" box along (level up)', async () => {
     const sent: Command[] = [];
     const session = await startSession({ sent });
     await openNew(session);
@@ -929,7 +929,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(sent.filter((c) => c.type === 'save')).toHaveLength(1);
   });
 
-  test('a failed change offers to reopen the character, which loads what was saved (finding 6)', async () => {
+  test('a failed change offers to reopen the character, which loads what was saved', async () => {
     const session = await startSession();
     await openNew(session);
     await session.change([{ edit: 'Notes', text: 'kept' }]);
@@ -942,7 +942,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
     expect(session.notes).toEqual([]);
   });
 
-  test('ult charges count as a change: the date moves on (finding 13)', async () => {
+  test('ult charges count as a change: the date moves on', async () => {
     const session = await startSession();
     await openNew(session);
     const before = session.current?.meta.updated ?? '';
@@ -953,7 +953,7 @@ describe('changes on the open character (tech review 2026-11-04)', () => {
   });
 });
 
-describe('the same character in two tabs (finding 2)', () => {
+describe('the same character in two tabs', () => {
   async function twoTabs(): Promise<{ first: Session; second: Session; firstSent: Command[] }> {
     const browser = new IDBFactory();
     const locks = new StandInLocks();
@@ -1044,7 +1044,7 @@ describe('the same character in two tabs (finding 2)', () => {
   });
 });
 
-describe('backups and the reminder (finding 1)', () => {
+describe('backups and the reminder', () => {
   test('a backup notes its date without moving the character in the list', async () => {
     const session = await startSession();
     await session.importPdfs([pdf(sheetOf('Anna'))]);
@@ -1069,7 +1069,7 @@ describe('backups and the reminder (finding 1)', () => {
   });
 });
 
-describe('restore points (2026-11-08)', () => {
+describe('restore points', () => {
   // Points are keyed by the time they were taken, and a change is told apart by its date: a minute between
   // the steps, as between a player's, so a fast test machine doesn't make two steps the same millisecond.
   let clock = Date.parse('2026-11-08T19:00:00Z');
@@ -1124,7 +1124,7 @@ describe('restore points (2026-11-08)', () => {
     expect(session.current?.fields['PC Name']?.value).toBe('');
   });
 
-  test('"No" to "Start over" keeps no point (UI review 3, finding 03)', async () => {
+  test('"No" to "Start over" keeps no point', async () => {
     const session = await startSession({ reset: 'no' });
     await openNew(session);
     later();

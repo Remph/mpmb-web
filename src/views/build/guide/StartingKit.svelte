@@ -1,9 +1,8 @@
 <!--
-  The guide's starting equipment (finding 10 of UI review 5, Nick picked B on 2026-12-11): at the top of the
-  Armour & weapons step, the first class's kits or gold (A, B …) and the background's kit or 50 GP. A tap takes one,
-  through MPMB's own item of the Inventory tab's "+ Pack or starting equipment" menu, so MPMB fills in the gear, the
-  gold and the page-1 armour and weapons. One pick per group: the other options wait, greyed, and the line under the
-  card says where to undo a pick (the Inventory tab).
+  The guide's starting equipment: at the top of the Armour & weapons step, the first class's kits or gold (A, B …) and
+  the background's kit or 50 GP. A tap takes one, through MPMB's own item of the Inventory tab's "+ Pack or starting
+  equipment" menu, so MPMB fills in the gear, the gold and the page-1 armour and weapons. One pick per group: the other
+  options wait, greyed, and the line under the card says where to undo a pick (the Inventory tab).
 -->
 <script lang="ts">
   import { BACKGROUND_GOLD, kitLine } from '../../../engine/kits.ts';

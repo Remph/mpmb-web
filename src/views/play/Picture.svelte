@@ -1,7 +1,7 @@
 <!--
-  One picture of the sheet (M8): the portrait, or the organisation symbol. The frame itself picks a file
-  (a file input inside its label, so Safari on the iPad opens the picker from the tap); with a picture there,
-  "Change" and "Remove" sit under it. A file the browser can't read leaves the picture as it was.
+  One picture of the sheet: the portrait, or the organisation symbol. The frame itself picks a file (a file input
+  inside its label, so Safari on the iPad opens the picker from the tap); with a picture there, "Change" and "Remove"
+  sit under it. A file the browser can't read leaves the picture as it was.
 -->
 <script lang="ts">
   import type { SheetImage } from '../../engine/types.ts';

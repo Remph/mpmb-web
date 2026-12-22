@@ -1,6 +1,6 @@
 <!--
-  A group of the Lager (M16), from its ··· button: rename it, move it up or down the list (for everyone; Nick,
-  2026-11-16), or remove it with all its items after asking once more, with how many items go with it.
+  A group of the Lager, from its ··· button: rename it, move it up or down the list (for everyone), or remove it with
+  all its items after asking once more, with how many items go with it.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';

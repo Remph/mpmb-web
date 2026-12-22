@@ -1,7 +1,7 @@
 <!--
-  "+ Form" in the companion bar's Wild Shape row (Remph picked A, 2026-11-08): the beasts MPMB's own "Add Wild
-  Shape" menu offers, grouped by challenge rating, the druid's own limit first. A tap adds the beast through
-  that menu; the window stays open, so several forms go in one after the other, and a known one is ticked.
+  "+ Form" in the companion bar's Wild Shape row: the beasts MPMB's own "Add Wild Shape" menu offers, grouped by
+  challenge rating, the druid's own limit first. A tap adds the beast through that menu; the window stays open, so
+  several forms go in one after the other, and a known one is ticked.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

@@ -1,6 +1,6 @@
 <!--
-  Where is it now (M16): the place chip of a magic item opens this. A tap on a chip moves the item at once; a new
-  character goes in the box and Save.
+  Where is it now: the place chip of a magic item opens this. A tap on a chip moves the item at once; a new character
+  goes in the box and Save.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

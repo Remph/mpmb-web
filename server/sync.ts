@@ -22,10 +22,10 @@ const ID_MAX = 64;
 /**
  * What one player may keep at the service, so a code that got out (or a bug in the app) can't fill the database's
  * quota and stop sync and the Lager for everyone. Far above what a group
- * uses (a handful of characters and devices each, 2026-11-21). `characters`: ones not deleted; `rows`: with the
- * marks deleted ones leave (each keeps its list entry), so deleting and adding again can't grow without end.
- * `megabytes`: the saves of all its characters together (a save may be up to 12 MiB, so the counts alone would let
- * one code keep over a gigabyte; a character with a portrait is a few megabytes).
+ * uses (a handful of characters and devices each). `characters`: ones not deleted; `rows`: with the marks deleted ones
+ * leave (each keeps its list entry), so deleting and adding again can't grow without end. `megabytes`: the saves of
+ * all its characters together (a save may be up to 12 MiB, so the counts alone would let one code keep over a
+ * gigabyte; a character with a portrait is a few megabytes).
  * Over a cap the service answers 403 with `max`, and the app says so (src/sync/sync.svelte.ts).
  */
 export const CAPS = { characters: 100, rows: 1000, devices: 30, megabytes: 200 };

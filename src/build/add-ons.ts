@@ -21,7 +21,7 @@ export function scriptName(text: string): string | null {
  */
 const KEY = /^(\d{4})\/(\d\d)\/(\d\d)(?: \d\d:\d\d)? - (.*)$/;
 
-/** The day the file was added, as 2026-11-03, or null when MPMB's name for it has no date. */
+/** The day the file was added, as "2026-11-03", or null when MPMB's name for it has no date. */
 export function addedOn(key: string): string | null {
   const match = KEY.exec(key);
   return match ? `${match[1]}-${match[2]}-${match[3]}` : null;

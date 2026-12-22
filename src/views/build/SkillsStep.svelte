@@ -1,8 +1,7 @@
 <!--
-  Build step 5 "Skills & languages" (M6.5, as in the mock-ups Remph saw): the six saving throw boxes (Remph
-  picked them here, 2026-11-08), MPMB's note on what the class, species and background give, the 18 skill
-  boxes to tick, languages and tools, and the armour and weapon training. Every tap goes into MPMB's own
-  fields: a save box is a plain check box, a skill box runs MPMB's applySkillClick, a training box its
+  Build step 5 "Skills & languages": the six saving throw boxes, MPMB's note on what the class, species and background
+  give, the 18 skill boxes to tick, languages and tools, and the armour and weapon training. Every tap goes into MPMB's
+  own fields: a save box is a plain check box, a skill box runs MPMB's applySkillClick, a training box its
   setCheckboxProfsManual, and a language or tool is typed into one of the sheet's eight rows.
 -->
 <script lang="ts">

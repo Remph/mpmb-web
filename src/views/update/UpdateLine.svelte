@@ -1,8 +1,7 @@
 <!--
-  The line under the top bar after MPMB's import moved the character to a new sheet version (M11, Remph's pick A):
-  how many entries changed, "See what changed", and ✕ to keep the update. After an undo it says the character
-  stays on its old sheet and offers the update again; its ✕ moves that offer to the Sheet menu (Remph's pick B,
-  2026-12-13).
+  The line under the top bar after MPMB's import moved the character to a new sheet version: how many entries changed,
+  "See what changed", and ✕ to keep the update. After an undo it says the character stays on its old sheet and offers
+  the update again; its ✕ moves that offer to the Sheet menu.
 -->
 <script lang="ts">
   import type { Texts } from '../../i18n.ts';

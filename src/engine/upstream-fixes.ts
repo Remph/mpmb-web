@@ -18,7 +18,7 @@ export interface UpstreamFix {
 }
 
 // Earlier fixes (v24.2.0, ApplyWildshape: `pop.` for `prop.`, and the Perception field name without its dot) were
-// fixed upstream in 6e52aba (2026-11-09) and dropped with that update.
+// fixed upstream in 6e52aba and dropped with that update.
 export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
   {
     // v24.2.1 (and the 2014 sheet): when ApplyWeapon recalculates an attack row (isReCalc, from ReCalcWeapons), it

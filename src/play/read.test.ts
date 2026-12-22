@@ -244,7 +244,7 @@ describe('play view extras', () => {
     expect(inventory.lifestyleCost).toBe('2 gp');
   });
 
-  it("reads each magic item's rarity from MPMB's tooltip (playtest 2026-11-14, note 6)", () => {
+  it("reads each magic item's rarity from MPMB's tooltip", () => {
     expect(readInventory(paladin).magicItems.map((i) => [i.name, i.rarity])).toEqual([
       ['Adamantine Plate Armor', 'uncommon'],
       ['+2 Halberd', 'rare'],

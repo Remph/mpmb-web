@@ -32,7 +32,7 @@ describe('the live header check', () => {
   });
 });
 
-describe('the policy in public/.htaccess (security audit 2026-11-20, finding 11)', () => {
+describe('the policy in public/.htaccess', () => {
   const policy = expected.get('Content-Security-Policy') ?? '';
   const directive = (name: string) =>
     policy

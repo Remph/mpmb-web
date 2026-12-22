@@ -1,6 +1,6 @@
 <!--
-  The encounters (M19 PR 1.3, mock round 1 "preparing"): the list on the left, the one open on the right. No XP, only
-  the challenge ratings: the group levels by milestones (Nick, 2026-11-29).
+  The encounters: the list on the left, the one open on the right. It shows the challenge ratings and no XP: meant for
+  groups that level by milestones.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

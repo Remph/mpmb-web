@@ -37,7 +37,7 @@ describe('the guide’s steps', () => {
     expect(steps.slice(-4)).toEqual(['gear', 'choices', 'spells', 'ready']);
   });
 
-  test('the guide keeps the Build screen’s order (one order for both, Nick 2026-12-11)', () => {
+  test('the guide keeps the Build screen’s order', () => {
     const all = guideSteps({ classChosen: true, spells: true, choices: true, feats: true });
     const build: readonly string[] = BUILD_STEPS;
     const shared: string[] = all.filter((step) => build.includes(step));
@@ -82,7 +82,7 @@ describe('the ability score suggestion', () => {
     expect(abilityOrder('Strength and Charisma')).toEqual([0, 5, 2, 1, 4, 3]);
   });
 
-  test('a Fighter with Soldier gets the mock’s 17 13 15 8 12 10 once the background adds +2 and +1', () => {
+  test('a Fighter with Soldier gets 17 13 15 8 12 10 once the background adds +2 and +1', () => {
     // Soldier names Strength, Dexterity and Constitution.
     const { base, background } = suggestScores('Strength or Dexterity', [0, 1, 2]);
     expect(base).toEqual([15, 13, 14, 8, 12, 10]);
@@ -192,7 +192,7 @@ describe('the starting equipment taken', () => {
     expect(takenFor(taken, 'Rogue', 'Criminal')).toEqual({ classOption: 0, background: 'kit' });
   });
 
-  test('a class or background changed afterwards offers its own kits again (review of #132)', () => {
+  test('a class or background changed afterwards offers its own kits again', () => {
     expect(takenFor(taken, 'Fighter', 'Criminal')).toEqual({ background: 'kit' });
     expect(takenFor(taken, 'Rogue', 'Sage')).toEqual({ classOption: 0 });
     expect(takenFor(taken, null, null)).toEqual({});

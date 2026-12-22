@@ -1,7 +1,7 @@
 <!--
-  "Fill MPMB PDF" from the sheet menu (M10): the player picks their own blank copy of MPMB's sheet (the
-  app doesn't ship it), the open character goes into it, and the filled PDF downloads, to go on in
-  Acrobat. Picking the file is the one action; the download starts by itself when the PDF is ready.
+  "Fill MPMB PDF" from the sheet menu: the player picks their own blank copy of MPMB's sheet (the app doesn't ship it),
+  the open character goes into it, and the filled PDF downloads, to go on in Acrobat. Picking the file is the one
+  action; the download starts by itself when the PDF is ready.
 -->
 <script lang="ts">
   import { SHEET_ID } from '../../engine/sheet-id.ts';

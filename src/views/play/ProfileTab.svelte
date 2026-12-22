@@ -2,7 +2,7 @@
   Who the character is: experience points, appearance, personality, allies and enemies, backstory. Every box is one of
   the sheet's own fields (page 1, the background page and the notes page of the PDF), saved a
   moment after the last key (typed.svelte.ts), so typing doesn't run MPMB's scripts on every key. The portrait sits left of the
-  appearance, the organisation symbol under faction, rank and renown (M8).
+  appearance, the organisation symbol under faction, rank and renown.
 -->
 <script lang="ts">
   import type { ImageSlot, SheetImages } from '../../engine/types.ts';
@@ -378,8 +378,8 @@
   }
 
   /*
-   * Phones come later (roadmap). Until then a slightly narrower portrait and boxes keep two boxes a row
-   * beside it on a phone of about 400 px, instead of one long column.
+   * On a phone, a slightly narrower portrait and boxes keep two boxes a row beside it at about 400 px, instead of one
+   * long column.
    */
   @media (max-width: 699px) {
     .hero {

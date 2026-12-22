@@ -1,7 +1,7 @@
 <!--
-  The start page's Settings on a phone (M13, mock-up pass 1, review 3 finding 08): house rules, look and language
-  behind one button, because three buttons beside the title need two rows at 360 px. The same tiles as the Sheet
-  menu's; house rules and Look open in this window's place, as there.
+  The start page's Settings on a phone: house rules, look and language behind one button, because three buttons beside
+  the title need two rows at 360 px. The same tiles as the Sheet menu's; house rules and Look open in this window's
+  place, as there.
 -->
 <script lang="ts">
   import { fill } from '../i18n.ts';

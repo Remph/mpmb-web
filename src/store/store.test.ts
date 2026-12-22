@@ -174,7 +174,7 @@ describe('CharacterStore', () => {
     expect(await store.previous('anna')).toBeUndefined();
   });
 
-  test('a database of the first version (before M11) opens with its characters and gets the new store', async () => {
+  test('a database of the first version opens with its characters and gets the new store', async () => {
     const browser = new IDBFactory();
     const request = browser.open('mpmb-web', 1);
     request.onupgradeneeded = () => {
@@ -321,7 +321,7 @@ describe('restore points', () => {
   });
 });
 
-describe('sync records (M15)', () => {
+describe('sync records', () => {
   const anna = (day: string, hp = '20'): StoredCharacter => {
     const data = sheetOf({ 'PC Name': 'Anna', 'HP Current': hp });
     return { meta: describeCharacter(data, NO_ADD_ONS, { id: 'anna', created: day }, new Date(day)), data };

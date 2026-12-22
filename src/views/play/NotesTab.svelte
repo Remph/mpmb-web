@@ -1,9 +1,9 @@
 <!--
   The Notes tab: the session notes in the sheet's notes field (Extra.Notes, page 3 of the PDF), and the
-  sheet's extra notes pages (M6.5), one named tab each. A page shows its two columns as MPMB's text with
-  its marks; Edit gives its title and columns as fields. Pages are added and removed with MPMB's own menu
-  on the page's button, so MPMB asks before it deletes one, as in Acrobat. Fields are saved a
-  moment after the last key (typed.svelte.ts), so typing doesn't run MPMB's scripts on every key.
+  sheet's extra notes pages, one named tab each. A page shows its two columns as MPMB's text with its marks; Edit gives
+  its title and columns as fields. Pages are added and removed with MPMB's own menu on the page's button, so MPMB asks
+  before it deletes one, as in Acrobat. Fields are saved a moment after the last key (typed.svelte.ts), so typing
+  doesn't run MPMB's scripts on every key.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

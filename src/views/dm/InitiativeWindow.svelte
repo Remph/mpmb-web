@@ -1,7 +1,7 @@
 <!--
-  Initiative when a fight starts (mock round 2): the players' numbers typed in round the table, Enter jumps to the
-  next; the monsters rolled already, one roll per kind unless the switch asks for one each, and changeable. The
-  order beside it sorts itself as the numbers come in. Nothing comes from the players' sheets (Nick, 2026-11-29).
+  Initiative when a fight starts: the players' numbers typed in round the table, Enter jumps to the next; the monsters
+  rolled already, one roll per kind unless the switch asks for one each, and changeable. The order beside it sorts
+  itself as the numbers come in. Nothing comes from the players' sheets.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

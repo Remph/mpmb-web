@@ -1,10 +1,9 @@
 <!--
-  The fight (layout A, picked by Nick and the group's game master on 2026-12-09; mock round 2): the round, the turn
-  and "Next turn: <name>" with the order under it on the left; the stat block of whoever has the turn beside it. A tap
-  on anyone in the order shows their block without moving the turn. On a player's turn the block is the next monster
-  to act. "All" (top bar) shows one block per kind of monster side by side (Nick, 2026-12-09).
-  The right column (PR 1.4): the party with its NPCs (one that fights is in the order too; an escorted one only here)
-  and the loot pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
+  The fight: the round, the turn and "Next turn: <name>" with the order under it on the left; the stat block of
+  whoever has the turn beside it. A tap on anyone in the order shows their block without moving the turn. On a player's
+  turn the block is the next monster to act. "All" (top bar) shows one block per kind of monster side by side. The
+  right column: the party with its NPCs (one that fights is in the order too; an escorted one only here) and the loot
+  pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

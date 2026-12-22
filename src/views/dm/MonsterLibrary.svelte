@@ -1,7 +1,6 @@
 <!--
-  The monster list (DM view mock round 1, "Monsters"): search and two filters on the left with the list, the picked
-  monster's condensed stat block on the right. The list is the address: a row is a link, so a reload, Back and a
-  bookmark open the same monster.
+  The monster list: search and two filters on the left with the list, the picked monster's condensed stat block on the
+  right. The list is the address: a row is a link, so a reload, Back and a bookmark open the same monster.
 -->
 <script lang="ts">
   import { below, BREAKPOINTS } from '../../breakpoints.ts';

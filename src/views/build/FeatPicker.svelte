@@ -1,8 +1,7 @@
 <!--
-  The feats step's "Add a feat" window (parked item 18, Nick picked mock A on 2026-12-14): read a feat before
-  taking it. As in the species and background steps, a tap in the list only shows the feat's rule text; the one
-  main action "Take Grappler" adds it. Wide, the text sits beside the list; on a phone it takes the list's
-  place, with a way back.
+  The feats step's "Add a feat" window: read a feat before taking it. As in the species and background steps, a tap in
+  the list only shows the feat's rule text; the one main action "Take Grappler" adds it. Wide, the text sits beside the
+  list; on a phone it takes the list's place, with a way back.
 -->
 <script lang="ts">
   import { below, BREAKPOINTS } from '../../breakpoints.ts';

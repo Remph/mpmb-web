@@ -1,6 +1,6 @@
 <!--
-  The Lager's line at the end of the Inventory tab (M16, Nick picked P3): what the group has in storage, and the
-  button that opens the side panel. The numbers stay fresh while the tab is shown.
+  The Lager's line at the end of the Inventory tab: what the group has in storage, and the button that opens the side
+  panel. The numbers stay fresh while the tab is shown.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';

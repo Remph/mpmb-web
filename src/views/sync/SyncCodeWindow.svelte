@@ -1,6 +1,6 @@
 <!--
-  "Sync with your code" (M15, mock A): the player types the four words Remph gave them, once per device, and names
-  the device for their other devices. The code goes to the service once; the device keeps only the token it gets.
+  "Sync with your code": the player types the four words of their code, once per device, and names the device for their
+  other devices. The code goes to the service once; the device keeps only the token it gets.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

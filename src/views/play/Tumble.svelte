@@ -1,8 +1,8 @@
 <!--
-  The dice card's total (M2, motion, 2026-11-29): it tumbles through a few numbers for about 0.4 s before it lands, like
-  dice on the table, then settles with a small bounce. Mounted anew for every roll (the card's {#key dice.count}), so
-  each roll tumbles once. A device set to reduce motion gets the result at once. Screen readers get only the result:
-  the page reads it out (CharacterView's live line), and the number is hidden from them while it tumbles.
+  The dice card's total: it tumbles through a few numbers for about 0.4 s before it lands, like dice on the table, then
+  settles with a small bounce. Mounted anew for every roll (the card's {#key dice.count}), so each roll tumbles once. A
+  device set to reduce motion gets the result at once. Screen readers get only the result: the page reads it out
+  (CharacterView's live line), and the number is hidden from them while it tumbles.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
