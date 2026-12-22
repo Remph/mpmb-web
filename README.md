@@ -98,7 +98,7 @@ pnpm dev
 
 - [Development](docs/development.md): commands, tests and where things are.
 - [Self-hosting](docs/self-hosting.md): your own copy is a static site, plus the sync service if you want it. The one at
-  remph.de is for its own group only.
+  remph.de is invite only.
 - [Deploy](docs/deploy.md): how remph.de/mpmb goes live.
 
 Found a bug or have an idea? [Open an issue](https://github.com/Remph/mpmb-web/issues).
