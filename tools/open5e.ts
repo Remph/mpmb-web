@@ -227,7 +227,17 @@ const UNDERSCORE_EM = /(?<!\w)_([^_\n]+)_(?!\w)/g;
  * Try it: https://regex101.com/?regex=%5Cn%5Cs*%5Cn&testString=spells%3A%0A%0A-%20At%20Will
  */
 const BLANK_LINES = /\n\s*\n/g;
-const textOf = (text: string): string => text.replace(BLANK_LINES, '\n').replace(UNDERSCORE_EM, '*$1*').trim();
+/**
+ * Links to a rule that Open5e left half converted, "name|source|text to show": only the text to show stays. A name of
+ * several words has no start of its own, so the ones that occur are listed; test/srd-monsters.test.ts fails on any "|"
+ * left in a text.
+ * Matches "Sphere [Area of Effect]|XPHB|" in "a 20-foot-radius Sphere [Area of Effect]|XPHB|Sphere", "Cover|XPHB|" in
+ * "has Cover|XPHB|Total Cover" and "Short Rest|XPHB|"; doesn't match "Total Cover" or "Short or Long Rest".
+ * Try it: https://regex101.com/?regex=%5Cb(%3F%3A%5Cw%2B%20%5C%5BArea%20of%20Effect%5C%5D%7CCover%7CShort%20Rest)%5C%7CXPHB%5C%7C&flags=g&testString=a%20Sphere%20%5BArea%20of%20Effect%5D%7CXPHB%7CSphere%2C%20has%20Cover%7CXPHB%7CTotal%20Cover%2C%20a%20Short%20Rest%7CXPHB%7CShort%20or%20Long%20Rest
+ */
+const RULE_LINK = /\b(?:\w+ \[Area of Effect\]|Cover|Short Rest)\|XPHB\|/g;
+const textOf = (text: string): string =>
+  text.replace(RULE_LINK, '').replace(BLANK_LINES, '\n').replace(UNDERSCORE_EM, '*$1*').trim();
 /**
  * The SRD's italic lead-ins, which Open5e writes plain: "Hit:", "Failure:", "Success:", "Failure or Success:",
  * "Trigger:", "Response:". Group: the word or words.
