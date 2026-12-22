@@ -5,7 +5,7 @@ import type { KeyValues } from '../sync/account.ts';
 import { SyncApi } from '../sync/api.ts';
 import type { CharacterMeta } from '../store/characters.ts';
 import { OfferStore } from './offers.svelte.ts';
-import { charactersFor, nextWindow, REMIND_MS, stepKey } from './offers.ts';
+import { charactersFor, nextWindow, owes, REMIND_MS, stepKey } from './offers.ts';
 import type { Offer, OfferReply } from './protocol.ts';
 
 const reply = (player: string, answer: OfferReply['answer'] = null, roll: number | null = null, rolling = false) => ({
@@ -73,6 +73,34 @@ describe('which hand-out window shows', () => {
     // Closed, it doesn't come back when the winner puts the item into a character.
     const closed = { ...seen, closed: new Set([stepKey(lost)]) };
     expect(nextWindow([{ ...lost, state: 'taken' }], 'Bram', leadsNone, closed)).toBeNull();
+  });
+});
+
+describe('what an offer still waits for', () => {
+  const owed = (state: Offer['state'], own: OfferReply, winner: string | null = null) =>
+    owes(offer(1, state, [own, reply('Cora', 'want')], winner), 'Bram', leadsNone);
+
+  it('an answer, a roll and a character for the item, each only until it is there', () => {
+    expect(owed('open', reply('Bram'))).toBe(true);
+    expect(owed('open', reply('Bram', 'want'))).toBe(false);
+    expect(owed('rolling', reply('Bram', 'want', null, true))).toBe(true);
+    expect(owed('rolling', reply('Bram', 'want', 12, true))).toBe(false);
+    // Out after a lost tie: the others roll on.
+    expect(owed('rolling', reply('Bram', 'want'))).toBe(false);
+    expect(owed('won', reply('Bram', 'want'), 'Bram')).toBe(true);
+    expect(owed('taken', reply('Bram', 'want'), 'Bram')).toBe(false);
+    // Someone else's: the window only told how it ended.
+    expect(owed('won', reply('Bram', 'want'), 'Cora')).toBe(false);
+    expect(owes(offer(1, 'open', [reply('Cora')]), 'Bram', leadsNone)).toBe(false);
+  });
+
+  it('the game master’s call, not the players’ answers or rolls', () => {
+    const asked = [reply('Bram', 'want'), reply('Cora', 'want')];
+    expect(owes(offer(1, 'contested', asked), 'Mara', () => true)).toBe(true);
+    expect(owes(offer(1, 'contested', asked), 'Bram', leadsNone)).toBe(false);
+    for (const state of ['open', 'rolling', 'won', 'lager', 'cancelled'] as const) {
+      expect(owes(offer(1, state, asked, 'Cora'), 'Mara', () => true)).toBe(false);
+    }
   });
 });
 
@@ -234,7 +262,7 @@ describe('the hand-out store', () => {
     await mara.make({ campaign: 1, name: 'Wand of Web' }, 'row 1');
     await mara.make({ campaign: 1, name: 'Cloak of Protection' }, 'row 2');
     const [web, cloak] = mara.list as [Offer, Offer];
-    mara.close(web, { unread: true });
+    mara.close(web, true);
     mara.close(cloak);
     mara.reopenUnread();
     expect(mara.closed).toEqual(['2:open:0']);
@@ -263,19 +291,22 @@ describe('the hand-out store', () => {
       () => now,
     );
     await bram.refresh();
-    bram.close(web, { owed: true });
-    // An answer owed comes back; a window with nothing owed stays closed.
+    const due = () => bram.remindDue((offer) => owes(offer, 'Bram', leadsNone));
+    bram.close(web);
     bram.close(cloak);
     now += REMIND_MS - 1;
-    await bram.refresh();
+    due();
     expect(bram.closed).toEqual(['1:open:0', '2:open:0']);
-    now += 1;
+    // Answered on another device meanwhile: nothing is owed there any more, so it stays closed.
+    await api.answerOffer(cloak.id, true);
     await bram.refresh();
+    now += 1;
+    due();
     expect(bram.closed).toEqual(['2:open:0']);
     // Closed again, it waits the whole time again.
-    bram.close(web, { owed: true });
+    bram.close(web);
     now += REMIND_MS - 1;
-    bram.remindDue();
+    due();
     expect(bram.closed).toContain('1:open:0');
   });
 });

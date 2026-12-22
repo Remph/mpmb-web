@@ -51,8 +51,8 @@ export class OfferStore {
   closed: string[] = $state([]);
   /** Those of `closed` whose window couldn't say what the item does, as no character was open to read it in. */
   private unread: string[] = [];
-  /** Those of `closed` that still owe something, and when their window comes back (REMIND_MS). */
-  private readonly remind = new Map<string, number>();
+  /** When each of `closed` was closed: those that still wait for the player come back in a while (`remindDue`). */
+  private readonly closedAt = new Map<string, number>();
   /** Offers seen while they still ran, so this device shows how they ended. */
   followed: number[] = $state([]);
   /** The offer whose answers the game master asked to see (from the loot pile), or null. */
@@ -127,7 +127,7 @@ export class OfferStore {
       this.list = [];
       this.closed = [];
       this.unread = [];
-      this.remind.clear();
+      this.closedAt.clear();
       this.followed = [];
     }
     this.of = player;
@@ -139,7 +139,6 @@ export class OfferStore {
       if (this.changes !== changes || this.player() !== player) return;
       this.put(list);
       this.status = 'ready';
-      this.remindDue();
     } catch (error) {
       this.status = error instanceof SyncOffline ? 'offline' : 'error';
     }
@@ -179,23 +178,28 @@ export class OfferStore {
   /**
    * Closes the window of an offer's current step; it comes back when the offer moves on. An `unread` one, whose
    * window asked the player to open a character first, also comes back once they did (`reopenUnread`): the window
-   * covers the page, so they have to close it to get to their characters. An `owed` one (the player still has to
-   * answer, roll, put the item in or decide) comes back by itself after REMIND_MS.
+   * covers the page, so they have to close it to get to their characters. One that still waits for the player
+   * comes back by itself in a while (`remindDue`).
    */
-  close(offer: Offer, { unread = false, owed = false }: { unread?: boolean; owed?: boolean } = {}): void {
+  close(offer: Offer, unread = false): void {
     const key = stepKey(offer);
     if (unread) this.unread.push(key);
-    if (owed) this.remind.set(key, this.clock() + REMIND_MS);
+    this.closedAt.set(key, this.clock());
     if (!this.closed.includes(key)) this.closed = [...this.closed, key];
     if (this.opened === offer.id) this.opened = null;
   }
 
-  /** Brings back the owed windows whose time came (each read of the list asks). */
-  remindDue(): void {
-    const now = this.clock();
-    const due = [...this.remind].filter(([, at]) => at <= now).map(([key]) => key);
+  /**
+   * Brings back the windows closed REMIND_MS ago or longer whose offer still waits for this player (`owed`). Asked now
+   * and not when the window closed: they may have answered or rolled on another device since.
+   */
+  remindDue(owed: (offer: Offer) => boolean): void {
+    const before = this.clock() - REMIND_MS;
+    const due = this.list
+      .filter((offer) => (this.closedAt.get(stepKey(offer)) ?? Infinity) <= before && owed(offer))
+      .map(stepKey);
     if (!due.length) return;
-    due.forEach((key) => this.remind.delete(key));
+    due.forEach((key) => this.closedAt.delete(key));
     this.closed = this.closed.filter((key) => !due.includes(key));
   }
 
