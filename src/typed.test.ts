@@ -10,7 +10,7 @@ class Box extends EventTarget {
   /** Whether the page's focus is in the box. */
   focused = true;
 
-  get ownerDocument() {
+  get ownerDocument(): { activeElement: Box | null } {
     return { activeElement: this.focused ? this : null };
   }
 
