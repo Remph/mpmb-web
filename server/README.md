@@ -48,6 +48,12 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
 | `DELETE /characters/:id/lease`  |                            | `204`                                                              |
 | `GET /lager?campaign=c&since=n` |                            | campaign c's Lager; only `{version}` while it is still at n        |
 | `POST /lager`                   | `{campaign, ops, request}` | the Lager after the ops; `400` with the bad op's `index`           |
+| `GET /offers`                   |                            | `{offers}`: running hand-outs, and those ended in the last hour    |
+| `POST /offers`                  | `{campaign, name, …, to?}` | the offer; GM only (`403`); `to`: one player; `request`: made once |
+| `POST /offers/:id/answer`       | `{want}`                   | the offer; `409` once it isn't open                                |
+| `POST /offers/:id/roll`         |                            | the offer with this player's d20, rolled here; once per round      |
+| `POST /offers/:id/decide`       | `{winner}` or `{roll}` …   | the offer: a winner, a roll-off, `{lager}` or `{cancel}`; GM only  |
+| `POST /offers/:id/taken`        | `{place, name?}`           | the offer, taken; the Lager lists it with that character, once     |
 | `GET`, `POST /admin`            | the form                   | the admin page                                                     |
 | `GET /admin/fonts/:name.woff2`  |                            | the admin page's letters (bundled)                                 |
 
@@ -147,6 +153,7 @@ against a real MySQL or MariaDB run with **`pnpm test:db`** (`tools/test-db.ts`)
 
 - `sync.test.ts`: the whole service, in `TEST_DB_NAME`.
 - `lager.test.ts`: the Lager, in `TEST_LAGER_DB_NAME`.
+- `offers.test.ts`: hand-outs, in `TEST_OFFERS_DB_NAME`.
 - `test/sync-real.test.ts`: the app's sync (`src/sync/`) and Lager against this service, so the two can't drift
   apart while each passes its own tests against a stand-in (`test/fake-sync.ts`), in `TEST_APP_DB_NAME`.
 
@@ -159,8 +166,9 @@ once, in a cloud session:
 ```sh
 apt-get update && apt-get install -y mariadb-server && service mariadb start
 mariadb -e "CREATE DATABASE mpmb_test; CREATE DATABASE mpmb_lager_test; CREATE DATABASE mpmb_app_test;
-  CREATE USER 'mpmb'@'localhost' IDENTIFIED BY 'mpmb-test'; GRANT ALL ON mpmb_test.* TO 'mpmb'@'localhost';
-  GRANT ALL ON mpmb_lager_test.* TO 'mpmb'@'localhost'; GRANT ALL ON mpmb_app_test.* TO 'mpmb'@'localhost';"
+  CREATE DATABASE mpmb_offers_test; CREATE USER 'mpmb'@'localhost' IDENTIFIED BY 'mpmb-test'; GRANT ALL ON mpmb_test.* TO 'mpmb'@'localhost';
+  GRANT ALL ON mpmb_lager_test.* TO 'mpmb'@'localhost'; GRANT ALL ON mpmb_app_test.* TO 'mpmb'@'localhost';
+  GRANT ALL ON mpmb_offers_test.* TO 'mpmb'@'localhost';"
 pnpm test:db
 ```
 

@@ -19,6 +19,8 @@ import { Sync } from '../src/sync/sync.svelte.ts';
 import { SyncApi, type Lease } from '../src/sync/api.ts';
 import { LagerStore } from '../src/lager/lager.svelte.ts';
 import type { Lager, Op } from '../src/lager/lager.ts';
+import type { Offer } from '../src/offers/protocol.ts';
+import { FakeSync } from './fake-sync.ts';
 
 const env = process.env;
 const settings = {
@@ -29,6 +31,8 @@ const settings = {
 };
 const ADMIN = 'admin secret';
 const TABLES = [
+  'offer_replies',
+  'offers',
   'invites',
   'campaign_players',
   'lager_requests',
@@ -258,5 +262,79 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
     await ipad.refresh();
     expect(plain(ipad.lager)).toEqual(plain(laptop.lager));
     expect(ipad.lager).toMatchObject({ copper: 123_000, by: 'Anna', groups: [{ name: 'Stuff' }, { name: 'Potions' }] });
+  });
+
+  it('hands out an item the same way as the stand-in the app’s tests use', async () => {
+    // The same steps on the real service and on test/fake-sync.ts, compared step by step.
+    const steps = async (api: (who: string) => SyncApi, campaign: number) => {
+      const seen: unknown[] = [];
+      const keep = (offer: Offer) => {
+        const { created: _created, updated: _updated, id: _id, campaign: _campaign, ...rest } = offer;
+        seen.push(rest);
+        return offer;
+      };
+      const { id } = keep(await api('Mara').offer({ campaign, name: 'Cloak of Protection', rarity: 'uncommon' }));
+      keep(await api('Bram').answerOffer(id, true));
+      keep(await api('Cora').answerOffer(id, true));
+      keep(await api('Mara').decideOffer(id, { roll: true }));
+      keep(await api('Mara').decideOffer(id, { winner: 'Cora' }));
+      keep(await api('Cora').takeOffer(id, 'Ysolde', 'Cloak of Protection'));
+      const refused = await api('Bram')
+        .answerOffer(id, false)
+        .catch((error: { status?: number }) => error.status);
+      seen.push(refused);
+      const one = keep(await api('Mara').offer({ campaign, name: 'Wand of Web', to: 'Bram' }));
+      seen.push((await api('Bram').offers()).map((offer) => offer.name));
+      seen.push(one.state);
+      // The same request twice (its answer got lost) is one hand-out.
+      const rope = { campaign, name: 'Rope of Climbing', request: 'row-1' };
+      const twice = [await api('Mara').offer(rope), await api('Mara').offer(rope)];
+      seen.push(twice[0]?.id === twice[1]?.id, (await api('Mara').offers()).length);
+      return seen;
+    };
+    // The real service: Mara leads campaign 1, Bram and Cora play in it.
+    const codes = { Mara: await addPlayer('Mara'), Bram: await addPlayer('Bram'), Cora: await addPlayer('Cora') };
+    const ids = await db.rows<{ id: number; name: string }>('SELECT id, name FROM players');
+    const idOf = (name: string) => String(ids.find((row) => row.name === name)?.id);
+    const form = new URLSearchParams({ password: ADMIN, saveCampaign: '1', 'name-1': 'Ashfall', 'gm-1': idOf('Mara') });
+    form.append('players-1', idOf('Bram'));
+    form.append('players-1', idOf('Cora'));
+    await fetch(`${base}/admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en' },
+      body: form.toString(),
+    });
+    const signIn = async (address: string, code: string) => {
+      let token: string | null = null;
+      const api = new SyncApi(() => token, address);
+      token = (await api.login(code, 'Laptop')).token;
+      return api;
+    };
+    const real = {
+      Mara: await signIn(base, codes.Mara),
+      Bram: await signIn(base, codes.Bram),
+      Cora: await signIn(base, codes.Cora),
+    } as Record<string, SyncApi>;
+    const fake = new FakeSync();
+    fake.addPlayer('Mara', 'm');
+    fake.addPlayer('Bram', 'b');
+    fake.addPlayer('Cora', 'c');
+    fake.addCampaign('Ashfall', 'Mara', ['Bram', 'Cora']);
+    const stand = async (code: string) => {
+      let token: string | null = null;
+      const api = new SyncApi(() => token, 'https://sync.test', fake.fetcher);
+      token = (await api.login(code, 'Laptop')).token;
+      return api;
+    };
+    const stood = { Mara: await stand('m'), Bram: await stand('b'), Cora: await stand('c') } as Record<string, SyncApi>;
+    const onReal = await steps((who) => real[who] as SyncApi, 1);
+    const onFake = await steps((who) => stood[who] as SyncApi, 1);
+    expect(onFake).toEqual(onReal);
+    const lagerOf = (lager: unknown) =>
+      (lager as Lager).items.map(({ name, place, rarity, count }) => ({ name, place, rarity, count }));
+    expect(lagerOf(fake.lagerOf(1))).toEqual(lagerOf(await (real.Mara as SyncApi).lager(null, 1)));
+    expect(lagerOf(fake.lagerOf(1))).toEqual([
+      { name: 'Cloak of Protection', place: 'Ysolde', rarity: 'uncommon', count: 1 },
+    ]);
   });
 });

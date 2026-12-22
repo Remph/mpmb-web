@@ -25,6 +25,8 @@ import {
   withHarm,
   withInitiative,
   withoutCondition,
+  withoutOffers,
+  withOffer,
   withSent,
   type Combatant,
   type Encounter,
@@ -322,6 +324,10 @@ describe('NPCs and treasure', () => {
 
   it('marks a loot row as sent', () => {
     expect(withSent(fight(), 't3').loot[0]?.sent).toBe(true);
+    // Handed out, then taken back: as if it never was.
+    const handed = withOffer(fight(), 't3', 7);
+    expect(handed.loot[0]?.offer).toBe(7);
+    expect(withoutOffers(handed, ['t3'])).toEqual(fight());
   });
 
   it('reads encounters and fights kept before NPCs and loot existed', () => {

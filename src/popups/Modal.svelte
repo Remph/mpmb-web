@@ -63,6 +63,11 @@
     aboveTabBar?: boolean;
     /** From 700 px: a panel down the right edge, full height (the Lager); a bottom sheet on phones. */
     side?: boolean;
+    /**
+     * Opens by itself, not on the player's tap: the focus goes to the window, not to its first button. Someone typing
+     * at that moment would press that button with their next space or Enter.
+     */
+    unasked?: boolean;
     children: Snippet;
     actions?: Snippet;
   }
@@ -77,6 +82,7 @@
     widest = false,
     aboveTabBar = false,
     side = false,
+    unasked = false,
     children,
     actions,
   }: Props = $props();
@@ -93,7 +99,7 @@
   $effect(() => {
     if (!dialog || dialog.open) return;
     dialog.showModal();
-    if (holdsKeyboardBack(document.activeElement, matchMedia('(pointer: coarse)').matches)) dialog.focus();
+    if (unasked || holdsKeyboardBack(document.activeElement, matchMedia('(pointer: coarse)').matches)) dialog.focus();
   });
 
   /**
@@ -310,6 +316,8 @@
     padding: 1rem 0.25rem 0.5rem 1.25rem;
     font-size: 1.125rem;
     line-height: 1.3;
+    /* A typed name can be one long word, wider than a phone's window. */
+    overflow-wrap: anywhere;
   }
 
   .eyebrow {

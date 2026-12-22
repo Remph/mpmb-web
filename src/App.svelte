@@ -12,6 +12,7 @@
   import AboutWindow from './views/AboutWindow.svelte';
   import SettingsWindow from './views/SettingsWindow.svelte';
   import JoinWindow from './views/sync/JoinWindow.svelte';
+  import OfferLayer from './views/offers/OfferLayer.svelte';
   import { look } from './look.svelte.ts';
   import { guide } from './guide/guide.svelte.ts';
   import { sheetColor } from './look.ts';
@@ -142,6 +143,17 @@
   void session.start().then(route);
 
   /**
+   * Shows a character from outside the list (a won hand-out goes into it): the address changes without a hashchange,
+   * so the route runs once, here. True once it is open.
+   */
+  async function openCharacter(id: string): Promise<boolean> {
+    if (session.current?.meta.id === id) return true;
+    history.pushState(null, '', `#/character/${encodeURIComponent(id)}`);
+    await route();
+    return session.current?.meta.id === id;
+  }
+
+  /**
    * The Build screen comes as a script of its own, loaded the first time it opens: it
    * isn't needed to play, and it kept the app's main script over the build's size warning. The service worker
    * stores that file with the rest, so it opens offline too, and a deploy keeps the previous build's files,
@@ -194,7 +206,7 @@
 
 {#if dmAt}
   {#await dmViewModule() then { default: DmView }}
-    <DmView place={dmAt} {lang} lager={session.lager} />
+    <DmView place={dmAt} {lang} lager={session.lager} offers={session.offers} campaigns={session.campaigns} />
   {:catch err}
     <p class="load-failed" role="alert">
       {fill(t.unexpectedError, { reason: reasonOf(err) })}
@@ -281,6 +293,7 @@
   </main>
 {/if}
 
+<OfferLayer {session} {openCharacter} {t} />
 <PopUpLayer popUps={session.popUps} {t} />
 
 <style>

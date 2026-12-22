@@ -7,6 +7,8 @@
 <script lang="ts">
   import type { Lang } from '../../i18n.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
+  import type { OfferStore } from '../../offers/offers.svelte.ts';
+  import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import srdCreatures from '../../dm/data/srd-creatures.json';
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
@@ -26,9 +28,12 @@
     lang: Lang;
     /** The group's Lager (the app's one copy), for the fight's loot pile. */
     lager?: LagerStore | null;
+    /** The hand-outs and the campaigns this game master leads, for handing out loot to the players. */
+    offers?: OfferStore | null;
+    campaigns?: CampaignList | null;
   }
 
-  let { place, lang, lager = null }: Props = $props();
+  let { place, lang, lager = null, offers = null, campaigns = null }: Props = $props();
   const d = $derived(dmTexts[lang]);
 
   /** The SRD's monsters, made into the app's own data by tools/make-srd-monsters.ts. */
@@ -148,7 +153,7 @@
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
   {#if place.place === 'fight'}
-    <FightScreen {find} {lager} {d} locale={lang} />
+    <FightScreen {find} {lager} {offers} {campaigns} {d} locale={lang} />
   {:else if place.place === 'encounters'}
     <EncountersPage {monsters} {find} picked={place.id} {d} locale={lang} />
   {:else if editing}

@@ -366,6 +366,24 @@ const APPLY: { [K in Op['op']]: Apply<K> } = {
 const apply = (db: Queries, op: Op, stamp: Param[], campaign: number): Promise<void> =>
   (APPLY[op.op] as Apply<Op['op']>)(db, op as never, stamp, campaign);
 
+/**
+ * Moves a campaign's Lager one version on, inside a transaction. One version number for the whole Lager: every change
+ * moves it on, so a device that still has the old one knows to read again. Moving it first also locks the Lager's row
+ * until the commit, so requests run one after the other: no deadlocks between two that touch the same items in
+ * another order, and the limits and positions count what is really there.
+ */
+export async function nextVersion(tx: Queries, stamp: Param[], campaign: number): Promise<void> {
+  await tx.change('UPDATE lager SET version = version + 1, updated = ?, updated_by = ? WHERE id = ?', [
+    ...stamp,
+    campaign,
+  ]);
+}
+
+/** Checks and applies ops in order, inside a transaction that called nextVersion. */
+export async function applyOps(tx: Queries, ops: readonly unknown[], stamp: Param[], campaign: number): Promise<void> {
+  for (const op of ops.map(parseOp)) await apply(tx, op, stamp, campaign);
+}
+
 /** Thrown inside the transaction when the request was applied before: rolls back the version step. */
 class Repeated extends Error {}
 
@@ -386,14 +404,7 @@ export async function changeLager(
   const stamp = [now, device.playerId];
   try {
     await db.transaction(async (tx) => {
-      // One version number for the whole Lager: every change moves it on, so a device that still has the old one
-      // knows to read again. Moving it first also locks the Lager's row until the commit, so the players' requests
-      // run one after the other: no deadlocks between two requests that touch the same items in another order,
-      // and the limits and positions count what is really there.
-      await tx.change('UPDATE lager SET version = version + 1, updated = ?, updated_by = ? WHERE id = ?', [
-        ...stamp,
-        campaign,
-      ]);
+      await nextVersion(tx, stamp, campaign);
       if (request !== null) {
         await tx.change('DELETE FROM lager_requests WHERE at < ?', [now - REQUEST_KEEP_MS]);
         const { affected } = await tx.change('INSERT IGNORE INTO lager_requests (id, at) VALUES (?, ?)', [
