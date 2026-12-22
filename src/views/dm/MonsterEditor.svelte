@@ -101,7 +101,10 @@
     saving = false;
     problem = kept ? null : 'saveFailed';
     saved = kept;
-    if (kept) location.hash = dmHref({ place: 'monsters', id: monster.id });
+    if (!kept) return;
+    // A tap that led away while the save ran was held up by the question; now there is nothing to ask any more.
+    if (leave.asked !== null) leave.go();
+    else location.hash = dmHref({ place: 'monsters', id: monster.id });
   }
 
   const modes: { value: Mode; label: 'modePaste' | 'modeForm' }[] = [

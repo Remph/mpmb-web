@@ -253,6 +253,16 @@ test('leaving a monster that is not saved asks first, by Cancel, the top bar and
   await page.getByRole('link', { name: 'Cancel' }).click();
   await expect(page).toHaveURL(OWN_URL);
   await expect(ask).toHaveCount(0);
+
+  // Off to somewhere else while the save still runs: once it is done, the page goes there by itself.
+  await page.goto('./#/dm/new');
+  await box.fill(GRIST);
+  await page.getByRole('button', { name: 'Save monster' }).evaluate((save: HTMLElement) => {
+    save.click();
+    location.hash = '#/dm/encounters';
+  });
+  await expect(page.getByRole('button', { name: '+ New' })).toBeVisible();
+  await expect(ask).toHaveCount(0);
 });
 
 test('a campaign file that can’t be read says so, and can be picked again', async ({ page }) => {
