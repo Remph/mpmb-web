@@ -53,6 +53,18 @@ export interface WeaponEntry {
   weight: number | null;
 }
 
+/** A shield that one of the character's magic items brings (MPMB's `shieldAdd`). */
+export interface ShieldEntry {
+  /** As MPMB writes it into the shield field: "Sentinel Shield", "+2 Shield". */
+  name: string;
+  /** The magic item's name as the sheet has it, which can be the player's own ("Moonlit Shield +2"). */
+  item: string;
+  /** What it adds to the AC, when the item says so itself; null: 2 and the "+N" in the name. */
+  ac: number | null;
+  /** In the sheet's unit; null when neither the shield nor its item has one (a shield's usual weight). */
+  weight: number | null;
+}
+
 /** A magic item from MPMB's magic item drop-down ("Extra.Magic Item N"). */
 export interface MagicItemEntry {
   name: string;
@@ -69,6 +81,7 @@ export interface MagicItemEntry {
 export interface GearInfo {
   armour: ArmourEntry[];
   weapons: WeaponEntry[];
+  shields: ShieldEntry[];
   magicItems: MagicItemEntry[];
   /** The unit of the weights above, as the sheet is set: "lb" or "kg". */
   massUnit: 'lb' | 'kg';
@@ -98,7 +111,7 @@ export const GEAR_SCRIPT = `(function () {
     return own;
   };
 
-  var out = { armour: [], weapons: [], magicItems: [], massUnit: metric ? "kg" : "lb" };
+  var out = { armour: [], weapons: [], shields: [], magicItems: [], massUnit: metric ? "kg" : "lb" };
 
   var ownArmour = ownOf(CurrentVars.extraArmourDisplay);
   var armourItems = itemsOf("AC Armor Description");
@@ -152,6 +165,24 @@ export const GEAR_SCRIPT = `(function () {
       properties: wea && wea.description ? String(wea.description) : "",
       mastery: cap(mastery),
       weight: wea ? weight(wea.weight) : null
+    });
+  }
+
+  // A version's own shieldAdd comes before the item's, as MPMB applies them.
+  for (var s = 0; s < CurrentMagicItems.known.length; s++) {
+    var worn = MagicItemsList[CurrentMagicItems.known[s]];
+    if (!worn) continue;
+    var version = worn[CurrentMagicItems.choices[s]];
+    var add = version && version.shieldAdd ? version.shieldAdd : worn.shieldAdd;
+    if (!add) continue;
+    var parts = isArray(add) ? add : [add];
+    if (!parts[0]) continue;
+    // Without a weight of its own the shield weighs what the item does, as MPMB reads it.
+    var pounds = parts[2] !== undefined && !isNaN(parts[2]) ? parts[2] : (add === worn.shieldAdd ? worn : version).weight;
+    out.shields.push({
+      name: String(parts[0]), item: String(What("Extra.Magic Item " + (s + 1))),
+      ac: parts[1] !== undefined && !isNaN(parts[1]) ? Number(parts[1]) : null,
+      weight: pounds !== undefined && !isNaN(pounds) ? weight(Number(pounds)) : null
     });
   }
 

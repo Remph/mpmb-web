@@ -34,6 +34,19 @@ export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
       },
     ],
   },
+  {
+    // v24.2.1: when a magic item goes, processAddShield takes its shield off only if CurrentShield.field names it.
+    // MPMB fills that variable when the shield field changes, but not when a sheet opens (getDynamicFindVariables
+    // finds the armour, not the shield), so after reopening a character the shield stayed on for good. It now
+    // looks at the field itself.
+    name: 'processAddShield',
+    edits: [
+      {
+        find: /CurrentShield\.field\.indexOf\(shield\[0\]\.toLowerCase\(\)\)/g,
+        replace: 'What("AC Shield Bonus Description").toLowerCase().indexOf(shield[0].toLowerCase())',
+      },
+    ],
+  },
 ];
 
 /** Applies the fixes whose faulty text is still in the loaded scripts; returns the names of those it applied. */

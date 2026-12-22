@@ -2,13 +2,26 @@
 // how the step's lists describe MPMB's armour and weapons. Every change goes into MPMB's own fields
 // ("AC Armor Description", "AC Shield Bonus Description", "Attack.N.Weapon Selection"); MPMB's scripts
 // (ApplyArmor, ApplyShield, ApplyWeapon) then work out AC, to hit and damage as in Acrobat.
-import type { ArmourEntry, GearInfo, WeaponEntry } from '../engine/gear.ts';
+import type { ArmourEntry, GearInfo, ShieldEntry, WeaponEntry } from '../engine/gear.ts';
 import { valueOf } from '../play/read.ts';
 import type { FieldViews } from '../worker/views.ts';
 import type { Proficiencies } from './proficiencies.ts';
 
 export const ARMOUR_FIELD = 'AC Armor Description';
 export const SHIELD_FIELD = 'AC Shield Bonus Description';
+export const SHIELD_AC_FIELD = 'AC Shield Bonus';
+const SHIELD_WEIGHT_FIELD = 'AC Shield Weight';
+
+/** A plain shield, as the step's list names it and MPMB reads it. */
+export const SHIELD = 'Shield';
+/** What a shield without magic adds to the AC. */
+export const PLAIN_SHIELD_AC = 2;
+/**
+ * A magic bonus anywhere in a shield's name, as MPMB finds it (FindShield): "Moonlit Shield +2" gives +2, "+1 Shield"
+ * +1, "Sentinel Shield" nothing. Try it:
+ * https://regex101.com/?regex=(%3F%3A%5E%7C%5Cs%7C%5C(%7C%5C%5B)(%5B%2B-%5D%5Cd%2B)&testString=Moonlit%20Shield%20%2B2
+ */
+const NAMED_BONUS = /(?:^|\s|\(|\[)([+-]\d+)/;
 export const weaponField = (row: number): string => `Attack.${row}.Weapon Selection`;
 
 /** An entry in the step's armour or weapon list. */
@@ -44,33 +57,34 @@ export function weaponRows(fields: FieldViews): number[] {
     .sort((a, b) => a - b);
 }
 
-/** The shield as MPMB's text field holds it: "Shield", "Shield +1", empty, or a magic item's own name. */
-export interface ShieldState {
-  on: boolean;
-  bonus: number;
-  /** A name the step doesn't write itself (a magic item's "Spellguard Shield"): shown, not switched. */
-  other: string;
-}
-
 /**
- * "Shield" and "Shield +2" are what the step writes; anything else came from a magic item or Acrobat.
+ * The shield field as the step's list names it: a plain shield's bonus goes in front ("Shield +1" is
+ * "+1 Shield", as MPMB's own magic shield writes it), any other name stays as it is; empty for no shield.
  * "Shield", "shield +1" pass; "Spellguard Shield" and "Shield of Faith" don't. Try it:
  * https://regex101.com/?regex=%5Eshield(%3F%3A%5Cs*%5C%2B(%5Cd%2B))%3F%24&flags=i&testString=Shield%20%2B1
  */
 const PLAIN_SHIELD = /^shield(?:\s*\+(\d+))?$/i;
 
-export function readShield(fields: FieldViews): ShieldState {
+export function readShield(fields: FieldViews): string {
   const text = valueOf(fields, SHIELD_FIELD).trim();
-  if (!text) return { on: false, bonus: 0, other: '' };
   const plain = PLAIN_SHIELD.exec(text);
-  if (!plain) return { on: true, bonus: 0, other: text };
-  return { on: true, bonus: Number(plain[1] ?? 0), other: '' };
+  return plain ? withMagic(SHIELD, Number(plain[1] ?? 0)) : text;
 }
 
-/** What the shield field gets for a shield with a magic bonus, or none. */
-export function shieldText(on: boolean, bonus: number): string {
-  if (!on) return '';
-  return bonus > 0 ? `Shield +${bonus}` : 'Shield';
+/**
+ * What goes into MPMB's fields for a shield from the list, or for another name. MPMB works out AC and weight from
+ * the name (2 and its "+N"); an item that sets its own numbers gets them written after that, as MPMB does.
+ */
+export function shieldEdits(name: string, own: ShieldEntry | null): { edit: string; text: string }[] {
+  const edits = [{ edit: SHIELD_FIELD, text: name }];
+  if (own?.ac != null) edits.push({ edit: SHIELD_AC_FIELD, text: String(own.ac) });
+  if (own?.weight != null) edits.push({ edit: SHIELD_WEIGHT_FIELD, text: String(own.weight) });
+  return edits;
+}
+
+/** What an item's shield adds to the AC: its own number, else 2 and the "+N" in its name, as MPMB counts. */
+export function shieldBonus(entry: ShieldEntry): number {
+  return entry.ac ?? PLAIN_SHIELD_AC + Number(NAMED_BONUS.exec(entry.name)?.[1] ?? 0);
 }
 
 /** A weapon's name with its magic bonus in front, as MPMB reads it ("+1 Longsword"). */
@@ -96,6 +110,9 @@ function entryNamed<T extends { name: string }>(entries: T[], name: string): T |
 }
 
 export const armourNamed = (gear: GearInfo, name: string): ArmourEntry | null => entryNamed(gear.armour, name);
+/** An item's shield by its exact name: "+1 Sentinel Shield" is the player's own, without the item's numbers. */
+export const shieldNamed = (gear: GearInfo, name: string): ShieldEntry | null =>
+  gear.shields.find((e) => e.name.toLowerCase() === name.trim().toLowerCase()) ?? null;
 export const weaponNamed = (gear: GearInfo, name: string): WeaponEntry | null => entryNamed(gear.weapons, name);
 
 /** A cantrip's damage dice grow with the character's level ("C"); the list shows level 1's. */
