@@ -374,6 +374,7 @@ export const de = {
   cardOpeningName: '{name} wird geöffnet …',
   saving: 'Wird gespeichert …',
   saved: 'Gespeichert',
+  notSavedYet: 'Noch nicht gespeichert',
   working: 'MPMBs Skripte laufen …',
   proficiency: 'Übungsbonus',
   speed: 'Bewegung',

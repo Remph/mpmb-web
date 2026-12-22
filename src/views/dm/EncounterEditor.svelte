@@ -2,7 +2,7 @@
   One encounter, prepared: its name, its monsters and how many of each, the party (the players typed in by the game
   master, the same on every encounter of this device, and NPCs that fight with them or are escorted), the treasure
   and who drops it, notes, and "Start the fight", the page's one main action. Every change is kept at once; names
-  and notes when the field is left.
+  and notes a moment after the last key (typed.svelte.ts).
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
@@ -23,6 +23,7 @@
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { savesTyped } from '../../typed.svelte.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
   import MonsterPicker from './MonsterPicker.svelte';
 
@@ -36,11 +37,6 @@
 
   let { encounter, monsters, find, d, locale }: Props = $props();
 
-  // The fields' own copies, so typing isn't reset by a save that comes back.
-  // svelte-ignore state_referenced_locally
-  let name = $state(encounter.name);
-  // svelte-ignore state_referenced_locally
-  let notes = $state(encounter.notes);
   let picking: 'monsters' | 'npc' | null = $state(null);
   let starting = $state(false);
   let deleting = $state(false);
@@ -125,10 +121,12 @@
     <label class="title">
       <span>{d.name}</span>
       <input
-        bind:value={name}
-        onchange={() => save({ name: name.trim() || d.untitled })}
         autocomplete="off"
         spellcheck="false"
+        {@attach savesTyped(
+          () => encounter.name,
+          (text) => save({ name: text.trim() || d.untitled }),
+        )}
       />
     </label>
     <p class="summary">{summary}</p>
@@ -221,11 +219,13 @@
           <li>
             <div class="who">
               <input
-                value={npc.name}
                 aria-label={d.npcName}
                 autocomplete="off"
                 spellcheck="false"
-                onchange={(event) => setNpc(npc.id, { name: event.currentTarget.value.trim() || monster?.name || '' })}
+                {@attach savesTyped(
+                  () => npc.name,
+                  (text) => setNpc(npc.id, { name: text.trim() || monster?.name || '' }),
+                )}
               />
               {#if monster}<span class="sub">
                   {monster.name} · {monster.hp ?? '–'}
@@ -269,10 +269,12 @@
             <label class="grow">
               <span>{d.treasureName}</span>
               <input
-                value={row.name}
                 maxlength={LAGER_LIMITS.itemName}
                 autocomplete="off"
-                onchange={(event) => setTreasure(row.id, { name: event.currentTarget.value.trim() || d.newTreasure })}
+                {@attach savesTyped(
+                  () => row.name,
+                  (text) => setTreasure(row.id, { name: text.trim() || d.newTreasure }),
+                )}
               />
             </label>
             <label>
@@ -324,7 +326,12 @@
   <section class="panel">
     <label class="notes">
       <span>{d.notes}</span>
-      <textarea bind:value={notes} onchange={() => save({ notes })} rows="4"></textarea>
+      <textarea
+        rows="4"
+        {@attach savesTyped(
+          () => encounter.notes,
+          (text) => save({ notes: text }),
+        )}></textarea>
     </label>
   </section>
 

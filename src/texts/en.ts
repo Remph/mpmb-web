@@ -355,6 +355,7 @@ export const en = {
   cardOpeningName: 'Opening {name} …',
   saving: 'Saving …',
   saved: 'Saved',
+  notSavedYet: 'Not saved yet',
   working: 'MPMB’s scripts are running …',
   proficiency: 'Proficiency',
   speed: 'Speed',

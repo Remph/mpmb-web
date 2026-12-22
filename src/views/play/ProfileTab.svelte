@@ -1,7 +1,7 @@
 <!--
   Who the character is: experience points, appearance, personality, allies and enemies, backstory. Every box is one of
-  the sheet's own fields (page 1, the background page and the notes page of the PDF), saved when it
-  loses focus so typing doesn't run MPMB's scripts on every key. The portrait sits left of the
+  the sheet's own fields (page 1, the background page and the notes page of the PDF), saved a
+  moment after the last key (typed.svelte.ts), so typing doesn't run MPMB's scripts on every key. The portrait sits left of the
   appearance, the organisation symbol under faction, rank and renown (M8).
 -->
 <script lang="ts">
@@ -9,6 +9,7 @@
   import type { Texts, UiKey } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
   import { choicesOf, valueOf } from '../../play/read.ts';
+  import { savesTyped } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import Experience from './Experience.svelte';
   import Picture from './Picture.svelte';
@@ -56,8 +57,7 @@
   /** Tall enough for what is there plus a line to type on. */
   const rows = (field: string): number => Math.max(2, text(field).split('\n').length + 1);
 
-  function save(field: string, event: Event) {
-    const value = (event.currentTarget as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
+  function save(field: string, value: string) {
     if (value.trim() !== text(field)) change([{ edit: field, text: value }]);
   }
 </script>
@@ -70,7 +70,14 @@
         <div class="fact" class:choices={choices.length}>
           <label>
             <span>{t[label]}</span>
-            <input type="text" value={text(field)} {disabled} onchange={(event) => save(field, event)} />
+            <input
+              type="text"
+              {disabled}
+              {@attach savesTyped(
+                () => text(field),
+                (value) => save(field, value),
+              )}
+            />
           </label>
           {#if choices.length}
             <!--
@@ -83,7 +90,7 @@
                 lang="en"
                 value={choices.some(([value]) => value === text(field)) ? text(field) : ''}
                 {disabled}
-                onchange={(event) => save(field, event)}
+                onchange={(event) => save(field, event.currentTarget.value)}
               >
                 <option value="" disabled hidden>{t.chooseFromList}</option>
                 {#each choices as [value, shown] (value)}<option {value}>{shown}</option>{/each}
@@ -103,8 +110,13 @@
       {#if fields[field]}
         <label class="text">
           <span>{t[label]}</span>
-          <textarea rows={rows(field)} value={text(field)} {disabled} onchange={(event) => save(field, event)}
-          ></textarea>
+          <textarea
+            rows={rows(field)}
+            {disabled}
+            {@attach savesTyped(
+              () => text(field),
+              (value) => save(field, value),
+            )}></textarea>
         </label>
       {/if}
     {/each}

@@ -19,6 +19,7 @@
   import { sheetColor } from './look.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
   import { dmPlace, type DmPlace } from './dm/route.ts';
+  import { typing } from './typed.svelte.ts';
 
   // main.ts picks the language and loads its texts before the app starts; a switch loads the other one.
   const { startLang, startTexts }: { startLang: Lang; startTexts: Texts } = $props();
@@ -111,6 +112,8 @@
   let invite = $state<string | null>(null);
 
   async function route() {
+    // The browser's Back while a box still has the focus: its text belongs to the place that is left here.
+    typing.flush();
     const join = JOIN_ROUTE.exec(location.hash);
     if (join?.[1]) {
       invite = join[1];
@@ -191,15 +194,20 @@
     session.reportError(err);
   }
 
-  // Leaving the page or switching to another app (the iPad freezes the page then): save what isn't saved.
+  /** Leaving the page or switching to another app (the iPad freezes the page then): saves what isn't saved. */
+  function saveAll() {
+    typing.flush();
+    session.flush();
+  }
+
   function hidden() {
-    if (document.visibilityState === 'hidden') session.flush();
+    if (document.visibilityState === 'hidden') saveAll();
   }
 </script>
 
 <svelte:window
   onhashchange={route}
-  onpagehide={() => session.flush()}
+  onpagehide={saveAll}
   onerror={(event) => uncaught(event instanceof ErrorEvent ? (event.error ?? event.message) : null)}
   onunhandledrejection={(event) => uncaught(event.reason)}
 />

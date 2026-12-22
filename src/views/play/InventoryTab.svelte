@@ -13,6 +13,7 @@
   import type { Potion } from '../../play/potions.ts';
   import { readInventory, valueOf } from '../../play/read.ts';
   import type { GearItem } from '../../play/read.ts';
+  import { savesTyped } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import LagerLine from '../lager/LagerLine.svelte';
   import CoinsCard from './CoinsCard.svelte';
@@ -80,9 +81,7 @@
   /** Tall enough for what is there plus a line to type on. */
   const holdingsRows = $derived(Math.max(2, holdings.split('\n').length + 1));
 
-  /** Saved when the box loses focus, so typing doesn't run MPMB's scripts on every key. */
-  function saveHoldings(event: Event) {
-    const value = (event.currentTarget as HTMLTextAreaElement).value;
+  function saveHoldings(value: string) {
     if (value.trim() !== holdings.trim()) change([{ edit: HOLDINGS, text: value }]);
   }
 </script>
@@ -100,11 +99,10 @@
       <span class="muted" id="holdings-hint">{t.otherHoldingsHint}</span>
       <textarea
         rows={holdingsRows}
-        value={holdings}
         {disabled}
         aria-labelledby="holdings-title"
         aria-describedby="holdings-hint"
-        onchange={saveHoldings}></textarea>
+        {@attach savesTyped(() => holdings, saveHoldings)}></textarea>
     </label>
   </section>
 {/if}

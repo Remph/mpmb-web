@@ -1,0 +1,101 @@
+// Text typed into a box is saved without leaving the box: a reload or the browser's Back once took
+// everything typed since the last tap outside it, while the top bar said "Saved".
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+
+const STARTUP = 120_000;
+const ID = 'typed-text';
+
+/** Restores the reference wizard from a backup and opens its Notes tab. */
+async function openNotes(page: Page): Promise<void> {
+  const day = '2026-11-14T00:00:00.000Z';
+  const backup = {
+    format: 'mpmb-web-backup',
+    version: 1,
+    created: day,
+    sheet: CURRENT_SHEET,
+    characters: [
+      {
+        meta: {
+          id: ID,
+          name: 'Test Wizard',
+          classes: 'Wizard 10',
+          species: '',
+          addOns: { files: [], manual: false },
+          created: day,
+          updated: day,
+        },
+        data: currentCharacter('wizard10-evoker'),
+      },
+    ],
+  };
+  await page.goto('./');
+  await page.locator('input[accept=".json,application/json"]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await page
+    .getByRole('dialog', { name: 'Restore backup?' })
+    .getByRole('button', { name: 'Restore' })
+    .click({ timeout: STARTUP });
+  await page.getByRole('link', { name: /Test Wizard/ }).click();
+  await page.locator('.tiles').first().waitFor({ timeout: STARTUP });
+}
+
+/** The notes as a text box: an empty field shows it at once, a filled one after Edit. */
+async function notesBox(page: Page) {
+  await page.getByRole('tab', { name: 'Notes' }).click();
+  const box = page.getByRole('textbox', { name: 'Notes', exact: true });
+  const edit = page.getByRole('button', { name: 'Edit', exact: true });
+  await expect(box.or(edit)).toBeVisible();
+  if (await edit.isVisible()) await edit.click();
+  return box;
+}
+
+test('typed notes are saved a moment later, with the cursor still in the box', async ({ page }) => {
+  await openNotes(page);
+  const box = await notesBox(page);
+  const status = page.locator('header.top .status');
+  await expect(status).toHaveText('Saved');
+  await box.click();
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.type('Camp at the river ');
+  await expect(status).toHaveText('Not saved yet');
+  await expect(status).toHaveText('Saved');
+  // The save came back into the sheet; the next word goes where the cursor was, after the space.
+  await page.keyboard.type('bend. ');
+  await expect(box).toHaveValue(/^Camp at the river bend\. /);
+  await expect(status).toHaveText('Not saved yet');
+  await expect(status).toHaveText('Saved');
+
+  await page.reload();
+  await page.locator('.tiles').first().waitFor({ timeout: STARTUP });
+  await expect(await notesBox(page)).toHaveValue(/^Camp at the river bend\. /);
+});
+
+test("the browser's Back right after typing keeps the text", async ({ page }) => {
+  await openNotes(page);
+  const box = await notesBox(page);
+  await box.click();
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.type('Typed before Back. ');
+  await page.goBack();
+  await page.getByRole('link', { name: /Test Wizard/ }).click();
+  await page.locator('.tiles').first().waitFor({ timeout: STARTUP });
+  await expect(await notesBox(page)).toHaveValue(/^Typed before Back\. /);
+});
+
+test("an encounter's name and notes are saved while the game master types", async ({ page }) => {
+  await page.goto('./#/dm/encounters');
+  await page.getByRole('button', { name: '+ New' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Ambush at the ford ');
+  await page.getByLabel('Notes', { exact: true }).fill('Two archers in the trees');
+  // The list beside it shows the name once it is stored; the box keeps the space for the next word.
+  await expect(page.getByRole('link', { name: /Ambush at the ford/ })).toBeVisible();
+  await page.goBack();
+  await page.goForward();
+  await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('Two archers in the trees');
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Ambush at the ford');
+});
