@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import type { Texts } from '../../../i18n.ts';
+  import SwitchTrack from '../../SwitchTrack.svelte';
 
   interface Props {
     on: boolean;
@@ -25,7 +26,7 @@
     aria-labelledby="guide-switch"
     onclick={() => onchange(!on)}
   >
-    <span class="track"><span class="knob"></span></span>{on ? t.switchOn : t.switchOff}
+    <SwitchTrack {on} />{on ? t.switchOn : t.switchOff}
   </button>
 </div>
 
@@ -65,43 +66,8 @@
     font-weight: 700;
   }
 
-  .track {
-    position: relative;
-    width: 2.75rem;
-    height: 1.5rem;
-    border-radius: 0.75rem;
-    background: var(--used);
-    transition: background 0.15s;
-  }
-
-  .knob {
-    position: absolute;
-    top: 0.1875rem;
-    left: 0.1875rem;
-    width: 1.125rem;
-    height: 1.125rem;
-    border-radius: 50%;
-    background: var(--surface);
-    transition: transform 0.15s;
-  }
-
   .switch[aria-checked='true'] {
+    --knob: var(--on-accent);
     color: var(--accent);
-  }
-
-  .switch[aria-checked='true'] .track {
-    background: var(--accent);
-  }
-
-  .switch[aria-checked='true'] .knob {
-    background: var(--on-accent);
-    transform: translateX(1.25rem);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .track,
-    .knob {
-      transition: none;
-    }
   }
 </style>

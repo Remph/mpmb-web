@@ -22,6 +22,7 @@
     type Op,
     type Rarity,
   } from '../../lager/lager.ts';
+  import LagerField from './LagerField.svelte';
   import PlaceChips from './PlaceChips.svelte';
   import RaritySelect from './RaritySelect.svelte';
 
@@ -153,8 +154,7 @@
             </button>
           </div>
           {#if fromMpmb.choices.length}
-            <label class="field">
-              <span>{t.lagerVersion}</span>
+            <LagerField label={t.lagerVersion}>
               <select
                 bind:value={version}
                 onchange={() => {
@@ -166,7 +166,7 @@
                   <option value={choice}>{choice}</option>
                 {/each}
               </select>
-            </label>
+            </LagerField>
           {/if}
         {:else}
           <button type="button" class="choose" disabled={reading || !mpmb.available} onclick={() => void choose()}>
@@ -179,27 +179,24 @@
       </div>
     {/if}
 
-    <label class="field">
-      <span>{t.lagerName}</span>
+    <LagerField label={t.lagerName}>
       <input type="text" bind:this={nameInput} bind:value={name} maxlength={LAGER_LIMITS.itemName} required />
-    </label>
+    </LagerField>
     {#if same}<p class="hint" role="status">{fill(t.lagerSameName, { name: same.name, count: same.count })}</p>{/if}
 
-    <label class="field">
-      <span>{t.lagerGroup}</span>
+    <LagerField label={t.lagerGroup}>
       <select bind:value={groupId}>
         {#each lager.groups as entry (entry.id)}
           <option value={entry.id}>{entry.name}</option>
         {/each}
         <option value={NEW_GROUP}>{t.lagerNewGroup}</option>
       </select>
-    </label>
+    </LagerField>
 
     {#if groupId === NEW_GROUP}
-      <label class="field">
-        <span>{t.lagerNewGroupName}</span>
+      <LagerField label={t.lagerNewGroupName}>
         <input type="text" bind:value={groupName} maxlength={LAGER_LIMITS.groupName} required />
-      </label>
+      </LagerField>
       <fieldset>
         <legend>{t.lagerKind}</legend>
         <label class="radio"><input type="radio" bind:group={kind} value="place" /> {t.lagerKindPlace}</label>
@@ -214,18 +211,16 @@
         <PlaceChips bind:value={place} {lager} {t} />
       </fieldset>
     {:else}
-      <label class="field">
-        <span>{t.lagerCount}</span>
+      <LagerField label={t.lagerCount}>
         <input type="number" inputmode="numeric" min="1" max={LAGER_LIMITS.count} step="1" bind:value={count} />
-      </label>
+      </LagerField>
     {/if}
 
     {#if !same}
-      <label class="field">
-        <span>{t.lagerNote}</span>
+      <LagerField label={t.lagerNote}>
         <textarea rows={fromMpmb ? 6 : 3} bind:value={note} maxlength={LAGER_LIMITS.note}></textarea>
         <small>{t.lagerNoteHint}</small>
-      </label>
+      </LagerField>
     {/if}
   </form>
 
@@ -260,19 +255,12 @@
     gap: 0.875rem;
   }
 
-  .field {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .field > span,
   legend {
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
   }
 
-  .field small,
   .hint {
     margin: 0;
     color: var(--ink-muted);
@@ -288,26 +276,6 @@
   legend {
     margin-bottom: 0.375rem;
     padding: 0;
-  }
-
-  input[type='text'],
-  input[type='number'],
-  select,
-  textarea {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-  }
-
-  textarea {
-    padding: 0.5rem 0.625rem;
-    resize: vertical;
   }
 
   /* Choosing from MPMB's list: the window's first step for a magic item, so a full-width button at the top. */

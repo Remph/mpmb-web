@@ -29,6 +29,7 @@
   import Vitals from './play/Vitals.svelte';
   import CompanionBar from './play/CompanionBar.svelte';
   import DawnWindow from './play/DawnWindow.svelte';
+  import TabRow from './play/TabRow.svelte';
   import UnfoldBar from './play/UnfoldBar.svelte';
   import CompanionChecks from './play/CompanionChecks.svelte';
   import CompanionTab from './play/CompanionTab.svelte';
@@ -48,7 +49,6 @@
   import { valueOf } from '../play/read.ts';
   import { flushSync, onDestroy, tick, untrack } from 'svelte';
   import { motionOn } from '../motion.ts';
-  import { tabInk } from './tab-ink.ts';
   import { dice, spokenOf } from '../play/dice.svelte.ts';
   import DiceCard from './play/DiceCard.svelte';
   import PrintSheet from './print/PrintSheet.svelte';
@@ -342,6 +342,17 @@
   </button>
 {/snippet}
 
+{#snippet unfold()}
+  {#if barFolded}
+    <UnfoldBar
+      name={open.meta.name || t.unnamed}
+      busy={open.status !== 'saved'}
+      onunfold={() => setFolded(false)}
+      {t}
+    />
+  {/if}
+{/snippet}
+
 <div class="screen-only" class:tab-moved={tabMoved}>
   {#if !barFolded}
     <TopBar
@@ -439,30 +450,12 @@
         <!-- An empty page has nothing to show yet but the way to fill it, on the left. -->
         {#if !isEmptyCompanion(companion)}
           <div class="middle">
-            <div class="tabrow">
-              <div class="tabs" role="tablist" use:tabInk>
-                {#each companionTabs as [key, label] (key)}
-                  <button
-                    type="button"
-                    role="tab"
-                    id={`tab-${key}`}
-                    aria-selected={shownCompanionTab === key}
-                    aria-controls="tab-panel"
-                    onclick={() => (companionTab = key)}
-                  >
-                    {label}
-                  </button>
-                {/each}
-              </div>
-              {#if barFolded}
-                <UnfoldBar
-                  name={open.meta.name || t.unnamed}
-                  busy={open.status !== 'saved'}
-                  onunfold={() => setFolded(false)}
-                  {t}
-                />
-              {/if}
-            </div>
+            <TabRow
+              tabs={companionTabs}
+              shown={shownCompanionTab}
+              onpick={(key) => (companionTab = key)}
+              end={unfold}
+            />
             <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${shownCompanionTab}`}>
               {#if shownCompanionTab === 'checks'}
                 <CompanionChecks {companion} {t} />
@@ -514,30 +507,7 @@
           {/key}
         </div>
         <div class="middle">
-          <div class="tabrow">
-            <div class="tabs" role="tablist" use:tabInk>
-              {#each formTabs as [key, label] (key)}
-                <button
-                  type="button"
-                  role="tab"
-                  id={`tab-${key}`}
-                  aria-selected={shownFormTab === key}
-                  aria-controls="tab-panel"
-                  onclick={() => (companionTab = key)}
-                >
-                  {label}
-                </button>
-              {/each}
-            </div>
-            {#if barFolded}
-              <UnfoldBar
-                name={open.meta.name || t.unnamed}
-                busy={open.status !== 'saved'}
-                onunfold={() => setFolded(false)}
-                {t}
-              />
-            {/if}
-          </div>
+          <TabRow tabs={formTabs} shown={shownFormTab} onpick={(key) => (companionTab = key)} end={unfold} />
           <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${shownFormTab}`}>
             {#if shownFormTab === 'checks'}
               <CompanionChecks companion={formShape} {t} />
@@ -583,30 +553,7 @@
 
         <div class="middle">
           {#if !phone}
-            <div class="tabrow">
-              <div class="tabs" role="tablist" use:tabInk>
-                {#each tabs as [key, label] (key)}
-                  <button
-                    type="button"
-                    role="tab"
-                    id={`tab-${key}`}
-                    aria-selected={shownTab === key}
-                    aria-controls="tab-panel"
-                    onclick={() => (tab = key)}
-                  >
-                    {label}
-                  </button>
-                {/each}
-              </div>
-              {#if barFolded}
-                <UnfoldBar
-                  name={open.meta.name || t.unnamed}
-                  busy={open.status !== 'saved'}
-                  onunfold={() => setFolded(false)}
-                  {t}
-                />
-              {/if}
-            </div>
+            <TabRow {tabs} shown={shownTab} onpick={(key) => (tab = key)} end={unfold} />
           {/if}
           <div
             id="tab-panel"
@@ -898,80 +845,9 @@
     top: calc(0.75rem + var(--turn-top));
   }
 
-  /* The tabs, and at their end the way back to a folded top bar. */
-  .tabrow {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .tabs {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    align-self: stretch;
-    gap: 0.25rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .tabs button {
-    position: relative;
-    flex: none;
-    /* No visible edge: the tab's text may come close to the button's side. */
-    border: 0 solid transparent;
-    border-radius: 0.5rem 0.5rem 0 0;
-    background: none;
-    color: var(--ink-muted);
-    font-weight: 700;
-  }
-
-  .tabs button[aria-selected='true'] {
-    color: var(--accent);
-  }
-
-  /*
-   * Seven tabs (with Spells) in the middle column of a 768 px iPad (444 px), six in the three-column
-   * layout of a 1180 px iPad (464 px): less padding and a slightly smaller size keep the last one whole,
-   * also in German (measured: about 425 px). The column's width decides, so a container query.
-   */
+  /* The width the tab row goes by (TabRow.svelte). */
   .middle {
     container-type: inline-size;
-  }
-
-  @container (max-width: 560px) {
-    .tabs {
-      gap: 0;
-    }
-
-    .tabs button {
-      padding: 0 0.25rem;
-      font-size: 0.9375rem;
-    }
-  }
-
-  /* With the folded bar's pill at the row's end, the tabs go compact a little earlier (at 1280 px the pill
-   * pushed "Notes" out of sight). */
-  @container (max-width: 720px) {
-    .tabrow:has(:global(.unfold)) .tabs {
-      gap: 0;
-    }
-
-    .tabrow:has(:global(.unfold)) .tabs button {
-      padding: 0 0.25rem;
-      font-size: 0.9375rem;
-    }
-  }
-
-  /* Motion: tab-ink.ts slides its own line under the lit tab; this one stays for reduced motion. */
-  .tabs {
-    position: relative;
-  }
-
-  .tabs:global(.inked) button[aria-selected='true']::after {
-    display: none;
   }
 
   /*
@@ -999,17 +875,6 @@
         scale: 0 1;
       }
     }
-  }
-
-  .tabs button[aria-selected='true']::after {
-    content: '';
-    position: absolute;
-    right: 0.5rem;
-    bottom: 0;
-    left: 0.5rem;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--accent);
   }
 
   @media (max-width: 1099px) {

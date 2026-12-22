@@ -22,6 +22,7 @@
   import { rarityWord } from '../lager/rarity.ts';
   import { slow } from '../../slow.svelte.ts';
   import { placeName } from '../../lager/take-store.ts';
+  import RadioList from '../RadioList.svelte';
   import { putIn, type PutInResult } from './put-in.ts';
 
   interface Props {
@@ -310,26 +311,18 @@
     {#if pendingName}
       <p class="hint">{fill(t.offerOnSheet, { name: pendingName })}</p>
     {:else if choice.list.length}
-      <fieldset>
-        <legend>{t.offerInto}</legend>
-        {#each choice.list as meta (meta.id)}
-          <label class="row">
-            <input
-              type="radio"
-              name="offer-into"
-              checked={into?.id === meta.id}
-              disabled={putting}
-              onchange={() => (picked = meta.id)}
-            />
-            <span>
-              <b>{meta.name || t.unnamed}</b>
-              <small>
-                {[meta.classes, session.current?.meta.id === meta.id ? t.offerOpenNow : ''].filter(Boolean).join(' · ')}
-              </small>
-            </span>
-          </label>
-        {/each}
-      </fieldset>
+      <RadioList
+        legend={t.offerInto}
+        name="offer-into"
+        options={choice.list.map((meta) => ({
+          value: meta.id,
+          title: meta.name || t.unnamed,
+          line: [meta.classes, session.current?.meta.id === meta.id ? t.offerOpenNow : ''].filter(Boolean).join(' · '),
+        }))}
+        value={into?.id}
+        disabled={putting}
+        onpick={(id) => (picked = id)}
+      />
       <p class="hint">
         {choice.inCampaign ? t.offerWonHint : fill(t.offerNotInCampaign, { campaign: campaignName(offer) })}
       </p>
@@ -518,58 +511,6 @@
   .again {
     margin: 0 0 0.5rem;
     font-weight: 700;
-  }
-
-  fieldset {
-    display: grid;
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    margin-bottom: 0.5rem;
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    cursor: pointer;
-  }
-
-  .row:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  .row input {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin: 0;
-  }
-
-  .row span {
-    display: grid;
-    min-width: 0;
-  }
-
-  .row b {
-    overflow-wrap: anywhere;
-  }
-
-  .row small {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
   }
 
   .answers {

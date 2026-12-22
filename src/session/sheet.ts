@@ -174,84 +174,49 @@ export abstract class SessionSheet extends SessionOpen {
   }
 
   /**
-   * What the Build screen offers and shows, read from the open sheet after the work before it (a change
-   * in line may add a class); null without an open character or when the sheet failed.
+   * Reads something from the open sheet after the work before it (a change in line may add a class); null without
+   * an open character, or when the sheet failed. A failed read tells the player why.
    */
-  async builderInfo(): Promise<BuilderInfo | null> {
+  private async read<T>(ask: () => Promise<T>): Promise<T | null> {
     const open = this.current;
     await this.running;
     if (!open || this.current !== open || readOnly(open.status)) return null;
     try {
-      return await this.client.builder();
+      return await ask();
     } catch (err) {
       this.note('error', this.explain(err));
       return null;
     }
   }
 
-  /** The companion templates and creatures the sheet's lists offer, for "Add a companion"; null like builderInfo. */
-  async companionOptions(): Promise<CompanionTemplate[] | null> {
-    const open = this.current;
-    await this.running;
-    if (!open || this.current !== open || readOnly(open.status)) return null;
-    try {
-      return await this.client.companionOptions();
-    } catch (err) {
-      this.note('error', this.explain(err));
-      return null;
-    }
+  /** What the Build screen offers and shows. */
+  builderInfo(): Promise<BuilderInfo | null> {
+    return this.read(() => this.client.builder());
   }
 
-  /** The creatures MPMB's "Add Wild Shape" menu offers, for "Add a Wild Shape form"; null like builderInfo. */
-  async wildShapeOptions(): Promise<Beast[] | null> {
-    const open = this.current;
-    await this.running;
-    if (!open || this.current !== open || readOnly(open.status)) return null;
-    try {
-      return await this.client.wildShapeOptions();
-    } catch (err) {
-      this.note('error', this.explain(err));
-      return null;
-    }
+  /** The companion templates and creatures the sheet's lists offer, for "Add a companion". */
+  companionOptions(): Promise<CompanionTemplate[] | null> {
+    return this.read(() => this.client.companionOptions());
   }
 
-  /** One magic item of MPMB's list by its name, for the Lager (null when MPMB doesn't know it, or like builderInfo). */
-  async magicItem(name: string): Promise<MagicItemDetail | null> {
-    const open = this.current;
-    await this.running;
-    if (!open || this.current !== open || readOnly(open.status)) return null;
-    try {
-      return await this.client.magicItem(name);
-    } catch (err) {
-      this.note('error', this.explain(err));
-      return null;
-    }
+  /** The creatures MPMB's "Add Wild Shape" menu offers, for "Add a Wild Shape form". */
+  wildShapeOptions(): Promise<Beast[] | null> {
+    return this.read(() => this.client.wildShapeOptions());
   }
 
-  /** What MPMB's spell dialogs offer and hold, for the Spells step; null like builderInfo. */
-  async spellsInfo(): Promise<SpellsInfo | null> {
-    const open = this.current;
-    await this.running;
-    if (!open || this.current !== open || readOnly(open.status)) return null;
-    try {
-      return await this.client.spells();
-    } catch (err) {
-      this.note('error', this.explain(err));
-      return null;
-    }
+  /** One magic item of MPMB's list by its name, for the Lager; null also when MPMB doesn't know it. */
+  magicItem(name: string): Promise<MagicItemDetail | null> {
+    return this.read(() => this.client.magicItem(name));
   }
 
-  /** The open sheet's add-on scripts with their code, for the "Add-on scripts" window; null like builderInfo. */
-  async scriptFiles(): Promise<ScriptFiles | null> {
-    const open = this.current;
-    await this.running;
-    if (!open || this.current !== open || readOnly(open.status)) return null;
-    try {
-      return await this.client.scriptFiles();
-    } catch (err) {
-      this.note('error', this.explain(err));
-      return null;
-    }
+  /** What MPMB's spell dialogs offer and hold, for the Spells step. */
+  spellsInfo(): Promise<SpellsInfo | null> {
+    return this.read(() => this.client.spells());
+  }
+
+  /** The open sheet's add-on scripts with their code, for the "Add-on scripts" window. */
+  scriptFiles(): Promise<ScriptFiles | null> {
+    return this.read(() => this.client.scriptFiles());
   }
 
   /**

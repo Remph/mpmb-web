@@ -9,6 +9,7 @@
   import { look } from '../look.svelte.ts';
   import Modal from '../popups/Modal.svelte';
   import type { Session } from '../session.svelte.ts';
+  import OnOffSwitch from './OnOffSwitch.svelte';
   import SheetColorWindow from './SheetColorWindow.svelte';
   import { sheetColorName } from './sheet-color-names.ts';
 
@@ -80,17 +81,7 @@
       </div>
       <div class="setting">
         <span id="look-sheet">{t.lookSheet}<small>{t.lookSheetLine}</small></span>
-        <!-- A switch, not a check box: it acts at once. The words say the state too. -->
-        <button
-          type="button"
-          role="switch"
-          class="switch"
-          aria-checked={sheetOn}
-          aria-labelledby="look-sheet"
-          onclick={() => look.set({ sheetColors: !sheetOn })}
-        >
-          <span class="track"><span class="knob"></span></span>{sheetOn ? t.switchOn : t.switchOff}
-        </button>
+        <OnOffSwitch on={sheetOn} labelledby="look-sheet" onchange={(on) => look.set({ sheetColors: on })} {t} />
         {#if color}
           <!-- A row under both, so "Change" stays out of the switch's name. -->
           <div class="current">
@@ -311,50 +302,6 @@
     color: var(--accent);
   }
 
-  .switch {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 6rem;
-    padding: 0 0.75rem;
-    border-color: transparent;
-    background: none;
-    font-weight: 600;
-  }
-
-  .track {
-    position: relative;
-    width: 2.75rem;
-    height: 1.5rem;
-    border-radius: 0.75rem;
-    background: var(--used);
-    transition: background 0.15s;
-  }
-
-  .knob {
-    position: absolute;
-    top: 0.1875rem;
-    left: 0.1875rem;
-    width: 1.125rem;
-    height: 1.125rem;
-    border-radius: 50%;
-    background: var(--surface);
-    transition: transform 0.15s;
-  }
-
-  .switch[aria-checked='true'] {
-    color: var(--accent);
-  }
-
-  .switch[aria-checked='true'] .track {
-    background: var(--accent);
-  }
-
-  .switch[aria-checked='true'] .knob {
-    transform: translateX(1.25rem);
-  }
-
   /* Narrow windows: the three light/dark buttons go under their name. */
   @media (max-width: 599px) {
     .setting {
@@ -363,13 +310,6 @@
 
     .seg {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .track,
-    .knob {
-      transition: none;
     }
   }
 </style>

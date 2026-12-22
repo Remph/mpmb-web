@@ -10,6 +10,7 @@
   import Modal from '../../popups/Modal.svelte';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import { castFor } from '../../turns/turns.ts';
+  import RadioList from '../RadioList.svelte';
   import Switch from './Switch.svelte';
 
   interface Props {
@@ -63,20 +64,15 @@
   {#if campaign}
     <p class="switch"><Switch label={d.castOn} {on} onchange={(value) => (on = value)} /></p>
     {#if led.length > 1}
-      <fieldset>
-        <legend>{d.handOutCampaign}</legend>
-        {#each led as entry (entry.id)}
-          <label class="row">
-            <input
-              type="radio"
-              name="cast-campaign"
-              checked={campaign.id === entry.id}
-              onchange={() => (pickedCampaign = entry.id)}
-            />
-            <span><b>{entry.name}</b><small>{entry.group}</small></span>
-          </label>
-        {/each}
-      </fieldset>
+      <div class="part">
+        <RadioList
+          legend={d.handOutCampaign}
+          name="cast-campaign"
+          options={led.map((entry) => ({ value: entry.id, title: entry.name, line: entry.group }))}
+          value={campaign.id}
+          onpick={(id) => (pickedCampaign = id)}
+        />
+      </div>
     {/if}
     {#if party.length}
       <div class="pairs">
@@ -112,56 +108,9 @@
 </Modal>
 
 <style>
-  .switch {
+  .switch,
+  .part {
     margin: 0 0 0.75rem;
-  }
-
-  fieldset {
-    display: grid;
-    gap: 0.5rem;
-    margin: 0 0 0.75rem;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    margin-bottom: 0.5rem;
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    cursor: pointer;
-  }
-
-  .row:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  .row input {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin: 0;
-  }
-
-  .row span {
-    display: grid;
-    min-width: 0;
-  }
-
-  .row small {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
   }
 
   .pairs {

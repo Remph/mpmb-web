@@ -7,6 +7,7 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
+  import LagerField from './LagerField.svelte';
   import { LAGER_LIMITS, movedGroup, type Lager, type LagerGroup, type Op } from '../../lager/lager.ts';
 
   interface Props {
@@ -62,10 +63,9 @@
       save();
     }}
   >
-    <label class="field">
-      <span>{t.lagerGroupName}</span>
+    <LagerField label={t.lagerGroupName}>
       <input type="text" bind:value={name} maxlength={LAGER_LIMITS.groupName} required />
-    </label>
+    </LagerField>
     <div class="move" role="group" aria-labelledby="lager-group-place">
       <span id="lager-group-place">{t.lagerGroupPlace}</span>
       <button type="button" bind:this={upButton} disabled={readonly || !up} onclick={() => move(up, -1)}>
@@ -94,29 +94,6 @@
 </Modal>
 
 <style>
-  .field {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .field > span {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  input {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-  }
-
   .move {
     display: flex;
     flex-wrap: wrap;
