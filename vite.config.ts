@@ -4,6 +4,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { defaultTheme } from './tools/default-theme-plugin.ts';
 import { offline } from './tools/offline-plugin.ts';
+import { smallPage } from './tools/small-page-plugin.ts';
 
 // Cross-origin isolation: the engine worker waits for the answer to a pop-up with Atomics.wait on
 // shared memory, which browsers only allow on isolated pages. The live site sends the same headers
@@ -63,7 +64,8 @@ export default defineConfig({
   base: './',
   // offline(): the service worker that keeps the built app usable without network (src/offline/sw.ts).
   // defaultTheme(): the host's default theme on index.html for public/look.js (VITE_DEFAULT_THEME).
-  plugins: [svelte(), defaultTheme(), offline()],
+  // smallPage(): index.html without its comments, small enough for the host to send its headers.
+  plugins: [svelte(), defaultTheme(), smallPage(), offline()],
   server: { headers: ISOLATION_HEADERS },
   preview: { headers: { ...ISOLATION_HEADERS, 'Content-Security-Policy': sitePolicy() } },
   worker: { format: 'es' },

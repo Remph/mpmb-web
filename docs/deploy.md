@@ -16,8 +16,11 @@ deploy never touches them.
   them, and that one of the build's scripts is there (`tools/live-headers.ts`; by hand after `pnpm build`:
   `node tools/live-headers.ts [https://example.org/mpmb/]`). Red there means the upload went through but the server doesn't apply `.htaccess` to
   the page as before: the app may be unprotected (no CSP) or broken (no isolation, no pop-ups). Look at the host's Apache
-  and nginx settings for the domain first. (The scripts and styles come from nginx without these headers, which is
-  fine: only the page's count.)
+  and nginx settings for the domain first. (The scripts and styles come without these headers, which is fine: only the
+  page's count.)
+- The host sends files of 1,024 bytes or more without the headers from `.htaccess`, so `index.html` has to stay smaller.
+  The build leaves its comments out (`tools/small-page-plugin.ts`), and `scripts/deploy.sh` stops before the upload when
+  it is over 1,000 bytes. The fix then is to move something out of it into a script or stylesheet of its own.
 - The upload job first asks whether the FTP server answers its machine (`scripts/ftp-answers.sh`). GitHub picks the
   machines from several clouds, and the server may not answer all of them. Without an answer the job uploads
   nothing, stays green with a warning, and the next one (`upload-2` to `upload-5`) starts on another machine; the jobs
