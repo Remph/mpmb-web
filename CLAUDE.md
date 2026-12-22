@@ -93,6 +93,7 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
   or session references. That history lives in commits, PRs and `mpmb-web-dev`. A bug a line guards against is
   told as the bug itself ("a tap here once opened the menu twice"), not as where it was found. Dates that belong
   to the code stay: a pinned version's date, when a value was last checked, example file names.
+  `test/comment-guard.test.ts` fails on the usual words, in components and test names too.
 - The owner builds on Windows: never add two files whose names differ only in case.
 
 ## Licence, content and public identity
