@@ -1,5 +1,5 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- rounds are the test data */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
 import type { TurnSend } from './protocol.ts';
 import { TurnStore } from './turns.svelte.ts';
@@ -131,5 +131,25 @@ describe('TurnStore sending', () => {
     void store.send(1, turn(3));
     await release();
     expect(store.sent).toBe('refused');
+  });
+});
+
+describe('TurnStore reading', () => {
+  it('asks one question at a time, however long the answer takes', async () => {
+    let asked = 0;
+    let arrive = () => {};
+    const turns = () => {
+      asked++;
+      return new Promise<[]>((resolve) => (arrive = () => resolve([])));
+    };
+    const store = new TurnStore({ turns } as unknown as SyncApi, () => 'Bram');
+    store.look();
+    store.look();
+    expect(asked).toBe(1);
+    arrive();
+    await vi.waitFor(() => {
+      store.look();
+      expect(asked).toBe(2);
+    });
   });
 });

@@ -106,6 +106,7 @@ async function device(): Promise<{ store: CharacterStore; sync: Sync; lost: Leas
       open: () => null,
       changed: async () => undefined,
       replaced: async () => undefined,
+      swap: async () => false,
       removed: () => undefined,
       lost: (_id, lease) => void lost.push(lease),
       note: (_kind, text) => void notes.push(text),

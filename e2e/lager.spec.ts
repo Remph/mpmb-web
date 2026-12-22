@@ -1,7 +1,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- counts, gold and sizes are the test data */
 // The group's Lager in a real browser, on the stand-in sync service (test/fake-sync.ts): the line at the end
 // of the Inventory tab, the side panel, adding (a new group, a second of the same material), moving an item, the
-// gold, a change from another device showing within a poll, read only without a connection, folding, the filter,
+// gold, a change from another device showing within a poll, the last copy without a connection, folding, the filter,
 // and a saved copy. Made-up items only.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -182,12 +182,12 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await expect(materials.getByRole('listitem').first()).toContainText('9', { timeout: POLLED });
   await expect(panel.getByText('Last changed by Bram')).toBeVisible();
 
-  // Without a connection: the last copy, read only.
+  // Without a connection the last copy stays, and so do the buttons (e2e/bad-line.spec.ts has the rest).
   service.offline = true;
-  await expect(panel.getByText('No connection: this is the last copy, read only.')).toBeVisible({ timeout: POLLED });
-  await expect(panel.getByRole('button', { name: '+ Add' })).toBeDisabled();
+  await expect(panel.getByText('Bad connection', { exact: true })).toBeVisible({ timeout: POLLED });
+  await expect(panel.getByRole('button', { name: '+ Add' })).toBeEnabled();
   service.offline = false;
-  await expect(panel.getByRole('button', { name: '+ Add' })).toBeEnabled({ timeout: POLLED });
+  await expect(panel.getByText('Bad connection', { exact: true })).toBeHidden({ timeout: POLLED });
 
   // A tap on a group's heading folds it, and this device remembers it; a search opens it while it finds something.
   const fold = materials.locator('button.fold');
@@ -267,10 +267,6 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   const moveUp = groupWindow.getByRole('button', { name: '↑ Move up' });
   const moveDown = groupWindow.getByRole('button', { name: '↓ Move down' });
   await expect(moveDown).toBeDisabled();
-  service.offline = true;
-  await expect(moveUp).toBeDisabled({ timeout: POLLED });
-  service.offline = false;
-  await expect(moveUp).toBeEnabled({ timeout: POLLED });
   await moveUp.click();
   await expect(moveUp).toBeDisabled();
   // At the top the focus goes to the way back down, not to the page behind the window.

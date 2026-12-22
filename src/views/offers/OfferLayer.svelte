@@ -20,6 +20,7 @@
   import { offerItemText, type OfferItemText } from '../../offers/item-text.ts';
   import { readOnly, type Session } from '../../session.svelte.ts';
   import { rarityWord } from '../lager/rarity.ts';
+  import { slow } from '../../slow.svelte.ts';
   import { putIn, type PutInResult } from './put-in.ts';
 
   interface Props {
@@ -180,6 +181,8 @@
     return fill(texts[result], { name });
   }
 
+  /** An answer takes its time: the buttons are off meanwhile, so the window says why. */
+  const asking = slow(() => offers.busy);
   const gmOf = (offer: Offer): string => offer.by || '?';
   const campaignName = (offer: Offer): string => session.campaigns.named(offer.campaign)?.name ?? '';
   const failedText = $derived(
@@ -234,6 +237,7 @@
 {/snippet}
 
 {#snippet failed()}
+  <p class="hint asking" role="status">{asking.now ? t.offerAsking : ''}</p>
   {#if failedText}<p class="problem" role="alert">{failedText}</p>{/if}
 {/snippet}
 
@@ -456,6 +460,10 @@
     line-height: 1.5;
     overflow-wrap: anywhere;
     white-space: pre-line;
+  }
+
+  .asking:empty {
+    margin: 0;
   }
 
   .hint.first {

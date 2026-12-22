@@ -29,6 +29,8 @@ export class TurnStore {
   private readonly wanted = new Map<number, Wanted>();
   private readonly done = new Map<number, string>();
   private sending = false;
+  /** Reads on their way. */
+  private reading = 0;
 
   constructor(
     private readonly api: SyncApi,
@@ -41,6 +43,7 @@ export class TurnStore {
     if (player !== this.of) this.news = [];
     this.of = player;
     if (player === null) return;
+    this.reading += 1;
     try {
       const news = await this.api.turns();
       if (this.player() !== player) return;
@@ -48,10 +51,17 @@ export class TurnStore {
     } catch {
       // Offline for a moment: the bar keeps what it showed, and the next read tries again.
       return;
+    } finally {
+      this.reading -= 1;
     }
     // The service answers again: a turn, or a fight's end, that didn't get through goes out now. Without this the
     // players' bars show the old turn until the next one, or for hours once the fight is over.
     if (this.sent === 'offline') await this.flush();
+  }
+
+  /** The clock's read: not behind one still waiting for its answer, or they pile up on a bad line. */
+  look(): void {
+    if (!this.reading) void this.refresh();
   }
 
   /** Keeps the news fresh while the caller is shown; returns the function that stops that. */
@@ -60,7 +70,7 @@ export class TurnStore {
     if (this.watchers === 1) {
       void this.refresh();
       this.timer = setInterval(() => {
-        if (typeof document === 'undefined' || document.visibilityState === 'visible') void this.refresh();
+        if (typeof document === 'undefined' || document.visibilityState === 'visible') this.look();
       }, LAGER_POLL_MS);
     }
     let stopped = false;

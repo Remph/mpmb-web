@@ -1,5 +1,5 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- rolls and ids are the test data */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FakeSync } from '../../test/fake-sync.ts';
 import type { KeyValues } from '../sync/account.ts';
 import { SyncApi } from '../sync/api.ts';
@@ -205,6 +205,26 @@ describe('the hand-out store', () => {
     expect(reloaded.pending).toEqual([]);
     expect(storage.getItem('mpmb-web.offer-taken')).toBeNull();
     expect(service.lagerOf(1).items).toHaveLength(1);
+  });
+
+  it('asks one question at a time, and an old one’s failure does not count against a newer answer', async () => {
+    const service = table();
+    const bram = await device(service, 'bram-code');
+    service.silent = true;
+    bram.look();
+    bram.look();
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    service.silent = false;
+    expect(await bram.refresh()).toBe(true);
+    service.loseHanging();
+    await vi.waitFor(() => {
+      bram.look();
+      expect(service.log.filter((line) => line === 'GET /offers')).toHaveLength(2);
+    });
+    expect(bram.status).toBe('ready');
+    service.offline = true;
+    expect(await bram.refresh()).toBe(false);
+    expect(bram.status).toBe('offline');
   });
 
   it('keeps a note for each of two items the service has not heard of', async () => {

@@ -13,6 +13,13 @@ const SYNC_URL: string = (import.meta.env.VITE_SYNC_URL as string | undefined) ?
 
 /** Long enough for a slow phone line with a big save, short enough that "offline" doesn't keep the player waiting. */
 const TIMEOUT_MS = 20_000;
+/**
+ * For requests of a few hundred bytes each way: on a line that loses some of them, a lost one is found out sooner and
+ * the next try gets its chance. They are asked again or sent again anyway.
+ */
+const QUICK_MS = 8_000;
+/** Up to this many Lager ops make a small request (a list import has hundreds). */
+const SMALL_OPS = 20;
 
 /** The service's answers the app tells apart. */
 export const SIGNED_OUT = 401;
@@ -125,7 +132,7 @@ export class SyncApi {
     return this.base !== '';
   }
 
-  private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async call<T>(method: string, path: string, body?: unknown, wait = TIMEOUT_MS): Promise<T> {
     const token = this.token();
     const headers: Record<string, string> = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -139,7 +146,7 @@ export class SyncApi {
         // No cookies: the token is the only key, so another site can't make the browser send one.
         credentials: 'omit',
         cache: 'no-store',
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(wait),
       });
     } catch (err) {
       throw new SyncOffline(err instanceof Error ? err.message : String(err));
@@ -183,7 +190,7 @@ export class SyncApi {
   }
 
   devices(): Promise<{ player: string; devices: SyncDevice[] }> {
-    return this.call('GET', '/devices');
+    return this.call('GET', '/devices', undefined, QUICK_MS);
   }
 
   forgetDevice(id: number): Promise<void> {
@@ -207,11 +214,11 @@ export class SyncApi {
   }
 
   hold(id: string, takeOver = false): Promise<{ since: number; until: number }> {
-    return this.call('POST', `/characters/${encodeURIComponent(id)}/lease`, { takeOver });
+    return this.call('POST', `/characters/${encodeURIComponent(id)}/lease`, { takeOver }, QUICK_MS);
   }
 
   release(id: string): Promise<void> {
-    return this.call('DELETE', `/characters/${encodeURIComponent(id)}/lease`);
+    return this.call('DELETE', `/characters/${encodeURIComponent(id)}/lease`, undefined, QUICK_MS);
   }
 
   /**
@@ -223,7 +230,7 @@ export class SyncApi {
     if (campaign !== null) query.set('campaign', String(campaign));
     if (since !== null) query.set('since', String(since));
     const text = query.toString();
-    return this.call('GET', text ? `/lager?${text}` : '/lager');
+    return this.call('GET', text ? `/lager?${text}` : '/lager', undefined, since === null ? TIMEOUT_MS : QUICK_MS);
   }
 
   /**
@@ -231,12 +238,14 @@ export class SyncApi {
    * the same one after a lost answer, the service applies it only once.
    */
   changeLager(ops: readonly object[], request: string, campaign: number | null = null): Promise<unknown> {
-    return this.call('POST', '/lager', campaign === null ? { ops, request } : { campaign, ops, request });
+    const body = campaign === null ? { ops, request } : { campaign, ops, request };
+    // An imported list is a big request; taps are small ones.
+    return this.call('POST', '/lager', body, ops.length > SMALL_OPS ? TIMEOUT_MS : QUICK_MS);
   }
 
   /** The hand-outs of the player's campaigns that still run, and those that ended within the last hour. */
   async offers(): Promise<Offer[]> {
-    return (await this.call<{ offers: Offer[] }>('GET', '/offers')).offers;
+    return (await this.call<{ offers: Offer[] }>('GET', '/offers', undefined, QUICK_MS)).offers;
   }
 
   /** The game master offers an item to a campaign's players, or gives it to one of them (`to`); once per `request`. */
@@ -248,40 +257,40 @@ export class SyncApi {
     to?: string | null;
     request?: string;
   }): Promise<Offer> {
-    return this.call('POST', '/offers', item);
+    return this.call('POST', '/offers', item, QUICK_MS);
   }
 
   answerOffer(id: number, want: boolean): Promise<Offer> {
-    return this.call('POST', `/offers/${id}/answer`, { want });
+    return this.call('POST', `/offers/${id}/answer`, { want }, QUICK_MS);
   }
 
   /** A roll-off's d20, rolled by the service. */
   rollOffer(id: number): Promise<Offer> {
-    return this.call('POST', `/offers/${id}/roll`, {});
+    return this.call('POST', `/offers/${id}/roll`, {}, QUICK_MS);
   }
 
   /** The game master's call on an offer: a winner, a roll-off, the Lager, or taking it back. */
   decideOffer(id: number, decision: OfferDecision): Promise<Offer> {
-    return this.call('POST', `/offers/${id}/decide`, decision);
+    return this.call('POST', `/offers/${id}/decide`, decision, QUICK_MS);
   }
 
   /** The winner put the item into a character (`place`, its name), by the name the sheet gave it. */
   takeOffer(id: number, place: string, name: string): Promise<Offer> {
-    return this.call('POST', `/offers/${id}/taken`, { place, name });
+    return this.call('POST', `/offers/${id}/taken`, { place, name }, QUICK_MS);
   }
 
   /** Where this player has the turn or is next, in the game masters' fights. */
   async turns(): Promise<TurnNews[]> {
-    return (await this.call<{ turns: TurnNews[] }>('GET', '/turns')).turns;
+    return (await this.call<{ turns: TurnNews[] }>('GET', '/turns', undefined, QUICK_MS)).turns;
   }
 
   /** The game master's fight after a turn, for the players' "Your turn" bars. */
   async sendTurn(campaign: number, turn: TurnSend): Promise<void> {
-    await this.call('PUT', `/turns/${campaign}`, turn);
+    await this.call('PUT', `/turns/${campaign}`, turn, QUICK_MS);
   }
 
   /** The game master's fight ended: the players' bars go away. */
   async endTurns(campaign: number): Promise<void> {
-    await this.call('DELETE', `/turns/${campaign}`, {});
+    await this.call('DELETE', `/turns/${campaign}`, {}, QUICK_MS);
   }
 }
