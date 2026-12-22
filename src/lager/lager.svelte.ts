@@ -10,7 +10,7 @@
 import type { KeyValues } from '../sync/account.ts';
 import { CAP_REACHED, SIGNED_OUT, SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
 import { applyOps, isLager, withRarities, type Lager, type Op } from './lager.ts';
-import { dropUnsent, keepUnsent, loadUnsent, type Unsent } from './unsent.ts';
+import { canGrow, dropUnsent, keepUnsent, loadUnsent, type Unsent } from './unsent.ts';
 
 const DEFAULT_POLL_MS = 5_000;
 
@@ -288,7 +288,8 @@ export class LagerStore {
         last?.tries === null &&
         !last.tried &&
         last.campaign === campaign &&
-        last.ops.length + ops.length <= JOIN_OPS;
+        last.ops.length + ops.length <= JOIN_OPS &&
+        canGrow(this.storage, last.request);
       const entry: Waiting = joins
         ? { ...last, ops: [...last.ops, ...ops], count: last.count + 1, done: [...last.done, resolve] }
         : {
@@ -372,8 +373,13 @@ export class LagerStore {
         if (error instanceof SyncOffline) {
           if (!this.unanswered()) return false;
         } else if (error instanceof SyncRefused && error.status === SIGNED_OUT) {
-          // The code is gone from this device: kept, in case the same player signs in again.
+          // The code is gone from this device: kept, in case the same player signs in again. Nobody waits for that.
           this.lost += 1;
+          const asked = this.queue.filter((waiting) => waiting.tries !== null);
+          if (asked.length) {
+            this.failed = 'refused';
+            this.drop(asked);
+          }
           return false;
         } else {
           this.failed = 'refused';

@@ -818,6 +818,34 @@ describe('the store on a bad line: requests without an answer', () => {
     expect(store.failed).toBeNull();
   });
 
+  test('a move while the service no longer knows this device is taken back at once', async () => {
+    const { service, store } = await table();
+    service.devices.length = 0;
+    expect(await store.ask([{ op: 'gold', to: 500 }])).toBe(false);
+    expect(store.asking).toBe(false);
+    expect(store.failed).toBe('refused');
+    expect(store.lager?.copper).toBe(0);
+  });
+
+  test('a second tab that sends what waits here: a tap made after that still counts', async () => {
+    const { service, store, page } = await table();
+    service.silent = true;
+    void store.change([count(1)]);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    // Waits behind the first one. The other tab, opened now, sends both.
+    void store.change([count(1)]);
+    service.silent = false;
+    const other = page();
+    expect(await other.flush()).toBe(true);
+    expect(service.lager.items[0]?.count).toBe(12);
+    void store.change([count(1)]);
+    expect(store.unsent).toBe(3);
+    service.loseHanging();
+    await vi.waitFor(() => expect(store.sending).toBe(0));
+    expect(service.lager.items[0]?.count).toBe(13);
+    expect(store.lager?.items[0]?.count).toBe(13);
+  });
+
   test('sending at once says whether everything got out', async () => {
     const { service, store } = await table();
     service.offline = true;

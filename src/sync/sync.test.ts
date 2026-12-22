@@ -698,6 +698,46 @@ describe('on a bad line: requests without an answer', () => {
     laptop.sync.release('a');
   });
 
+  test('a character that opens in the moment a newer copy is written keeps the copy it read', async () => {
+    const { laptop } = await laptopBehind();
+    const records = laptop.store.syncRecords.bind(laptop.store);
+    let downloaded = false;
+    laptop.store.syncRecords = () => {
+      downloaded = service.log.at(-1) === 'GET /characters/a';
+      if (downloaded) laptop.openId = { id: 'a', editing: true };
+      return records();
+    };
+    await laptop.sync.round(true);
+    expect(downloaded).toBe(true);
+    expect(await laptop.hp('a')).toBe('20');
+    expect((await records()).get('a')?.version).toBe(1);
+  });
+
+  test('deleted on another device, but changed here while the round was under way: it stays, and goes out', async () => {
+    const { laptop, ipad } = await laptopBehind(false);
+    const others = ['0', 'z'];
+    await laptop.store.put(...others.map((id) => character(id, '3')));
+    await laptop.sync.round(true);
+    await ipad.sync.round(true);
+    // The iPad saves the others again (their copies come in around the delete) and deletes "a".
+    for (const id of others) await ipad.store.put(character(id, '4', (await ipad.store.get(id))!));
+    await ipad.store.delete('a', (await ipad.store.syncRecords()).get('a'));
+    await ipad.sync.round(false);
+    service.silent = (request) => /^GET .characters.[0z]$/.test(request);
+    const round = laptop.sync.round(true);
+    await vi.waitFor(() => expect(service.hangingCount).toBe(1));
+    laptop.openId = { id: 'a', editing: true };
+    const before = await laptop.store.get('a');
+    if (before) await laptop.store.put(character('a', '15', before));
+    service.answerHanging();
+    await round;
+    expect(before).toBeDefined();
+    expect(laptop.removed).toEqual([]);
+    expect(await laptop.hp('a')).toBe('15');
+    await laptop.sync.round(false);
+    expect(service.characters.get(1)?.get('a')?.deleted).toBe(false);
+  });
+
   test('open on another device, learnt late: read only from then on, not "taken over"', async () => {
     const { laptop, ipad } = await laptopBehind(false);
     await ipad.sync.hold('a');

@@ -28,6 +28,8 @@ export abstract class SessionOpen extends SessionPoints {
 
   /** Counts the openings and closings: one that waited for the sync gives up when another came after it. */
   private turn = 0;
+  /** The last opening, done once its sheet is on screen (or it was given up). */
+  private arriving: Promise<unknown> = Promise.resolve();
 
   /**
    * Opens a saved character; false when it isn't saved here. Open in another tab, it shows only a line
@@ -39,7 +41,9 @@ export abstract class SessionOpen extends SessionPoints {
     this.opening = id;
     this.reading = null;
     try {
-      return await this.openNow(id, steal, () => this.turn === turn);
+      const arriving = this.openNow(id, steal, () => this.turn === turn);
+      this.arriving = Promise.allSettled([arriving]);
+      return await arriving;
     } finally {
       if (this.turn === turn) {
         this.opening = null;
@@ -130,7 +134,7 @@ export abstract class SessionOpen extends SessionPoints {
 
   /**
    * Waits for the sync's work until that time, and longer only while a question is on screen: which of two copies
-   * counts decides what opens.
+   * counts decides what opens. The answer gets its moment too: the synced copy the player took still has to come.
    */
   private async patiently(work: Promise<void>, until: number): Promise<void> {
     let done = false;
@@ -139,8 +143,10 @@ export abstract class SessionOpen extends SessionPoints {
     });
     const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
     await Promise.race([finished, pause(Math.max(0, until - Date.now()))]);
+    let last = until;
     const looking = async (): Promise<void> => {
-      if (done || !this.popUps.entries.length) return;
+      if (this.popUps.entries.length) last = Date.now() + this.patience;
+      if (done || Date.now() >= last) return;
       await Promise.race([finished, pause(LOOK_AGAIN_MS)]);
       return looking();
     };
@@ -238,9 +244,16 @@ export abstract class SessionOpen extends SessionPoints {
    * Its sheet takes no changes from the moment `put` starts, so no save can cross it.
    */
   protected async swapNewer(id: string, asked: boolean, put: () => Promise<boolean>): Promise<boolean> {
+    if (asked) {
+      // The player took this copy while the one from this device was opening already: after that, or their answer
+      // would be dropped and the question come again. (The opening has stopped waiting for the sync by now.)
+      await this.arriving;
+      await this.running;
+    }
     const open = this.current;
+    // Left meanwhile: nothing on screen to swap, the copy just comes in.
+    if (asked && !this.opening && open?.meta.id !== id) return put();
     if (this.opening === id || open?.meta.id !== id) return false;
-    if (asked) await this.running;
     const quiet = open.status === 'saved' && !this.dirty && !this.waiting.size && !this.popUps.entries.length;
     if (this.current !== open || !(asked ? open.status === 'saved' : quiet && !atThePage())) return false;
     open.status = 'opening';
@@ -253,7 +266,8 @@ export abstract class SessionOpen extends SessionPoints {
     const stored = written ? await this.store?.get(id) : undefined;
     if (!stored || this.current !== open) return written;
     this.client.close();
-    await this.openSheet(stored, null);
+    // Read only when another device turned out to have it while the copy was written.
+    await this.openSheet(stored, this.watching);
     return true;
   }
 

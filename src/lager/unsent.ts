@@ -16,6 +16,8 @@ export interface Unsent {
   count: number;
   /** When it was made (ms since 1970). */
   at: number;
+  /** A page loaded anew, or another tab, took it over to send it: what it holds is settled. */
+  settled?: boolean;
 }
 
 const KEY = 'mpmb-web.lager-unsent';
@@ -56,12 +58,22 @@ function write(storage: KeyValues | null, entries: readonly Unsent[]): void {
   }
 }
 
-/** A player's unsent changes, oldest first. Too old ones, whoever made them, go. */
+/** A player's unsent changes, oldest first, for this page to send. Too old ones, whoever made them, go. */
 export function loadUnsent(storage: KeyValues | null, player: string, now: number): Unsent[] {
   const all = read(storage);
-  const kept = all.filter((entry) => now - entry.at < KEEP_MS);
-  if (kept.length !== all.length) write(storage, kept);
+  const kept = all
+    .filter((entry) => now - entry.at < KEEP_MS)
+    .map((entry) => (entry.player === player ? { ...entry, settled: true } : entry));
+  if (all.length) write(storage, kept);
   return kept.filter((entry) => entry.player === player);
+}
+
+/**
+ * Whether a change may still grow by a later tap. Not once another tab took it over: the service applies a request's
+ * id once, so the tap would be lost if that tab gets through first. (Nor while nothing can be noted at all.)
+ */
+export function canGrow(storage: KeyValues | null, request: string): boolean {
+  return read(storage).some((entry) => entry.request === request && !entry.settled);
 }
 
 /** Notes a change, or its newer state. Reads first: another tab may have noted some of its own. */

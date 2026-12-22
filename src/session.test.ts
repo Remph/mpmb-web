@@ -606,6 +606,56 @@ describe('opening a character while the sync service gives no answer', () => {
     expect(opens(sent)[0]?.fields.Notes?.value).toBe('from the iPad');
     await session.close();
   });
+
+  test('the synced copy they picked takes a while to come: it still replaces this one, without asking again', async () => {
+    let engine: Promise<void> | undefined;
+    const { service, session, anna, sent } = await synced(PATIENCE, (c) => (c.type === 'open' ? engine : undefined));
+    savedElsewhere(service, anna);
+    service.offline = true;
+    await session.open(anna);
+    await session.change([{ edit: 'Notes', text: 'typed here' }]);
+    await session.close();
+    service.offline = false;
+    sent.length = 0;
+    // The list comes at once, the copy itself only while the engine opens the one from this device.
+    service.silent = (request) => request === `GET /characters/${anna}`;
+    let ready = (): void => undefined;
+    engine = new Promise((resolve) => (ready = resolve));
+    const opening = session.open(anna);
+    await answer(session, 'there');
+    await vi.waitFor(() => expect(session.current?.status).toBe('opening'));
+    service.answerHanging();
+    await new Promise((resolve) => setTimeout(resolve, PATIENCE));
+    engine = undefined;
+    ready();
+    await opening;
+    await vi.waitFor(() => expect(opens(sent).at(-1)?.fields.Notes?.value).toBe('from the iPad'));
+    await vi.waitFor(() => expect(session.current?.status).toBe('saved'));
+    await session.sync.round(true);
+    expect(session.popUps.entries).toHaveLength(0);
+    await session.close();
+  });
+
+  test('a question answered late still gets its moment for the copy the player took', async () => {
+    const { service, session, anna, sent } = await synced(300);
+    savedElsewhere(service, anna);
+    service.offline = true;
+    await session.open(anna);
+    await session.change([{ edit: 'Notes', text: 'typed here' }]);
+    await session.close();
+    service.offline = false;
+    sent.length = 0;
+    service.silent = (request) => request === `GET /characters/${anna}`;
+    const opening = session.open(anna);
+    await vi.waitFor(() => expect(session.popUps.entries).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await answer(session, 'there');
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    service.answerHanging();
+    await opening;
+    expect(opens(sent).map((c) => c?.fields.Notes?.value)).toEqual(['from the iPad']);
+    await session.close();
+  });
 });
 
 describe('changes on the open character (tech review 2026-11-04)', () => {

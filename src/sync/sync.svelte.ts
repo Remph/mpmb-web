@@ -436,6 +436,12 @@ export class Sync {
       download: (s) => this.download(store, s.id, false),
       clash: (s) => this.settle(store, s.id, s.server),
       remove: async (s) => {
+        // Changed here since the round began (its other steps can take long): the change wins, with the next full round.
+        const mine = await store.get(s.id);
+        if (mine && changedHere(mine.meta, (await store.syncRecords()).get(s.id))) {
+          this.fullSoon = true;
+          return false;
+        }
         await store.delete(s.id);
         if (this.host.open()?.id === s.id) this.host.removed(s.id);
         return true;
@@ -502,19 +508,23 @@ export class Sync {
     const meta = localMeta(full.meta, id, (await store.get(id))?.meta);
     if (!meta) return false;
     const data = await unpackData(full.data);
+    // Asked now, not when the round began: the character may have opened since.
+    const open = this.host.open();
+    const swaps = open?.id === id && open.editing;
     const put = async (): Promise<boolean> => {
       // Changed here while the copy was on its way: overwriting would lose that change without a word. The next full
       // round finds two copies that went apart and asks.
       const mine = clash ? undefined : await store.get(id);
       const record = mine && (await store.syncRecords()).get(id);
       if (mine && record && !record.deleted && changedHere(mine.meta, record)) return false;
+      // Opened since `swaps`: its sheet may have been read already, and its first save would overwrite
+      // this copy unseen. Nothing waits between here and the write.
+      const now = this.host.open();
+      if (!swaps && now?.id === id && now.editing) return false;
       const point = clash ? 'sync' : undefined;
       await store.putSynced({ meta, data }, { version: full.version, pushed: meta.updated }, point);
       return true;
     };
-    // Asked now, not when the round began: the character may have opened since.
-    const open = this.host.open();
-    const swaps = open?.id === id && open.editing;
     if (!(swaps ? await this.host.swap(id, clash, put) : await put())) {
       this.fullSoon = true;
       return false;

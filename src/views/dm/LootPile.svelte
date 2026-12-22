@@ -96,6 +96,8 @@
     problem = null;
     const sent = await rows.reduce<Promise<string[]>>(async (before, row) => {
       const done = await before;
+      // No answer for the row before: each further one would wait as long, with all the buttons off.
+      if (problem === d.lagerFailed) return done;
       const current = lager.lager;
       const plan = current && lootOps(row, current, fight.name, () => crypto.randomUUID());
       if (!plan) {
