@@ -1,0 +1,135 @@
+/* eslint-disable ts-patterns/no-magic-numbers -- rounds are the test data */
+import { describe, expect, it } from 'vitest';
+import { SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
+import type { TurnSend } from './protocol.ts';
+import { TurnStore } from './turns.svelte.ts';
+
+const turn = (round: number): TurnSend => ({ round, now: 'Bram', nowName: 'Wren', next: null, nextName: '' });
+
+const FORBIDDEN = 403;
+
+/** A service whose answers wait until the test lets them go. */
+function slowApi() {
+  const calls: string[] = [];
+  const waiting: (() => void)[] = [];
+  let failing = false;
+  const refused = new Set<number>();
+  const answer = (call: string, campaign: number) => {
+    calls.push(call);
+    return new Promise<void>((resolve, reject) =>
+      waiting.push(() => {
+        if (failing) reject(new SyncOffline());
+        else if (refused.has(campaign)) reject(new SyncRefused(FORBIDDEN, {}));
+        else resolve();
+      }),
+    );
+  };
+  const api = {
+    sendTurn: (campaign: number, sent: TurnSend) => answer(`send ${campaign} ${sent.round}`, campaign),
+    turns: () => (failing ? Promise.reject(new SyncOffline()) : Promise.resolve([])),
+    endTurns: (campaign: number) => answer(`end ${campaign}`, campaign),
+  } as unknown as SyncApi;
+  const release = async () => {
+    waiting.shift()?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  return { api, calls, release, fail: (on: boolean) => (failing = on), refused };
+}
+
+describe('TurnStore sending', () => {
+  it('sends one turn at a time, and only the newest of those that piled up', async () => {
+    const { api, calls, release } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    void store.send(1, turn(1));
+    void store.send(1, turn(2));
+    void store.send(1, turn(3));
+    await release();
+    await release();
+    expect(calls).toEqual(['send 1 1', 'send 1 3']);
+    expect(store.sent).toBe('sent');
+  });
+
+  it('doesn’t send a turn the service already has, and keeps an end behind another campaign’s turn', async () => {
+    const { api, calls, release } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    void store.send(1, turn(1));
+    await release();
+    void store.send(1, turn(1));
+    void store.send(2, turn(1));
+    void store.end(1);
+    await release();
+    await release();
+    expect(calls).toEqual(['send 1 1', 'send 2 1', 'end 1']);
+  });
+
+  it('says when a turn didn’t get through, and sends it again with the next change', async () => {
+    const { api, calls, release, fail } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    fail(true);
+    void store.send(1, turn(1));
+    await release();
+    expect(store.sent).toBe('offline');
+    fail(false);
+    void store.send(1, turn(1));
+    await release();
+    expect(calls).toEqual(['send 1 1', 'send 1 1']);
+    expect(store.sent).toBe('sent');
+  });
+
+  it('sends what didn’t get through once the service answers again, a fight’s end too', async () => {
+    const { api, calls, release, fail } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    void store.send(1, turn(1));
+    await release();
+    fail(true);
+    void store.end(1);
+    await release();
+    await store.refresh();
+    expect(calls).toEqual(['send 1 1', 'end 1']);
+    fail(false);
+    void store.refresh();
+    await release();
+    await release();
+    expect(calls).toEqual(['send 1 1', 'end 1', 'end 1']);
+    expect(store.sent).toBe('sent');
+    // Through: the next reads don't send it again.
+    await store.refresh();
+    expect(calls).toHaveLength(3);
+  });
+
+  it('sends the turn before again when the one after it may have arrived without an answer', async () => {
+    const { api, calls, release, fail } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    void store.send(1, turn(1));
+    await release();
+    fail(true);
+    void store.send(1, turn(2));
+    await release();
+    fail(false);
+    void store.send(1, turn(1));
+    await release();
+    expect(calls).toEqual(['send 1 1', 'send 1 2', 'send 1 1']);
+    expect(store.sent).toBe('sent');
+  });
+
+  it('isn’t held up by a campaign that refuses, and says so', async () => {
+    const { api, calls, release, refused } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    void store.send(1, turn(1));
+    await release();
+    refused.add(1);
+    // Moved to another campaign after losing the first one: its end is refused, the new one's turn goes out.
+    void store.end(1);
+    void store.send(2, turn(1));
+    await release();
+    expect(store.sent).toBe('sending');
+    await release();
+    void store.send(2, turn(2));
+    await release();
+    expect(calls).toEqual(['send 1 1', 'end 1', 'send 2 1', 'send 2 2']);
+    expect(store.sent).toBe('sent');
+    void store.send(1, turn(3));
+    await release();
+    expect(store.sent).toBe('refused');
+  });
+});

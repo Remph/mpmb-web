@@ -1,23 +1,34 @@
 <!--
-  The fight's loot pile (mock round 1, layout A's right column): what the fallen monsters dropped and what was found
-  afterwards, each "To the Lager" (the group's Lager, with its own ops: no change to the sync service in M19), and
-  "All to the Lager" in the head. A row sent says "In the Lager". Handing out to one player comes with M20.
+  The fight's loot pile: what the fallen monsters dropped and what was found afterwards, each "To the Lager" (the
+  campaign's Lager, with its own ops), and "All to the Lager" in the head. A row sent says "In the Lager". A single
+  magic item can also be handed out to the players (HandOutWindow); its row then follows the hand-out, with its
+  answers a tap away.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
-  import { withSent, type Fight, type Loot } from '../../dm/encounter.ts';
+  import { withOffer, withoutOffers, withSent, type Fight, type Loot } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { lootOps } from '../../dm/loot.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
+  import type { OfferStore } from '../../offers/offers.svelte.ts';
+  import { answered } from '../../offers/offers.ts';
+  import type { Offer } from '../../offers/protocol.ts';
+  import type { CampaignList } from '../../sync/campaigns.svelte.ts';
+  import HandOutWindow from './HandOutWindow.svelte';
 
   interface Props {
     fight: Fight;
     lager: LagerStore | null;
+    offers?: OfferStore | null;
+    campaigns?: CampaignList | null;
     d: DmTexts;
   }
 
-  let { fight, lager, d }: Props = $props();
+  let { fight, lager, offers = null, campaigns = null, d }: Props = $props();
+  /** The row whose hand-out window is open. */
+  let handing = $state<Loot | null>(null);
   /** What went wrong last: no group for a row, or no answer from the service. */
   let problem: string | null = $state(null);
   let sending = $state(false);
@@ -25,7 +36,51 @@
   // The Lager's groups are needed to know where a row goes: read them while the pile is on screen.
   $effect(() => lager?.watch());
 
-  const open = $derived(fight.loot.filter((row) => !row.sent));
+  /**
+   * A row's hand-out, while it counts: one taken back leaves the row free again. 'gone': the service no longer lists it
+   * (it ended over an hour ago).
+   */
+  const offerOf = (row: Loot): Offer | 'gone' | null => {
+    if (row.offer === undefined) return null;
+    const offer = offers?.find(row.offer);
+    if (!offer) return 'gone';
+    return offer.state === 'cancelled' ? null : offer;
+  };
+  // The service forgets a hand-out an hour after it ended, so a row taken back drops its mark now: later it would
+  // read "handed out" and could never go to the Lager.
+  $effect(() => {
+    const back = fight.loot
+      .filter((row) => row.offer !== undefined && offers?.find(row.offer)?.state === 'cancelled')
+      .map((row) => row.id);
+    if (!back.length) return;
+    untrack(() => {
+      const now = encounters.fight;
+      if (now) void encounters.setFight(withoutOffers(now, back));
+    });
+  });
+  const free = (row: Loot): boolean => !row.sent && offerOf(row) === null;
+  const open = $derived(fight.loot.filter(free));
+  /** One magic item (not a stack) goes to one player. */
+  const handable = (row: Loot): boolean => Boolean(offers?.on) && row.kind === 'magic' && row.count === 1;
+
+  /** The row's line once handed out: how the hand-out stands. */
+  function handedText(offer: Offer | 'gone'): string {
+    if (offer === 'gone') return d.handedGone;
+    if (offer.state === 'open')
+      return fill(d.handedWaiting, { answered: answered(offer), asked: offer.replies.length });
+    if (offer.state === 'contested') return d.handedContested;
+    if (offer.state === 'rolling') return d.handedRolling;
+    if (offer.state === 'won') return fill(d.handedWon, { name: offer.winner ?? '' });
+    if (offer.state === 'taken') return fill(d.handedTaken, { name: offer.winner ?? '' });
+    if (offer.state === 'lager') return d.inLager;
+    return d.handedGone;
+  }
+
+  async function handed(row: Loot, offer: Offer): Promise<void> {
+    handing = null;
+    const now = encounters.fight;
+    if (now) await encounters.setFight(withOffer(now, row.id, offer.id));
+  }
   const ready = $derived(Boolean(lager?.on && lager.lager));
 
   const kindText = (row: Loot) => d[`kind_${row.kind}`];
@@ -76,8 +131,22 @@
           </div>
           {#if row.sent}
             <span class="sent">{d.inLager}</span>
+          {:else if offerOf(row)}
+            {@const offer = offerOf(row)}
+            {#if offer}
+              <span class="sent">{handedText(offer)}</span>
+              {#if offer !== 'gone' && offers}
+                {@const store = offers}
+                <button type="button" class="link" onclick={() => (store.opened = offer.id)}>{d.handOutAnswers}</button>
+              {/if}
+            {/if}
           {:else}
-            <button type="button" disabled={!ready || sending} onclick={() => send([row])}>{d.toLager}</button>
+            <span class="moves">
+              {#if handable(row)}
+                <button type="button" disabled={offers?.busy} onclick={() => (handing = row)}>{d.handOut}</button>
+              {/if}
+              <button type="button" disabled={!ready || sending} onclick={() => send([row])}>{d.toLager}</button>
+            </span>
           {/if}
         </li>
       {/each}
@@ -93,6 +162,23 @@
     <p class="problem" role="alert">{problem}</p>
   {/if}
 </section>
+
+{#if handing && offers && campaigns}
+  {@const row = handing}
+  <HandOutWindow
+    {row}
+    key={`${fight.id}:${row.id}`}
+    {offers}
+    {campaigns}
+    onhanded={(offer) => void handed(row, offer)}
+    onlager={() => {
+      handing = null;
+      void send([row]);
+    }}
+    onclose={() => (handing = null)}
+    {d}
+  />
+{/if}
 
 <style>
   .panel {
@@ -156,6 +242,12 @@
     flex: none;
     color: var(--accent);
     font-weight: 700;
+  }
+
+  .moves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .sent {

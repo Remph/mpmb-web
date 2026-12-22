@@ -71,9 +71,10 @@ jobs:
         run: |
           docker exec "$MARIADB_CONTAINER" mariadb -uroot -proot-test -e "
             CREATE DATABASE mpmb_test; CREATE DATABASE mpmb_lager_test; CREATE DATABASE mpmb_app_test;
+            CREATE DATABASE mpmb_offers_test;
             CREATE USER 'mpmb'@'%' IDENTIFIED BY 'mpmb-test';
             GRANT ALL ON mpmb_test.* TO 'mpmb'@'%'; GRANT ALL ON mpmb_lager_test.* TO 'mpmb'@'%';
-            GRANT ALL ON mpmb_app_test.* TO 'mpmb'@'%';"
+            GRANT ALL ON mpmb_app_test.* TO 'mpmb'@'%'; GRANT ALL ON mpmb_offers_test.* TO 'mpmb'@'%';"
           pnpm test:db
 
       - name: Type check

@@ -50,7 +50,7 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
 
   // The line at the end of the tab, and the panel.
   const line = page.getByRole('region', { name: 'Lager' });
-  await expect(line).toContainText('shared by everyone with a sync code');
+  await expect(line).toContainText('shared by everyone who plays in it');
   await line.getByRole('button', { name: 'Open the Lager' }).click();
   const panel = page.getByRole('dialog', { name: 'Lager' });
   await expect(panel.getByText('The Lager is empty.')).toBeVisible();

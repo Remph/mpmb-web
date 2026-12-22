@@ -63,6 +63,11 @@
     aboveTabBar?: boolean;
     /** From 700 px: a panel down the right edge, full height (the Lager); a bottom sheet on phones. */
     side?: boolean;
+    /**
+     * Opens by itself, not on the player's tap: the focus goes to the window, not to its first button. Someone typing
+     * at that moment would press that button with their next space or Enter.
+     */
+    unasked?: boolean;
     children: Snippet;
     actions?: Snippet;
   }
@@ -77,6 +82,7 @@
     widest = false,
     aboveTabBar = false,
     side = false,
+    unasked = false,
     children,
     actions,
   }: Props = $props();
@@ -93,7 +99,7 @@
   $effect(() => {
     if (!dialog || dialog.open) return;
     dialog.showModal();
-    if (holdsKeyboardBack(document.activeElement, matchMedia('(pointer: coarse)').matches)) dialog.focus();
+    if (unasked || holdsKeyboardBack(document.activeElement, matchMedia('(pointer: coarse)').matches)) dialog.focus();
   });
 
   /**
@@ -310,6 +316,8 @@
     padding: 1rem 0.25rem 0.5rem 1.25rem;
     font-size: 1.125rem;
     line-height: 1.3;
+    /* A typed name can be one long word, wider than a phone's window. */
+    overflow-wrap: anywhere;
   }
 
   .eyebrow {
@@ -367,15 +375,24 @@
   }
 
   /*
+   * The page behind stays where it is while a window is open. A phone scrolls it under the sheet otherwise. On an
+   * iPad, taps and swipes in a long window (the Sheet menu) made the window change size instead of doing what they
+   * should; a swipe there scrolls the page behind it, which also folds Safari's bars away and back. Touch
+   * screens only above phone widths: a tablet's scroll bars float, so hiding them moves nothing, while a laptop's
+   * page would shift sideways by its scroll bar's width. On screen only: the lock is about scrolling, and a page
+   * printed while a window is open (Ctrl+P, the share sheet) keeps its own overflow.
+   */
+  @media screen and (max-width: 699px), screen and (pointer: coarse) {
+    :global(html:has(dialog[open])) {
+      overflow: hidden;
+    }
+  }
+
+  /*
    * Phones: every window comes up from the bottom edge, full width, where the thumb
    * is, and the buttons share the bottom row. No drag handle: it would promise a swipe that isn't there.
    */
   @media (max-width: 699px) {
-    /* The page behind stays where it is while a window is open (a phone scrolls it under the sheet otherwise). */
-    :global(html:has(dialog[open])) {
-      overflow: hidden;
-    }
-
     dialog,
     dialog.wide,
     dialog.widest {

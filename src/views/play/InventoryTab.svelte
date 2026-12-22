@@ -9,6 +9,7 @@
   import type { MagicItemDetail } from '../../engine/magic-item-text.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
+  import type { LagerSheet } from '../../lager/take-store.ts';
   import type { Potion } from '../../play/potions.ts';
   import { readInventory, valueOf } from '../../play/read.ts';
   import type { GearItem } from '../../play/read.ts';
@@ -21,8 +22,11 @@
 
   interface Props {
     fields: FieldViews;
+    characterId: string;
     disabled: boolean;
     change: (steps: Step[]) => void;
+    /** `change` for a character by id, after the Lager answered (session.changeOn). */
+    changeOn: LagerSheet['change'];
     /** MPMB's lists, for "Change magic items". */
     load: () => Promise<BuilderInfo | null>;
     /** One magic item's full entry from MPMB's list, for the Lager. */
@@ -32,7 +36,7 @@
     t: Texts;
   }
 
-  let { fields, disabled, change, load, magicItem, lager, t }: Props = $props();
+  let { fields, characterId, disabled, change, changeOn, load, magicItem, lager, t }: Props = $props();
   const mpmb: MpmbMagicItems = {
     get available() {
       return !disabled;
@@ -41,6 +45,25 @@
     item: (name) => magicItem(name),
   };
   const inventory = $derived(readInventory(fields));
+  /** The sheet as the Lager's Take and Store see it; a getter each, so they read the sheet as it is now. */
+  const sheet: LagerSheet = {
+    get id() {
+      return characterId;
+    },
+    get name() {
+      return valueOf(fields, 'PC Name').trim();
+    },
+    get fields() {
+      return fields;
+    },
+    get inventory() {
+      return inventory;
+    },
+    get disabled() {
+      return disabled;
+    },
+    change: (id, steps) => changeOn(id, steps),
+  };
 
   /** The healing potion whose Drink button was tapped: a gear row's, or a magic item's. */
   let drinking: Drinking | null = $state(null);
@@ -86,7 +109,7 @@
   </section>
 {/if}
 
-{#if lager}<LagerLine store={lager} {mpmb} {t} />{/if}
+{#if lager}<LagerLine store={lager} {mpmb} {sheet} {t} />{/if}
 
 <style>
   .panel {

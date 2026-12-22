@@ -1,10 +1,12 @@
-// The group's Lager as the open page keeps it: read from the sync service, asked again every few seconds
-// while someone looks at it, and changed by small ops. A change shows at once (applyOps) and is replaced by the
-// service's answer; one that doesn't get through is dropped again at the next read, and the panel says so.
+// A campaign's Lager as the open page keeps it: read from the sync service, asked again every few seconds
+// while someone looks at it, and changed by small ops. Which campaign follows the open character's setting; a
+// character without one (and the game master's area) gets the player's first campaign, as the service picks it.
+// A change shows at once (applyOps) and is replaced by the service's answer; one that doesn't get through is
+// dropped again at the next read, and the panel says so.
 //
 // The Lager needs the player's sync code (the token), but not auto sync: it is the group's, not a try-out on one
 // device, so it talks to the service even while this device's auto sync is off.
-import { SyncOffline, type SyncApi } from '../sync/api.ts';
+import { CAP_REACHED, SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
 import { applyOps, isLager, withRarities, type Lager, type Op } from './lager.ts';
 
 const DEFAULT_POLL_MS = 5_000;
@@ -21,8 +23,15 @@ export function pollMs(setting: string | undefined): number {
  */
 export const LAGER_POLL_MS = pollMs(import.meta.env.VITE_LAGER_POLL_MS as string | undefined);
 
-/** off: no sync code on this device. offline: no answer (shows the last copy, read only). */
-export type LagerStatus = 'off' | 'loading' | 'ready' | 'offline' | 'error';
+/**
+ * off: no sync code on this device. none: the open character plays in no campaign, so there is no Lager. outside:
+ * the service says the player isn't in that campaign (taken out of it, or in no campaign yet). offline: no answer
+ * (shows the last copy, read only).
+ */
+export type LagerStatus = 'off' | 'none' | 'outside' | 'loading' | 'ready' | 'offline' | 'error';
+
+/** Whose Lager: a campaign's id, 'none' for no campaign, or null for the player's first one (the service picks). */
+export type LagerCampaign = number | 'none' | null;
 
 export class LagerStore {
   lager: Lager | null = $state(null);
@@ -48,13 +57,22 @@ export class LagerStore {
   private confirmed: Lager | null = null;
   /** Changes made so far: a read that started before the newest one may answer with the Lager from before it. */
   private changes = 0;
+  /** The campaign the Lager above belongs to: another one starts over (its version means nothing for this one). */
+  private shown: LagerCampaign = null;
 
   constructor(
     private readonly api: SyncApi,
     /** The player's name, or null without a sync code. */
     private readonly player: () => string | null,
     private readonly clock: () => number = Date.now,
+    /** Which campaign's Lager to show (the open character's). */
+    private readonly campaign: () => LagerCampaign = () => null,
   ) {}
+
+  /** The campaign the Lager shows now. */
+  get of(): LagerCampaign {
+    return this.campaign();
+  }
 
   get on(): boolean {
     return this.player() !== null;
@@ -71,21 +89,31 @@ export class LagerStore {
       this.status = 'off';
       return;
     }
+    const campaign = this.campaign();
+    if (campaign !== this.shown) this.startOver(campaign);
+    if (campaign === 'none') {
+      this.status = 'none';
+      return;
+    }
     // A change on its way answers with the newest Lager anyway; a read now could show the state before it.
     if (this.sending) return;
     const changes = this.changes;
     try {
-      const answer = await this.api.lager(this.lager?.version ?? null);
+      const answer = await this.api.lager(this.lager?.version ?? null, campaign);
       // A change made meanwhile may have been answered already: this older read would undo it on screen until the
       // next one, and a player who sees their "+1" vanish taps it again. The next read brings the news anyway.
-      if (this.sending || this.changes !== changes) return;
+      // Another campaign chosen meanwhile: this answer is the old one's.
+      if (this.sending || this.changes !== changes || this.shown !== campaign) return;
       if (isLager(answer)) {
         this.confirmed = withRarities(answer);
         this.lager = this.confirmed;
       }
       if (this.lager) this.status = 'ready';
     } catch (error) {
-      this.status = error instanceof SyncOffline ? 'offline' : 'error';
+      // 403 on a Lager read means "not in this campaign": that lasts until the admin or the player changes something,
+      // so "try again later" would send them round in circles.
+      if (error instanceof SyncRefused && error.status === CAP_REACHED) this.status = 'outside';
+      else this.status = error instanceof SyncOffline ? 'offline' : 'error';
     }
   }
 
@@ -114,12 +142,13 @@ export class LagerStore {
   /** Sends changes; they show at once. Resolves false when they didn't reach the service (and were dropped). */
   change(ops: readonly Op[]): Promise<boolean> {
     const player = this.player();
-    if (!this.lager || player === null || !ops.length) return Promise.resolve(false);
+    const campaign = this.shown;
+    if (!this.lager || player === null || !ops.length || campaign === 'none') return Promise.resolve(false);
     this.lager = applyOps(this.lager, ops, player, this.clock());
     this.changes += 1;
     this.sending += 1;
     const before = this.queue;
-    const sent = this.send(before, ops);
+    const sent = this.send(before, ops, campaign);
     this.queue = this.settle(sent);
     return sent;
   }
@@ -141,14 +170,17 @@ export class LagerStore {
     }
   }
 
-  /** Sends once the changes before have gone out. */
-  private async send(before: Promise<void>, ops: readonly Op[]): Promise<boolean> {
+  /** Sends once the changes before have gone out, to the campaign whose Lager they were made in. */
+  private async send(before: Promise<void>, ops: readonly Op[], campaign: number | null): Promise<boolean> {
     await before;
     try {
-      const answer = await this.post(ops);
+      const answer = await this.post(ops, campaign);
+      // The player moved on to another campaign's Lager meanwhile: the change went where it was made, the screen
+      // stays on the new one.
+      const here = this.shown === campaign;
       // Only the last change's answer: an earlier one would undo on screen what the player did since.
-      if (isLager(answer)) this.confirmed = withRarities(answer);
-      if (isLager(answer) && this.sending === 1) this.lager = this.confirmed;
+      if (isLager(answer) && here) this.confirmed = withRarities(answer);
+      if (isLager(answer) && here && this.sending === 1) this.lager = this.confirmed;
       this.status = 'ready';
       this.failed = false;
       if (this.sending === 1) this.sentAt = this.clock();
@@ -166,14 +198,24 @@ export class LagerStore {
    * One request, sent a second time when no answer came: the answer may be what got lost, and the request's id makes
    * the service apply it once either way, so a "+1" never counts twice.
    */
-  private async post(ops: readonly Op[]): Promise<unknown> {
+  private async post(ops: readonly Op[], campaign: number | null): Promise<unknown> {
     const request = crypto.randomUUID();
     try {
-      return await this.api.changeLager(ops, request);
+      return await this.api.changeLager(ops, request, campaign);
     } catch (error) {
       if (!(error instanceof SyncOffline)) throw error;
-      return await this.api.changeLager(ops, request);
+      return await this.api.changeLager(ops, request, campaign);
     }
+  }
+
+  /** Another campaign: nothing of the last one's Lager stays on screen. */
+  private startOver(campaign: LagerCampaign): void {
+    this.shown = campaign;
+    this.lager = null;
+    this.confirmed = null;
+    this.sentAt = null;
+    this.failed = false;
+    this.status = 'loading';
   }
 
   /** After a change that didn't get through: back to the service's last copy, then ask for a newer one. */

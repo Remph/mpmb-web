@@ -11,6 +11,9 @@
   import LookWindow from './views/LookWindow.svelte';
   import AboutWindow from './views/AboutWindow.svelte';
   import SettingsWindow from './views/SettingsWindow.svelte';
+  import JoinWindow from './views/sync/JoinWindow.svelte';
+  import OfferLayer from './views/offers/OfferLayer.svelte';
+  import TurnBar from './views/turns/TurnBar.svelte';
   import { look } from './look.svelte.ts';
   import { guide } from './guide/guide.svelte.ts';
   import { sheetColor } from './look.ts';
@@ -101,7 +104,20 @@
   /** The game master's area ("#/dm…"), or null: a place of its own, beside the characters. */
   let dmAt = $state<DmPlace | null>(null);
 
+  // An invite link from the admin page: "#/join/<token>", a base64url token. "#/join/k7Qm2x-V_9" passes,
+  // "#/join/" and "#/join/a/b" don't.
+  const JOIN_ROUTE = /^#\/join\/([\w-]+)$/;
+  /** The invite the address brought, until the player joins or says not now. */
+  let invite = $state<string | null>(null);
+
   async function route() {
+    const join = JOIN_ROUTE.exec(location.hash);
+    if (join?.[1]) {
+      invite = join[1];
+      // Out of the address bar and the history at once: the link works once, and a reload or Back shouldn't
+      // offer it again (or show it to whoever looks at the screen later).
+      history.replaceState(null, '', '#/');
+    }
     const dm = dmPlace(location.hash);
     if (dm) {
       if (session.current) await session.close();
@@ -126,6 +142,17 @@
   }
 
   void session.start().then(route);
+
+  /**
+   * Shows a character from outside the list (a won hand-out goes into it): the address changes without a hashchange,
+   * so the route runs once, here. True once it is open.
+   */
+  async function openCharacter(id: string): Promise<boolean> {
+    if (session.current?.meta.id === id) return true;
+    history.pushState(null, '', `#/character/${encodeURIComponent(id)}`);
+    await route();
+    return session.current?.meta.id === id;
+  }
 
   /**
    * The Build screen comes as a script of its own, loaded the first time it opens: it
@@ -180,7 +207,14 @@
 
 {#if dmAt}
   {#await dmViewModule() then { default: DmView }}
-    <DmView place={dmAt} {lang} lager={session.lager} />
+    <DmView
+      place={dmAt}
+      {lang}
+      lager={session.lager}
+      offers={session.offers}
+      campaigns={session.campaigns}
+      turns={session.turns}
+    />
   {:catch err}
     <p class="load-failed" role="alert">
       {fill(t.unexpectedError, { reason: reasonOf(err) })}
@@ -234,6 +268,9 @@
   {#if about}
     <AboutWindow onclose={() => (about = false)} {t} />
   {/if}
+  {#if invite}
+    <JoinWindow {session} {invite} onclose={() => (invite = null)} {t} />
+  {/if}
 
   <main>
     {#if missing}
@@ -264,6 +301,8 @@
   </main>
 {/if}
 
+<TurnBar {session} {t} />
+<OfferLayer {session} {openCharacter} {t} />
 <PopUpLayer popUps={session.popUps} {t} />
 
 <style>

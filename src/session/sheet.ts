@@ -426,6 +426,17 @@ export abstract class SessionSheet extends SessionOpen {
   }
 
   /**
+   * `change` for one character by id, for work that waited for something else first (the Lager's answer): the player
+   * may have opened another character meanwhile, whose rows the steps don't mean. Its fields once MPMB is done, or
+   * null when that character isn't the open one (any more).
+   */
+  async changeOn(id: string, steps: Step[]): Promise<FieldViews | null> {
+    if (this.current?.meta.id !== id) return null;
+    await this.change(steps);
+    return this.current?.meta.id === id ? this.current.fields : null;
+  }
+
+  /**
    * The worker's fields with the values of changes still waiting in line on top. Without them the
    * worker's update after the first of several quick taps would show the old count again, and the
    * next tap would count from there. Waiting values are absolute (a click is stored as the value it

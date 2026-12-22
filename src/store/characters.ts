@@ -40,6 +40,11 @@ export interface CharacterMeta {
   sheetUpdate?: SheetUpdate;
   /** Homebrew the app adds on top of MPMB's sheet (never in a PDF); see src/homebrew/. */
   homebrew?: CharacterHomebrew;
+  /**
+   * The campaign the character plays in (its id at the sync service), 'none' for none; unset, the player's first
+   * campaign. It picks the Lager the character's Inventory shows.
+   */
+  campaign?: number | 'none';
 }
 
 /**
@@ -385,11 +390,14 @@ function classLine(data: CharacterData): string {
   return classes && level && !HAS_LEVEL.test(classes) ? `${classes} ${level}` : classes;
 }
 
-/** The list entry for a character, from its sheet. `before` keeps the id, creation date and last update. */
+/**
+ * The list entry for a character, from its sheet. `before` keeps the id, creation date, the app's own values
+ * (sheet update, homebrew, campaign) and the last backup.
+ */
 export function describeCharacter(
   data: CharacterData,
   addOns: AddOns,
-  before: Pick<CharacterMeta, 'id' | 'created' | 'sheetUpdate' | 'homebrew' | 'lastBackup'> | null,
+  before: Pick<CharacterMeta, 'id' | 'created' | 'sheetUpdate' | 'homebrew' | 'campaign' | 'lastBackup'> | null,
   now = new Date(),
 ): CharacterMeta {
   const portrait = data.images?.portrait?.thumb;
@@ -397,12 +405,16 @@ export function describeCharacter(
   const sheetUpdate = before?.sheetUpdate;
   const homebrew = before?.homebrew;
   const lastBackup = before?.lastBackup;
+  // The campaign is the player's choice in the Sheet menu, not on the sheet: every save rewrites the meta from the
+  // sheet, so without this the next change put the character back into the first campaign's Lager.
+  const campaign = before?.campaign;
   return {
     ...(portrait ? { portrait } : {}),
     ...(color ? { color } : {}),
     ...(sheetUpdate ? { sheetUpdate: { ...sheetUpdate } } : {}),
     // A copy, for the same reason as the add-ons below.
     ...(homebrew ? { homebrew: copyHomebrew(homebrew) } : {}),
+    ...(campaign !== undefined ? { campaign } : {}),
     ...(lastBackup ? { lastBackup } : {}),
     id: before?.id ?? crypto.randomUUID(),
     name: textOf(data, 'PC Name'),

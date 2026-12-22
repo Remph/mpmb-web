@@ -69,6 +69,13 @@ describe('describeCharacter', () => {
     expect(describeCharacter(sheetOf({}), NO_ADD_ONS, null)).not.toHaveProperty('homebrew');
   });
 
+  test('keeps the campaign across saves, also None', () => {
+    const before = { id: 'a', created: '2026-01-01T00:00:00.000Z' };
+    expect(describeCharacter(sheetOf({}), NO_ADD_ONS, { ...before, campaign: 3 }).campaign).toBe(3);
+    expect(describeCharacter(sheetOf({}), NO_ADD_ONS, { ...before, campaign: 'none' }).campaign).toBe('none');
+    expect(describeCharacter(sheetOf({}), NO_ADD_ONS, before)).not.toHaveProperty('campaign');
+  });
+
   test('keeps the effects and the mark on attacks against the character, as copies', () => {
     const applied = {
       ac: { field: 1 as const, before: '', beforeNote: '', value: '2', note: 'Shield Stance' },

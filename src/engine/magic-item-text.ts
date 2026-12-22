@@ -12,6 +12,8 @@ export interface MagicItemFields {
   type?: string;
   rarity?: string;
   attunement?: boolean;
+  /** Who can use it ("Requires Attunement by a Cleric, Druid, or Paladin"); the rules text doesn't repeat it. */
+  prerequisite?: string;
   /** The rules text as the book has it. */
   descriptionFull?: FullText;
   /** A shorter text MPMB writes when there is room for more than `description`. */
@@ -60,6 +62,7 @@ export const magicItemScript = (name: string): string => `(function () {
     return {
       name: text(o.name), type: text(o.type), rarity: text(o.rarity),
       attunement: o.attunement === undefined ? undefined : Boolean(o.attunement),
+      prerequisite: text(o.prerequisite),
       descriptionFull: full(o.descriptionFull), descriptionLong: text(o.descriptionLong),
       description: text(o.description)
     };

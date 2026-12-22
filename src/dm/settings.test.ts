@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings } from './settings.ts';
 
-const rest = { party: [], blocks: 'one', rollEach: false };
+const NO_TURNS = { on: false, campaign: null, cast: {} };
+const rest = { party: [], blocks: 'one', rollEach: false, turns: NO_TURNS };
 
 describe('the area settings', () => {
   it('start with metres, no dice, no party and one stat block', () => {
@@ -23,6 +24,15 @@ describe('the area settings', () => {
       party: ['Ana', 'Bo'],
       blocks: 'all',
       rollEach: true,
+      turns: NO_TURNS,
     });
+  });
+
+  it('keep who plays whom per campaign, and drop what isn’t a name', () => {
+    const stored = JSON.stringify({
+      turns: { on: true, campaign: 2, cast: { '2': { Wren: 'Bram', Pip: '' }, '3': { Wren: 4 }, '4': 'x' } },
+    });
+    expect(parseSettings(stored).turns).toEqual({ on: true, campaign: 2, cast: { '2': { Wren: 'Bram', Pip: '' } } });
+    expect(parseSettings('{"turns":{"on":"yes","campaign":"2","cast":[]}}').turns).toEqual(NO_TURNS);
   });
 });

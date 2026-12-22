@@ -4,6 +4,7 @@
 // The routes, all JSON except the admin page:
 //   GET    /health                    how the service runs; no login
 //   POST   /login                     {code, device} -> {token, player, device}
+//   POST   /invite                    {invite} -> {player, expires, campaigns}: what a link is for; no login
 //   POST   /join                      {invite, device} -> {code, token, player, device, campaigns}; no login
 //   GET    /campaigns                 where the player plays or leads, with each campaign's players
 //   GET    /devices                   the player's devices
@@ -16,16 +17,26 @@
 //   DELETE /characters/:id/lease      let go
 //   GET    /lager?campaign=c&since=n  campaign c's Lager; only {version} when it is still at n
 //   POST   /lager                     {campaign, ops: [...], request?} -> the Lager after them (a request id counts once)
+//   GET    /offers                    running hand-outs of the player's campaigns (and those ended in the last hour)
+//   POST   /offers                    {campaign, name, rarity?, note?, to?, request?} the game master offers an item
+//   POST   /offers/:id/answer         {want} Want or Pass;  POST /offers/:id/roll  a roll-off's d20
+//   POST   /offers/:id/decide         {winner} | {roll} | {lager} | {cancel}, the game master
+//   POST   /offers/:id/taken          {place, name?} the winner put it into a character, the Lager lists it there
+//   GET    /turns                     where the player has the turn or is next, in the game master's fights
+//   PUT    /turns/:campaign           {round, now, nowName, next, nextName} the game master, after each turn
+//   DELETE /turns/:campaign           the fight ended
 //   GET    /admin, POST /admin        the admin page (groups, campaigns, players and their invite links)
 //   GET    /admin/fonts/:name.woff2   the admin page's letters
 // Without a campaign, /lager means the player's oldest campaign (apps from before campaigns).
-// Everything but /health, /login, /join and /admin needs "Authorization: Bearer <token>".
+// Everything but /health, /login, /invite, /join and /admin needs "Authorization: Bearer <token>".
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
 import { adminFont } from './admin-fonts.ts';
 import { forgetOldTries } from './attempts.ts';
-import { campaignFor, campaignParam, campaigns, join } from './campaigns.ts';
+import { campaignFor, campaignParam, campaigns, invitePreview, join } from './campaigns.ts';
+import { endTurns, myTurns, sendTurn } from './turns.ts';
+import { answerOffer, decideOffer, listOffers, makeOffer, rollOffer, takeOffer } from './offers.ts';
 import { connect, migrate, type Db } from './db.ts';
 import { changeLager, readLager, sinceOf } from './lager.ts';
 import { databaseDebug, health, type ConnectedDebug, type DatabaseDebug, type DatabaseState } from './health.ts';
@@ -117,6 +128,28 @@ export function partsOf(url: string | undefined): string[] {
   }
 }
 
+/** The hand-out routes (offers.ts). */
+function offerRoute(
+  context: Context,
+  device: Device,
+  method: string,
+  id: string | undefined,
+  sub: string | undefined,
+  body: Record<string, unknown>,
+): Promise<unknown> {
+  if (id === undefined && method === 'GET') return listOffers(context, device);
+  if (id === undefined && method === 'POST') return makeOffer(context, device, body);
+  const routes: Record<string, () => Promise<unknown>> = {
+    answer: () => answerOffer(context, device, id, body),
+    roll: () => rollOffer(context, device, id),
+    decide: () => decideOffer(context, device, id, body),
+    taken: () => takeOffer(context, device, id, body),
+  };
+  const route = method === 'POST' && sub !== undefined && Object.hasOwn(routes, sub) ? routes[sub] : undefined;
+  if (!route) throw new Refusal(NOT_FOUND, 'not found');
+  return route();
+}
+
 /** One request that needs a signed-in device, routed by method and path. Returns the answer's body. */
 async function signedIn(context: Context, device: Device, req: IncomingMessage, parts: string[]): Promise<unknown> {
   const [what, id, sub, ...more] = parts;
@@ -137,6 +170,12 @@ async function signedIn(context: Context, device: Device, req: IncomingMessage, 
   if (what === 'lager' && id === undefined && method === 'POST') {
     const campaign = await campaignFor(context, device, campaignParam(body.campaign));
     return changeLager(context, device, campaign, body);
+  }
+  if (what === 'offers') return offerRoute(context, device, method, id, sub, body);
+  if (what === 'turns' && sub === undefined) {
+    if (id === undefined && method === 'GET') return myTurns(context, device);
+    if (id !== undefined && method === 'PUT') return sendTurn(context, device, id, body);
+    if (id !== undefined && method === 'DELETE') return endTurns(context, device, id);
   }
   if (what !== 'characters') throw new Refusal(NOT_FOUND, 'not found');
   if (id === undefined && method === 'GET') return listCharacters(context, device);
@@ -246,6 +285,11 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
         // Anyone may call /login, so it reads no more than a sign-in needs.
         const body = await readJson(req, FORM_LIMIT);
         return sendJson(res, OK, await login(context, body, addressOf(req)), cors);
+      }
+      if (parts[0] === 'invite' && parts.length === 1 && req.method === 'POST') {
+        // Anyone may ask what an invite link is for; the link itself is the secret.
+        const body = await readJson(req, FORM_LIMIT);
+        return sendJson(res, OK, await invitePreview(context, body, addressOf(req)), cors);
       }
       if (parts[0] === 'join' && parts.length === 1 && req.method === 'POST') {
         // Anyone may call /join too: an invite link and a device name.

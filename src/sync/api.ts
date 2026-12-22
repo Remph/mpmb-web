@@ -1,6 +1,8 @@
 // The sync service's routes as the app calls them (server/README.md has the table). Every answer is JSON; a
 // refusal comes as a SyncRefused with its status, a request that never got an answer (offline, the service down,
 // too slow) as SyncOffline, so the app can tell "try again later" from "the service said no".
+import type { Offer } from '../offers/protocol.ts';
+import type { TurnNews, TurnSend } from '../turns/protocol.ts';
 
 /**
  * Where the service runs, named when the app is built (VITE_SYNC_URL), usually its own subdomain, since many hosts
@@ -51,6 +53,39 @@ export interface SyncDevice {
   lastSeen: number;
   current: boolean;
 }
+
+/** A campaign the player plays in or runs, as the service lists it. */
+export interface Campaign {
+  id: number;
+  name: string;
+  /** The group's name. */
+  group: string;
+  /** The game master's name ('' while the campaign has none). */
+  gm: string;
+  /** Whether this player is its game master. */
+  leads: boolean;
+  /** The players' names. */
+  players: string[];
+}
+
+/** What an invite link is for, asked before it is used: whose it is, their campaigns, and when it runs out (ms). */
+export interface InvitePreview {
+  player: string;
+  expires: number;
+  campaigns: Campaign[];
+}
+
+/** What an invite link gives this device: the player's new code (shown once), and the device's sign-in. */
+export interface JoinAnswer {
+  code: string;
+  token: string;
+  player: string;
+  device: number;
+  campaigns: Campaign[];
+}
+
+/** The game master's call on an offer (POST /offers/:id/decide). */
+export type OfferDecision = { winner: string } | { roll: true } | { lager: true } | { cancel: true };
 
 /** The service answered with an error status (the constants above). */
 export class SyncRefused extends Error {
@@ -129,6 +164,24 @@ export class SyncApi {
     return this.call('POST', '/login', { code, device });
   }
 
+  /**
+   * Opens an invite link: the service makes the player's code, signs this device in with it and answers with both,
+   * once. The invite works only this one time.
+   */
+  join(invite: string, device: string): Promise<JoinAnswer> {
+    return this.call('POST', '/join', { invite, device });
+  }
+
+  /** What an invite link is for; uses nothing up. */
+  invite(invite: string): Promise<InvitePreview> {
+    return this.call('POST', '/invite', { invite });
+  }
+
+  /** The campaigns this player plays in or runs. */
+  async campaigns(): Promise<Campaign[]> {
+    return (await this.call<{ campaigns: Campaign[] }>('GET', '/campaigns')).campaigns;
+  }
+
   devices(): Promise<{ player: string; devices: SyncDevice[] }> {
     return this.call('GET', '/devices');
   }
@@ -161,16 +214,74 @@ export class SyncApi {
     return this.call('DELETE', `/characters/${encodeURIComponent(id)}/lease`);
   }
 
-  /** The group's Lager; only `{version}` when it is still at `since`. */
-  lager(since: number | null): Promise<unknown> {
-    return this.call('GET', since === null ? '/lager' : `/lager?since=${since}`);
+  /**
+   * A campaign's Lager; only `{version}` when it is still at `since`. Without a campaign the service answers with the
+   * player's first one.
+   */
+  lager(since: number | null, campaign: number | null = null): Promise<unknown> {
+    const query = new URLSearchParams();
+    if (campaign !== null) query.set('campaign', String(campaign));
+    if (since !== null) query.set('since', String(since));
+    const text = query.toString();
+    return this.call('GET', text ? `/lager?${text}` : '/lager');
   }
 
   /**
-   * Changes to the Lager; the answer is the Lager after them. `request` names this request: sent again with the same
-   * one after a lost answer, the service applies it only once.
+   * Changes to a campaign's Lager; the answer is the Lager after them. `request` names this request: sent again with
+   * the same one after a lost answer, the service applies it only once.
    */
-  changeLager(ops: readonly object[], request: string): Promise<unknown> {
-    return this.call('POST', '/lager', { ops, request });
+  changeLager(ops: readonly object[], request: string, campaign: number | null = null): Promise<unknown> {
+    return this.call('POST', '/lager', campaign === null ? { ops, request } : { campaign, ops, request });
+  }
+
+  /** The hand-outs of the player's campaigns that still run, and those that ended within the last hour. */
+  async offers(): Promise<Offer[]> {
+    return (await this.call<{ offers: Offer[] }>('GET', '/offers')).offers;
+  }
+
+  /** The game master offers an item to a campaign's players, or gives it to one of them (`to`); once per `request`. */
+  offer(item: {
+    campaign: number;
+    name: string;
+    rarity?: string;
+    note?: string;
+    to?: string | null;
+    request?: string;
+  }): Promise<Offer> {
+    return this.call('POST', '/offers', item);
+  }
+
+  answerOffer(id: number, want: boolean): Promise<Offer> {
+    return this.call('POST', `/offers/${id}/answer`, { want });
+  }
+
+  /** A roll-off's d20, rolled by the service. */
+  rollOffer(id: number): Promise<Offer> {
+    return this.call('POST', `/offers/${id}/roll`, {});
+  }
+
+  /** The game master's call on an offer: a winner, a roll-off, the Lager, or taking it back. */
+  decideOffer(id: number, decision: OfferDecision): Promise<Offer> {
+    return this.call('POST', `/offers/${id}/decide`, decision);
+  }
+
+  /** The winner put the item into a character (`place`, its name), by the name the sheet gave it. */
+  takeOffer(id: number, place: string, name: string): Promise<Offer> {
+    return this.call('POST', `/offers/${id}/taken`, { place, name });
+  }
+
+  /** Where this player has the turn or is next, in the game masters' fights. */
+  async turns(): Promise<TurnNews[]> {
+    return (await this.call<{ turns: TurnNews[] }>('GET', '/turns')).turns;
+  }
+
+  /** The game master's fight after a turn, for the players' "Your turn" bars. */
+  async sendTurn(campaign: number, turn: TurnSend): Promise<void> {
+    await this.call('PUT', `/turns/${campaign}`, turn);
+  }
+
+  /** The game master's fight ended: the players' bars go away. */
+  async endTurns(campaign: number): Promise<void> {
+    await this.call('DELETE', `/turns/${campaign}`, {});
   }
 }
