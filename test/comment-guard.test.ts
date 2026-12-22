@@ -21,7 +21,7 @@ const TEST_NAME = /\b(?:it|test|describe)\(\s*(['"`])(?:\\.|(?!\1).)*\1/g;
 
 /** What tells a comment's history, each with an example. The owner's GitHub name is fine as part of an address. */
 const HISTORY: readonly (readonly [RegExp, string])[] = [
-  [/\bNick\b/, 'Nick wanted it'],
+  [/\bNick\b/, 'Nick'],
   [/(?<!github\.com\/)\bRemph\b(?!\/)/, "Remph's pick"],
   [/\bthe owner\b/, 'as the owner chose'],
   [/\bmock(?:-?ups?\b| [A-Z]\b| round)/i, 'as in mock B'],
