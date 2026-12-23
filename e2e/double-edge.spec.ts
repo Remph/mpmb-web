@@ -2,6 +2,7 @@
 // its homebrew switch on, the advantage window offers three d20 too, the roll shows two arrows, and the mark
 // stays after a reload. The PDF's own boxes show plain advantage.
 import { expect, test } from '@playwright/test';
+import { kept } from './kept.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -44,6 +45,7 @@ test('a skill marked with double advantage shows two arrows, also after a reload
   await expect(stealth.locator('.edge > [aria-hidden="true"]')).toHaveText('▲▲Adv');
   await expect(stealth).toHaveAccessibleName(/double advantage/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await kept(page, '"doubleEdges"');
 
   await page.reload();
   await expect(page.locator('button.skill', { hasText: 'Stealth' }).locator('.edge > [aria-hidden="true"]')).toHaveText(
