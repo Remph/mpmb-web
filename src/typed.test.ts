@@ -284,6 +284,62 @@ describe('a text box that applies when the player leaves it', () => {
     expect(chrome.applied).toEqual(['+9']);
   });
 
+  it('another place opens (Back) with the cursor still in it: applies then, and not again when it goes', async () => {
+    const { box, applied, remove } = numberBox('+8');
+    box.type('+9');
+    typing.flush();
+    expect(applied).toEqual(['+9']);
+    box.unfocus();
+    remove();
+    await Promise.resolve();
+    typing.flush();
+    expect(applied).toEqual(['+9']);
+  });
+
+  it('applies nothing when only the page goes out of sight: the player may come back and type on', async () => {
+    const { box, applied } = numberBox('+8');
+    box.type('+1');
+    typing.save();
+    expect(applied).toEqual([]);
+    box.type('+10');
+    await box.leave();
+    expect(applied).toEqual(['+10']);
+  });
+
+  it("says nothing about unsaved text: it isn't meant to be saved yet", () => {
+    const { box } = numberBox('+8');
+    box.type('+9');
+    expect(typing.unsaved).toBe(false);
+  });
+
+  it('given up (Escape), it applies nothing, also after the events Chrome says when it goes', async () => {
+    const { box, applied, remove } = numberBox('+8');
+    box.type('+9');
+    typing.forget();
+    box.unfocus();
+    remove();
+    await Promise.resolve();
+    expect(applied).toEqual([]);
+  });
+
+  it('changes that a box adds while the player leaves go out too, once', () => {
+    const sent: string[] = [];
+    const batch = {};
+    const box = new Box();
+    leftBox(
+      box as unknown as HTMLInputElement,
+      () => '8',
+      (typed) => {
+        typing.addLeaving(batch, () => sent.push(typed));
+        return true;
+      },
+    );
+    box.type('15');
+    typing.flush();
+    typing.flush();
+    expect(sent).toEqual(['15']);
+  });
+
   it('gone after the player left it, it applies nothing more', async () => {
     const { box, applied, remove } = numberBox('+8');
     box.type('+9');

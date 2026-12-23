@@ -44,6 +44,7 @@
   import { signed } from '../../signed.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
+  import { appliesOnLeaving, typing } from '../../typed.svelte.ts';
 
   interface Props {
     info: BuilderInfo;
@@ -80,10 +81,18 @@
     if (timer === undefined && sending === 0) pending = null;
   });
 
-  function flush() {
+  /** What stands for the waiting changes in `typing`: the browser's Back sends them before the character closes. */
+  const batch = {};
+  /** What waits to go out. Not read back from `pending`: while the step goes away, state still gives its old value. */
+  let latest: ScoreColumn[] | undefined;
+  let gone = false;
+
+  function send(next: ScoreColumn[]) {
+    clearTimeout(timer);
     timer = undefined;
-    if (!pending) return;
-    const changes = changesOf(info.scores.columns, pending);
+    latest = undefined;
+    typing.dropLeaving(batch);
+    const changes = changesOf(info.scores.columns, next);
     if (!changes.length) return;
     sending += 1;
     void setScores(changes).finally(() => {
@@ -93,10 +102,8 @@
 
   // Leaving the step (or the Build screen) sends what is still waiting.
   $effect(() => () => {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      flush();
-    }
+    gone = true;
+    if (latest) send(latest);
   });
   const columns = $derived(pending ?? info.scores.columns);
   const columnScores = (type: string): number[] | undefined => columns.filter((c) => c.type === type)[0]?.scores;
@@ -137,18 +144,24 @@
   const signedOrZero = (n: number): string => signed(n, { zero: '0' });
 
   function write(next: ScoreColumn[]) {
+    // A typed score's box goes after the step itself: nothing would send it later.
+    if (gone) return send(next);
     pending = next;
+    latest = next;
     clearTimeout(timer);
-    timer = setTimeout(flush, BATCH_MS);
+    timer = setTimeout(() => send(next), BATCH_MS);
+    typing.addLeaving(batch, () => send(next));
   }
 
   const writeBase = (scores: number[]) => write(withColumn(columns, 'base', scores));
 
   /** A typed score. The box then shows the score there is, also when the text gave the same one or none. */
-  function typeBase(ability: number, box: HTMLInputElement) {
-    const score = typedScore(box.value, base[ability] ?? POINT_MIN);
-    box.value = String(score);
+  function typeBase(ability: number, text: string): boolean {
+    const old = base[ability] ?? POINT_MIN;
+    const score = typedScore(text, old);
+    if (score === old) return false;
     writeBase(withScore(base, ability, score));
+    return true;
   }
 
   /** Runs MPMB's dialog with the columns as they are, so that it writes their totals onto the sheet. */
@@ -185,6 +198,8 @@
   });
 
   function setMethod(next: Method) {
+    // On an iPad the tap leaves the cursor in the box: a score typed there comes before the change, not on top of it.
+    typing.flush();
     picked = next;
     if (next === 'array' && methodOf(base) !== 'array') writeBase(toArray(base));
     if (next === 'points') {
@@ -316,9 +331,11 @@
               type="text"
               inputmode="numeric"
               aria-label={fill(t.buildBaseOf, { ability: name })}
-              value={base[i]}
               {disabled}
-              onchange={(e) => typeBase(i, e.currentTarget)}
+              {@attach appliesOnLeaving(
+                () => String(base[i] ?? ''),
+                (typed) => typeBase(i, typed),
+              )}
             />
           {/if}
         </span>

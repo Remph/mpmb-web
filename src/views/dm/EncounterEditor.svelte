@@ -28,7 +28,7 @@
   import { dmHref } from '../../dm/route.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
-  import { savesTyped, typing } from '../../typed.svelte.ts';
+  import { appliesOnLeaving, savesTyped, typing } from '../../typed.svelte.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
   import MonsterPicker from './MonsterPicker.svelte';
   import PictureButton from './PictureButton.svelte';
@@ -107,11 +107,13 @@
     typing.flush();
     save({ treasure: encounter.treasure.filter((t) => t.id !== id) });
   }
-  /** A whole number of at least 1 from a field, at most what the Lager takes; what isn't one keeps the old count. */
-  const countFrom = (text: string, old: number) => {
-    const value = Number.parseInt(text, 10);
-    return Number.isNaN(value) || value < 1 ? old : Math.min(value, LAGER_LIMITS.count);
-  };
+  /** A whole number of at least 1, at most what the Lager takes; what isn't one keeps the old count. */
+  function setTreasureCount(row: Treasure, typed: string): boolean {
+    const value = Math.min(Number.parseInt(typed, 10), LAGER_LIMITS.count);
+    if (Number.isNaN(value) || value < 1 || value === row.count) return false;
+    setTreasure(row.id, { count: value });
+    return true;
+  }
   /** Where a treasure comes from as the select shows it: a kind no longer in the encounter is found afterwards. */
   const fromOf = (row: Treasure) => (rows.some(({ monster }) => monster.id === row.from) ? (row.from ?? '') : '');
 
@@ -355,9 +357,11 @@
               <label class="count">
                 <span>{d.treasureCount}</span>
                 <input
-                  value={row.count}
                   inputmode="numeric"
-                  onchange={(event) => setTreasure(row.id, { count: countFrom(event.currentTarget.value, row.count) })}
+                  {@attach appliesOnLeaving(
+                    () => String(row.count),
+                    (typed) => setTreasureCount(row, typed),
+                  )}
                 />
               </label>
               <label class="grow">

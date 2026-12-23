@@ -25,6 +25,7 @@
   import { SKILLS, isOn, valueOf } from '../../play/read.ts';
   import type { SkillKey } from '../../play/read.ts';
   import type { Step } from '../../session.svelte.ts';
+  import { appliesOnLeaving } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import LangToolPick from './LangToolPick.svelte';
 
@@ -103,9 +104,11 @@
     picking = null;
   }
 
-  function editOther(field: string, event: Event) {
-    const text = (event.currentTarget as HTMLInputElement).value.trim();
-    if (text !== valueOf(fields, field)) change([{ edit: field, text }]);
+  function editOther(field: string, typed: string): boolean {
+    const text = typed.trim();
+    if (text === valueOf(fields, field)) return false;
+    change([{ edit: field, text }]);
+    return true;
   }
 </script>
 
@@ -275,11 +278,13 @@
         <input
           class="other"
           type="text"
-          value={valueOf(fields, other)}
           placeholder={hint}
           aria-label={fill(t.skillsOtherLabel, { group: label })}
           {disabled}
-          onchange={(e) => editOther(other, e)}
+          {@attach appliesOnLeaving(
+            () => valueOf(fields, other),
+            (typed) => editOther(other, typed),
+          )}
         />
       </div>
     </div>
