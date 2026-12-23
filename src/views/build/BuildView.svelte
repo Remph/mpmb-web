@@ -880,6 +880,9 @@
     flex: 1;
     min-width: 0;
     line-height: 1.25;
+    /* Every tap lands on the button itself: MPMB's answer swaps the words' elements, and a tap that had begun on a
+       swapped one was lost. */
+    pointer-events: none;
   }
 
   .t small {
