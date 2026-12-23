@@ -48,7 +48,8 @@
   <p class="icons">
     {t.creditsIcons}
     <a href={ICON_SOURCE} target="_blank" rel="noopener">game-icons.net</a>: {ICON_ARTISTS.join(', ')}.
-    <a href={ICON_LICENCE} target="_blank" rel="noopener">CC BY 3.0</a>
+    <a href={ICON_LICENCE} target="_blank" rel="noopener">CC BY 3.0</a>.
+    {t.creditsAppIcon}
   </p>
 
   <ul class="links">

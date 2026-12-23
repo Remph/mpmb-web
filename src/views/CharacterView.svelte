@@ -24,7 +24,7 @@
   import SpellsTab from './play/SpellsTab.svelte';
   import TopBar from './TopBar.svelte';
   import Modal from '../popups/Modal.svelte';
-  import { TAB_ICONS } from './play/tab-icons.ts';
+  import SHEET_ICONS from '../play/sheet-icons.json' with { type: 'json' };
   import { readSpells } from '../play/spells.ts';
   import Vitals from './play/Vitals.svelte';
   import CompanionBar from './play/CompanionBar.svelte';
@@ -83,6 +83,8 @@
   const phone = $derived(width > 0 && width < BREAKPOINTS.phone);
   /** The bottom bar's places; Features, Profile and Notes sit behind More. */
   const MORE_TABS: readonly Tab[] = ['features', 'profile', 'notes'];
+  /** Whether a place is in the bottom bar itself: those have an icon. */
+  const onBar = (key: Tab): key is Exclude<Tab, 'features' | 'profile' | 'notes'> => !MORE_TABS.includes(key);
   let moreOpen = $state(false);
   /** Phones: the companions' switcher sheet, opened from the "+1 ▾" after the name. */
   let switcherOpen = $state(false);
@@ -125,7 +127,7 @@
   const hasSpells = $derived(filledIn ? readSpells(open.fields).length > 0 : open.savedSpells);
   const shownTab = $derived((wide && tab === 'checks') || (tab === 'spells' && !hasSpells) ? 'combat' : tab);
 
-  const phoneTabs = $derived(tabs.filter(([key]) => !MORE_TABS.includes(key)));
+  const phoneTabs = $derived(tabs.flatMap(([key, label]) => (onBar(key) ? [{ key, label }] : [])));
 
   // The bar under the top bar switches all three columns to a companion or a Wild Shape form.
   const companions = new CompanionPages(
@@ -628,14 +630,14 @@
       {#if phone}
         <!-- Phones: the places at the bottom, in reach of the thumb; More opens the rests and the rarer places. -->
         <nav class="tabbar" aria-label={t.phonePlaces}>
-          {#each phoneTabs as [key, label] (key)}
+          {#each phoneTabs as { key, label } (key)}
             <button
               type="button"
               aria-current={shownTab === key ? 'page' : undefined}
               class:lit={!moreOpen && shownTab === key}
               onclick={() => pickTab(key)}
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS[key]}</svg>{label}
+              <svg viewBox="0 0 512 512" aria-hidden="true"><path d={SHEET_ICONS[key]} /></svg>{label}
             </button>
           {/each}
           <button
@@ -646,7 +648,9 @@
             bind:this={moreButton}
             onclick={() => (moreOpen = true)}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">{@html TAB_ICONS.more}</svg>{t.more}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="4.5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19.5" cy="12" r="2" />
+            </svg>{t.more}
           </button>
         </nav>
       {/if}
@@ -953,13 +957,9 @@
   }
 
   .tabbar svg {
-    width: 22px;
-    height: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    width: 26px;
+    height: 26px;
+    fill: currentColor;
   }
 
   /* Lit: the place shown, or More while its sheet is open (it sits on the bar). aria-current stays the place. */
