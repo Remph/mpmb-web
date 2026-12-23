@@ -20,9 +20,10 @@ The full list. The short version is in the [README](../README.md).
 - run the game as its game master, on one device and without sync: several campaigns, each with its own
   party and encounters (a one shot is one too), session notes in parts with lines to read aloud and the
   encounters planned there, the SRD's monsters and your own (typed in or pasted as a stat block),
-  initiative, turns and rounds, hit points and conditions, NPCs who fight along or are escorted, and the
-  loot pile. With sync, hand items out (every player answers Want or Pass, a roll-off settles it) and show
-  players when it is their turn;
+  initiative, turns and rounds, hit points and conditions, dots for what has limited uses (Recharge,
+  so many a day, legendary actions), terrain that reminds on its initiative count, NPCs who fight along or
+  are escorted, and the loot pile. With sync, hand items out (every player answers Want or Pass, a
+  roll-off settles it) and show players when it is their turn;
 - print them on A4, or fill a blank MPMB PDF you supply;
 - keep them in the browser, with or without sync, and save backup files. Each character keeps three restore
   points from earlier (taken when it opens and before big changes) to roll back to. Characters saved on an
