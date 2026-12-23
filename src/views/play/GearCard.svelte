@@ -239,7 +239,7 @@
   {#if list === 'gear'}
     <button
       type="button"
-      class="lists-menu"
+      class="lists-menu plus"
       {disabled}
       onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}
     >
@@ -351,10 +351,8 @@
   h3 {
     margin: 0.625rem 0 0;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   /* Page 2's and page 3's lists, as two buttons that look like one switch. */
@@ -436,7 +434,7 @@
   }
 
   .new input.name {
-    border: 1px dashed var(--line);
+    border: 1px solid var(--line);
     margin-left: 0;
   }
 
@@ -539,13 +537,6 @@
   }
 
   .lists-menu {
-    min-height: var(--tap);
     margin-top: 0.5rem;
-    padding: 0 0.875rem;
-    border: 1px dashed var(--line);
-    border-radius: 0.5rem;
-    background: transparent;
-    color: var(--accent);
-    font: inherit;
   }
 </style>

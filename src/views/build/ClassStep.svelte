@@ -256,6 +256,7 @@
     <button
       type="button"
       class="add"
+      class:plus={rows.length}
       class:primary={!rows.length}
       disabled={disabled || level >= MAX_LEVEL}
       onclick={() => (picking = { kind: 'add', index: rows.length })}
@@ -469,11 +470,6 @@
   .add {
     width: 100%;
     margin-top: 0.5rem;
-  }
-
-  .add:not(.primary) {
-    border-style: dashed;
-    color: var(--accent);
   }
 
   .pair {

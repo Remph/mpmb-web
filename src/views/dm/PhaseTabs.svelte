@@ -25,29 +25,9 @@
     fill(names[index] ? d.phaseNamed : d.phase, { number: index + 1, name: names[index] ?? '' });
 </script>
 
-<div class="phases" role="group" aria-label={d.phases}>
+<div class="line-tabs" role="group" aria-label={d.phases}>
   {#each { length: count }, index (index)}
     <button type="button" aria-pressed={at === index} onclick={() => onpick(index)}>{label(index)}</button>
   {/each}
   {@render children?.()}
 </div>
-
-<style>
-  .phases {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-  }
-
-  button {
-    border-radius: 1.375rem;
-    overflow-wrap: anywhere;
-    font-weight: 600;
-  }
-
-  button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-</style>

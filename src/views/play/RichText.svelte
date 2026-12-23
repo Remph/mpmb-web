@@ -1,7 +1,7 @@
 <!--
   MPMB's feature text with its marks (**bold**, #bold#, *italic*), one paragraph per line, its tab tables as
   tables. Like the 2024 sheet, a feature's name stands out in the accent colour, its source is quieter and
-  its uses sit in an outlined pill; a line that is all bold (a class, a species) is a heading. MPMB's note
+  its uses are bold, with a dot for each one that can be counted; a line that is all bold (a class, a species) is a heading. MPMB's note
   to use the PDF's "Choose Feature" button becomes a link to the Build screen's Choices step, where the app
   has it. Empty lines are dropped, except in notes (`gaps`), where a player's empty line becomes a gap.
 -->
@@ -9,6 +9,7 @@
   import { pointsToChooseFeature, splitAtChooseButton } from '../../build/choose-link.ts';
   import { textBlocks } from '../../play/text-blocks.ts';
   import type { TextLine } from '../../play/text-blocks.ts';
+  import { usageCount } from '../../play/usage-count.ts';
 
   interface Props {
     text: string;
@@ -36,10 +37,11 @@
             href={choose.href(feature)}
           >
             {choose.label}
-          </a>{:else if run.role === 'name'}<b class="name">{run.text}</b>{:else if run.role === 'usage'}<span
-            class="usage"
-          >
-            {run.text}
+          </a>{:else if run.role === 'name'}<b class="name">{run.text}</b>{:else if run.role === 'usage'}{@const uses =
+            paper ? null : usageCount(run.text)}<span class="usage">
+            {#if uses}{uses.before}<span class="sr">{uses.count}×</span><span class="dots" aria-hidden="true">
+                {#each { length: uses.count } as _, n (n)}<i></i>{/each}
+              </span>{' '}{uses.after}{:else}{run.text}{/if}
           </span>{:else if run.role === 'source'}<span class="source">{run.text}</span>{:else if run.bold}<b>
             {run.text}
           </b>{:else if run.italic}<i>
@@ -142,21 +144,38 @@
   }
 
   .usage {
-    display: inline-block;
     margin-left: 0.25rem;
-    padding: 0 0.5rem;
-    border: 1px solid var(--accent);
-    border-radius: 1rem;
-    color: var(--accent);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
   }
 
-  /* A link that looks like the pills next to it; the tap area reaches above and below the line to 44 px. */
+  /* As on the spell slots: one dot per use. */
+  .dots {
+    display: inline-flex;
+    gap: 0.1875rem;
+  }
+
+  .dots i {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The tap area reaches above and below the line to 44 px. */
   .choose {
     position: relative;
-    background: var(--accent-soft);
-    text-decoration: none;
+    color: var(--accent);
+    text-underline-offset: 0.1875rem;
   }
 
   .choose::after {
@@ -169,11 +188,5 @@
   .inline {
     color: var(--accent);
     font-weight: 700;
-  }
-
-  .choose:hover,
-  .choose:focus-visible {
-    background: var(--accent);
-    color: var(--on-accent);
   }
 </style>

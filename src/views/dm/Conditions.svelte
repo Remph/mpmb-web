@@ -69,7 +69,7 @@
       <button type="button" onclick={() => (adding = false)}>{d.cancel}</button>
     </form>
   {:else}
-    <button type="button" class="more" onclick={() => (adding = true)}>{d.condition}</button>
+    <button type="button" class="plus" onclick={() => (adding = true)}>{d.condition}</button>
   {/if}
 </div>
 
@@ -102,13 +102,6 @@
     background: none;
     color: var(--ink-muted);
     font-size: 1.25rem;
-  }
-
-  .more {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .add {

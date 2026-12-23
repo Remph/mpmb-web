@@ -177,7 +177,7 @@
   {#if editing || !planned.length}
     <button
       type="button"
-      class="add"
+      class="add plus"
       bind:this={addButton}
       aria-expanded={others.length ? choosing : undefined}
       onclick={() => (others.length ? (choosing = !choosing) : void create())}
@@ -186,7 +186,7 @@
     </button>
     {#if choosing}
       <div class="choose" role="group" aria-label={d.whichEncounter}>
-        <button type="button" class="new" onclick={create}>{d.aNewEncounter}</button>
+        <button type="button" class="plus" onclick={create}>{d.aNewEncounter}</button>
         {#each others as encounter (encounter.id)}
           <button type="button" onclick={() => add(encounter.id)}>{encounter.name}</button>
         {/each}
@@ -297,11 +297,6 @@
 
   .add {
     margin-top: 0.375rem;
-    padding: 0 0.25rem;
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .choose {
@@ -313,12 +308,6 @@
   .choose button {
     max-width: 100%;
     overflow-wrap: anywhere;
-  }
-
-  .new {
-    border-style: dashed;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .foot {

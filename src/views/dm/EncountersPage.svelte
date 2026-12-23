@@ -50,7 +50,9 @@
   <section class="panel list-panel" aria-labelledby="encounters-title">
     <div class="list-head">
       <h2 id="encounters-title">{d.encounters}</h2>
-      <button type="button" class="add" disabled={!encounters.campaign} onclick={create}>{d.newEncounterButton}</button>
+      <button type="button" class="plus" disabled={!encounters.campaign} onclick={create}>
+        {d.newEncounterButton}
+      </button>
     </div>
     {#if encounters.ready && !shown.length}
       <p class="hint">{d.noEncounters}</p>
@@ -128,13 +130,6 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 800;
-  }
-
-  .add {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .hint {

@@ -1,10 +1,10 @@
 <!--
-  Senses and defenses, the proficiencies (armour, weapons, tools, languages), then MPMB's feature texts: class,
+  The saving throw notes, the senses and proficiencies (armour, weapons, tools, languages), then MPMB's feature texts: class,
   species, feats, background.
 -->
 <script lang="ts">
   import { choicesHref } from '../../build/choose-link.ts';
-  import { hasProficiencies, moreProficiencies, readProficiencies } from '../../build/proficiencies.ts';
+  import { moreProficiencies, readProficiencies } from '../../build/proficiencies.ts';
   import type { Texts } from '../../i18n.ts';
   import { readDefenses, readFeatures, textRuns } from '../../play/read.ts';
   import type { FieldViews } from '../../worker/views.ts';
@@ -15,70 +15,62 @@
   const features = $derived(readFeatures(fields));
   const defenses = $derived(readDefenses(fields));
   const profs = $derived(readProficiencies(fields));
-  /** The proficiency card's rows, the empty ones left out. MPMB's own texts (other weapons) as written. */
-  const profRows = $derived(
+  /**
+   * The proficiency card's rows, the empty ones left out: MPMB's own texts (other weapons, tools, languages) as written.
+   * Each kind in one of the stat tiles' colours, so its words are told apart from the next row's.
+   */
+  const rows = $derived(
     [
+      { label: t.senses, color: 'pp', items: defenses.senses },
       {
         label: t.profArmour,
+        color: 'ac',
         items: [...profs.armour.map((k) => t[`prof_${k}`]), ...(profs.otherArmour ? [profs.otherArmour] : [])],
       },
       {
         label: t.profWeapons,
+        color: 'init',
         items: [...profs.weapons.map((k) => t[`prof_${k}`]), ...(profs.otherWeapons ? [profs.otherWeapons] : [])],
       },
-      { label: t.profTools, items: profs.tools },
-      { label: t.profLanguages, items: profs.languages },
-      // Languages and tools past the sheet's rows (MPMB's overflow page), one chip each.
-      { label: t.profMore, items: moreProficiencies(profs) },
+      { label: t.profTools, color: 'speed', items: profs.tools },
+      { label: t.profLanguages, color: 'prof', items: profs.languages },
+      // Languages and tools past the sheet's rows (MPMB's overflow page).
+      { label: t.profMore, color: 'dc', items: moreProficiencies(profs) },
     ].filter((row) => row.items.length),
-  );
-  /**
-   * Senses, then MPMB's other saving throw notes: one card each. Resistances, immunities and advantage against
-   * sit in the play view's Defences card under AC (Defences.svelte), so they don't show twice.
-   */
-  const cards = $derived(
-    [
-      { title: t.senses, items: defenses.senses, sentences: false },
-      // MPMB's other entries are sentences with its marks ("**Dex Save for Half**. *Failure:* …").
-      { title: t.savesOther, items: defenses.other, sentences: true },
-    ].filter((card) => card.items.length),
   );
 </script>
 
-{#if cards.length}
-  <div class="cards" role="group" aria-label={t.sensesDefenses}>
-    {#each cards as card, i (i)}
-      <section class="panel card" aria-labelledby="defense-{i}">
-        <h2 id="defense-{i}">{card.title}</h2>
-        <ul>
-          {#each card.items as item, j (j)}
-            {#if card.sentences}
-              <li class="sentence">
-                {#each textRuns(item) as run, k (k)}
-                  {#if run.bold}<b>{run.text}</b>{:else if run.italic}<i>{run.text}</i>{:else}{run.text}{/if}
-                {/each}
-              </li>
-            {:else}
-              <li>{item}</li>
-            {/if}
-          {/each}
-        </ul>
-      </section>
-    {/each}
-  </div>
-{/if}
-
-{#if hasProficiencies(profs)}
-  <section class="panel profs" aria-labelledby="profs-title">
+{#if rows.length}
+  <section class="panel" aria-labelledby="profs-title">
     <h2 id="profs-title">{t.proficiencies}</h2>
-    {#each profRows as row (row.label)}
-      <div class="prof">
+    {#each rows as row (row.label)}
+      <div class="prof" style:--kind="var(--stat-{row.color})">
         <span class="label">{row.label}</span>
         <ul>
           {#each row.items as item, j (j)}<li>{item}</li>{/each}
         </ul>
       </div>
     {/each}
+  </section>
+{/if}
+
+<!--
+  MPMB's other saving throw notes are sentences with its marks ("**Dex Save for Half**. *Failure:* …"). Resistances,
+  immunities and advantage against sit in the play view's Defences card under AC (Defences.svelte), so they don't show
+  twice.
+-->
+{#if defenses.other.length}
+  <section class="panel" aria-labelledby="saves-other">
+    <h2 id="saves-other">{t.savesOther}</h2>
+    <ul class="sentences">
+      {#each defenses.other as item, j (j)}
+        <li>
+          {#each textRuns(item) as run, k (k)}
+            {#if run.bold}<b>{run.text}</b>{:else if run.italic}<i>{run.text}</i>{:else}{run.text}{/if}
+          {/each}
+        </li>
+      {/each}
+    </ul>
   </section>
 {/if}
 
@@ -101,84 +93,56 @@
     font-weight: 800;
   }
 
-  /* Senses and the other saving throw notes side by side, as many per row as fit. */
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: 0 0.625rem;
-  }
-
-  .card h2 {
-    font-size: 0.8125rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-  }
-
-  .card ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
+  ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .card li {
-    padding: 0.125rem 0.625rem;
-    border-radius: 1rem;
-    background: var(--accent-soft);
-    font-weight: 700;
+  .sentences {
+    display: grid;
+    gap: 0.25rem;
   }
 
-  .profs h2 {
-    font-size: 0.8125rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-    margin-bottom: 0.25rem;
-  }
-
-  /* One row per kind: its name on the left, the chips beside it. */
+  /* One row per kind: its name on the left, the words beside it, each standing on its own. */
   .prof {
     display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    gap: 0.25rem 0.75rem;
-    align-items: center;
-    padding: 0.375rem 0;
-    border-top: 1px solid var(--line);
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.1875rem 0;
   }
 
-  .prof:first-of-type {
-    border-top: 0;
-  }
-
-  .prof .label {
+  .label {
     color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
   }
 
   .prof ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    gap: 0 1.125rem;
+    color: var(--kind);
+    font-family: var(--font-display, var(--font));
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variation-settings: 'CASL' 0.6;
+    line-height: 1.45;
   }
 
   .prof li {
-    padding: 0.125rem 0.625rem;
-    border-radius: 1rem;
-    background: var(--accent-soft);
-    font-weight: 700;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
-  .card li.sentence {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    font-weight: 400;
+  @media (max-width: 599px) {
+    .prof {
+      grid-template-columns: 5.25rem minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+
+    .prof ul {
+      gap: 0 0.875rem;
+      font-size: 1.0625rem;
+    }
   }
 </style>

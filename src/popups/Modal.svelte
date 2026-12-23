@@ -339,10 +339,8 @@
     display: block;
     margin-bottom: 0.125rem;
     color: var(--accent);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   .sub {

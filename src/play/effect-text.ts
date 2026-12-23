@@ -11,8 +11,8 @@ import type { Effect } from './effects.ts';
 /** The quick change in the page's language, whatever language it was made in. */
 export const effectName = (effect: Effect, t: Texts): string => (effect.quick ? t.quickChange : effect.name);
 
-/** "Rage: AC +2, weapon attacks use Str" for the effects that are on. */
-export function effectSummary(effect: Effect, fields: FieldViews, t: Texts): string {
+/** What the effect changes: "AC +2, weapon attacks use Str". */
+export function effectChanges(effect: Effect, fields: FieldViews, t: Texts): string {
   // The AC bonus in the page's language ("+INT+1"), not MPMB's field text ("Int+1").
   const ability = effect.acAbility ? `+${t[`short${effect.acAbility}`]}` : '';
   const n = effect.acNumber;
@@ -31,5 +31,5 @@ export function effectSummary(effect: Effect, fields: FieldViews, t: Texts): str
     effect.against ? fill(t.effectAgainstPart, { edge: mark(effect.against) }) : '',
     effect.attackEdge ? fill(t.effectAttackEdgePart, { edge: mark(effect.attackEdge) }) : '',
   ].filter(Boolean);
-  return fill(t.effectSummary, { name: effectName(effect, t), changes: parts.join(', ') || t.effectNoChanges });
+  return parts.join(', ') || t.effectNoChanges;
 }

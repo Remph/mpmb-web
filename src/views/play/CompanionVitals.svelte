@@ -229,7 +229,7 @@
 
   .temp {
     padding: 0.125rem 0.5rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--temp-soft);
     color: var(--temp);
     font-weight: 700;

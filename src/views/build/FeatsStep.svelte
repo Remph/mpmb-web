@@ -127,7 +127,14 @@
   {/each}
 
   {#if freeLine}
-    <button type="button" class="add" class:primary={!lines.length} {disabled} onclick={() => (picking = 'feat')}>
+    <button
+      type="button"
+      class="add"
+      class:plus={lines.length}
+      class:primary={!lines.length}
+      {disabled}
+      onclick={() => (picking = 'feat')}
+    >
       {t.buildAddFeat}
     </button>
   {:else}
@@ -227,10 +234,5 @@
   .add {
     width: 100%;
     margin-top: 0.75rem;
-  }
-
-  .add:not(.primary) {
-    border-style: dashed;
-    color: var(--accent);
   }
 </style>

@@ -118,9 +118,8 @@
   h3 {
     margin: 1rem 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 0.875rem;
   }
 
   h3:first-child {

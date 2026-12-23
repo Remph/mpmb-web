@@ -113,7 +113,7 @@
     {/each}
   </section>
 {:else}
-  <button type="button" class="chip-add" {disabled} onclick={() => (open = { kind: 'pick', side: 'Left' })}>
+  <button type="button" class="ammo-add plus" {disabled} onclick={() => (open = { kind: 'pick', side: 'Left' })}>
     + {t.ammoAdd}
   </button>
 {/if}
@@ -229,12 +229,8 @@
     font-weight: 600;
   }
 
-  .chip-add {
+  .ammo-add {
     margin-bottom: 0.625rem;
-    border-style: dashed;
-    border-radius: 22px;
-    color: var(--ink-muted);
-    font-weight: 500;
   }
 
   .hint {

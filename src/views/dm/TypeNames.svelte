@@ -47,7 +47,7 @@
 <div class="head">
   <svelte:element this={level} id={titleId} class="heading">{title}</svelte:element>
   {#if !typing}
-    <button type="button" class="add" bind:this={opener} onclick={open}>{d.typeName}</button>
+    <button type="button" class="add plus" bind:this={opener} onclick={open}>{d.typeName}</button>
   {/if}
 </div>
 {#if typing}
@@ -85,10 +85,6 @@
 
   .add {
     flex: none;
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   form {

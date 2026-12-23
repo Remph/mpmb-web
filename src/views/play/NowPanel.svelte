@@ -4,7 +4,7 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Edge } from '../../play/edge.ts';
-  import { effectName, effectSummary } from '../../play/effect-text.ts';
+  import { effectChanges, effectName } from '../../play/effect-text.ts';
   import { effectOn, toggle } from '../../play/effects.ts';
   import type { Effect } from '../../play/effects.ts';
   import { CONDITIONS, readConditions, readToggles } from '../../play/read.ts';
@@ -14,6 +14,7 @@
   import type { Step } from '../../session.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import EffectsWindow from './EffectsWindow.svelte';
+  import NowTile from './NowTile.svelte';
   import Stepper from './Stepper.svelte';
 
   interface Props {
@@ -57,109 +58,106 @@
     oneffects(next, edge !== acEdge ? edge : undefined);
   }
   const quickOn = $derived(effects.some((e) => e.quick));
-  const effectsOn = $derived(effects.filter(effectOn));
+
+  let addButton: HTMLButtonElement | undefined = $state();
+  /** The tile goes away with the condition: the keyboard's place moves to the button that puts one on. */
+  function removeCondition(c: Condition) {
+    addButton?.focus();
+    change([{ click: `Condition.${c}` }]);
+  }
 </script>
 
 {#if shown}
   <!--
-  "Right now": what is on at the moment, in one card, since each part is usually
-  empty: the effect switches, the conditions, then Heroic Inspiration and the reaction. The summary of an
-  effect that is on sits between them, so with nothing on all of it is one row of chips.
+  "Right now": what is on at the moment, in one card, since each part is usually empty. Heroic Inspiration and the
+  reaction always stand first, so they keep their place; then the conditions, then the effect switches, each with what
+  it changes.
 -->
   <section class="panel" aria-labelledby="now-title">
     <div class="head">
       <h2 id="now-title">{t.rightNow}</h2>
-      {#if effects.length}
+      <div class="actions">
         <button
           type="button"
-          class="change"
-          aria-label={t.effectsChangeLabel}
+          class="plus"
+          aria-label={t.addCondition}
+          aria-haspopup="dialog"
+          {disabled}
+          bind:this={addButton}
+          onclick={() => (picking = true)}
+        >
+          + {t.addConditionShort}
+        </button>
+        <button
+          type="button"
+          class="plus"
+          aria-label={effects.length ? t.effectsChangeLabel : undefined}
           aria-haspopup="dialog"
           {disabled}
           bind:this={effectsButton}
           onclick={() => (editingEffects = true)}
         >
-          {t.effectsChange}
+          {effects.length ? t.effectsTitle : `+ ${t.addEffect}`}
         </button>
-      {/if}
+      </div>
     </div>
-    <div class="chips">
-      {#each effects as effect (effect.id)}
-        <button
-          type="button"
-          class="chip switch"
-          class:on={effectOn(effect)}
-          aria-pressed={effectOn(effect)}
-          {disabled}
-          onclick={() => toggleEffect(effect.id)}
-        >
-          <span class="dot" aria-hidden="true"></span>{effectName(effect, t)}
-        </button>
-      {/each}
-      {#if !effects.length}
-        <button
-          type="button"
-          class="chip add"
-          aria-haspopup="dialog"
-          {disabled}
-          bind:this={effectsButton}
-          onclick={() => (editingEffects = true)}
-        >
-          + {t.addEffect}
-        </button>
-      {/if}
+    <div class="tiles">
+      <NowTile
+        tone="gold"
+        name={t.inspirationShort}
+        note={toggles.inspiration ? t.nowReady : t.nowNone}
+        quietNote
+        on={toggles.inspiration}
+        pressed={toggles.inspiration}
+        {disabled}
+        onclick={() => change([{ click: 'Inspiration' }])}
+      />
+      <!-- The sheet's box says "used", so that is what a press means; the colour shows that there is one left. -->
+      <NowTile
+        tone="reaction"
+        name={t.reaction}
+        note={toggles.reactionUsed ? t.nowUsed : t.nowReady}
+        quietNote
+        on={!toggles.reactionUsed}
+        pressed={toggles.reactionUsed}
+        label={t.reactionUsed}
+        {disabled}
+        onclick={() => change([{ click: 'Reaction Used This Round' }])}
+      />
       {#each conditions.active as c (c)}
-        <button
-          type="button"
-          class="chip cond"
-          aria-label={fill(t.removeCondition, { name: conditionName(c) })}
+        <NowTile
+          tone="bad"
+          name={conditionName(c)}
+          label={fill(t.removeCondition, { name: conditionName(c) })}
+          removes
+          on
           {disabled}
-          onclick={() => change([{ click: `Condition.${c}` }])}
-        >
-          {conditionName(c)} ✕
-        </button>
+          onclick={() => removeCondition(c)}
+        />
       {/each}
       {#if conditions.exhaustion > 0}
-        <button type="button" class="chip cond" aria-haspopup="dialog" {disabled} onclick={() => (picking = true)}>
-          {t.exhaustion}
-          {conditions.exhaustion}
-        </button>
+        <NowTile
+          tone="bad"
+          name={t.exhaustion}
+          value={conditions.exhaustion}
+          opens
+          on
+          {disabled}
+          onclick={() => (picking = true)}
+        />
       {/if}
-      <button
-        type="button"
-        class="chip add"
-        aria-label={t.addCondition}
-        aria-haspopup="dialog"
-        {disabled}
-        onclick={() => (picking = true)}
-      >
-        + {t.addConditionShort}
-      </button>
-      {#each effectsOn as effect (effect.id)}
-        <p class="effect-on">{effectSummary(effect, fields, t)}</p>
+      {#each effects as effect (effect.id)}
+        <NowTile
+          tone="good"
+          name={effectName(effect, t)}
+          note={effectOn(effect) ? effectChanges(effect, fields, t) : t.switchOff}
+          quietNote={!effectOn(effect)}
+          on={effectOn(effect)}
+          pressed={effectOn(effect)}
+          {disabled}
+          onclick={() => toggleEffect(effect.id)}
+        />
       {/each}
-      <!--
-      The browser ticks the box and the click toggles the sheet's field, so both agree. (Cancelling the
-      click instead left the box unticked: the browser undid its tick after the sheet's answer had arrived.)
-    -->
-      <label class="chip tick" class:ticked={toggles.inspiration}>
-        <input
-          type="checkbox"
-          checked={toggles.inspiration}
-          {disabled}
-          onchange={() => change([{ click: 'Inspiration' }])}
-        />
-        {t.inspirationShort}
-      </label>
-      <label class="chip tick" class:ticked={toggles.reactionUsed}>
-        <input
-          type="checkbox"
-          checked={toggles.reactionUsed}
-          {disabled}
-          onchange={() => change([{ click: 'Reaction Used This Round' }])}
-        />
-        {t.reactionUsed}
-      </label>
     </div>
   </section>
 {/if}
@@ -179,18 +177,16 @@
 
 {#if picking}
   <Modal title={t.conditions} onescape={() => (picking = false)} closeLabel={t.close}>
-    <div class="chips">
+    <div class="tiles all">
       {#each CONDITIONS as c (c)}
-        <button
-          type="button"
-          class="chip"
-          class:on={conditions.active.includes(c)}
-          aria-pressed={conditions.active.includes(c)}
+        <NowTile
+          tone="bad"
+          name={conditionName(c)}
+          on={conditions.active.includes(c)}
+          pressed={conditions.active.includes(c)}
           {disabled}
           onclick={() => change([{ click: `Condition.${c}` }])}
-        >
-          {conditionName(c)}
-        </button>
+        />
       {/each}
     </div>
     <div class="exhaustion">
@@ -216,117 +212,38 @@
 
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0 0.5rem;
   }
 
   h2 {
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.25rem;
     font-size: 1rem;
     font-weight: 800;
   }
 
-  .chip.switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  /* The switch's state in form as well as colour: an empty ring when off, a filled dot when on. */
-  .dot {
-    width: 0.75rem;
-    height: 0.75rem;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-  }
-
-  .chip.on .dot {
-    background: currentColor;
-  }
-
-  /* "Change" in the card's head: a quiet button, so the switches stay the main thing here. */
-  .change {
-    min-height: var(--tap);
-    margin: -0.5rem -0.25rem 0 0;
-    border-color: transparent;
-    background: transparent;
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  /* A line of its own between the chips: the toggles after it start a new row. */
-  .effect-on {
-    flex-basis: 100%;
-    margin: 0.125rem 0;
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-  }
-
-  /* A condition in the hit points' red: it is bad news, unlike an effect that is on. */
-  .chip.cond,
-  .chip.cond:not(:disabled):hover {
-    border-color: var(--hp);
-    background: var(--hp-soft);
-    color: var(--hp);
-    font-weight: 700;
-  }
-
-  .chips {
+  .actions {
     display: flex;
-    flex-wrap: wrap;
+    margin: -0.5rem -0.375rem 0 auto;
+  }
+
+  .actions button {
+    padding: 0 0.375rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  /* Two beside each other in the laptop's left column, three on a phone. */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr));
     gap: 0.375rem;
   }
 
-  .chip {
-    border-radius: 22px;
-    font-weight: 500;
-  }
-
-  .chip.on {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
-  .chip.add {
-    border-style: dashed;
-    color: var(--ink-muted);
-  }
-
-  /* Heroic Inspiration and the reaction: chips that tick, the box inside so the whole chip is the tap area. */
-  .tick {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: var(--tap);
-    padding: 0 0.875rem;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    cursor: pointer;
-  }
-
-  .tick input {
-    width: 1.125rem;
-    height: 1.125rem;
-    margin: 0;
-  }
-
-  .tick.ticked {
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
-  .tick:has(input:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .tick:has(input:disabled) {
-    cursor: default;
-    opacity: 0.6;
+  .tiles.all {
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
   }
 
   .exhaustion {

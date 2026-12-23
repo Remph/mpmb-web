@@ -185,10 +185,8 @@
   h3 {
     margin: 0.5rem 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   ul {
