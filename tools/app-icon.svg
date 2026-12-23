@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-109.7 -109.7 731.4 731.4">
-  <!-- The home screen icon: the "dice-twenty-faces-twenty" by Delapouite (game-icons.net, CC BY 3.0) with the numbers
-       left out, white on the app's purple (--accent). It fills the whole square, since iPadOS and Android cut their own
-       shape out of it; the d20 stays inside the circle Android may cut. tools/make-icons.ts turns it into the
-       PNGs in public/. public/favicon.svg has the same d20. -->
+  <!-- The home screen icon: "dice-twenty-faces-twenty" by Delapouite (game-icons.net, CC BY 3.0) with the numbers left
+       out, white on the app's purple. It fills the whole square, since iPadOS and Android cut their own shape out of
+       it; the d20 stays inside the circle Android may cut. tools/make-icons.ts turns it into the PNGs in public/,
+       public/favicon.svg has the same d20. -->
   <rect x="-109.7" y="-109.7" width="731.4" height="731.4" fill="#4b3fa0" />
   <path fill="#ffffff" d="M248.0 20.3L72.3 132.6L248.0 128.8zM264.0 20.3L264.0 128.8L439.7 132.6zM241.9 144.9L55.4 149.0L126.6 341.9zM270.1 144.9L385.4 341.9L456.6 149.0zM256.0 152.4L138.9 352.6L373.1 352.6zM52.0 186.0L52.0 359.2L113.9 353.5zM460.0 186.0L398.1 353.5L460.0 359.2zM143.2 368.6L256.0 491.7L368.8 368.6zM122.0 369.0L68.0 374.0L209.0 464.0zM390.0 369.0L444.0 374.0L303.0 464.0z" />
 </svg>
