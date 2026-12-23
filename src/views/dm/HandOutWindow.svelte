@@ -5,7 +5,7 @@
   and text along, and the window looks as the players will see it; of any other only the name goes.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
   import { dmItems } from '../../dm/items.svelte.ts';
   import { handOutText } from '../../dm/items.ts';
@@ -46,7 +46,10 @@
   const item = $derived(dmItems.find(row.name));
   /** null until one is picked: the row's name may be a version's own already. */
   let picked = $state<string | null>(null);
-  const version = $derived(picked ?? item?.version ?? '');
+  // A pick counts while the item has that version: a newer script added from here may bring others.
+  const version = $derived(
+    picked === '' || (picked !== null && item?.choices.includes(picked)) ? picked : (item?.version ?? ''),
+  );
   const text = $derived(item && handOutText(item, version || null));
   const glow = $derived(text ? (text.rarity ? `rarity ${text.rarity.replace(' ', '-')}` : 'plain') : '');
   let scripts = $state(false);
@@ -61,15 +64,24 @@
   const shownTo = $derived(to !== null && players.includes(to) ? to : null);
   let problem = $state('');
   const asking = slow(() => offers.busy);
+  /** From the tap on, so also while it waits for the item's text. */
+  let sending = $state(false);
+  let closed = false;
+  onDestroy(() => (closed = true));
 
   async function send(): Promise<void> {
-    if (!campaign || offers.busy) return;
+    if (!campaign || offers.busy || sending) return;
+    const table = campaign.id;
     problem = '';
+    sending = true;
     // Tapped before the list is there: the text would stay behind.
     await dmItems.soon();
+    sending = false;
+    // Closed during that wait: the game master changed their mind, and the row can still go elsewhere.
+    if (closed) return;
     const offer = await offers.make(
       {
-        campaign: campaign.id,
+        campaign: table,
         name: text?.name ?? row.name,
         rarity: text?.rarity ?? '',
         note: text?.note ?? '',
@@ -148,9 +160,11 @@
   {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
   {#snippet actions()}
-    <button type="button" class="quiet" onclick={onlager}>{d.handOutLager}</button>
+    <button type="button" class="quiet" disabled={sending || offers.busy} onclick={onlager}>{d.handOutLager}</button>
     {#if campaign && players.length}
-      <button type="button" class="primary" disabled={offers.busy} onclick={() => void send()}>{d.handOut}</button>
+      <button type="button" class="primary" disabled={sending || offers.busy} onclick={() => void send()}>
+        {d.handOut}
+      </button>
     {/if}
   {/snippet}
 </Modal>

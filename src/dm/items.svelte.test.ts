@@ -103,6 +103,23 @@ describe('the list', () => {
     expect([items.reading, items.broken]).toEqual([false, []]);
   });
 
+  test('scripts another tab changed during a read are read too', async () => {
+    const waiting: ((items: ScriptItems) => void)[] = [];
+    const items = new DmItems(() => new Promise((resolve) => waiting.push(resolve)), open);
+    await items.load();
+    const asked = items.need();
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    const script = { id: 'b', name: 'b.js', text: 'b', added: '2026-12-23T00:00:00.000Z' };
+    await (await open()).change([script]);
+    await items.load();
+    waiting[0]!(itemsOf([]));
+    await vi.waitFor(() => expect(waiting).toHaveLength(2));
+    waiting[1]!(itemsOf(items.scripts));
+    await asked;
+    expect(names(items)).toEqual(['b.js']);
+    expect(items.reading).toBe(false);
+  });
+
   test('a read that failed says so and can be asked for again', async () => {
     const read = vi.fn((scripts: readonly DmScript[]) => Promise.resolve(itemsOf(scripts)));
     read.mockRejectedValueOnce(new Error('no engine'));

@@ -106,7 +106,6 @@ describe('a text too long', () => {
 
   test('ends at a paragraph, marked as going on', () => {
     expect(filledItem(paragraphs, null, 25).note).toBe(`One.\n\nTwo is longer.\n${GOES_ON}`);
-    expect(filledItem(paragraphs, null, 16).note).toBe(`One.\n${GOES_ON}`);
   });
 
   test('stays whole when it just fits', () => {
@@ -114,9 +113,15 @@ describe('a text too long', () => {
     expect(filledItem(paragraphs, null, whole.length).note).toBe(whole);
   });
 
-  test('one long paragraph is cut within the limit', () => {
+  test('one long paragraph under the first line is cut at a word, not left out', () => {
+    const long = item({ type: 'Staff', rarity: 'Rare', descriptionFull: 'It glows and hums all day long.' });
+    expect(filledItem(long, null, 32).note).toBe(`Staff, rare\n\nIt glows and ${GOES_ON}`);
+    expect(filledItem(paragraphs, null, 16).note).toBe(`One.\n\nTwo is ${GOES_ON}`);
+  });
+
+  test('a text without spaces is cut within the limit', () => {
     const note = filledItem(item({ descriptionFull: 'x'.repeat(50) }), null, 20).note;
-    expect(note).toBe(`${'x'.repeat(18)}\n${GOES_ON}`);
+    expect(note).toBe(`${'x'.repeat(18)} ${GOES_ON}`);
   });
 });
 

@@ -59,17 +59,22 @@ function needs({ attunement, prerequisite = '' }: MagicItemFields): string {
 /** Marks a text that goes on in the book. */
 export const GOES_ON = '…';
 
-/** The text within `room` characters: whole paragraphs (or table rows), then "…". */
+/**
+ * The text within `room` characters: whole paragraphs (or table rows), then "…". Where that would lose more than half
+ * of the room (a script may have all its text in one paragraph under the first line), it ends at a word instead.
+ */
 function cutAt(text: string, room: number): string {
   if (text.length <= room) return text.trim();
   const short = text.slice(0, room - GOES_ON.length - 1);
-  const end = short.lastIndexOf('\n');
-  return `${(end > 0 ? short.slice(0, end) : short).trim()}\n${GOES_ON}`;
+  const paragraph = short.lastIndexOf('\n');
+  if (paragraph > short.length / 2) return `${short.slice(0, paragraph).trim()}\n${GOES_ON}`;
+  const word = short.lastIndexOf(' ');
+  return `${(word > paragraph ? short.slice(0, word) : short).trim()} ${GOES_ON}`;
 }
 
 /**
  * The item as the Lager fills it in; with `choice` (one of the item's versions) as that version: its own name
- * (else "Item (version)"), and its rarity and text where it has them. A note longer than `room` ends at a paragraph.
+ * (else "Item (version)"), and its rarity and text where it has them. A note longer than `room` is cut (cutAt).
  */
 export function filledItem(
   item: MagicItemDetail,

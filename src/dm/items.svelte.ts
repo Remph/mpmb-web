@@ -79,6 +79,7 @@ export class DmItems {
     this.reads += 1;
     this.items = null;
     this.running = null;
+    this.reading = false;
     this.failed = false;
   }
 
@@ -90,7 +91,7 @@ export class DmItems {
     do {
       this.running ??= this.readNow();
       await this.running;
-    } while (!this.items && this.running);
+    } while (!this.items && !this.failed);
   }
 
   /** As `need`, but no longer than `limit` ms: a hand-out doesn't wait for a script that hangs. */

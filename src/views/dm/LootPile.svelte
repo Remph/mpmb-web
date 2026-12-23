@@ -68,8 +68,10 @@
   /** One magic item (not a stack) goes to one player. */
   const handable = (row: Loot): boolean => Boolean(offers?.on) && row.kind === 'magic' && row.count === 1;
   // Read ahead of the first tap, so the hand-out window opens with the item's text instead of growing under a finger.
+  // Not again after a failed read: every change of the fight comes by here, and a script that never ends would keep an
+  // engine running beside it. The window asks once more when it opens.
   $effect(() => {
-    if (fight.loot.some(handable)) untrack(() => void dmItems.need());
+    if (fight.loot.some(handable)) untrack(() => void (dmItems.failed || dmItems.need()));
   });
 
   /** The row's line once handed out: how the hand-out stands. */

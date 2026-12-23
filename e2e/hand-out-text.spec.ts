@@ -121,6 +121,41 @@ test('a script with a mistake is named, taken out again, and hand-outs work with
   await expect(window).toContainText('No add-on scripts yet.');
 });
 
+test('a hand-out that still waits for a script that never ends is not sent once its window is closed', async ({
+  browser,
+}) => {
+  const service = table();
+  const mara = await device(browser, service, 'Mara');
+  await fightWithLoot(mara, 'Odd Lamp');
+  const loot = mara.getByRole('region', { name: 'Loot pile' });
+  const handOut = mara.getByRole('dialog', { name: 'Loot pile Hand out Odd Lamp' });
+  const give = handOut.getByRole('button', { name: 'Hand out', exact: true });
+  await loot.getByRole('button', { name: 'Hand out' }).click();
+  await expect(handOut).toContainText('Only the name goes along', { timeout: READING });
+  await handOut.getByRole('button', { name: 'Add-on scripts' }).click();
+  const scripts = mara.getByRole('dialog', { name: 'Add-on scripts' });
+  await scripts
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'endless.js', mimeType: 'text/javascript', buffer: Buffer.from('for (;;);') });
+  await expect(scripts).toContainText('Reading the items');
+  await scripts.getByRole('button', { name: 'Close' }).click();
+
+  await give.click();
+  await expect(give).toBeDisabled();
+  await handOut.getByRole('button', { name: 'Close' }).click();
+  await expect(handOut).toBeHidden();
+  // Longer than a hand-out waits for the list (PATIENCE in src/dm/items.svelte.ts).
+  await mara.waitForTimeout(6000);
+  expect(service.offers.offers).toHaveLength(0);
+
+  // Not closed, it goes after that wait, with its name alone; the fight goes on beside the script.
+  await mara.getByRole('button', { name: 'Next turn' }).click();
+  await loot.getByRole('button', { name: 'Hand out' }).click();
+  await give.click();
+  await expect(handOut).toBeHidden();
+  expect(service.offers.offers).toMatchObject([{ name: 'Odd Lamp', rarity: '', note: '' }]);
+});
+
 test("a character's script on this device is taken over with one tap", async ({ page }) => {
   const day = '2026-12-16T00:00:00.000Z';
   const key = '2026/12/16 - Testing gear.js';

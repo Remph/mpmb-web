@@ -1,6 +1,6 @@
-// What a handed-out item does, read from MPMB's magic item list in the character open on this device: the game
-// master sends only the item's name, and each player's sheet knows the items its sources allow (homebrew only where
-// its script is imported there).
+// What a handed-out item does, read from MPMB's magic item list in the character open on this device, for an offer that
+// came with its name alone or with a text cut short: each player's sheet knows the items its sources allow (homebrew
+// only where its script is imported there).
 import type { MagicItemDetail } from '../engine/magic-item-text.ts';
 import { filledItem } from '../lager/mpmb-item.ts';
 import type { Rarity } from '../lager/protocol.ts';
