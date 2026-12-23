@@ -309,6 +309,7 @@
     border-color: transparent;
     background: none;
     color: var(--accent);
+    font-weight: 700;
   }
 
   /* While the character is in a form the bar is tinted a step stronger, so nobody misses it. */
