@@ -96,6 +96,20 @@ test('the top row keeps its values level when a German label takes two lines', a
   expect(Math.max(...numbers) - Math.min(...numbers)).toBeLessThanOrEqual(1);
 });
 
+test('the paper keeps its own colours, whatever theme the screen shows', async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await page.addInitScript(() => localStorage.setItem('mpmb-web.look', '{"theme":"campfire","mode":"dark"}'));
+  await openWizard(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'campfire');
+  await page.emulateMedia({ media: 'print' });
+  await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
+  const features = page.locator('.print-sheet .part.features');
+  // The print sheet's --p-accent; Campfire's own accent at night is a pale orange, unreadable on white paper.
+  const purple = 'rgb(61, 50, 144)';
+  await expect(features.locator('h3').first()).toHaveCSS('border-bottom-color', purple);
+  await expect(features.locator('.usage').first()).toHaveCSS('color', purple);
+});
+
 test('the paper size is left to the print dialog', async ({ page }) => {
   await page.goto('./');
   const sizes = (await page.evaluate(
