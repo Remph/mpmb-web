@@ -1,7 +1,6 @@
 <!--
   The start page's Settings on a phone: house rules, look and language behind one button, because three buttons beside
-  the title need two rows at 360 px. The same tiles as the Sheet menu's; house rules and Look open in this window's
-  place, as there.
+  the title need two rows at 360 px. House rules and Look open in this window's place, as in the Sheet menu.
 -->
 <script lang="ts">
   import { fill } from '../i18n.ts';
@@ -50,7 +49,7 @@
 {/if}
 
 <style>
-  /* Like the Sheet menu's tiles: one per row on a phone, the title over a muted line. */
+  /* One per row on a phone, the title over a muted line. */
   .tiles {
     display: grid;
     gap: 0.5rem;

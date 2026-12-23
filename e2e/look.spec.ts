@@ -125,7 +125,8 @@ test('the Sheet menu says on one page what everything does or is set to', async 
 
   // A value changes where it stands: the language at once, the menu stays open.
   await menu.getByRole('button', { name: /^Language English/ }).click();
-  await expect(
-    page.getByRole('dialog', { name: 'Bogenmenü' }).getByRole('button', { name: /^Sprache Deutsch/ }),
-  ).toBeVisible();
+  const language = page.getByRole('dialog', { name: 'Bogenmenü' }).getByRole('button', { name: /^Sprache Deutsch/ });
+  await expect(language).toBeVisible();
+  // The same button in the other language: someone on the keyboard stays where they are.
+  await expect(language).toBeFocused();
 });

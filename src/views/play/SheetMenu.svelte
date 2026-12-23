@@ -91,9 +91,10 @@
       () => (points = []),
     );
   });
-  const newestPoint = $derived(
-    points?.[0] ? pointWhen(points[0].at, new Date(), t.locale, t.pointTodayInline) : t.menuRollbackNone,
-  );
+  const newestPoint = $derived.by(() => {
+    if (points === null) return '…';
+    return points[0] ? pointWhen(points[0].at, new Date(), t.locale, t.pointTodayInline) : t.menuRollbackNone;
+  });
   /** The Look window, in this window's place as well. */
   let looks = $state(false);
   /** The sheet colour chooser, the same. */
@@ -143,6 +144,8 @@
 
   /** An entry: what it is called, and what it does (a hint) or how it is set (a value). */
   interface Entry {
+    /** Stays the same in every language, so a switch keeps the buttons, and the focus on the one just pressed. */
+    id: string;
     name: string;
     line: string;
     /** `line` says what the entry does; the app can't show its value, or it has none. */
@@ -166,15 +169,24 @@
 
   /** What the player does. */
   const actions = $derived<Entry[]>([
-    { name: t.menuBuild, line: t.menuBuildLine, go: () => build(false) },
-    { name: t.levelUp, line: levelLine, off: busy || level === 0 || level >= MAX_LEVEL, go: () => build(true) },
-    ...(oncompanion ? [{ name: t.menuCompanion, line: t.menuCompanionLine, off: busy, go: oncompanion }] : []),
-    ...(onprint ? [{ name: t.printTitle, line: t.menuPrintLine, off: busy, go: onprint }] : []),
-    ...(onfillpdf ? [{ name: t.fillPdfTitle, line: t.menuFillPdfLine, off: busy, go: onfillpdf }] : []),
-    { name: t.backUp, line: t.menuBackUpLine, go: () => void session.backUp([open.meta.id]) },
+    { id: 'build', name: t.menuBuild, line: t.menuBuildLine, go: () => build(false) },
+    {
+      id: 'level',
+      name: t.levelUp,
+      line: levelLine,
+      off: busy || level === 0 || level >= MAX_LEVEL,
+      go: () => build(true),
+    },
+    ...(oncompanion
+      ? [{ id: 'companion', name: t.menuCompanion, line: t.menuCompanionLine, off: busy, go: oncompanion }]
+      : []),
+    ...(onprint ? [{ id: 'print', name: t.printTitle, line: t.menuPrintLine, off: busy, go: onprint }] : []),
+    ...(onfillpdf ? [{ id: 'pdf', name: t.fillPdfTitle, line: t.menuFillPdfLine, off: busy, go: onfillpdf }] : []),
+    { id: 'backup', name: t.backUp, line: t.menuBackUpLine, go: () => void session.backUp([open.meta.id]) },
     ...(update
       ? [
           {
+            id: 'update',
             name: fill(t.menuUpdateSheet, { to: update.to }),
             line: fill(t.menuUpdateSheetLine, { from: update.from }),
             off: busy,
@@ -187,6 +199,7 @@
   /** What this sheet is set to, before and after the Units switch. */
   const books = $derived<Entry[]>([
     {
+      id: 'sources',
       name: t.menuSources,
       line: t.menuSourcesLine,
       hint: true,
@@ -194,6 +207,7 @@
       go: () => run([MENU_ROOT, 'Source Material']),
     },
     {
+      id: 'scripts',
       name: t.addOnsTitle,
       line: addOnNames.length ? fill(t.menuAddOnsLoaded, { count: addOnNames.length }) : t.menuAddOnsNone,
       off: busy,
@@ -201,8 +215,16 @@
     },
   ]);
   const settings = $derived<Entry[]>([
-    { name: t.menuWeight, line: t.menuWeightLine, hint: true, off: busy, go: () => run([MENU_ROOT, 'Weight']) },
     {
+      id: 'weight',
+      name: t.menuWeight,
+      line: t.menuWeightLine,
+      hint: true,
+      off: busy,
+      go: () => run([MENU_ROOT, 'Weight']),
+    },
+    {
+      id: 'spells',
       name: t.menuSpells,
       line: t.menuSpellsLine,
       hint: true,
@@ -210,15 +232,25 @@
       go: () => run([MENU_ROOT, 'Spells Options'], t.menuSpells),
     },
     {
+      id: 'colour',
       name: t.sheetColorTitle,
       line: unread ? '…' : sheetColorName(t, color),
       dot: unread ? undefined : `var(--sheet-${color})`,
       off: busy,
       go: () => (colors = true),
     },
-    ...(synced ? [{ name: t.campaignSetting, line: campaignNow, off: busy, go: () => (campaign = true) }] : []),
-    { name: t.menuEarlier, line: newestPoint, off: busy || points === null, go: () => (rollback = true) },
+    ...(synced
+      ? [{ id: 'campaign', name: t.campaignSetting, line: campaignNow, off: busy, go: () => (campaign = true) }]
+      : []),
     {
+      id: 'earlier',
+      name: t.menuEarlier,
+      line: newestPoint,
+      off: busy || points === null,
+      go: () => (rollback = true),
+    },
+    {
+      id: 'reset',
       name: t.menuReset,
       line: t.menuResetLine,
       hint: true,
@@ -230,14 +262,15 @@
 
   /** What counts for every sheet in this browser. */
   const everySheet = $derived<Entry[]>([
-    { name: t.lookTitle, line: lookShown, go: () => (looks = true) },
-    { name: t.menuLanguage, line: t.menuLanguageNow, go: toggleLanguage },
+    { id: 'look', name: t.lookTitle, line: lookShown, go: () => (looks = true) },
+    { id: 'language', name: t.menuLanguage, line: t.menuLanguageNow, go: toggleLanguage },
     {
+      id: 'homebrew',
       name: t.homebrewTitle,
       line: rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.menuHomebrewNone,
       go: () => (rules = true),
     },
-    { name: t.aboutTitle, line: t.aboutMenuLine, hint: true, go: () => (about = true) },
+    { id: 'about', name: t.aboutTitle, line: t.aboutMenuLine, hint: true, go: () => (about = true) },
   ]);
 </script>
 
@@ -263,7 +296,7 @@
 
     <div class="page">
       <div class="actions" role="group" aria-label={t.menuCharacter}>
-        {#each actions as entry (entry.name)}
+        {#each actions as entry (entry.id)}
           <button type="button" disabled={entry.off} onclick={entry.go}>
             <b>{entry.name}</b><small>{entry.line}</small>
           </button>
@@ -299,7 +332,7 @@
       <section class="every" aria-labelledby="every-title">
         <h3 id="every-title">{t.menuEverySheet}</h3>
         <div>
-          {#each everySheet as entry (entry.name)}
+          {#each everySheet as entry (entry.id)}
             <button type="button" onclick={entry.go}>
               <span class="name">{entry.name}</span><span class="value" class:hint={entry.hint}>{entry.line}</span>
             </button>
@@ -318,7 +351,7 @@
 {/if}
 
 {#snippet rows(entries: Entry[])}
-  {#each entries as entry (entry.name)}
+  {#each entries as entry (entry.id)}
     <button type="button" class="row" disabled={entry.off} onclick={entry.go}>
       <span class="name" class:danger={entry.danger}>{entry.name}</span>
       <span class="value" class:hint={entry.hint}>
@@ -421,8 +454,9 @@
     font-weight: 400;
   }
 
-  /* A long value (a campaign's name) wraps under itself, at the right edge. */
+  /* A long value (a campaign's name) wraps under itself, at the right edge, clear of the lines between the rows. */
   .row .value {
+    padding: 0.125rem 0;
     overflow-wrap: anywhere;
     text-align: right;
   }
