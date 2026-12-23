@@ -111,7 +111,8 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
   const roll = (page: Page) => page.getByRole('dialog', { name: 'Mara hands out Roll off for Cloak of Protection' });
   await roll(bram).getByRole('button', { name: 'Roll a d20' }).click();
   await expect(roll(bram).getByRole('button', { name: 'Rolled' })).toBeDisabled();
-  await expect(roll(bram)).toContainText('12');
+  // A die for each of the two: Bram's own first with its number, Cora's still waiting.
+  await expect(roll(bram).locator('.die')).toHaveText(['12', '']);
   await roll(cora).getByRole('button', { name: 'Roll a d20' }).click();
   // A tie: both roll again.
   await expect(roll(bram)).toContainText('A tie: roll again (round 2)');
@@ -123,7 +124,8 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
   );
   const decided = bram.getByRole('dialog', { name: 'Cloak of Protection Hand-out decided' });
   await expect(decided).toContainText('Cora gets Cloak of Protection.');
-  await expect(decided).toContainText('18');
+  await expect(decided.locator('.die')).toHaveText(['7', '18']);
+  await expect(decided.locator('.die.won')).toHaveText('18');
   await decided.getByText('Close', { exact: true }).click();
   await expect(decided).toBeHidden();
   await expect(loot).toContainText('✓ Cora gets it');
