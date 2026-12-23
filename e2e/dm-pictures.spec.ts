@@ -131,3 +131,56 @@ test('a monster keeps its picture in the list, a copy and the campaign file, unt
   await page.locator('input[type=file][accept*=json]').first().setInputFiles(file);
   await expect(page.locator('.block .face img')).toHaveCount(1);
 });
+
+test('a photo still being read gives way to a later choice, and "Use this one" waits for it', async ({ page }) => {
+  await prepare(page);
+  const photo = { name: 'pim.png', mimeType: 'image/png', buffer: await tallPicture(page) };
+  // Every photo is read only when told to, like a large one on a slow tablet; photosRead counts the ones long done.
+  await page.evaluate(`(() => {
+    const read = window.createImageBitmap.bind(window);
+    window.photosRead = 0;
+    window.createImageBitmap = async (file) => {
+      await new Promise((resolve) => (window.readPhoto = resolve));
+      window.readPhoto = null;
+      setTimeout(() => (window.photosRead += 1), 500);
+      return read(file);
+    };
+  })()`);
+  const give = async () => {
+    await picker(page).locator('input[type=file]').setInputFiles(photo);
+    await page.waitForFunction('window.readPhoto');
+  };
+
+  await page.getByRole('button', { name: 'Change picture: Old Pim' }).click();
+  await give();
+  await picker(page).getByRole('button', { name: 'Use this one' }).click();
+  await expect(picker(page)).toHaveCount(1);
+  await page.evaluate('window.readPhoto()');
+  await expect(picker(page)).toHaveCount(0);
+  await expect(editor(page).locator('.npcs img')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Change picture: Giant Crab' }).click();
+  await give();
+  const kraken = picker(page).getByRole('button', { name: 'Kraken', exact: true });
+  await kraken.click();
+  await page.evaluate('window.readPhoto()');
+  await page.waitForFunction('window.photosRead === 2');
+  await expect(kraken).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker(page).locator('img')).toHaveCount(0);
+});
+
+test('the picture window left with Back does not open by itself later', async ({ page }) => {
+  await page.goto('./#/dm/monsters/srd%3Arat');
+  const name = page.locator('.block h2');
+  await expect(name).toHaveText('Rat');
+  await page.goto('./#/dm/monsters/srd%3Awolf');
+  await expect(name).toHaveText('Wolf');
+  await page.getByRole('button', { name: 'Change picture', exact: true }).click();
+  await expect(picker(page)).toHaveCount(1);
+  await page.goBack();
+  await expect(name).toHaveText('Rat');
+  await expect(picker(page)).toHaveCount(0);
+  await page.goForward();
+  await expect(name).toHaveText('Wolf');
+  await expect(picker(page)).toHaveCount(0);
+});

@@ -121,16 +121,16 @@ const WORDS = {
     amulet: { en: 'Amulet, necklace, pendant, periapt, medallion', de: 'Amulett, Halskette, Anhänger, Medaillon' },
     armor: { en: 'Armor, armour, breastplate, plate, mail', de: 'Rüstung, Brustplatte, Harnisch, Panzer' },
     arrow: { en: 'Arrow, bolt, ammunition', de: 'Pfeil, Pfeile, Bolzen, Munition' },
-    axe: { en: 'Axe, battleaxe, greataxe, handaxe', de: 'Axt, Beil, Streitaxt, Großaxt, Zweihandaxt' },
+    axe: { en: 'Axe, battleaxe, greataxe, handaxe', de: 'Axt, Äxte, Beil, Streitaxt, Großaxt, Zweihandaxt' },
     bag: { en: 'Bag, pouch, sack', de: 'Beutel, Sack, Tasche' },
     backpack: { en: 'Backpack, haversack', de: 'Rucksack, Tornister' },
     bell: { en: 'Bell, chime', de: 'Glocke, Glockenspiel' },
     belt: { en: 'Belt, girdle', de: 'Gürtel' },
-    book: { en: 'Book, tome, manual, spellbook, grimoire', de: 'Buch, Foliant, Handbuch, Zauberbuch' },
+    book: { en: 'Book, tome, manual, spellbook, grimoire', de: 'Buch, Bücher, Foliant, Handbuch, Zauberbuch' },
     boots: { en: 'Boots, slippers, shoes', de: 'Stiefel, Schuhe, Pantoffeln' },
     bow: { en: 'Bow, longbow, shortbow', de: 'Bogen, Langbogen, Kurzbogen' },
     chest: { en: 'Chest, box, casket, coffer', de: 'Truhe, Kiste, Kästchen, Schatulle' },
-    cloak: { en: 'Cloak, cape, mantle, robe', de: 'Umhang, Mantel, Robe' },
+    cloak: { en: 'Cloak, cape, mantle, robe', de: 'Umhang, Mantel, Robe, Gewand' },
     crossbow: { en: 'Crossbow', de: 'Armbrust' },
     crown: { en: 'Crown, circlet, diadem, headband', de: 'Krone, Stirnreif, Diadem' },
     cup: { en: 'Cup, chalice, goblet, trophy', de: 'Kelch, Pokal, Becher' },
@@ -148,15 +148,15 @@ const WORDS = {
     mask: { en: 'Mask', de: 'Maske' },
     orb: { en: 'Orb, crystal ball, sphere', de: 'Kugel, Kristallkugel, Sphäre' },
     poison: { en: 'Poison, venom', de: 'Gift' },
-    potion: { en: 'Potion, elixir, philter, oil, flask, vial', de: 'Trank, Elixier, Heiltrank, Öl, Phiole' },
+    potion: { en: 'Potion, elixir, philter, oil, flask, vial', de: 'Trank, Tränke, Elixier, Heiltrank, Öl, Phiole' },
     ring: { en: 'Ring', de: 'Ring' },
     rope: { en: 'Rope', de: 'Seil' },
     scroll: { en: 'Scroll, parchment, contract', de: 'Schriftrolle, Pergament, Vertrag' },
     shield: { en: 'Shield', de: 'Schild' },
     spear: { en: 'Spear, trident, javelin, lance, pike', de: 'Speer, Dreizack, Lanze, Wurfspeer' },
-    staff: { en: 'Staff, quarterstaff', de: 'Stab, Kampfstab, Zauberstecken' },
-    sword: { en: 'Sword, scimitar, rapier, blade', de: 'Schwert, Krummsäbel, Rapier, Klinge, Säbel' },
-    wand: { en: 'Wand, rod, scepter', de: 'Zauberstab, Rute, Zepter' },
+    staff: { en: 'Staff, quarterstaff', de: 'Stab, Stäbe, Kampfstab, Zauberstecken' },
+    sword: { en: 'Sword, scimitar, rapier, blade', de: 'Schwert, Schwerter, Krummsäbel, Rapier, Klinge, Säbel' },
+    wand: { en: 'Wand, rod, scepter', de: 'Zauberstab, Zauberstäbe, Rute, Zepter' },
     coins: { en: 'Coins, gold, silver, money', de: 'Münzen, Gold, Silber, Geld' },
     material: { en: 'Metal bar, ingot, iron, steel, mithral', de: 'Metallbarren, Barren, Eisen, Stahl, Mithral' },
     bone: { en: 'Bone, bones, tooth, fang', de: 'Knochen, Zahn, Reißzahn' },
@@ -234,22 +234,30 @@ const SHORT = 3;
 /** What stands before the word in a compound has at least this many letters: "Lang-schwert", not "st-ring". */
 const COMPOUND = 3;
 
-/** How well a word of a name fits a word of an icon: the letters that match, or 0. Plurals fit too. */
-function fit(word: string, term: string): number {
-  const alone = [term, `${term}s`, `${term}es`].includes(word);
+/** Endings of a plural or a genitive. German ones that change a vowel ("Äxte") are words of their own above. */
+const ENDINGS = { en: ['', 's', 'es'], de: ['', 's', 'es', 'n', 'en', 'e'] } as const satisfies Record<Lang, string[]>;
+
+/** How well a word of a name fits a word of an icon in that word's language: the letters that match, or 0. */
+function fit(word: string, term: string, lang: Lang): number {
+  const forms = ENDINGS[lang].map((ending) => term + ending);
   const compound =
-    term.length > SHORT && [term, `${term}s`].some((end) => word.endsWith(end) && word.length - end.length >= COMPOUND);
-  return alone || compound ? term.length : 0;
+    term.length > SHORT && forms.some((form) => word.endsWith(form) && word.length - form.length >= COMPOUND);
+  return forms.includes(word) || compound ? term.length : 0;
 }
+
+/** How well a word of a name fits an icon: by the longest of its words that fits. */
+const fitOf = (word: string, { words }: Icon): number =>
+  Math.max(
+    ...(['en', 'de'] as const).flatMap((lang) => words[lang].map((term) => fit(word, term.toLowerCase(), lang))),
+  );
 
 /** Among icons of these groups, the one a part of a name speaks of: its last word that names one, the noun. */
 function iconIn(part: string, groups: readonly IconGroup[]): IconKey | null {
   const lower = part.toLowerCase();
-  const icons = ICONS.filter((icon) => groups.includes(icon.group)).map(({ key, words }) => ({
-    key,
-    terms: [...words.en, ...words.de].map((term) => term.toLowerCase()),
-  }));
-  const phrase = icons.find(({ terms }) => terms.some((term) => term.includes(' ') && lower.includes(term)));
+  const icons = ICONS.filter((icon) => groups.includes(icon.group));
+  const phrase = icons.find(({ words }) =>
+    [...words.en, ...words.de].some((term) => term.includes(' ') && lower.includes(term.toLowerCase())),
+  );
   if (phrase) return phrase.key;
   const words = lower.match(NAME_WORDS) ?? [];
   // "Giant" is a size in front ("Giant Weasel") and a creature at the end ("Fire Giant").
@@ -258,7 +266,7 @@ function iconIn(part: string, groups: readonly IconGroup[]): IconKey | null {
     if (found) return found;
     // The longest word wins: "seahorse" over "horse", "bugbear" over "bear".
     const best = icons
-      .map(({ key, terms }) => ({ key, size: Math.max(...terms.map((term) => fit(word, term))) }))
+      .map((icon) => ({ key: icon.key, size: fitOf(word, icon) }))
       .reduce((a, b) => (b.size > a.size ? b : a));
     return best.size ? best.key : null;
   }, null);
@@ -289,11 +297,7 @@ const TYPES = [
 /** The creature type in a kind as written, in either language: "Large Swarm of Tiny Beasts", "Mittelgroßer Untoter". */
 function typeIn(kind: string): IconKey | null {
   const words = kind.toLowerCase().match(NAME_WORDS) ?? [];
-  const named = (key: IconKey): boolean => {
-    const icon = BY_KEY.get(key)!;
-    const terms = [...icon.words.en, ...icon.words.de].map((term) => term.toLowerCase());
-    return words.some((word) => terms.some((term) => fit(word, term)));
-  };
+  const named = (key: IconKey): boolean => words.some((word) => fitOf(word, BY_KEY.get(key)!) > 0);
   return TYPES.find(named) ?? null;
 }
 

@@ -74,6 +74,11 @@
     }
   });
 
+  // Back leaves the monster with its picture window open: it must not open by itself when the monster is looked at again.
+  $effect(() => {
+    if (picturing !== pickedId) picturing = null;
+  });
+
   async function remove(id: string): Promise<void> {
     deleting = null;
     if (!(await ownMonsters.remove(id))) return;

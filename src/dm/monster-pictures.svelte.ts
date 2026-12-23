@@ -33,7 +33,8 @@ class MonsterPictures {
   }
 
   of(monsterId: string | null | undefined): Picture | null {
-    return (monsterId && this.all[monsterId]) || null;
+    // Own keys only: an NPC's monster can be called "constructor" in a file written by hand, and every object has one.
+    return monsterId && Object.hasOwn(this.all, monsterId) ? (this.all[monsterId] ?? null) : null;
   }
 
   /** Changes monsters' pictures (null: back to the usual icon); shown at once. True when they are kept. */

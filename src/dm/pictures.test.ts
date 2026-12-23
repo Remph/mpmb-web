@@ -60,6 +60,11 @@ describe("the monsters' pictures", () => {
     expect(again.all).toEqual({ 'own:1': 'icon:bell' });
   });
 
+  it('are none for a monster called like something every object has', async () => {
+    const pictures = await reload();
+    for (const id of ['constructor', 'toString', '__proto__']) expect(pictures.of(id)).toBeNull();
+  });
+
   it('keep a change made while they are still being read', async () => {
     await (await reload()).set({ 'srd:wolf': PHOTO, 'srd:rat': PHOTO });
     const pictures = await reload();

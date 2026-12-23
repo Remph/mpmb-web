@@ -42,6 +42,13 @@ describe('a creature without a picture', () => {
     expect(monsterIcon('Frostriese', '')).toBe('giant');
     expect(monsterIcon('Der Glöckner', 'Großer Untoter')).toBe('undead');
     expect(monsterIcon('Kapitän Brack', 'Mittelgroßer Humanoider')).toBe('humanoid');
+    expect(monsterIcon('Schwarm Ratten', 'Mittelgroßer Schwarm winziger Tiere')).toBe('rat');
+    expect(monsterIcon('Riesige Spinnen', '')).toBe('spider');
+    expect(monsterIcon('Aufgeriebener Schwarm', 'Mittelgroßer Schwarm winziger Tiere')).toBe('beast');
+  });
+
+  it('puts German endings on German words only: a surname is no bird', () => {
+    expect(monsterIcon('Ravenna Crowe', HUMANOID)).toBe('humanoid');
   });
 
   it('has something for a monster that says nothing', () => {
@@ -61,7 +68,11 @@ describe('a creature without a picture', () => {
 describe('a treasure without a picture', () => {
   it.each([
     ['Potion of Healing', 'magic', 'potion'],
-    ['Heiltränke', 'magic', 'magic'],
+    ['Heiltränke', 'magic', 'potion'],
+    ['Zwei Dolche', 'magic', 'dagger'],
+    ['Alte Schriftrollen', 'magic', 'scroll'],
+    ['Zauberstäbe', 'magic', 'wand'],
+    ['Festgewand', 'magic', 'cloak'],
     ['Heiltrank', 'magic', 'potion'],
     ['Ring of the Ram', 'magic', 'ring'],
     ['Longsword +1', 'magic', 'sword'],

@@ -48,15 +48,30 @@
       .filter(({ icons }) => icons.length),
   );
 
-  async function take(file: File | undefined): Promise<void> {
+  /** Counts the choices: a large photo takes a moment to read, and by then another one may have been made. */
+  let choices = 0;
+  /** Settles when the picture given last is read. */
+  let reading: Promise<void> = Promise.resolve();
+  let busy = false;
+
+  function take(file: File | undefined): void {
     if (!file) return;
-    const small = await shrinkPicture(file);
-    problem = small ? '' : d.pictureUnread;
+    choices += 1;
+    problem = '';
+    busy = true;
+    reading = read(file, choices);
+  }
+
+  async function read(file: File, choice: number): Promise<void> {
+    const small = await shrinkPicture(file).catch(() => null);
+    if (choice !== choices) return;
+    busy = false;
     if (small) chosen = small;
+    else problem = d.pictureUnread;
   }
 
   function picked(): void {
-    void take(input?.files?.[0]);
+    take(input?.files?.[0]);
     // Emptied, or picking the same file again would change nothing.
     if (input) input.value = '';
   }
@@ -66,23 +81,30 @@
     const file = event.clipboardData?.files[0];
     if (!file) return;
     event.preventDefault();
-    void take(file);
+    take(file);
   }
 
   /** Without this the browser would leave the app and show the file. */
   function dropped(event: DragEvent): void {
     event.preventDefault();
     const file = event.dataTransfer?.files[0];
-    if (file) void take(file);
+    if (file) take(file);
     else problem = d.pictureUnread;
   }
 
   function choose(key: IconKey): void {
+    choices += 1;
+    busy = false;
     problem = '';
     chosen = key === usual ? null : iconPicture(key);
   }
 
   async function keep(): Promise<void> {
+    // Tapped before the photo was read: it is what "this one" means. One that can't be read says so and stays open.
+    if (busy) {
+      await reading;
+      if (busy || problem) return;
+    }
     if (await onpick(chosen)) onclose();
     else problem = d.saveFailed;
   }
