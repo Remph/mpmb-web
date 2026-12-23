@@ -185,6 +185,11 @@
     font-weight: 700;
   }
 
+  /* On the glow the accent would be a colour on its own hue, like the way back above. */
+  :global([data-sheet]) .status.waiting {
+    color: var(--on-bar, var(--ink));
+  }
+
   .status.waiting::before {
     content: '';
     width: 0.5rem;
