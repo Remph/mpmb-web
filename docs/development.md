@@ -65,7 +65,8 @@ only the engine's answer or the opened store shows, never for a fixed time.
   build's files after the first visit, loads the page from the network first (so a new version shows at
   once) and from its copy when there is none. `tools/offline-plugin.ts` builds it into `dist/sw.js` with
   the build's file list. `public/manifest.webmanifest` and the icons (drawn by `node tools/make-icons.ts`
-  from `tools/app-icon.svg`) let the iPad add the app to its home screen.
+  from `tools/app-icon.svg`, Delapouite's d20 from game-icons.net with its numbers left out) let the iPad add the app to
+  its home screen.
 - `src/homebrew/`: house rules the app adds on top of MPMB's sheet, each behind a switch in "Homebrew
   rules" (per browser). They stay in the app and never go into a PDF. Five so far: ult charges, no
   ammunition counting, half hit points on a short rest, background boosts on any ability, double advantage.

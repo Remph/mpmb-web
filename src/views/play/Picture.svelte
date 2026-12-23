@@ -7,6 +7,7 @@
   import type { SheetImage } from '../../engine/types.ts';
   import type { Texts } from '../../i18n.ts';
   import { SAFE_PICTURE } from '../../play/pictures.ts';
+  import SHEET_ICONS from '../../play/sheet-icons.json' with { type: 'json' };
 
   interface Props {
     image: SheetImage | undefined;
@@ -55,8 +56,8 @@
     {#if src}
       <img {src} alt={label} />
     {:else}
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-8 8" />
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <path d={SHEET_ICONS[shape === 'square' ? 'symbol' : 'portrait']} />
       </svg>
       <span>{empty}</span>
     {/if}
@@ -135,11 +136,11 @@
   }
 
   .frame svg {
-    width: 2rem;
-    height: 2rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
+    width: 45%;
+    aspect-ratio: 1;
+    fill: currentColor;
+    /* A stand-in, not a picture: paler than the words under it. */
+    opacity: 0.55;
   }
 
   /* The file inputs stay in the page (Safari opens a picker only from a real input) but out of sight. */

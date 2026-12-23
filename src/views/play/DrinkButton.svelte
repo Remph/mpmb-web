@@ -4,6 +4,7 @@
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import SHEET_ICONS from '../../play/sheet-icons.json' with { type: 'json' };
 
   interface Props {
     /** The potion's name, for screen readers. */
@@ -28,15 +29,8 @@
   {disabled}
   onclick={(ev) => onclick(ev.currentTarget)}
 >
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-    <path
-      d="M9 3h6M10 3v5.5L5.5 17a3 3 0 0 0 2.7 4h7.6a3 3 0 0 0 2.7-4L14 8.5V3"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    /><path d="M7.5 14h9" stroke="currentColor" stroke-width="2" />
+  <svg viewBox="0 0 512 512" width="24" height="24" fill="currentColor" aria-hidden="true">
+    <path d={SHEET_ICONS.drink} />
   </svg>
   <span class="word">{t.potionDrink}</span>
 </button>
