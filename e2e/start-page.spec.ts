@@ -1,7 +1,7 @@
 // The start page's line-up in a real browser: the character played last bigger, the portraits at their full size, the
 // "•••" window, and the spot in a portrait that the player picks on the Profile tab.
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 /** Loading MPMB's scripts on a sheet takes a while in a fresh browser. */
@@ -26,8 +26,8 @@ const picture = (page: Page, figure: boolean): Promise<{ src: string; thumb: str
     return { src: draw(320), thumb: draw(80) };
   })()`);
 
-/** Three characters from a backup: the paladin with a photo (changed last), Odalys with a figure, Wren without. */
-async function lineUp(page: Page): Promise<void> {
+/** Three characters from a backup: the paladin with a photo (changed last), Odalys with a figure, `last` without. */
+async function lineUp(page: Page, last = 'Wren'): Promise<void> {
   await page.goto('./');
   const data = currentCharacter('paladin8-warlock2');
   const character = (
@@ -40,7 +40,7 @@ async function lineUp(page: Page): Promise<void> {
       id,
       name,
       classes: 'Paladin (Oath of Devotion) 8, Warlock 2',
-      species: 'Human',
+      species: 'Dragonborn (Chromatic, Lightning)',
       addOns: { files: [], manual: false },
       created: updated,
       updated,
@@ -57,7 +57,7 @@ async function lineUp(page: Page): Promise<void> {
     characters: [
       character('brannoc', 'Brannoc', DAY, { color: 'red', portrait: await picture(page, false) }),
       character('odalys', 'Odalys', EARLIER, { color: 'green', portrait: await picture(page, true) }),
-      character('wren', 'Wren', FIRST, {}),
+      character('wren', last, FIRST, {}),
     ],
   };
   await page
@@ -76,6 +76,30 @@ const pixels = (page: Page, name: string): Promise<number> =>
 /** How far the page scrolls sideways, in px. */
 const sideways = (page: Page): Promise<number> =>
   page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth');
+
+test('a reload never says "No characters yet" first, and a long name on a phone is not cut off', async ({ page }) => {
+  await lineUp(page, 'Maximiliane-Friederike von und zu Hohenstein');
+  // Every heading one can see, from the first frame on.
+  await page.addInitScript(`(() => {
+    window.seen = new Set();
+    const look = () => {
+      const heading = document.querySelector('h1');
+      if (heading && getComputedStyle(heading).visibility === 'visible') window.seen.add(heading.textContent);
+      requestAnimationFrame(look);
+    };
+    look();
+  })()`);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.reload();
+  await expect(page.locator('.slab')).toHaveCount(3);
+  await expect(page.getByRole('heading', { name: 'Who are you playing?' })).toBeVisible();
+  await expect.poll(() => page.evaluate('[...window.seen]')).toEqual(['Who are you playing?']);
+
+  // The slab's upper edge falls by 18 px towards the left, where the text starts.
+  const long = slab(page, 'Maximiliane');
+  const top = async (part: Locator) => (await part.boundingBox())?.y ?? 0;
+  expect((await top(long.locator('.name'))) - (await top(long))).toBeGreaterThanOrEqual(18);
+});
 
 test('the character played last is the biggest, until the Look window says otherwise', async ({ page }) => {
   const errors: string[] = [];

@@ -42,6 +42,8 @@ export abstract class SessionCore {
   readonly popUps = new PopUpStack();
   readonly client: EngineClient;
   characters: CharacterMeta[] = $state([]);
+  /** Whether `characters` was read from the storage (or can't be): before that, an empty list says nothing. */
+  listed = $state(false);
   notes: Note[] = $state([]);
   /** The character on screen, or null for the list. */
   current: OpenCharacter | null = $state(null);
@@ -157,9 +159,9 @@ export abstract class SessionCore {
   }
 
   /**
-   * Opens the storage and lists the characters. The list and its buttons show at once, so a restore, an
-   * import or a new character can come before the storage is open: they wait for `started` (a restore
-   * right after the page opened found no storage and saved nothing).
+   * Opens the storage and lists the characters. The page shows at once, so a restore can come before the storage
+   * is open: it waits for `started`, and so do an import and a new character (a restore right after the page
+   * opened found no storage and saved nothing).
    */
   start(): Promise<void> {
     this.started = this.openStore();
@@ -184,6 +186,8 @@ export abstract class SessionCore {
       this.lager.resume();
     } catch (err) {
       this.storageError = errorText(err);
+    } finally {
+      this.listed = true;
     }
   }
 

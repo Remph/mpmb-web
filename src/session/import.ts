@@ -65,6 +65,8 @@ export abstract class SessionImport extends SessionCore {
         return;
       }
       const meta = describeCharacter(data, addOns, before);
+      // The spot of the face belongs to the portrait it was picked on.
+      if (meta.portrait !== before?.portrait) delete meta.homebrew?.face;
       await this.save({ meta, data });
       // The next PDF of the same batch may be this character again.
       await this.refresh();

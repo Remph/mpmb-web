@@ -285,8 +285,8 @@
   .name {
     margin-bottom: 0.375rem;
     font-family: var(--font-display, var(--font));
-    /* A letter of the widest title face is about 0.56 em wide. */
-    font-size: max(1rem, min(var(--name-size), calc(var(--text-width) / var(--longest) / 0.56)));
+    /* A letter of the widest title face is up to 0.62 em wide in names with many wide ones ("Thunderhammer"). */
+    font-size: max(1rem, min(var(--name-size), calc(var(--text-width) / var(--longest) / 0.62)));
     font-variation-settings: 'CASL' 1;
     font-weight: 900;
     line-height: 1.04;
@@ -391,8 +391,9 @@
       --text-left: 1.25rem;
       --text-width: calc(var(--slab-width) - 2.5rem);
       --name-size: 1.75rem;
+      display: grid;
       flex: none;
-      height: 178px;
+      min-height: 178px;
       clip-path: polygon(
         0 calc(var(--rise) - var(--over)),
         100% calc(-1 * var(--over)),
@@ -402,7 +403,15 @@
     }
 
     .slab.big {
-      height: 280px;
+      min-height: 280px;
+    }
+
+    /* In the slab's flow, so that a long name with several classes makes the slab taller instead of being cut off. */
+    .card {
+      display: grid;
+      align-items: end;
+      height: auto;
+      padding: calc(var(--rise) + 0.5rem) 0 1.625rem;
     }
 
     .slab:not(.big) {
@@ -464,7 +473,8 @@
     }
 
     .text {
-      bottom: 1.625rem;
+      position: relative;
+      bottom: auto;
     }
 
     .slab:not(.big) .name {

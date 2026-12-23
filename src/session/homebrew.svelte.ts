@@ -55,8 +55,10 @@ export abstract class SessionHomebrew extends SessionSheet {
   }
 
   /** Where the face is in the open character's portrait: the start page keeps that spot in view. */
-  setFace(face: Face): Promise<void> {
-    return this.setHomebrew({ face: { ...face } });
+  async setFace(face: Face): Promise<void> {
+    // Another device can take the character over while the window with the portrait is open.
+    if (this.current && readOnly(this.current.status)) return;
+    await this.setHomebrew({ face: { ...face } });
   }
 
   /** Hides an action row MPMB filled from the Actions card, or shows it again (src/play/action-edit.ts). */
