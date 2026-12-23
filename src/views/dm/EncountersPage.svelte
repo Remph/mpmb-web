@@ -12,6 +12,7 @@
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import EncounterEditor from './EncounterEditor.svelte';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     monsters: Monster[];
@@ -41,8 +42,9 @@
   async function create() {
     if (!encounters.campaign) return;
     const encounter = newEncounter(`enc:${crypto.randomUUID()}`, d.untitled, new Date(), encounters.campaign);
+    const goOn = goOnFrom();
     await encounters.save(encounter);
-    location.hash = dmHref({ place: 'encounters', id: encounter.id });
+    goOn(dmHref({ place: 'encounters', id: encounter.id }));
   }
 </script>
 
@@ -71,15 +73,7 @@
         </li>
       {/each}
     </ul>
-    <CampaignFile
-      {d}
-      onloaded={(loaded) => {
-        // The file's campaign is open now: an encounter of another one doesn't belong beside its list.
-        if (loaded.campaign && open && open.campaignId !== loaded.campaign.id) {
-          location.hash = dmHref({ place: 'encounters', id: null });
-        }
-      }}
-    />
+    <CampaignFile {d} />
   </section>
 
   {#if open}

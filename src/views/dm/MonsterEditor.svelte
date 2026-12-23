@@ -31,6 +31,7 @@
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { leave } from '../../leave.svelte.ts';
+  import { goOnFrom } from './go-on.ts';
   import Modal from '../../popups/Modal.svelte';
   import PhaseTabs from './PhaseTabs.svelte';
   import Picture from './Picture.svelte';
@@ -144,6 +145,7 @@
       return;
     }
     saving = true;
+    const goOn = goOnFrom();
     const written = monsterFrom($state.snapshot(drafts), id ?? newId());
     const kept = await ownMonsters.save(written);
     const picture = monsterPictures.of(pictureOf);
@@ -154,7 +156,7 @@
     if (!kept) return;
     // A tap that led away while the save ran was held up by the question; now there is nothing to ask any more.
     if (leave.asked !== null) leave.go();
-    else location.hash = dmHref({ place: 'monsters', id: written.id });
+    else goOn(dmHref({ place: 'monsters', id: written.id }));
   }
 
   const modes: { value: EditMode; label: 'modePaste' | 'modeForm' }[] = [
