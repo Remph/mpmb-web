@@ -287,6 +287,10 @@ describe('theme colours in app.css', () => {
         expect(contrast(accent, c('paper'))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(accent, c(`sheet-${sheet}-soft`))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(c('on-accent'), accent)).toBeGreaterThanOrEqual(READABLE);
+        // The grey lines of a handed-out item's window when nobody knows the rarity: they start below the title, where
+        // the glow is weaker than at its corner.
+        const glow = mix(c(`sheet-${sheet}-soft`), 0.8, c('surface'));
+        expect(contrast(c('ink-muted'), glow), 'grey on the plain glow').toBeGreaterThanOrEqual(READABLE);
       }),
     );
   });

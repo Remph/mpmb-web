@@ -135,11 +135,10 @@
 
   /**
    * The line beside a name in the answers: Wants it, Passes, not answered yet; in a roll-off their roll, still rolling,
-   * or out (lost a tie). Those who never wanted it keep their answer.
+   * or out (lost a tie), also once it is decided. Those who never wanted it keep their answer.
    */
   function replyText(offer: Offer, reply: OfferReply): string {
-    const rolled = offer.state === 'rolling' || reply.roll !== null;
-    if (rolled && reply.answer === 'want') {
+    if (rolledOff(offer) && reply.answer === 'want') {
       if (reply.roll !== null) return String(reply.roll);
       return reply.rolling ? t.offerRolling : t.offerOut;
     }
@@ -297,7 +296,7 @@
     title={offer.name}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
-    glow={glowOf(offer)}
+    loot={glowOf(offer)}
     onescape={() => laterRead(offer)}
     closeLabel={t.close}
   >
@@ -320,7 +319,7 @@
     title={fill(t.offerRollTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
-    glow={glowOf(offer)}
+    loot={glowOf(offer)}
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
@@ -343,7 +342,7 @@
     title={fill(t.offerWonTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
-    glow={glowOf(offer)}
+    loot={glowOf(offer)}
     onescape={() => laterRead(offer)}
     closeLabel={t.close}
   >
@@ -353,18 +352,22 @@
     {#if pendingName}
       <p class="hint">{fill(t.offerOnSheet, { name: pendingName })}</p>
     {:else if choice.list.length}
-      <RadioList
-        legend={t.offerInto}
-        name="offer-into"
-        options={choice.list.map((meta) => ({
-          value: meta.id,
-          title: meta.name || t.unnamed,
-          line: [meta.classes, session.current?.meta.id === meta.id ? t.offerOpenNow : ''].filter(Boolean).join(' · '),
-        }))}
-        value={into?.id}
-        disabled={putting}
-        onpick={(id) => (picked = id)}
-      />
+      <div class="into">
+        <RadioList
+          legend={t.offerInto}
+          name="offer-into"
+          options={choice.list.map((meta) => ({
+            value: meta.id,
+            title: meta.name || t.unnamed,
+            line: [meta.classes, session.current?.meta.id === meta.id ? t.offerOpenNow : '']
+              .filter(Boolean)
+              .join(' · '),
+          }))}
+          value={into?.id}
+          disabled={putting}
+          onpick={(id) => (picked = id)}
+        />
+      </div>
       <p class="hint">
         {choice.inCampaign ? t.offerWonHint : fill(t.offerNotInCampaign, { campaign: campaignName(offer) })}
       </p>
@@ -405,7 +408,7 @@
     title={offer.name}
     eyebrow={t.offerAnswers}
     unasked
-    glow={glowOf(offer)}
+    loot={glowOf(offer)}
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
@@ -483,7 +486,7 @@
     title={t.offerResultTitle}
     eyebrow={offer.name}
     unasked
-    glow={glowOf(offer)}
+    loot={glowOf(offer)}
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
@@ -501,18 +504,26 @@
 {/if}
 
 <style>
-  /* The text flows beside the drawing; in a roll-off the dice are what everyone looks at. */
+  /*
+   * The text flows beside the drawing; in a roll-off the dice are what everyone looks at. No negative margin to lift it
+   * towards the title: the window's body scrolls, so it cuts off what stands above it.
+   */
   .picture {
     float: right;
     width: 8.5rem;
     height: 8.5rem;
-    margin: -0.75rem 0 0.5rem 1rem;
+    margin: 0 0 0.5rem 1rem;
   }
 
   .picture.small {
     width: 4.5rem;
     height: 4.5rem;
-    margin-top: 0;
+  }
+
+  /* The characters to pick from take the whole width, below the drawing. */
+  .into {
+    clear: both;
+    margin-top: 0.5rem;
   }
 
   /* A long "Requires Attunement by …" starts its own line under the rarity instead of breaking beside it. */
@@ -662,7 +673,6 @@
     .picture:not(.small) {
       width: 5.5rem;
       height: 5.5rem;
-      margin-top: -1rem;
     }
 
     /* Beside the drawing, a rules text would have half a phone's width, down to its last line. */

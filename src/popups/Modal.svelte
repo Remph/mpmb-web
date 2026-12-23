@@ -80,7 +80,7 @@
      * A window about one magic item: a large title on a glow in the item's rarity, by its classes in app.css ("rarity
      * very-rare"). With 'plain' the glow has the app's accent. Its content paints with --tone.
      */
-    glow?: string;
+    loot?: string;
     children: Snippet;
     actions?: Snippet;
   }
@@ -96,7 +96,7 @@
     aboveTabBar = false,
     side = false,
     unasked = false,
-    glow = '',
+    loot = '',
     children,
     actions,
   }: Props = $props();
@@ -221,7 +221,7 @@
 
 <dialog
   bind:this={dialog}
-  class={glow && `glow ${glow}`}
+  class={loot && `loot ${loot}`}
   class:wide
   class:widest
   class:above-bar={aboveTabBar}
@@ -292,21 +292,21 @@
   }
 
   /* The item's colour comes in from its drawing's corner and fades out into the window, as the sheet's in the top bar. */
-  dialog.glow {
+  dialog.loot {
     --tone: var(--rarity, var(--accent));
     width: min(34rem, calc(100vw - 2rem));
     background: radial-gradient(120% 22rem at 85% 0, var(--rarity-soft, var(--accent-soft)), transparent) var(--surface);
   }
 
-  dialog.glow > h2 {
+  dialog.loot > h2 {
     padding-top: 1.25rem;
     font-size: 1.75rem;
     font-weight: 800;
     line-height: 1.15;
   }
 
-  /* A sheet's own colour can be close to a rarity's ground (green on green). */
-  dialog.glow .eyebrow {
+  /* A sheet's own colour can be close to a rarity's ground (green on green); on its own ground it is readable. */
+  dialog.loot.rarity .eyebrow {
     color: var(--ink-muted);
   }
 
@@ -435,7 +435,7 @@
     dialog,
     dialog.wide,
     dialog.widest,
-    dialog.glow {
+    dialog.loot {
       width: 100%;
       min-width: 0;
       max-width: 100%;
@@ -450,7 +450,7 @@
       padding: 0.875rem 0.25rem 0.5rem 1rem;
     }
 
-    dialog.glow > h2 {
+    dialog.loot > h2 {
       padding-top: 1rem;
       font-size: 1.5rem;
     }

@@ -28,21 +28,25 @@
   }
 
   let { id, roll, won }: Props = $props();
+  // Every read of the list brings the same rolls as new objects. These two only change when their value does, so a
+  // read that comes in while a die tumbles doesn't ask again and stop it.
+  const die = $derived(id);
+  const number = $derived(roll);
+  const fresh = $derived(number !== null && rolls.isNew(die, performance.now()));
   $effect(() => {
-    if (roll === null) rolls.waiting(id);
+    if (number === null) rolls.waiting(die);
   });
 </script>
 
-<span class="die" class:waiting={roll === null} class:won>
-  {#key roll}
-    {@const fresh = roll !== null && rolls.isNew(id, performance.now())}
+<span class="die" class:waiting={number === null} class:won>
+  {#key number}
     <svg viewBox="40 8 432 496" class:fresh aria-hidden="true">
       <path class="sides" d={SIDES} />
       <path class="front" d={FRONT} />
     </svg>
-    {#if roll !== null}
+    {#if number !== null}
       <b>
-        {#if fresh}<Tumble total={roll} sides={ROLL_SIDES} />{:else}{roll}{/if}
+        {#if fresh}<Tumble total={number} sides={ROLL_SIDES} />{:else}{number}{/if}
       </b>
     {/if}
   {/key}
