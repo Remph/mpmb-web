@@ -388,7 +388,7 @@
     const skillsAt = gSteps.indexOf('skills');
     const wait =
       said && skillsOpen && gIndex < skillsAt
-        ? counted(t.guideSkillsWaitOne, t.guideSkillsWait, skillsOpen, { n: skillsAt + 1 })
+        ? counted(t.guideSkillsWaitOne, t.guideSkillsWait, skillsOpen, { step: guideTitles.skills })
         : '';
     return [said, wait].filter(Boolean).join(' ');
   });
@@ -505,14 +505,15 @@
 
 <!--
   One step: what it holds large under its small name, and a station of the trail that says done, open or nothing yet.
-  An untouched step has it the other way round: on a new character "Not chosen yet" ten times would drown the names.
+  A step that holds nothing has it the other way round: on a new character "Not chosen yet" ten times would drown the
+  names. So has a done one ("Feats: None", which is a fine answer): its station is full, its name stays large.
 -->
 {#snippet station(name: string, holds: string, state: Station, on: boolean, pick: () => void)}
   <li>
     <button type="button" class="step" class:on aria-current={on ? 'step' : undefined} onclick={pick}>
       <span class="dot {state}" aria-hidden="true"></span>
       <span class="t">
-        {#if state === 'empty'}
+        {#if state === 'empty' || !notChosen(holds)}
           <b>{name}</b>{#if holds}<small>{holds}</small>{/if}
         {:else}
           <small>{name}</small><b class={state}>{holds}</b>

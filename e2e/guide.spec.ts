@@ -93,6 +93,34 @@ test('the first New character asks once; "No, I know my way" is remembered and t
   expect(errors).toEqual([]);
 });
 
+test('the steps have names, no numbers: the picks that wait are named by their step, and "None" is never the large line', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.getByRole('dialog', { name: 'Want a guide?' }).getByRole('button', { name: 'Guide me' }).click();
+  const rail = page.getByRole('navigation', { name: 'Steps' });
+  await rail.getByRole('button', { name: startsWith('Class & level') }).click({ timeout: STARTUP });
+  await page.getByRole('button', { name: 'Choose a class' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: startsWith('Fighter') })
+    .click();
+  await expect(page.getByText('2 picks wait in the Skills & languages step.')).toBeVisible();
+
+  // Level 4 brings the Feats step. No feat is a fine answer, so its dot is full, but its name stays the large line.
+  const level = page.getByRole('textbox', { name: 'Level' });
+  await level.fill('4');
+  await level.press('Enter');
+  // From level 3 on MPMB asks for the subclass; none is needed here.
+  const subclass = page.getByRole('dialog', { name: /Subclass selection/ });
+  await subclass.getByRole('button', { name: 'Cancel' }).click();
+  const feats = rail.getByRole('button', { name: startsWith('Feats') });
+  await expect(feats.locator('b')).toHaveText('Feats');
+  await expect(feats.locator('small')).toHaveText('None');
+  await expect(feats.locator('.dot')).toHaveClass(has('full'));
+});
+
 test('a guided Fighter: books, class, species, background, the score suggestion, skills, armour, then Ready', async ({
   page,
 }) => {
