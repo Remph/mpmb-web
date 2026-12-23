@@ -239,7 +239,7 @@ const STYLE = `
     --bar: linear-gradient(100deg, #48309a, #7448ad 55%, #8c4a8e); --on-bar: #fff3cf; --on-bar-muted: #ece0fa;
     --ink: #2a1a40; --ink-muted: #625579; --paper: #f7f0f5; --surface: #fffbf6; --line: #e7dae6; --field: #fbf5f6;
     --accent: #5b3fa6; --accent-soft: #eee5f9; --on-accent: #fff; --hover: #f6ecf1; --danger: #b3261e;
-    --gp: #8a5f00; --gp-soft: #fbf0d0;
+    --gp: #8a5f00;
     --shadow: 0 0 0 1px rgb(42 26 64 / 7%), 0 1px 2px -1px rgb(42 26 64 / 10%), 0 3px 8px rgb(42 26 64 / 5%); }
   @media (prefers-color-scheme: dark) { :root {
     --backdrop: radial-gradient(70rem 24rem at 50% 100%, rgb(255 138 61 / 9%), transparent),
@@ -247,21 +247,22 @@ const STYLE = `
     --bar: linear-gradient(100deg, #0b0720, #1f1444); --on-bar: #fff3cf; --on-bar-muted: #c9bce6;
     --ink: #f3ead6; --ink-muted: #b5a8cf; --paper: #0e0920; --surface: #1a1233; --line: #33285a; --field: #140d29;
     --accent: #ffb454; --accent-soft: #3a2a1f; --on-accent: #1a1006; --hover: #251a45; --danger: #ff8a80;
-    --gp: #f2c75c; --gp-soft: #352c14; --shadow: 0 0 0 1px rgb(255 243 207 / 8%); } }
+    --gp: #f2c75c; --shadow: 0 0 0 1px rgb(255 243 207 / 8%); } }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; min-height: 100vh; background: var(--backdrop); color: var(--ink); font: 1rem/1.5 var(--font);
     -webkit-font-smoothing: antialiased; }
   h1, h2, p { margin: 0; }
   h1, h2, .title { font-family: var(--display); font-variation-settings: 'CASL' 1; font-weight: 800; }
   button, input, select { font: inherit; font-size: 1rem; color: inherit; }
-  button, .btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap);
-    padding: 0 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); font-weight: 700;
-    text-decoration: none; cursor: pointer; }
-  button:hover { background: var(--hover); }
+  /* As in the app: a button is bold words in the accent, and only the main one of its place is filled. */
+  button, .btn { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap);
+    min-height: var(--tap); padding: 0 .5rem; border: 1px solid transparent; border-radius: .5rem; background: none;
+    color: var(--accent); font-weight: 700; text-decoration: none; cursor: pointer; }
+  button:hover, .btn:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
   button:active { transform: scale(.97); }
-  button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-  button.quiet { border-color: transparent; background: none; color: var(--ink-muted); font-weight: 600; }
-  button.quiet:hover { background: var(--hover); }
+  button.primary, button.primary:hover { padding: 0 1rem; background: var(--accent); color: var(--on-accent); }
+  button.primary:hover, .ask button.go:hover { filter: brightness(1.1); }
+  button.quiet { color: var(--ink); }
   button.danger { color: var(--danger); }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   input:not([type=checkbox]), select { width: 100%; min-height: var(--tap); padding: 0 .75rem;
@@ -277,9 +278,10 @@ const STYLE = `
     padding: .625rem max(1rem, calc((100% - 68rem) / 2 + 1rem)); background: var(--bar); color: var(--on-bar); }
   .bar h1 { font-size: 1.375rem; line-height: 1.15; }
   .bar h1 small { display: block; color: var(--on-bar-muted); font-family: var(--font); font-size: .8125rem; }
-  .bar .tools { display: flex; gap: .5rem; }
-  .bar button, .bar .btn { border-color: rgb(255 243 207 / 30%); background: none; color: var(--on-bar); }
-  .bar button:hover, .bar .btn:hover { background: rgb(255 243 207 / 12%); }
+  /* Here and below: pulled out by a button's own padding, so the words stand in line with what is above and below
+     them, also where a narrow page puts them on a line of their own. */
+  .bar .tools { display: flex; gap: .5rem; margin: 0 calc(-.5rem - 1px); }
+  .bar button, .bar .btn { color: var(--on-bar); }
   .page { display: grid; gap: .75rem; max-width: 68rem; margin: 0 auto; padding: .75rem 1rem 2rem; }
   .page > form { display: grid; gap: .75rem; }
   .note { padding: .5rem .875rem; border-radius: .75rem; background: var(--surface); box-shadow: var(--shadow);
@@ -290,6 +292,7 @@ const STYLE = `
   .group { display: grid; gap: .75rem; }
   .groupHead { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; }
   .groupHead label { flex: 1 1 16rem; }
+  .groupHead button { margin: 0 calc(-.5rem - 1px); }
   /* A name is an input that looks like a heading, so renaming needs no window. One line only: a name longer than
      the card ends in "…" until the box is focused. */
   input.title { min-height: var(--tap); padding: 0 .5rem; margin-left: -.5rem; border-color: transparent;
@@ -303,8 +306,7 @@ const STYLE = `
   .table header label { flex: 1 1 12rem; }
   .table input.title { font-size: 1.25rem; }
   .table header small { display: block; color: var(--ink-muted); font-size: .8125rem; }
-  .coins { padding: .25rem .75rem; border-radius: 999px; background: var(--gp-soft); color: var(--gp);
-    font-weight: 800; white-space: nowrap; }
+  .coins { color: var(--gp); font-size: 1.125rem; font-weight: 800; line-height: var(--tap); white-space: nowrap; }
   /* The table itself: a long board, the head seat on top and the players along both sides. */
   .board { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: .375rem 3rem;
     margin: .75rem 0 .5rem; padding: 3.75rem .25rem .75rem; }
@@ -318,12 +320,13 @@ const STYLE = `
   .head select option { background: var(--surface); color: var(--ink); }
   /* A seat's round letter sits at the table's side: on the right in the left column, on the left in the right one. */
   .seat { justify-content: flex-start; gap: .5rem; padding: .25rem .75rem .25rem .25rem; border-radius: 999px;
-    box-shadow: var(--shadow); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+    background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font-weight: 600; text-align: left;
+    overflow-wrap: anywhere; }
   .seat:nth-of-type(odd) { flex-direction: row-reverse; padding: .25rem .25rem .25rem .75rem; text-align: right; }
   .seat .av { background: var(--accent); color: var(--on-accent); }
   .seat.add { border: 1px dashed var(--accent); background: none; box-shadow: none; color: var(--accent);
     font-weight: 700; }
-  .seat.add:hover { background: var(--hover); }
+  .seat:hover, .seat.add:hover { background: var(--hover); }
   .seat.add .av { background: var(--accent-soft); color: var(--accent); }
   .chip input, .tick input { position: absolute; opacity: 0; }
   .chip:has(input:focus-visible), .tick:has(input:focus-visible) { outline: 3px solid var(--accent);
@@ -336,14 +339,17 @@ const STYLE = `
   .who h2 { font-size: 1.375rem; line-height: 1.2; overflow-wrap: anywhere; }
   .ticks { margin: .75rem 0 0; padding: 0; border: 0; }
   .ticks > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-    gap: .375rem; }
-  .tick { position: relative; display: flex; align-items: center; gap: .625rem; min-height: 3rem;
-    padding: .25rem .75rem .25rem .5rem; border-radius: .75rem; background: var(--paper); color: var(--ink-muted);
-    cursor: pointer; }
+    gap: .125rem .5rem; }
+  /* A row with a line under it; the ticked ones have a ground, and their line stays, see-through: nothing moves. */
+  .tick { position: relative; display: flex; align-items: center; gap: .625rem; min-height: 3.25rem;
+    padding: .25rem .75rem .25rem .5rem; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .tick:hover { background: var(--hover); }
   .tick b { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
   .tick .box { flex: none; width: 1.5rem; height: 1.5rem; border: 2px solid var(--ink-muted); border-radius: .4rem;
     text-align: center; line-height: 1.25rem; }
-  .tick:has(input:checked) { background: var(--accent-soft); color: var(--ink); }
+  .tick:has(input:checked) { border-color: transparent; border-radius: .5rem; background: var(--accent-soft);
+    color: var(--accent); }
+  .tick:has(input:checked) b { font-weight: 700; }
   .tick:has(input:checked) .av, .tick:has(input:checked) .box { background: var(--accent); color: var(--on-accent); }
   .tick:has(input:checked) .box { border-color: var(--accent); font-weight: 800; }
   .tick:has(input:checked) .box::before { content: '✓'; }
@@ -353,6 +359,7 @@ const STYLE = `
   .table footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
   .table footer .muted { font-size: .875rem; }
   .act { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .table .act { margin-left: calc(-.5rem - 1px); }
   .newTable { display: grid; align-content: center; gap: .5rem; border: 2px dashed var(--line); box-shadow: none;
     background: none; }
   .newTable div { display: flex; gap: .5rem; }
@@ -373,7 +380,7 @@ const STYLE = `
   .roster .in > span { overflow-wrap: anywhere; }
   .roster .in small { font-weight: 400; }
   .roster .facts { grid-area: facts; }
-  .roster .act { grid-area: act; flex-wrap: nowrap; }
+  .roster .act { grid-area: act; flex-wrap: nowrap; margin-right: calc(-.5rem - 1px); }
   /* An open invite is a seat kept free, dashed like "Add player" at the table. */
   .roster li.waits > .av { border: 2px dashed var(--accent); background: none; color: var(--accent); }
   .roster li.waits .person small:first-of-type { color: var(--accent); font-weight: 700; }
@@ -385,12 +392,14 @@ const STYLE = `
   .chips { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; padding: 0; border: 0; }
   .chips legend { padding: 0; margin-bottom: .25rem; }
   .chip { position: relative; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 .875rem;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 600; cursor: pointer; }
-  .chip:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+    border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); cursor: pointer; }
+  .chip:hover { background: var(--hover); }
+  .chip:has(input:checked) { border-color: transparent; background: var(--accent-soft); color: var(--accent);
+    font-weight: 700; }
   details.newGroup summary { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 .5rem;
-    border-radius: .5rem; color: var(--ink-muted); font-weight: 700; cursor: pointer; list-style: none; }
+    margin-left: -.5rem; border-radius: .5rem; color: var(--accent); font-weight: 700; cursor: pointer; list-style: none; }
   details.newGroup summary::-webkit-details-marker { display: none; }
-  details.newGroup summary:hover { background: var(--hover); }
+  details.newGroup summary:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
   details.newGroup[open] { padding: .875rem 1rem; border-radius: .875rem; background: var(--surface);
     box-shadow: var(--shadow); }
   details.newGroup div { display: flex; gap: .5rem; margin-top: .5rem; }
@@ -415,7 +424,7 @@ const STYLE = `
   .ask h2 { font-size: 1.25rem; }
   .ask p { margin: .25rem 0 .5rem; }
   .ask div { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .ask button.go { border-color: var(--danger); background: var(--danger); color: var(--surface); }
+  .ask button.go, .ask button.go:hover { padding: 0 1rem; background: var(--danger); color: var(--surface); }
 
   /* Before the password: a table with every seat free, and the password box is the seat at its head. The table runs
      on to the bottom of the window, however low or high that is. */
@@ -431,7 +440,7 @@ const STYLE = `
   .headSeat label { flex: 1; }
   .headSeat input:not([type=checkbox]) { border: 0; border-radius: 999px; padding: 0 1.125rem; color: var(--ink); }
   .headSeat input::placeholder { color: var(--ink-muted); opacity: 1; }
-  .headSeat button { flex: none; border-color: transparent; border-radius: 999px; background: none; }
+  .headSeat button { flex: none; padding: 0 1rem; border-radius: 999px; color: var(--on-accent); }
   .headSeat button:hover { background: rgb(255 255 255 / 18%); }
   /* The seat has the accent colour itself, so the box's ring goes around the whole seat and the button's is light. */
   .headSeat:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -454,8 +463,7 @@ const STYLE = `
   }
   @media (max-width: 40rem) {
     .roster li { grid-template: 'av who' 'av in' 'av facts' 'av act' / auto minmax(0, 1fr); }
-    .roster .act { flex-wrap: wrap; margin-left: -.75rem; }
-    .roster .act button { padding: 0 .75rem; }
+    .roster .act { flex-wrap: wrap; margin-left: calc(-.5rem - 1px); }
   }
   @media (max-width: 40rem) {
     .ticket { grid-template-columns: 1fr; }
@@ -528,8 +536,8 @@ function playerRow(player: PlayerRow, groups: GroupView[], lang: Lang, t: Texts)
     <div class="person"><b>${escapeHtml(name)}</b>${playerState(player, lang, t)}</div>
     <div class="in">${campaignsOf(player, groups, t)}</div>
     ${facts ? `<small class="facts num">${facts}</small>` : ''}
-    <div class="act"><button class="quiet" name="newLink" value="${id}" aria-label="${escapeHtml(t.newLinkFor(name))}">${t.newLink}</button>
-    <button class="quiet danger" name="remove" value="${id}" aria-label="${escapeHtml(t.removeName(name))}">${t.remove}</button></div></li>`;
+    <div class="act"><button name="newLink" value="${id}" aria-label="${escapeHtml(t.newLinkFor(name))}">${t.newLink}</button>
+    <button class="danger" name="remove" value="${id}" aria-label="${escapeHtml(t.removeName(name))}">${t.remove}</button></div></li>`;
 }
 
 /** The players a campaign can have: its own group's first, then everybody else's. */
@@ -572,7 +580,7 @@ function whoPlaysWindow(campaign: CampaignView, group: GroupView, pool: Pool, t:
   return `<div class="who" id="who-${c}" popover role="dialog" aria-labelledby="whoTitle-${c}">
       <h2 id="whoTitle-${c}">${escapeHtml(t.whoPlays(campaign.name))}</h2><p class="muted">${t.whoPlaysNote}</p>
       ${ticks(pool.own, group.name)}${ticks(pool.others, t.otherGroups)}
-      <div class="done"><button type="button" popovertarget="who-${c}" popovertargetaction="hide">${t.cancel}</button>
+      <div class="done"><button type="button" class="quiet" popovertarget="who-${c}" popovertargetaction="hide">${t.cancel}</button>
       <button class="primary" name="savePlayers" value="${c}">${t.save}</button></div></div>`;
 }
 
@@ -602,7 +610,7 @@ function campaignTable(campaign: CampaignView, group: GroupView, pool: Pool, lan
       <select name="gm-${c}"><option value="">${t.nobody}</option>${gmOptions(campaign, group, pool, t)}</select></label>${board}</div>
     ${some ? whoPlaysWindow(campaign, group, pool, t) : ''}
     <footer><span class="muted">${t.gm}: ${escapeHtml(gm?.name ?? t.nobody)} · ${t.atTable(seated.length)}</span>
-      <span class="act"><button class="quiet danger" name="removeCampaign" value="${c}">${t.remove}</button>
+      <span class="act"><button class="danger" name="removeCampaign" value="${c}">${t.remove}</button>
       <button class="primary" name="saveCampaign" value="${c}">${t.save}</button></span></footer></article>`;
 }
 
@@ -621,7 +629,7 @@ function groupSection(group: GroupView, groups: GroupView[], lang: Lang, t: Text
   const players = group.players.map((p) => playerRow(p, groups, lang, t)).join('');
   return `<section class="group"><div class="groupHead"><label><span class="sr">${t.groupName}</span>
       <input class="title" name="groupName-${g}" value="${escapeHtml(group.name)}" maxlength="80" autocomplete="off">
-      </label><button class="quiet" name="renameGroup" value="${g}">${t.rename}</button></div>
+      </label><button name="renameGroup" value="${g}">${t.rename}</button></div>
     <div class="tables">${tables}
       <div class="newTable"><label for="campaignName-${g}" class="l">${t.newCampaign}</label>
         <div><input id="campaignName-${g}" name="campaignName-${g}" maxlength="80" autocomplete="off">
@@ -695,7 +703,7 @@ export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = B
       <p>${removing.kind === 'player' ? t.removeNote : t.removeCampaignNote}</p>
       <input type="hidden" name="password" value="${password}">
       <div><button class="go" name="${confirm}" value="${removing.id}">${escapeHtml(t.removeYes(removing.name))}</button>
-      <button name="action" value="list">${t.cancel}</button></div></form>`
+      <button class="quiet" name="action" value="list">${t.cancel}</button></div></form>`
     : '';
   const message = view.message ? `<p class="note" role="status">${escapeHtml(view.message)}</p>` : '';
   // "Refresh" sits in the bar but belongs to the main form (form="main"), and it comes first in the page: it is the
