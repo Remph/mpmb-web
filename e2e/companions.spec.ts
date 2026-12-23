@@ -58,7 +58,7 @@ test('a steed is summoned, disappears at 0 HP and comes back when cast again', a
   const pad = page.getByRole('dialog');
   await pad.getByRole('button', { name: '3', exact: true }).click();
   await pad.getByRole('button', { name: '0', exact: true }).click();
-  await pad.locator('button.primary').click();
+  await pad.locator('button.hurt').click();
   await expect(bar).toContainText('Otherworldly Steed gone');
   await expect(page.getByText('Gone: it disappeared at 0 HP.')).toBeVisible();
 
