@@ -5,7 +5,7 @@
   MPMB would read it typed ("Magic Initiate [Cleric]"); MPMB checks the prerequisites itself and asks.
 -->
 <script lang="ts">
-  import { featNamed, featsOnOffer } from '../../build/feats.ts';
+  import { featInLine, featsOnOffer } from '../../build/feats.ts';
   import type { BuilderInfo } from '../../engine/builder.ts';
   import type { FeatInfo } from '../../engine/origins.ts';
   import { fill } from '../../i18n.ts';
@@ -48,10 +48,9 @@
       text: valueOf(fields, `Feat Description ${n}`),
     }))
       .filter((line) => line.name)
-      // By the line's own text first: what MPMB knew in the line may be from before the last change.
       .map((line) => ({
         ...line,
-        feat: featNamed(catalog, line.name) ?? featOf(info.origins.featLines[line.n - 1]?.key ?? ''),
+        feat: featInLine(catalog, line.name, info.origins.featLines[line.n - 1]?.key ?? ''),
       })),
   );
   const freeLine = $derived(LINES.filter((n) => !valueOf(fields, `Feat Name ${n}`))[0]);

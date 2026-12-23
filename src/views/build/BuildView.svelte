@@ -1014,6 +1014,8 @@
     flex: 1;
     min-width: 0;
     line-height: 1.2;
+    /* As in .t: the count of open picks goes with MPMB's answer, also in the middle of a tap on it. */
+    pointer-events: none;
   }
 
   /* One line from 360 px; at 320 German "Fertigkeiten & Sprachen" takes two rather than being cut. */
