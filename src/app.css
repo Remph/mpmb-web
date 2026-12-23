@@ -670,6 +670,7 @@ button:where([aria-pressed='true'], [aria-checked='true']:not([role='switch'])):
  * Every tab carries the line, see-through until it is open, so opening another one moves no text.
  */
 .line-tabs {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--line);
@@ -697,8 +698,12 @@ button:where([aria-pressed='true'], [aria-checked='true']:not([role='switch'])):
 }
 
 .line-tabs :is(a[aria-current], button[aria-pressed='true']:not(.plus)) {
-  border-bottom-color: var(--accent);
-  color: var(--accent);
+  color: var(--tab-lit, var(--accent));
+}
+
+/* Motion: tab-ink.ts slides its own line under the open one (`inked`); this one stays for reduced motion. */
+.line-tabs:not(.inked) :is(a[aria-current], button[aria-pressed='true']:not(.plus)) {
+  border-bottom-color: var(--tab-lit, var(--accent));
 }
 
 /*
@@ -838,7 +843,7 @@ input {
  * Motion: short movements that show what a tap just did. Every one sits
  * inside prefers-reduced-motion: no-preference, so a device set to reduce motion gets the app without them; the
  * scripted ones ask src/motion.ts. The rest live with their components (Vitals, DiceCard, Dots, Modal, tab-ink.ts,
- * CharacterView, CombatTab).
+ * tab-page.ts, CharacterView, CombatTab).
  *
  * Press: a button sinks a little under the finger or the click, which a touch screen otherwise never shows. Buttons
  * that move on their own (the dots) switch it off.

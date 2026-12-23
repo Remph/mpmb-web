@@ -125,6 +125,85 @@ const INK_OFF = `(() => {
   return Math.max(Math.abs(ink.offsetLeft - lit.offsetLeft - inset), Math.abs(ink.offsetWidth - (lit.offsetWidth - 2 * inset)));
 })()`;
 
+/**
+ * Taps a tab of a `.line-tabs` row and tells what moves: whether the line slid, the heights it had in the row, how far it ends
+ * from the open tab's edges, and how many parts of the page faded in. The movements are caught as they start, not looked
+ * for frame by frame: a busy machine can skip every frame of a short one.
+ */
+const tapTab = (row: string, tab: string): string => `(async () => {
+  const row = document.querySelector('${row}');
+  const ink = row.querySelector(':scope > span[aria-hidden="true"]');
+  const lit = () => row.querySelector('[aria-current], [aria-pressed="true"]');
+  const top = () => ink?.offsetTop ?? 0;
+  const tops = new Set([top()]);
+  let slid = false;
+  ink?.addEventListener('transitionrun', (event) => (slid ||= event.propertyName === 'left'));
+  let fades = 0;
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (frames, ...how) {
+    if (frames[0].opacity === 0) fades += 1;
+    return animate.call(this, frames, ...how);
+  };
+  [...row.querySelectorAll('a, button')].find((one) => one.textContent.trim().startsWith('${tab}')).click();
+  const end = performance.now() + ${SETTLED};
+  while (performance.now() < end) {
+    await new Promise((done) => requestAnimationFrame(done));
+    tops.add(top());
+  }
+  Element.prototype.animate = animate;
+  const under = lit().getBoundingClientRect();
+  const line = ink?.getBoundingClientRect();
+  return {
+    open: lit().textContent.trim(),
+    ownLine: getComputedStyle(lit()).borderBottomColor,
+    slid,
+    off: line ? Math.max(...['left', 'right', 'bottom'].map((side) => Math.abs(line[side] - under[side]))) : null,
+    fades,
+    rows: tops.size,
+  };
+})()`;
+
+interface Tapped {
+  open: string;
+  ownLine: string;
+  slid: boolean;
+  off: number | null;
+  fades: number;
+  /** The heights the line was at: one, or two when the tab stands on another line of the row. */
+  rows: number;
+}
+const SEE_THROUGH = 'rgba(0, 0, 0, 0)';
+
+/** The line slid to the tab and lies on its bottom edge, instead of the tab's own; the page faded in, once. */
+async function expectSwitch(page: Page, row: string, tab: string): Promise<void> {
+  const tapped = (await page.evaluate(tapTab(row, tab))) as Tapped;
+  expect(tapped.open).toMatch(new RegExp(`^${tab}`));
+  expect(tapped).toMatchObject({ ownLine: SEE_THROUGH, slid: true, fades: 1, rows: 1 });
+  expect(tapped.off).toBeLessThan(1);
+}
+
+/** Px between the notes pages' line and the edges of the open tab. */
+const OFF_TAB = `(() => {
+  const row = document.querySelector('.line-tabs.pages');
+  const [line, tab] = [row.querySelector(':scope > span[aria-hidden="true"]'), row.querySelector('[aria-pressed="true"]')];
+  const [a, b] = [line.getBoundingClientRect(), tab.getBoundingClientRect()];
+  return Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right));
+})()`;
+
+const PLACES = '.top .line-tabs';
+const PARTS = 'nav[aria-label="Parts"]';
+const PHASES = '.line-tabs.phases';
+
+/** An own monster with two phases, open in the editor. */
+async function writeBoss(page: Page): Promise<void> {
+  await page.goto('./#/dm/new');
+  await page
+    .getByLabel('Stat block', { exact: true })
+    .fill('The Bellkeeper\nLarge Undead, CR 6\nAC 15, HP 136, Speed 9 m');
+  await page.getByRole('button', { name: '+ Add a phase' }).click();
+  await expect(page.getByLabel('Name of the phase')).toBeFocused();
+}
+
 test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
@@ -262,6 +341,69 @@ test.describe('with motion, texts that open', () => {
   });
 });
 
+test.describe('with motion, rows of tabs', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test("the game master's places, parts and phases: the line slides, the page fades in", async ({ page }) => {
+    await page.goto('./#/dm/session');
+    await expect(page.locator(`${PLACES}.inked`)).toBeAttached();
+    for (const tab of ['Fight', 'Encounters', 'Monsters', 'Session']) await expectSwitch(page, PLACES, tab);
+
+    await page.getByRole('button', { name: '+ Session', exact: true }).click();
+    await page.getByRole('button', { name: '+ Add a part', exact: true }).click();
+    await expect(page.getByLabel('Title of the part')).toBeFocused();
+    await expectSwitch(page, PARTS, 'Notes');
+    await expectSwitch(page, PARTS, 'New part');
+
+    // The editor fades the form and the preview beside it.
+    await writeBoss(page);
+    const back = (await page.evaluate(tapTab(PHASES, 'Phase 1'))) as Tapped;
+    expect(back).toMatchObject({ open: 'Phase 1', slid: true, fades: 2 });
+    await page.getByRole('button', { name: 'Save monster' }).click();
+    await expect(page.locator('.block-panel').getByRole('heading', { name: 'The Bellkeeper' })).toBeVisible();
+    await expectSwitch(page, PHASES, 'Phase 2');
+
+    // Another monster is not a switched tab: its own first phase comes without the movement.
+    await page
+      .locator('.list')
+      .getByRole('link', { name: /^Aboleth/ })
+      .click();
+    await expect(page.locator('.block-panel').getByRole('heading', { name: 'Aboleth' })).toBeVisible();
+    expect(await page.evaluate('document.getAnimations().length')).toBe(0);
+  });
+
+  test("a character's notes pages and gear lists: the line slides, the page fades in", async ({ page }) => {
+    await openPaladin(page);
+    await page.getByRole('tab', { name: 'Inventory', exact: true }).click();
+    const gear = '.line-tabs[aria-label="Gear"]';
+    await expect(page.locator(gear)).toBeVisible();
+    await expectSwitch(page, gear, 'Extra equipment');
+    await expectSwitch(page, gear, 'Adventuring gear');
+
+    await page.getByRole('tab', { name: 'Notes', exact: true }).click();
+    const pages = '.line-tabs.pages';
+    // The new page opens once MPMB has made it.
+    await page.getByRole('button', { name: '+ Add page' }).click();
+    await expect(page.locator(`${pages} [aria-pressed="true"]`)).toHaveText('Notes page 2');
+    await expectSwitch(page, pages, 'Notes page 1');
+    await expectSwitch(page, pages, 'Notes page 2');
+    // Another name changes the tab's width: the line goes along.
+    await expectSwitch(page, pages, 'Notes page 1');
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('Page title').fill('What the party knows about the bell');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.locator(pages)).toContainText('about the bell');
+    await page.waitForTimeout(SETTLED);
+    expect(await page.evaluate(OFF_TAB)).toBeLessThan(1);
+    // On a phone the tabs wrap: the line goes to the other row at once, never through the words between.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(SETTLED);
+    const wrapped = (await page.evaluate(tapTab(pages, 'Notes page 2'))) as Tapped;
+    expect(wrapped).toMatchObject({ open: 'Notes page 2', slid: false, fades: 1, rows: 2 });
+    expect(wrapped.off).toBeLessThan(1);
+  });
+});
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
@@ -299,5 +441,13 @@ test.describe('with reduced motion', () => {
     const card = page.getByRole('region', { name: 'Dice roll' });
     await expect(card.locator('.total .rolling')).toHaveCount(0);
     await expect(card.locator('.total .landed')).toHaveCount(0);
+  });
+
+  test("the game master's tabs keep their own line and the page is there at once", async ({ page }) => {
+    await page.goto('./#/dm/session');
+    await expect(page.locator(PLACES)).toBeVisible();
+    const tapped = (await page.evaluate(tapTab(PLACES, 'Fight'))) as Tapped;
+    expect(tapped).toMatchObject({ open: 'Fight', off: null, fades: 0 });
+    expect(tapped.ownLine).not.toBe(SEE_THROUGH);
   });
 });
