@@ -13,6 +13,7 @@ export const en = {
     "Based on MorePurpleMoreBetter's Character Record Sheet (Joost Wijnen), GPL\u20113.0. Not made or endorsed by MPMB.",
   creditsSrd:
     'Rules content from the System Reference Document 5.2.1 by Wizards of the Coast LLC, licensed under CC\u2011BY\u20114.0.',
+  creditsIcons: 'Icons for monsters and items from',
   source: 'Source code (GPL\u20113.0)',
   privacy: 'Privacy policy',
   version: 'Version {commit} of {date}',

@@ -115,6 +115,9 @@ Found a bug or have an idea? [Open an issue](https://github.com/Remph/mpmb-web/i
   monsters are the SRD's stat blocks, changed into the app's own format (by `tools/make-srd-monsters.ts`, from
   [Open5e](https://github.com/open5e/open5e-api)'s copy of the SRD data and the SRD 5.2.1 PDF).
 - Dungeons & Dragons is a trademark of Wizards of the Coast LLC. This project is unofficial.
+- Icons for the game master's monsters and items: [game-icons.net](https://game-icons.net), by Lorc, Delapouite, Skoll,
+  Sbed, Caro Asercion, Carl Olsen, Cathelineau, DarkZaitzev, Lucas and Faithtoken,
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). `tools/make-picture-icons.ts` says who drew which.
 - Font: [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute (SIL Open
   Font License 1.1).
 

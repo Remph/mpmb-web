@@ -23,6 +23,8 @@
     locale: string;
     units: Units;
     dice: boolean;
+    /** The picture before the name. */
+    face?: Snippet;
     /** Buttons beside the name (the dice switch, later "Add to an encounter"). */
     head?: Snippet;
     /** In a fight: the creature's hit points now, with damage and healing, in place of the average (a whole row). */
@@ -39,7 +41,7 @@
     before?: Monster | null;
   }
 
-  let { monster, d, locale, units, dice, head, hp, uses, before = null }: Props = $props();
+  let { monster, d, locale, units, dice, face, head, hp, uses, before = null }: Props = $props();
 
   /**
    * Feet shown in the units picked: the SRD's monsters, and own ones pasted in feet (a 2014 book, a website).
@@ -86,7 +88,8 @@
 
 <article class="block">
   <header class="head">
-    <div>
+    {#if face}<div class="face">{@render face()}</div>{/if}
+    <div class="names">
       <h2 lang={textLang}>{monster.name}</h2>
       <p class="kind">
         <span lang={textLang}>{monster.kind}</span>{#if monster.cr}{' '}· {d.crShort} {monster.cr}{/if}
@@ -207,10 +210,21 @@
   .head {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
+    align-items: center;
     gap: 0.125rem 0.75rem;
     margin-bottom: 0.5rem;
+  }
+
+  .face {
+    --pic: 4rem;
+
+    flex: none;
+  }
+
+  /* Beside the picture as long as a longer word fits; the buttons go to the next line first. */
+  .names {
+    flex: 1 1 8rem;
+    min-width: 0;
   }
 
   h2 {

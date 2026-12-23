@@ -131,8 +131,29 @@ describe('the campaign file', () => {
       encounters: [mill],
       sessions: [session, about],
       party: null,
+      pictures: {},
       skipped: 0,
     });
+  });
+
+  it('carries the pictures of monsters, NPCs and items, and nothing else that calls itself one', () => {
+    const photo = 'data:image/webp;base64,UklGRg==';
+    const drawn: Encounter = {
+      ...mill,
+      npcs: [{ ...mill.npcs[0]!, picture: photo }],
+      treasure: [{ ...mill.treasure[0]!, picture: 'icon:bell' }, mill.treasure[1]!],
+    };
+    const pictures = { [grist.id]: photo, 'srd:wolf': 'icon:dog' };
+    expect(readFile(fileText(CAMPAIGN, [drawn], [], [grist], pictures))).toMatchObject({
+      encounters: [drawn],
+      pictures,
+    });
+
+    const track = 'https://example.org/track.png';
+    const bad = { ...drawn, npcs: [{ ...drawn.npcs[0]!, picture: track }], treasure: [] };
+    const read = readFile(fileText(CAMPAIGN, [bad], [], [], { [grist.id]: track, wolf: photo }));
+    expect(read).toMatchObject({ pictures: {}, encounters: [{ npcs: mill.npcs }] });
+    expect(JSON.stringify(read)).not.toContain(track);
   });
 
   it('still reads a version 2 file: encounters with everyone in, and a party without a campaign', () => {
@@ -144,6 +165,7 @@ describe('the campaign file', () => {
       encounters: [{ ...mill, campaignId: '', party: { start: 'all', except: [] } }],
       sessions: [],
       party: ['Ana'],
+      pictures: {},
       skipped: 0,
     });
   });
@@ -208,6 +230,7 @@ describe('the campaign file', () => {
       encounters: [],
       sessions: [],
       party: null,
+      pictures: {},
       skipped: 0,
     });
   });
@@ -262,6 +285,7 @@ describe('the campaign file', () => {
       encounters: [{ ...mill, campaignId: '' }],
       sessions: [],
       party: ['Ana', 'Bo', 'Cyra', 'Dax'],
+      pictures: {},
       skipped: 0,
     });
   });
@@ -294,7 +318,7 @@ describe('the campaign file', () => {
   });
 
   it('is refused by an app that would drop its phases without a word', () => {
-    expect(JSON.parse(fileText(CAMPAIGN, [mill], [], []))).toMatchObject({ version: 6 });
+    expect(JSON.parse(fileText(CAMPAIGN, [mill], [], []))).toMatchObject({ version: 7 });
   });
 
   it('carries a monster’s phases, and reads broken ones safely', () => {

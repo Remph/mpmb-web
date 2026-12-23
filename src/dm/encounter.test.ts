@@ -300,6 +300,21 @@ describe('NPCs and treasure', () => {
     expect(f.escorted.map((c) => [c.name, c.hp])).toEqual([['Old Pim', 22]]);
   });
 
+  it('takes the pictures of NPCs and treasure into the fight', () => {
+    const photo = 'data:image/webp;base64,UklGRg==';
+    const drawn: Encounter = {
+      ...withParty,
+      npcs: withParty.npcs.map((npc) => ({ ...npc, picture: photo })),
+      treasure: withParty.treasure.map((t) => ({ ...t, picture: 'icon:bell' })),
+    };
+    const begun = startFight('fight:3', drawn, combatantsFor(drawn, find, ['Ana']), find);
+    expect(begun.order.filter((c) => c.picture).map((c) => c.name)).toEqual(['Sergeant Harrow']);
+    expect(begun.escorted.map((c) => c.picture)).toEqual([photo]);
+    expect(begun.loot.map((row) => row.picture)).toEqual(['icon:bell']);
+    const down = withHarm(begun, 'm:own:sprite:1', 99);
+    expect(down.loot.at(-1)).toMatchObject({ name: 'Potion of Healing', picture: 'icon:bell' });
+  });
+
   it('has the coins found afterwards in the loot pile from the start; the rest is carried', () => {
     const f = fight();
     expect(f.loot).toEqual([{ id: 't3', name: 'Gold', kind: 'coins', count: 7, source: '', sent: false }]);

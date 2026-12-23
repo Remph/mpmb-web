@@ -6,6 +6,8 @@
   import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { fill } from '../../i18n.ts';
   import { blockAt } from '../../dm/phases.ts';
+  import { monsterIcon } from '../../dm/icons.ts';
+  import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { crValue, typeOf } from '../../dm/monster.ts';
   import type { Monster } from '../../dm/monster.ts';
@@ -14,6 +16,8 @@
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import CampaignFile from './CampaignFile.svelte';
   import PhaseTabs from './PhaseTabs.svelte';
+  import PictureButton from './PictureButton.svelte';
+  import PictureWindow from './PictureWindow.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
 
@@ -35,6 +39,8 @@
   let looked = $state({ id: '', at: 0 });
   /** The own monster asked about before it is deleted. */
   let deleting: string | null = $state(null);
+  /** The monster whose picture window is open. */
+  let picturing: string | null = $state(null);
 
   const challenges = $derived(
     [...new Set(monsters.map((m) => m.cr).filter(Boolean))].sort((a, b) => crValue(a) - crValue(b)),
@@ -68,9 +74,16 @@
     }
   });
 
+  // Back leaves the monster with its picture window open: it must not open by itself when the monster is looked at again.
+  $effect(() => {
+    if (picturing !== pickedId) picturing = null;
+  });
+
   async function remove(id: string): Promise<void> {
     deleting = null;
-    if (await ownMonsters.remove(id)) location.hash = dmHref({ place: 'monsters', id: null });
+    if (!(await ownMonsters.remove(id))) return;
+    void monsterPictures.set({ [id]: null });
+    location.hash = dmHref({ place: 'monsters', id: null });
   }
 </script>
 
@@ -173,11 +186,21 @@
         units={dmSettings.current.units}
         dice={dmSettings.current.dice}
       >
+        {#snippet face()}
+          <PictureButton
+            name={current.name}
+            picture={monsterPictures.of(current.id)}
+            icon={monsterIcon(current.name, current.kind)}
+            onopen={() => (picturing = current.id)}
+            {d}
+          />
+        {/snippet}
         {#snippet head()}
           <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
         {/snippet}
       </StatBlock>
       <div class="block-acts">
+        <button type="button" onclick={() => (picturing = current.id)}>{d.changePicture}</button>
         {#if current.source === 'own'}
           <a class="act" href={dmHref({ place: 'edit', id: current.id })}>{d.change}</a>
           <button type="button" class="danger" onclick={() => (deleting = current.id)}>{d.delete}</button>
@@ -192,6 +215,19 @@
           <button type="button" class="danger" onclick={() => remove(id)}>{d.delete}</button>
           <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
         </div>
+      {/if}
+      {#if picturing === current.id}
+        {@const id = current.id}
+        <PictureWindow
+          name={current.name}
+          picture={monsterPictures.of(id)}
+          usual={monsterIcon(current.name, current.kind)}
+          hint={fill(d.pictureEverywhere, { name: current.name })}
+          onpick={(picture) => monsterPictures.set({ [id]: picture })}
+          onclose={() => (picturing = null)}
+          {d}
+          {locale}
+        />
       {/if}
       {#if current.source === 'srd'}<p class="note">{d.srdNote}</p>{/if}
     {:else}

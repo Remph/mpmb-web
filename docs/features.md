@@ -22,7 +22,8 @@ The full list. The short version is in the [README](../README.md).
   encounters planned there, the SRD's monsters and your own (typed in or pasted as a stat block, a boss
   with a further one for each phase), initiative, turns and rounds, hit points and conditions, dots for
   what has limited uses (Recharge, so many a day, legendary actions), terrain that reminds on its
-  initiative count, NPCs who fight along or are escorted, and the loot pile. With sync, hand items out
+  initiative count, NPCs who fight along or are escorted, and the loot pile. Everyone and everything has a
+  picture: an icon by its name and kind, another of the 151, or one of your own. With sync, hand items out
   (every player answers Want or Pass, a roll-off settles it) and show players when it is their turn;
 - print them on A4, or fill a blank MPMB PDF you supply;
 - keep them in the browser, with or without sync, and save backup files. Each character keeps three restore
