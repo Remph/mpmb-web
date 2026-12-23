@@ -87,6 +87,8 @@
     if (!box) return;
     const words = { name: d.speakerName, open: d.quoteOpen, close: d.quoteClose };
     const { from, to, insert, start, end } = noteEdit(kind, box.value, box.selectionStart, box.selectionEnd, words);
+    // The browser cuts what doesn't fit any more: the end of the marked text itself would be gone.
+    if (box.value.length - (to - from) + insert.length > MAX_NOTES) return;
     box.focus();
     box.setSelectionRange(from, to);
     const typed = from === to && !insert ? true : document.execCommand(insert ? 'insertText' : 'delete', false, insert);

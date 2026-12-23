@@ -1,8 +1,8 @@
 <!--
-  The campaign file: the open campaign with its encounters and sessions, and the own monsters, saved and loaded from the foot of the
-  campaign's page, the encounter list and the monster list. Loading adds: a campaign, monster, encounter or session
-  with the same id replaces the one here (it is the same one, maybe newer), the rest stays. Under the monster list a third button
-  brings monsters in from Foundry VTT (foundry.ts).
+  The campaign file: the open campaign with its encounters and sessions, and the own monsters, saved and loaded from the
+  foot of the campaign's page, the encounter list and the monster list. Loading adds: a campaign, monster, encounter or
+  session with the same id replaces the one here (it is the same one, maybe newer), the rest stays. Under the monster
+  list a third button brings monsters in from Foundry VTT (foundry.ts).
 -->
 <script lang="ts">
   import { counted, fill } from '../../i18n.ts';

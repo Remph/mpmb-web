@@ -30,6 +30,19 @@ describe('the formatting buttons', () => {
     expect(press('bold', '[> #Fog.#\n\n#A rope.#]')).toBe('[> Fog.\n\nA rope.]');
   });
 
+  it('take in what is marked already, instead of turning the marks inside out', () => {
+    expect(press('bold', '[#Goal:# cross #the lake#]')).toBe('[#Goal: cross the lake#]');
+    expect(press('italic', '[*DC 12* or *DC 15*]')).toBe('[*DC 12 or DC 15*]');
+    expect(press('heading', '#Goal:# cross #the lake#|')).toBe('#Goal: cross the lake#|');
+  });
+
+  it('answer at once on a long run of spaces', () => {
+    const line = `a${' '.repeat(90_000)}b`;
+    const start = performance.now();
+    expect(noteEdit('heading', line, 0, 0, WORDS).insert).toBe(`#${line}#`);
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
+
   it('make a line a heading and back', () => {
     expect(press('heading', 'a\nThe #old| mill#\nb')).toBe('a\n#The old mill#|\nb');
     expect(press('heading', '#The mill#|')).toBe('The mill|');

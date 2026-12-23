@@ -67,13 +67,14 @@
   /** The part whose text box is open, and the one just added. */
   let editing: string | null = $state(null);
   let fresh: string | null = $state(null);
-  // Another page or part opens to be read, also the one that was being written when it was left.
+  // Another page or part opens to be read, also the one that was being written, or asked about, when it was left.
   const at = $derived(`${page?.id} ${part?.id}`);
   $effect(() => {
     void at;
     untrack(() => {
       if (editing !== part?.id) editing = null;
       if (changing !== page?.id) changing = null;
+      deleting = null;
     });
   });
   let all = $state(false);
@@ -245,8 +246,9 @@
       <CampaignFile
         {d}
         onloaded={(loaded) => {
-          // The file's campaign is open now: a session of another one doesn't belong beside its list.
-          if (loaded.campaign && page && page.campaignId !== loaded.campaign.id) goTo(undefined);
+          // The file's campaign is open now. The address may still name a session of the one before (`page` is the new
+          // campaign's already), and a reload would open that one again.
+          if (loaded.campaign && home && home !== loaded.campaign.id) goTo(undefined);
         }}
       />
     </section>

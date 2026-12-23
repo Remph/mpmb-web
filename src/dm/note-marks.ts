@@ -20,18 +20,25 @@ export interface SpeechWords {
 }
 
 /**
- * A line's text apart from what marks stay outside of: ">" and the spaces around it. Groups: before, text, after.
- * Try it: https://regex101.com/?regex=%5E(%5Cs*(%3F%3A%3E%5Cs*)%3F)(.*%3F)(%5Cs*)%24&testString=%3E%20Fog%20lies%20on%20the%20water.%20
+ * What stands before a line's text and stays outside of the marks: ">" and the spaces around it.
+ * Try it: https://regex101.com/?regex=%5E%5Cs*(%3F%3A%3E%5Cs*)%3F&testString=%3E%20Fog%20lies%20on%20the%20water.
  */
-const LINE = /^(\s*(?:>\s*)?)(.*?)(\s*)$/;
+const BEFORE = /^\s*(?:>\s*)?/;
+/** A line cut into what stands before its text, the text, and the spaces after it. */
 const partsOf = (line: string): [before: string, text: string, after: string] => {
-  const [, before = '', text = '', after = ''] = LINE.exec(line) ?? [];
-  return [before, text, after];
+  const before = BEFORE.exec(line)?.[0] ?? '';
+  const rest = line.slice(before.length);
+  // Not one regex for all three: with a long run of spaces inside a line it tries every one of them as the end.
+  const text = rest.trimEnd();
+  return [before, text, rest.slice(text.length)];
 };
 
 const isAloud = (line: string): boolean => line.trimStart().startsWith('>');
+/** Whether one pair of marks holds the whole text; "#Goal:# cross #the lake#" starts and ends with one too. */
 const isWrapped = (text: string, mark: string): boolean =>
-  text.length > 2 * mark.length && text.startsWith(mark) && text.endsWith(mark);
+  text.length > 2 && text.startsWith(mark) && text.endsWith(mark) && !text.slice(1, -1).includes(mark);
+/** The whole text in one pair of marks. Those inside go: the first of them would end what the new one begins. */
+const wrapped = (text: string, mark: string): string => `${mark}${text.replaceAll(mark, '')}${mark}`;
 
 /** Bold or italic around the selection, line by line (a mark ends with its line), or taken off again. */
 function around(text: string, start: number, end: number, mark: string): NoteEdit {
@@ -48,7 +55,7 @@ function around(text: string, start: number, end: number, mark: string): NoteEdi
     .map((line) => {
       const [before, inner, after] = partsOf(line);
       if (!inner) return line;
-      return `${before}${off ? inner.slice(1, -1) : `${mark}${inner}${mark}`}${after}`;
+      return `${before}${off ? inner.slice(1, -1) : wrapped(inner, mark)}${after}`;
     })
     .join('\n');
   return { from: start, to: end, insert, start, end: start + insert.length };
@@ -67,7 +74,7 @@ function linesAt(text: string, start: number, end: number): { from: number; to: 
 /** A heading is a line that is all bold. */
 function heading(line: string): string {
   const inner = partsOf(line)[1];
-  return isWrapped(inner, '#') ? inner.slice(1, -1) : `#${inner.replaceAll('#', '')}#`;
+  return isWrapped(inner, '#') ? inner.slice(1, -1) : wrapped(inner, '#');
 }
 
 export function noteEdit(

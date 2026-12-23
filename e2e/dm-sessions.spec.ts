@@ -103,7 +103,14 @@ test('a session is planned in parts, and its fight starts from the notes', async
   await page.reload();
   await expect(page.locator('blockquote')).toHaveCount(2);
 
+  // Asked and left: nothing asks any more when the session opens again.
   await press(page, 'Change');
+  await press(page, 'Delete session');
+  await list(page).first().click();
+  await expect(page.getByRole('region', { name: 'Characters' })).toBeVisible();
+  await list(page).last().click();
+  await press(page, 'Change');
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await press(page, 'Delete session');
   await expect(page.getByRole('alert')).toHaveText('Delete Session 1: Three rings for good? Its encounters stay.');
   await press(page, 'Delete');
@@ -199,4 +206,15 @@ test('a campaign file brings the sessions along', async ({ page, browser }) => {
   await list(other).last().click();
   await expect(other.locator('blockquote')).toHaveText('Fog.');
   await other.context().close();
+
+  // Loaded while a session of another campaign is open: a reload stays with the campaign from the file.
+  await press(page, '+ Campaign');
+  await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
+  await session(page, ': elsewhere');
+  await expect(page).toHaveURL(/#\/dm\/session\/sess/);
+  await page.locator('input[type=file]').first().setInputFiles(path);
+  await expect(page.getByRole('status')).toHaveText('Loaded: the campaign "The Drowned Bell", 1 session.');
+  await expect(page).toHaveURL(/#\/dm\/session$/);
+  await page.reload();
+  await expect(page.getByLabel('Campaign', { exact: true }).locator('option:checked')).toHaveText('The Drowned Bell');
 });

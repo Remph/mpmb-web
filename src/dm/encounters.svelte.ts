@@ -1,7 +1,7 @@
 // The campaigns, their encounters and sessions and the running fight as the area's state, kept in step with the database
-// (store.ts) on every change. One state for all of them: a campaign and what belongs to it are written together. Like the own monsters
-// (own.svelte.ts): read when the area opens, a failure remembered and shown, the database opened afresh on the next
-// try.
+// (store.ts) on every change. One state for all of them: a campaign and what belongs to it are written together. Like
+// the own monsters (own.svelte.ts): read when the area opens, a failure remembered and shown, the database opened
+// afresh on the next try.
 import { isUntouched, newCampaign, withNames, type DmCampaign } from './campaign.ts';
 import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts';
 import type { LoadedFile } from './file.ts';
