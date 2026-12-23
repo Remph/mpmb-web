@@ -2,9 +2,9 @@
 // treasure and terrain) and its sessions, and all the own monsters, which every campaign shares. A copy to keep (the browser's
 // storage can be cleared) and the way to bring a campaign to another device. JSON with a name and a version: version 1
 // held the own monsters only, version 2 the encounters and one party without a campaign, version 3 no sessions,
-// version 4 no terrain, version 5 monsters without phases, version 6 no pictures; all still load. A loaded file is read field by field: whatever
-// else it holds is dropped, and a monster or encounter that isn't one is counted, not stored. The running fight stays
-// out: it belongs to the device it runs on.
+// version 4 no terrain, version 5 monsters without phases, version 6 no pictures; all still load. A loaded file is read
+// field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is counted, not stored.
+// The running fight stays out: it belongs to the device it runs on.
 import { isUntouched, partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
 import { partyFrom, TREASURE_KINDS } from './encounter.ts';
 import type { Encounter, EncounterMonster, Npc, Treasure } from './encounter.ts';

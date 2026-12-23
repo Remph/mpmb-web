@@ -644,6 +644,27 @@
     width: auto;
   }
 
+  /* In a narrow column the role and the × stand under the name: beside it they leave a few letters of room. */
+  .npcs {
+    container-type: inline-size;
+  }
+
+  @container (width < 27rem) {
+    .npcs li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.375rem 0.75rem;
+    }
+
+    .npcs .who {
+      grid-column: 2 / -1;
+    }
+
+    .npcs select {
+      grid-column: 2;
+    }
+  }
+
   select {
     min-height: var(--tap);
     padding: 0 0.5rem;
