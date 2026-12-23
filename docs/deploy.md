@@ -5,11 +5,15 @@ How this repository's own copy goes live, at <https://remph.de/mpmb/>. To run a 
 the last step's `tools/live-headers.ts` call.
 
 Every push to `main` (a merged pull request) runs
-`.github/workflows/deploy.yml`: install, unit tests, database tests (a MariaDB container), type check, browser tests,
-build, then `scripts/deploy.sh` uploads `dist/` into that folder over FTP with TLS. The upload runs in a job of its
-own, the only kind with the FTP login: it gets just the built `dist/` and runs no dependency code. The folder then
-holds this build and the previous one; characters are not on the server (they live in each player's browser), so a
-deploy never touches them.
+`.github/workflows/deploy.yml`. Two kinds of jobs run side by side:
+
+- `build`: unit tests, database tests (a MariaDB container), type check, and the build that goes online.
+- `browser-tests (1)` to `(3)`: the browser tests, shared out over three machines, one test at a time on each.
+
+Only when all of them are green, `upload` starts: `scripts/deploy.sh` uploads `dist/` into that folder over FTP with
+TLS. It is the only kind of job with the FTP login: it gets just the built `dist/` and runs no dependency code. The
+folder then holds this build and the previous one; characters are not on the server (they live in each player's
+browser), so a deploy never touches them.
 
 - Last, the deploy checks that the live page (as `/mpmb/` and as `index.html`, the copy the service worker keeps for
   offline use) arrives with the Content Security Policy and the isolation headers exactly as `public/.htaccess` sets
@@ -28,8 +32,13 @@ deploy never touches them.
   server has changed: "Re-run failed jobs" tries one more machine, and if that keeps failing, the server is down or
   blocks GitHub's machines (each job's "Set up job" names its cloud). Only do that on the newest run: a rerun uploads
   that run's own build, so an older one would put an older version online.
-- A red browser test stops the run before the upload. Its error files (what the page showed when each test
-  failed) are on the run's page on GitHub, under Artifacts, as `browser-test-results`, for 7 days.
+- A red browser test stops the run before the upload; the other parts still finish, so one run shows every failed
+  test. The error files (what the page showed when each test failed) are on the run's page on GitHub, under Artifacts,
+  as `browser-test-results-1` to `-3` (the number of the part), for 7 days. "Re-run failed jobs" repeats only the red
+  part and then uploads, on the newest run only, as above, and within a day: the build is kept that long. Later, use
+  "Re-run all jobs", which builds again.
+- Playwright shares out whole test files, by their number of tests, not by how long they take. When one part takes much
+  longer than the others, look for one slow file. For a fourth part, add the number to `shard` in the workflow.
 - The folder needs Apache with `mod_headers`: `public/.htaccess` sends the two cross-origin isolation
   headers the pop-ups depend on, keeps `index.html` fresh and caches the hashed build files.
 - Setup, once: an FTP user whose base folder is the app's folder (so it can't reach the rest of the

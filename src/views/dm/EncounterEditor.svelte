@@ -24,6 +24,7 @@
   import { LAGER_LIMITS } from '../../lager/lager.ts';
   import { iconPicture, type Picture } from '../../dm/pictures.ts';
   import { dmHref } from '../../dm/route.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { savesTyped, typing } from '../../typed.svelte.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
@@ -446,7 +447,7 @@
 {#if starting}
   <InitiativeWindow
     {encounter}
-    party={playersIn(encounter, campaign?.party ?? [])}
+    party={campaign ? playersIn(encounter, syncParty.names(campaign)) : []}
     {find}
     {d}
     onbegin={begin}

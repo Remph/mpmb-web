@@ -4,11 +4,15 @@ import {
   campaignName,
   isUntouched,
   newCampaign,
+  partyMembers,
+  partyNames,
   partyOf,
   playersIn,
   withNames,
+  withOut,
   withoutName,
   withPlayers,
+  withSync,
 } from './campaign.ts';
 import { newEncounter } from './encounter.ts';
 import { newSession } from './session.ts';
@@ -67,5 +71,44 @@ describe('a campaign', () => {
     expect(isUntouched({ ...campaign, name: 'Bell' }, [], [])).toBe(false);
     expect(isUntouched({ ...campaign, party: ['Mira'] }, [], [])).toBe(false);
     expect(isUntouched({ ...campaign, start: 'none' }, [], [])).toBe(false);
+  });
+});
+
+describe('characters from Sync', () => {
+  const CAST = [
+    { name: 'Wren', player: 'Bram' },
+    { name: 'Pip', player: 'Cora' },
+    { name: 'Wren', player: 'Dana' },
+  ];
+  const typed = newCampaign('Ashfall', NOW, ['Mira', 'Pip']);
+  const linked = withSync(typed, { id: 3, name: 'Ashfall' });
+
+  it('come before the typed names, each name once', () => {
+    expect(partyMembers(linked, CAST)).toEqual([
+      { name: 'Wren', player: 'Bram', out: false },
+      { name: 'Pip', player: 'Cora', out: false },
+      { name: 'Mira', player: null, out: false },
+    ]);
+    expect(partyNames(linked, CAST)).toEqual(['Wren', 'Pip', 'Mira']);
+    // A name typed in earlier is still there when the character goes.
+    expect(partyNames(linked, [])).toEqual(['Mira', 'Pip']);
+    expect(partyNames(typed, CAST)).toEqual(['Mira', 'Pip']);
+  });
+
+  it('can be taken out and brought back, or typed in again', () => {
+    const without = withOut(linked, 'Wren', true);
+    expect(partyNames(without, CAST)).toEqual(['Pip', 'Mira']);
+    expect(partyMembers(without, CAST)[0]).toEqual({ name: 'Wren', player: 'Bram', out: true });
+    expect(partyNames(withOut(without, 'Wren', false), CAST)).toContain('Wren');
+    expect(partyNames(withNames(without, 'Wren'), CAST)).toContain('Wren');
+    // A typed name isn't hidden by a character of that name who was taken out and has left since.
+    expect(partyNames(withOut(linked, 'Pip', true), CAST)).toEqual(['Wren', 'Mira']);
+    expect(partyNames(withOut(linked, 'Pip', true), [])).toEqual(['Mira', 'Pip']);
+  });
+
+  it('go with the link, and nothing of it is left behind', () => {
+    expect(withSync(withOut(linked, 'Wren', true), null)).toEqual(typed);
+    expect(withSync(withOut(linked, 'Wren', true), { id: 4, name: 'Salt Road' })).not.toHaveProperty('out');
+    expect(isUntouched(withSync(newCampaign('', NOW), { id: 3, name: 'Ashfall' }), [], [])).toBe(false);
   });
 });

@@ -74,6 +74,17 @@ export interface Campaign {
   leads: boolean;
   /** The players' names. */
   players: string[];
+  /**
+   * The characters in it, for its game master only: their names and who plays them. Missing for everyone else, and
+   * from a service older than this app.
+   */
+  characters?: CastMember[];
+}
+
+/** A character of a campaign as its game master learns of it. */
+export interface CastMember {
+  name: string;
+  player: string;
 }
 
 /** What an invite link is for, asked before it is used: whose it is, their campaigns, and when it runs out (ms). */

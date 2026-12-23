@@ -2,10 +2,11 @@
 // treasure and terrain) and its sessions, and all the own monsters, which every campaign shares. A copy to keep (the browser's
 // storage can be cleared) and the way to bring a campaign to another device. JSON with a name and a version: version 1
 // held the own monsters only, version 2 the encounters and one party without a campaign, version 3 no sessions,
-// version 4 no terrain, version 5 monsters without phases, version 6 no pictures; all still load. A loaded file is read
+// version 4 no terrain, version 5 monsters without phases, version 6 no pictures, version 7 typed names only; all still load. A loaded file is read
 // field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is counted, not stored.
 // The running fight stays out: it belongs to the device it runs on.
 import { isUntouched, partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
+import type { CastMember } from '../sync/api.ts';
 import { partyFrom, TREASURE_KINDS } from './encounter.ts';
 import type { Encounter, EncounterMonster, Npc, Treasure } from './encounter.ts';
 import { LAGER_LIMITS } from '../lager/lager.ts';
@@ -18,7 +19,7 @@ import { MAX_PHASE_HP, MAX_PHASES } from './phases.ts';
 import { pictureFrom, type Picture } from './pictures.ts';
 
 const FILE_FORMAT = 'mpmb-web-dm';
-const FILE_VERSION = 7;
+const FILE_VERSION = 8;
 
 interface DmFile {
   format: typeof FILE_FORMAT;
@@ -30,6 +31,8 @@ interface DmFile {
   sessions: DmSession[];
   /** By the monster's id: of the own monsters and of the SRD's. */
   pictures: Record<string, Picture>;
+  /** The names from Sync as last heard, for a device that can't ask the service. */
+  characters: CastMember[];
 }
 
 export interface LoadedFile {
@@ -46,6 +49,8 @@ export interface LoadedFile {
   party: string[] | null;
   /** Monsters' pictures, by the monster's id. */
   pictures: Record<string, Picture>;
+  /** The campaign's characters from Sync, as they were when the file was saved. */
+  characters: CastMember[];
   /** Monsters, encounters and sessions in the file (or its campaign) that couldn't be read. */
   skipped: number;
 }
@@ -67,6 +72,7 @@ export function fileText(
   sessions: readonly DmSession[],
   monsters: readonly Monster[],
   pictures: Readonly<Record<string, Picture>> = {},
+  characters: readonly CastMember[] = [],
   now = new Date(),
 ): string {
   const file: DmFile = {
@@ -78,6 +84,7 @@ export function fileText(
     encounters: encounters.filter((e) => e.campaignId === campaign.id),
     sessions: sessions.filter((s) => s.campaignId === campaign.id),
     pictures: { ...pictures },
+    characters: campaign.sync ? [...characters] : [],
   };
   return JSON.stringify(file, null, 1);
 }
@@ -261,6 +268,31 @@ function terrainOf(value: unknown): Terrain | null {
 /** Names from a file, read like the ones typed in: split at commas, trimmed, each once. */
 const namesOf = (value: unknown): string[] => partyFrom(list(value).map(text).join(','));
 
+/** Names from a file that may hold a comma, as a character's name on a sheet can ("Mira, the Bold"). */
+const wholeNames = (value: unknown): string[] => [
+  ...new Set(
+    list(value)
+      .map((v) => text(v).trim())
+      .filter(Boolean),
+  ),
+];
+
+/** The campaign's link to Sync, as fields to spread in. */
+function syncIn(value: Obj): Pick<DmCampaign, 'sync' | 'out'> {
+  const link = isObj(value.sync) ? value.sync : {};
+  const id = whole(link.id, Number.MAX_SAFE_INTEGER);
+  if (id === null) return {};
+  const out = wholeNames(value.out);
+  return { sync: { id, name: text(link.name).trim() }, ...(out.length ? { out } : {}) };
+}
+
+export const castFrom = (value: unknown): CastMember[] =>
+  list(value).flatMap((member) => {
+    if (!isObj(member)) return [];
+    const name = text(member.name).trim();
+    return name ? [{ name, player: text(member.player).trim() }] : [];
+  });
+
 const startOf = (value: unknown): DmCampaign['start'] => (value === 'none' ? 'none' : 'all');
 
 /** A date from a file, always written as ISO again: the lists sort by comparing these as text. */
@@ -280,12 +312,13 @@ function campaignOf(value: unknown): DmCampaign | null {
     party: namesOf(value.party),
     start: startOf(value.start),
     created: dateOf(value.created),
+    ...syncIn(value),
   };
 }
 
 /** Who is in an encounter; one from an older file has everyone, as it did then. */
 const encounterPartyOf = (value: unknown): EncounterParty =>
-  isObj(value) ? { start: startOf(value.start), except: namesOf(value.except) } : partyOf({ start: 'all' });
+  isObj(value) ? { start: startOf(value.start), except: wholeNames(value.except) } : partyOf({ start: 'all' });
 
 /** One encounter from a file, or null when it isn't one (no id, no name). */
 function encounterIn(value: unknown, campaignId: string): Encounter | null {
@@ -378,6 +411,7 @@ export function readFile(source: string): LoadedFile | FileProblem {
     sessions,
     party: Array.isArray(parsed.party) ? namesOf(parsed.party) : null,
     pictures: picturesOf(parsed.pictures),
+    characters: readCampaign?.sync ? castFrom(parsed.characters) : [],
     skipped: unread,
   };
 }

@@ -7,7 +7,7 @@
 <script lang="ts">
   import { fill } from '../i18n.ts';
   import type { Texts } from '../i18n.ts';
-  import { ICON_ARTISTS, ICON_LICENCE, ICON_SOURCE } from '../dm/icon-artists.ts';
+  import { GEAR_CREDIT, ICON_ARTISTS, ICON_LICENCE, ICON_SOURCE } from '../dm/icon-artists.ts';
   import { MPMB_DOWNLOAD, MPMB_PATREON } from '../mpmb-links.ts';
   import Modal from '../popups/Modal.svelte';
   import { privacyUrl } from '../privacy.ts';
@@ -50,6 +50,9 @@
     <a href={ICON_SOURCE} target="_blank" rel="noopener">game-icons.net</a>: {ICON_ARTISTS.join(', ')}.
     <a href={ICON_LICENCE} target="_blank" rel="noopener">CC BY 3.0</a>.
     {t.creditsAppIcon}
+    {t.creditsGear}
+    <a href={GEAR_CREDIT.source} target="_blank" rel="noopener">Feather</a>, {GEAR_CREDIT.notice},
+    <a href={GEAR_CREDIT.licence} target="_blank" rel="noopener">{t.creditsGearLicence}</a>.
   </p>
 
   <ul class="links">

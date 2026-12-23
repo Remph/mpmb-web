@@ -15,3 +15,10 @@ export const ICON_ARTISTS = [
   'Lucas',
   'Faithtoken',
 ] as const;
+
+/** Where the start page's Settings gear (App.svelte) comes from; its MIT licence asks for the author's notice. */
+export const GEAR_CREDIT = {
+  source: 'https://feathericons.com',
+  licence: 'https://github.com/feathericons/feather/blob/main/LICENSE',
+  notice: '©\u00a02013-2023 Cole Bemis',
+} as const;

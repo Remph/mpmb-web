@@ -119,6 +119,8 @@ Found a bug or have an idea? [Open an issue](https://github.com/Remph/mpmb-web/i
   [game-icons.net](https://game-icons.net), by Lorc, Delapouite, Skoll, Sbed, Caro Asercion, Carl Olsen, Cathelineau,
   DarkZaitzev, Lucas and Faithtoken, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
   `tools/make-picture-icons.ts` says who drew which. The app's own icon is Delapouite's d20 with the numbers left out.
+- The gear on the Settings button: [Feather](https://feathericons.com), © 2013-2023 Cole Bemis,
+  [MIT](https://github.com/feathericons/feather/blob/main/LICENSE).
 - Font: [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute (SIL Open
   Font License 1.1).
 
