@@ -12,17 +12,21 @@ test.beforeEach(async ({ page }) => {
     const addToTransaction = IDBTransaction.prototype.addEventListener;
     IDBTransaction.prototype.addEventListener = function (type, listener, options) {
       const held = window.holdWrites;
+      if (type === 'complete' && this.mode === 'readwrite' && this.objectStoreNames.contains('monsters')) {
+        addToTransaction.call(this, type, () => (window.monstersWritten = true));
+      }
       if (type !== 'complete' || this.mode !== 'readwrite' || !held) {
         return addToTransaction.call(this, type, listener, options);
       }
       return addToTransaction.call(this, type, (event) => setTimeout(() => listener(event), held), options);
     };
-    // window.leaveOnMonsters: the next read of the own monsters changes the page just before it answers, the last
-    // step of a monster's save. The page's own "hashchange" comes only after the save is done, as with a tap that
-    // falls into that gap.
+    // window.leaveOnMonsters: the first read of the own monsters after a write changes the page just before it answers,
+    // the last step of a monster's save. Not the area's own first read: on a slow machine it comes this late too, and
+    // the page would change before the save, with the text unsaved. The page's own "hashchange" comes only after the
+    // save is done, as with a tap that falls into that gap.
     const addToRequest = IDBRequest.prototype.addEventListener;
     IDBRequest.prototype.addEventListener = function (type, listener, options) {
-      if (type !== 'success' || !window.leaveOnMonsters || this.source?.name !== 'monsters') {
+      if (type !== 'success' || !window.leaveOnMonsters || !window.monstersWritten || this.source?.name !== 'monsters') {
         return addToRequest.call(this, type, listener, options);
       }
       const to = window.leaveOnMonsters;
