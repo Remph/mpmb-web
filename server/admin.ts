@@ -58,8 +58,13 @@ const TEXT = {
     makeLink: 'Make invite link',
     newLink: 'New link',
     newLinkNote: 'A new link signs out all of that player’s devices once it is used.',
-    joined: 'Joined',
-    inviteOpen: (until: string) => `Invite open · ${until}`,
+    newLinkFor: (name: string) => `New link for ${name}`,
+    removeName: (name: string) => `Remove ${name}`,
+    inviteOpen: (until: string) => `Invite open until ${until}`,
+    noDevice: 'No device signed in',
+    campaignsOf: 'Campaigns:',
+    noCampaign: 'In no campaign',
+    leads: 'leads',
     devices: (n: number) => `${n} ${n === 1 ? 'device' : 'devices'}`,
     characters: (n: number) => `${n} ${n === 1 ? 'character' : 'characters'}`,
     seen: (when: string) => `seen ${when}`,
@@ -124,8 +129,13 @@ const TEXT = {
     makeLink: 'Einladungslink erstellen',
     newLink: 'Neuer Link',
     newLinkNote: 'Ein neuer Link meldet alle Geräte dieses Spielers ab, sobald er benutzt wird.',
-    joined: 'Beigetreten',
-    inviteOpen: (until: string) => `Einladung offen · ${until}`,
+    newLinkFor: (name: string) => `Neuer Link für ${name}`,
+    removeName: (name: string) => `${name} entfernen`,
+    inviteOpen: (until: string) => `Einladung offen bis ${until}`,
+    noDevice: 'Kein Gerät angemeldet',
+    campaignsOf: 'Kampagnen:',
+    noCampaign: 'In keiner Kampagne',
+    leads: 'leitet',
     devices: (n: number) => `${n} ${n === 1 ? 'Gerät' : 'Geräte'}`,
     characters: (n: number) => `${n} ${n === 1 ? 'Charakter' : 'Charaktere'}`,
     seen: (when: string) => `zuletzt ${when}`,
@@ -208,7 +218,7 @@ interface GroupView {
   players: PlayerRow[];
 }
 
-/** What the page shows. Without groups it is the sign-in card (with the message, if any). */
+/** What the page shows. Without groups it is the sign-in page (with the message, if any). */
 export interface AdminView {
   message?: string;
   /** An invite link just made: shown once, with the campaigns the player is in. */
@@ -229,7 +239,7 @@ const STYLE = `
     --bar: linear-gradient(100deg, #48309a, #7448ad 55%, #8c4a8e); --on-bar: #fff3cf; --on-bar-muted: #ece0fa;
     --ink: #2a1a40; --ink-muted: #625579; --paper: #f7f0f5; --surface: #fffbf6; --line: #e7dae6; --field: #fbf5f6;
     --accent: #5b3fa6; --accent-soft: #eee5f9; --on-accent: #fff; --hover: #f6ecf1; --danger: #b3261e;
-    --ok: #17692f; --ok-soft: #dff2e6; --gp: #8a5f00; --gp-soft: #fbf0d0;
+    --gp: #8a5f00; --gp-soft: #fbf0d0;
     --shadow: 0 0 0 1px rgb(42 26 64 / 7%), 0 1px 2px -1px rgb(42 26 64 / 10%), 0 3px 8px rgb(42 26 64 / 5%); }
   @media (prefers-color-scheme: dark) { :root {
     --backdrop: radial-gradient(70rem 24rem at 50% 100%, rgb(255 138 61 / 9%), transparent),
@@ -237,7 +247,7 @@ const STYLE = `
     --bar: linear-gradient(100deg, #0b0720, #1f1444); --on-bar: #fff3cf; --on-bar-muted: #c9bce6;
     --ink: #f3ead6; --ink-muted: #b5a8cf; --paper: #0e0920; --surface: #1a1233; --line: #33285a; --field: #140d29;
     --accent: #ffb454; --accent-soft: #3a2a1f; --on-accent: #1a1006; --hover: #251a45; --danger: #ff8a80;
-    --ok: #7bd88f; --ok-soft: #17301f; --gp: #f2c75c; --gp-soft: #352c14; --shadow: 0 0 0 1px rgb(255 243 207 / 8%); } }
+    --gp: #f2c75c; --gp-soft: #352c14; --shadow: 0 0 0 1px rgb(255 243 207 / 8%); } }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; min-height: 100vh; background: var(--backdrop); color: var(--ink); font: 1rem/1.5 var(--font);
     -webkit-font-smoothing: antialiased; }
@@ -260,9 +270,6 @@ const STYLE = `
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .muted { color: var(--ink-muted); }
   .num { font-variant-numeric: tabular-nums; }
-  .tag { display: inline-block; padding: 0 .5rem; border-radius: 999px; font-size: .8125rem; font-weight: 700;
-    line-height: 1.5rem; background: var(--accent-soft); color: var(--accent); }
-  .tag.ok { background: var(--ok-soft); color: var(--ok); }
   .av { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%;
     background: var(--hover); font-weight: 800; }
 
@@ -352,17 +359,27 @@ const STYLE = `
   /* The name box gives way, not the button: "Hinzufügen" once ran into its own edge. */
   .newTable button, .newGroup button { flex: none; }
   .roster h2 { font-size: 1.0625rem; }
-  .roster ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .5rem;
-    list-style: none; margin: .5rem 0; padding: 0; }
-  .roster li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: .125rem .75rem;
-    padding: .5rem .625rem; border-radius: .75rem; background: var(--paper); }
-  .roster li > .av { grid-row: span 2; width: 2.25rem; height: 2.25rem; background: var(--accent-soft);
-    color: var(--accent); font-size: 1.125rem; }
-  .roster li b { overflow-wrap: anywhere; }
-  .roster li small { color: var(--ink-muted); font-size: .875rem; }
-  .roster li .act { grid-column: 1 / -1; justify-content: flex-end; }
-  .roster li.new { grid-template-columns: 1fr; gap: .5rem; background: var(--accent-soft); }
-  .roster li.new button { justify-self: start; }
+  /* One row per player: who, which campaigns, what they have on the sync, what the admin can do. */
+  .roster ul { list-style: none; margin: .5rem 0 0; padding: 0; }
+  .roster li { display: grid; grid-template: 'av who in facts act' / auto 12.5rem minmax(0, 1fr) auto auto;
+    align-items: center; gap: .125rem 1rem; padding: .5rem 0; border-top: 1px solid var(--line); }
+  .roster li > .av { grid-area: av; width: 2.5rem; height: 2.5rem; background: var(--accent); color: var(--on-accent);
+    font-size: 1.125rem; }
+  .roster .person { grid-area: who; line-height: 1.3; }
+  .roster .person b { display: block; font-size: 1.125rem; overflow-wrap: anywhere; }
+  .roster small { color: var(--ink-muted); font-size: .875rem; }
+  .roster .in { grid-area: in; display: flex; flex-wrap: wrap; gap: 0 1rem; font-weight: 600; }
+  .roster .in > span { overflow-wrap: anywhere; }
+  .roster .in small { font-weight: 400; }
+  .roster .facts { grid-area: facts; }
+  .roster .act { grid-area: act; flex-wrap: nowrap; }
+  /* An open invite is a seat kept free, dashed like "Add player" at the table. */
+  .roster li.waits > .av { border: 2px dashed var(--accent); background: none; color: var(--accent); }
+  .roster li.waits .person small { color: var(--accent); font-weight: 700; }
+  .invite { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin-bottom: .5rem;
+    padding-top: .75rem; border-top: 1px solid var(--line); }
+  .roster > p + .invite { margin-top: .75rem; }
+  .invite > label { flex: 1 1 14rem; max-width: 20rem; }
   .roster > p { font-size: .875rem; }
   .chips { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; padding: 0; border: 0; }
   .chips legend { padding: 0; margin-bottom: .25rem; }
@@ -399,19 +416,46 @@ const STYLE = `
   .ask div { display: flex; flex-wrap: wrap; gap: .5rem; }
   .ask button.go { border-color: var(--danger); background: var(--danger); color: var(--surface); }
 
-  .sign { display: grid; place-items: center; min-height: 100vh; padding: 1.5rem 1rem; }
-  .sign form { width: min(100%, 24rem); padding: 1.5rem; border-radius: 1rem; background: var(--surface);
-    box-shadow: var(--shadow); }
-  .sign .mark { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: .875rem;
-    background: var(--accent); color: var(--on-accent); font-family: var(--display); font-size: 1.25rem;
-    font-weight: 800; }
-  .sign h1 { margin: .875rem 0 .25rem; font-size: 1.75rem; line-height: 1.1; }
-  .sign p { color: var(--ink-muted); }
-  .sign p.message { margin-top: .75rem; color: var(--danger); font-weight: 700; }
-  .sign label { display: block; margin: 1.25rem 0 .875rem; }
-  .sign button { width: 100%; }
-  .sign .foot { padding: 1rem 0 0; }
+  /* Before the password: a table with every seat free, and the password box is the seat at its head. The table runs
+     on to the bottom of the window, however low or high that is. */
+  .sign { display: grid; grid-template-rows: auto minmax(4.5rem, 1fr) auto; justify-items: center; min-height: 100vh;
+    min-height: 100dvh; padding: clamp(1rem, 12vh, 8rem) 1rem 0; text-align: center; }
+  .sign form { position: relative; z-index: 1; display: grid; justify-items: center; width: 100%; }
+  .sign h1 { font-size: 2.75rem; line-height: 1.05; }
+  .sign form > p { max-width: 26rem; margin-top: .5rem; color: var(--ink-muted); }
+  .sign form > p.message { color: var(--danger); font-weight: 700; }
+  .headSeat { display: flex; align-items: center; gap: .375rem; width: min(100%, 26rem);
+    margin-top: clamp(1rem, 4vh, 2rem); padding: .375rem; border-radius: 999px; background: var(--accent);
+    color: var(--on-accent); box-shadow: 0 .5rem 1.5rem rgb(12 6 28 / 20%); }
+  .headSeat label { flex: 1; }
+  .headSeat input:not([type=checkbox]) { border: 0; border-radius: 999px; padding: 0 1.125rem; color: var(--ink); }
+  .headSeat input::placeholder { color: var(--ink-muted); opacity: 1; }
+  .headSeat button { flex: none; border-color: transparent; border-radius: 999px; background: none; }
+  .headSeat button:hover { background: rgb(255 255 255 / 18%); }
+  /* The seat has the accent colour itself, so the box's ring goes around the whole seat and the button's is light. */
+  .headSeat:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .headSeat input:focus-visible { outline: none; }
+  .headSeat button:focus-visible { outline-color: var(--on-accent); outline-offset: -3px; }
+  /* "contain: size": the seats fill the height that is left and never make the page longer. */
+  .freeSeats { contain: size; position: relative; display: grid; grid-template-columns: 3rem 3rem; justify-content: space-between;
+    align-content: start; gap: 1.25rem 0; width: min(100% - 2rem, 18rem); margin-top: -1.5rem; padding-top: 3.5rem;
+    overflow: hidden; mask-image: linear-gradient(#000 35%, transparent); }
+  .freeSeats::before { content: ''; position: absolute; inset: 0 1.5rem;
+    background: color-mix(in srgb, var(--accent) 16%, var(--accent-soft)); }
+  .freeSeats i { position: relative; height: 3rem; border: 2px dashed var(--accent); border-radius: 50%;
+    background: var(--paper); }
+  .sign .foot { padding: .5rem 0 1rem; }
 
+  /* Two lines per player where one gets tight, and the buttons below on a phone. */
+  @media (max-width: 60rem) {
+    .roster li { grid-template: 'av who facts act' 'av in in in' / auto minmax(0, 1fr) auto auto; }
+    .roster li > .av { align-self: start; }
+  }
+  @media (max-width: 40rem) {
+    .roster li { grid-template: 'av who' 'av in' 'av facts' 'av act' / auto minmax(0, 1fr); }
+    .roster .act { flex-wrap: wrap; margin-left: -.75rem; }
+    .roster .act button { padding: 0 .75rem; }
+  }
   @media (max-width: 40rem) {
     .ticket { grid-template-columns: 1fr; }
     .ticket::before, .ticket::after { display: none; }
@@ -451,24 +495,33 @@ const initial = (name: string) => escapeHtml((Array.from(name.trim())[0] ?? '?')
 
 const avatar = (name: string) => `<span class="av" aria-hidden="true">${initial(name)}</span>`;
 
-/** The tag after a player's name: an open invite, or "Joined" once a device signed in. */
-function playerTag(player: PlayerRow, lang: Lang, t: Texts): string {
-  if (player.invite) return `<span class="tag">${escapeHtml(t.inviteOpen(shortDay(player.invite, lang)))}</span>`;
-  const joined = player.devices > 0 || player.last_seen !== null;
-  return joined ? `<span class="tag ok">${t.joined}</span>` : '';
+/** The campaigns somebody leads or plays in, of every group (a guest plays in another group's). */
+function campaignsOf(player: PlayerRow, groups: GroupView[], t: Texts): string {
+  const names = groups
+    .flatMap((group) => group.campaigns)
+    .filter((c) => c.gm === player.id || c.players.includes(player.id))
+    .map((c) => `<span>${c.gm === player.id ? `<small>${t.leads}</small> ` : ''}${escapeHtml(c.name)}</span>`);
+  if (!names.length) return `<small>${t.noCampaign}</small>`;
+  return `<span class="sr">${t.campaignsOf}</span>${names.join(' ')}`;
 }
 
-/** A player's card in the group's list: name and tag, the numbers below, the two buttons under them. */
-function playerCard(player: PlayerRow, lang: Lang, t: Texts): string {
-  const facts = [
-    t.devices(player.devices),
-    t.characters(player.characters),
-    player.last_seen === null ? '' : t.seen(shortDay(player.last_seen, lang)),
-  ].filter(Boolean);
-  return `<li>${avatar(player.name)}<b>${escapeHtml(player.name)} ${playerTag(player, lang, t)}</b>
-    <small class="num">${escapeHtml(facts.join(' · '))}</small>
-    <div class="act"><button class="quiet" name="newLink" value="${player.id}">${t.newLink}</button>
-    <button class="quiet danger" name="remove" value="${player.id}">${t.remove}</button></div></li>`;
+/** The line under a player's name. An open invite comes first: it is the one that waits for somebody. */
+function playerState(player: PlayerRow, lang: Lang, t: Texts): string {
+  if (player.invite) return t.inviteOpen(shortDay(player.invite, lang));
+  return player.last_seen === null ? t.noDevice : t.seen(shortDay(player.last_seen, lang));
+}
+
+/** A player's row in the group's list. */
+function playerRow(player: PlayerRow, groups: GroupView[], lang: Lang, t: Texts): string {
+  const { id, name, devices, characters } = player;
+  // Before the first device there is nothing to count.
+  const facts = devices || characters ? `${t.devices(devices)} · ${t.characters(characters)}` : '';
+  return `<li${player.invite ? ' class="waits"' : ''}>${avatar(name)}
+    <div class="person"><b>${escapeHtml(name)}</b><small class="num">${escapeHtml(playerState(player, lang, t))}</small></div>
+    <div class="in">${campaignsOf(player, groups, t)}</div>
+    ${facts ? `<small class="facts num">${facts}</small>` : ''}
+    <div class="act"><button class="quiet" name="newLink" value="${id}" aria-label="${escapeHtml(t.newLinkFor(name))}">${t.newLink}</button>
+    <button class="quiet danger" name="remove" value="${id}" aria-label="${escapeHtml(t.removeName(name))}">${t.remove}</button></div></li>`;
 }
 
 /** The players a campaign can have: its own group's first, then everybody else's. */
@@ -557,7 +610,7 @@ function groupSection(group: GroupView, groups: GroupView[], lang: Lang, t: Text
         `<label class="chip"><input type="checkbox" name="join-${g}" value="${c.id}"${ticked}>${escapeHtml(c.name)}</label>`,
     )
     .join('');
-  const players = group.players.map((p) => playerCard(p, lang, t)).join('');
+  const players = group.players.map((p) => playerRow(p, groups, lang, t)).join('');
   return `<section class="group"><div class="groupHead"><label><span class="sr">${t.groupName}</span>
       <input class="title" name="groupName-${g}" value="${escapeHtml(group.name)}" maxlength="80" autocomplete="off">
       </label><button class="quiet" name="renameGroup" value="${g}">${t.rename}</button></div>
@@ -566,11 +619,11 @@ function groupSection(group: GroupView, groups: GroupView[], lang: Lang, t: Text
         <div><input id="campaignName-${g}" name="campaignName-${g}" maxlength="80" autocomplete="off">
         <button name="addCampaign" value="${g}">${t.add}</button></div></div></div>
     <section class="roster"><h2>${escapeHtml(t.groupPlayers(group.name))}</h2>
-      ${players ? '' : `<p class="muted">${t.noPlayers}</p>`}
-      <ul>${players}<li class="new"><label><span class="l">${t.newPlayer}</span>
+      ${players ? `<ul>${players}</ul>` : `<p class="muted">${t.noPlayers}</p>`}
+      <div class="invite"><label><span class="l">${t.newPlayer}</span>
         <input name="playerName-${g}" maxlength="80" autocomplete="off" placeholder="${t.name}"></label>
         ${joins ? `<fieldset class="chips"><legend class="l">${t.joins}</legend>${joins}</fieldset>` : ''}
-        <button class="primary" name="addPlayer" value="${g}">${t.makeLink}</button></li></ul>
+        <button class="primary" name="addPlayer" value="${g}">${t.makeLink}</button></div>
       ${players ? `<p class="muted">${t.newLinkNote}</p>` : ''}</section></section>`;
 }
 
@@ -604,14 +657,18 @@ const head = (lang: Lang, t: Texts) => `<!doctype html><html lang="${lang}"><hea
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
     <title>${t.title}</title><style>${ADMIN_FONT_FACES}${STYLE}</style></head>`;
 
-/** Before the password: one card to sign in, with what went wrong last time. */
+/** Free seats drawn along the table's sides: enough for a high window, a lower one cuts them off. */
+const FREE_SEATS = 24;
+
+/** Before the password: the table waits, and the admin sits down at its head. */
 function signIn(lang: Lang, view: AdminView, build: BuildInfo, t: Texts): string {
   const message = view.message ? `<p class="message" role="alert">${escapeHtml(view.message)}</p>` : '';
   return `${head(lang, t)}<body><main class="sign"><form method="post" action="/admin">
-    <span class="mark" aria-hidden="true">M</span><h1>${t.heading}</h1><p>${t.signNote}</p>${message}
-    <label><span class="l">${t.password}</span><input type="password" name="password" required
-      autocomplete="current-password"></label>
-    <button class="primary" name="action" value="list">${t.open}</button>${buildLine(build, lang, t)}</form></main>
+    <h1>${t.heading}</h1><p>${t.signNote}</p>${message}
+    <div class="headSeat"><label><span class="sr">${t.password}</span><input type="password" name="password" required
+      placeholder="${t.password}" autocomplete="current-password"></label>
+    <button name="action" value="list">${t.open}</button></div></form>
+    <div class="freeSeats" aria-hidden="true">${'<i></i>'.repeat(FREE_SEATS)}</div>${buildLine(build, lang, t)}</main>
     </body></html>`;
 }
 
@@ -634,7 +691,7 @@ export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = B
     : '';
   const message = view.message ? `<p class="note" role="status">${escapeHtml(view.message)}</p>` : '';
   // "Refresh" sits in the bar but belongs to the main form (form="main"), and it comes first in the page: it is the
-  // button Enter presses. "Lock" is a plain link back to the sign-in card, which drops the password.
+  // button Enter presses. "Lock" is a plain link back to the sign-in page, which drops the password.
   return `${head(lang, t)}<body><header class="bar"><h1><small>${t.app}</small>${t.heading}</h1>
     <div class="tools"><button form="main" name="action" value="list">${t.refresh}</button>
     <a class="btn" href="/admin">${t.lock}</a></div></header>
