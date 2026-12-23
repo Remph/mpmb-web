@@ -223,10 +223,6 @@
     font-weight: 800;
   }
 
-  .danger {
-    color: var(--danger);
-  }
-
   label {
     display: block;
     font-weight: 800;

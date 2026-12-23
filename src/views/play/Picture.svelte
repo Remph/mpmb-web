@@ -163,34 +163,16 @@
 
   .button,
   .acts button {
-    display: inline-flex;
     position: relative;
     flex: 1 1 auto;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tap);
-    padding: 0 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
+    padding: 0 0.25rem;
     font-size: 0.9375rem;
-    cursor: pointer;
   }
 
   /* Each as wide as its word at least (the quiet one's box was narrower than "Entfernen"); they share what is left. */
   .button,
   .acts button {
     min-width: max-content;
-  }
-
-  /* Borderless, so it needs little padding: German "Ändern" and "Entfernen" fit side by side under the portrait. */
-  .acts button.quiet {
-    padding-inline: 0.25rem;
-    border-color: transparent;
-    background: none;
-    color: var(--ink-muted);
   }
 
   .failed {

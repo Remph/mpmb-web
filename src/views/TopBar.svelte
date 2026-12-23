@@ -80,7 +80,7 @@
   <div class="actions">
     {@render children()}
     {#if onfold}
-      <button type="button" class="fold" aria-label={t.foldBar} title={t.foldBar} onclick={onfold}>
+      <button type="button" class="boxed fold" aria-label={t.foldBar} title={t.foldBar} onclick={onfold}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
       </button>
     {/if}
@@ -230,6 +230,7 @@
   }
 
   .actions {
+    --button-ink: var(--on-bar, var(--ink));
     display: flex;
     gap: 0.5rem;
   }

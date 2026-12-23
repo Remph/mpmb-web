@@ -266,7 +266,7 @@
             ✎ {t.attackEdit}
           </button>
         {/if}
-        <a class="change" href={gearHref(characterId)}>{t.combatChangeWeapons}</a>
+        <a class="button change" href={gearHref(characterId)}>{t.combatChangeWeapons}</a>
       </span>
     {/if}
   </div>
@@ -284,7 +284,7 @@
             {@const mark = markOf(attack)}
             <button
               type="button"
-              class="badge"
+              class="boxed badge"
               aria-label={`${fill(t.attackRollsOf, { name: attack.name })} ${attack.toHit}${mark.edge ? `, ${edgeWord(t, mark.edge, mark.double)}` : ''}`}
               onclick={(ev) => rollAttack(attack, ev.currentTarget)}
             >
@@ -303,7 +303,7 @@
             {#if damage}
               <button
                 type="button"
-                class="badge damage"
+                class="boxed badge damage"
                 aria-label={`${fill(t.diceDamageTitle, { name: attack.name })} ${attack.damage} ${attack.damageType}`}
                 onclick={(ev) => dice.damage(damage, { from: ev.currentTarget })}
               >
@@ -380,7 +380,7 @@
         {#if rule}
           <button
             type="button"
-            class="name read"
+            class="boxed name read"
             aria-expanded={featureOpen === feature.row}
             aria-controls={`feature-rule-${feature.row}`}
             aria-label={fill(t.actionRuleOf, { name: feature.name })}
@@ -481,7 +481,7 @@
               {#if itemRule}
                 <button
                   type="button"
-                  class="chip"
+                  class="boxed chip"
                   class:ult={isUlt}
                   class:ready={isUlt && ultTile?.full}
                   aria-expanded={ruleOpen === ruleKey(group, i)}
@@ -506,7 +506,7 @@
               {/if}
               <button
                 type="button"
-                class="chip more"
+                class="boxed chip more"
                 aria-expanded={basicOpen}
                 onclick={() => (basicOpen = !basicOpen)}
               >
@@ -563,20 +563,7 @@
 
   /* A quiet way to the Build step: the tab's main actions are the uses below. */
   .change {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
     margin-left: auto;
-    padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .change:hover {
-    background: var(--accent-soft);
   }
 
   /* Edit and Change weapons, side by side at the head's end. */
@@ -585,11 +572,6 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-left: auto;
-  }
-
-  button.change {
-    background: none;
-    font-weight: 600;
   }
 
   /* Where you are, not a button: plain ink. */

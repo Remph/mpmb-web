@@ -23,6 +23,8 @@ const READABLE = 4.5;
 const READABLE_LARGE = 3;
 /** The share of --ok in the tint behind a full spell count (SpellsStep's `.chip.full`). */
 const OK_TINT = 0.18;
+/** The share of --accent in the companion bar while the character is in a form (CompanionBar's `.bar.in-form`). */
+const FORM_TINT = 0.12;
 
 // The colour stops of a linear gradient: "linear-gradient(100deg, #48309a, #7448ad 55%)" matches with the stops
 // inside; the "radial-gradient(1px 1px at 8% 30%, #fff6d0 50%)" of a star doesn't.
@@ -237,6 +239,8 @@ describe('theme colours in app.css', () => {
       // A raised maximum on the hit point card: "/ 97" and "Max raised by 5" in --temp, "· normally 92" muted.
       expect(contrast(c('temp'), c('hp-soft')), '--temp on --hp-soft').toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('ink-muted'), c('hp-soft')), '--ink-muted on --hp-soft').toBeGreaterThanOrEqual(READABLE);
+      // Buttons made of words there: "+ Condition" in a fight, "End" beside a raised maximum.
+      expect(contrast(c('accent'), c('hp-soft')), '--accent on --hp-soft').toBeGreaterThanOrEqual(READABLE);
       ['pp', 'gp', 'ep', 'sp', 'cp'].forEach((coin) =>
         expect(contrast(c(coin), c(`${coin}-soft`))).toBeGreaterThanOrEqual(READABLE),
       );
@@ -299,6 +303,10 @@ describe('theme colours in app.css', () => {
         expect(contrast(accent, c('surface'))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(accent, c('paper'))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(accent, c(`sheet-${sheet}-soft`))).toBeGreaterThanOrEqual(READABLE);
+        expect(contrast(accent, c('hp-soft')), 'words on the hit point card').toBeGreaterThanOrEqual(READABLE);
+        // The companion bar's own words are --ink: a form's stronger tint is too strong for the accent.
+        const formBar = mix(accent, FORM_TINT, c(`sheet-${sheet}-soft`));
+        expect(contrast(c('ink'), formBar), 'words on the bar of a form').toBeGreaterThanOrEqual(READABLE);
         expect(contrast(c('on-accent'), accent)).toBeGreaterThanOrEqual(READABLE);
         // The grey lines of a handed-out item's window when nobody knows the rarity: they start below the title, where
         // the glow is weaker than at its corner.

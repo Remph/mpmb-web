@@ -47,7 +47,7 @@
             <b>{name}</b>
             <button
               type="button"
-              class="out"
+              class="boxed out"
               aria-label={fill(d.removeNamed, { name })}
               onclick={() => takeOut(name, at)}
             >

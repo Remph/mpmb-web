@@ -72,7 +72,7 @@
 
 <button
   type="button"
-  class="chip"
+  class="boxed chip"
   class:odd
   aria-haspopup="dialog"
   aria-label={fill(t.attackSetupLabel, { name, state: label })}

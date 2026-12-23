@@ -16,7 +16,13 @@
   let { name, busy, onunfold, t }: Props = $props();
 </script>
 
-<button type="button" class="unfold" title={t.unfoldBar} aria-label={`${t.unfoldBar}: ${name}`} onclick={onunfold}>
+<button
+  type="button"
+  class="boxed unfold"
+  title={t.unfoldBar}
+  aria-label={`${t.unfoldBar}: ${name}`}
+  onclick={onunfold}
+>
   <span class="arrow" class:busy aria-hidden="true">
     <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" /></svg>
   </span>

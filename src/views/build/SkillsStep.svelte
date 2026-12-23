@@ -204,7 +204,6 @@
             {#if row.open}
               <button
                 type="button"
-                class="quiet pick"
                 aria-label={pickLabel(row, kind)}
                 {disabled}
                 onclick={() => (picking = { kind, row: row.field })}
@@ -523,14 +522,6 @@
   /* A choice MPMB still waits for: drawn like the step's other open picks, with one clear way to make it. */
   .pill.open {
     border: 1px dashed var(--accent);
-  }
-
-  .pick {
-    min-height: var(--tap);
-    padding: 0 0.75rem;
-    border-radius: 0.5rem;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .pill small {

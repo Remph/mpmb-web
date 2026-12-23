@@ -223,6 +223,7 @@
             <div class="stepper">
               <button
                 type="button"
+                class="boxed"
                 aria-label={fill(d.fewer, { name: monster.name })}
                 onclick={() => setCount(monster.id, count - 1)}
               >
@@ -231,6 +232,7 @@
               <b aria-live="polite">{count}</b>
               <button
                 type="button"
+                class="boxed"
                 aria-label={fill(d.more, { name: monster.name })}
                 onclick={() => setCount(monster.id, count + 1)}
               >
@@ -290,7 +292,7 @@
             </select>
             <button
               type="button"
-              class="x"
+              class="boxed x"
               aria-label={fill(d.removeNamed, { name: npc.name })}
               onclick={() => removeNpc(npc.id)}
             >
@@ -362,7 +364,7 @@
             </label>
             <button
               type="button"
-              class="x"
+              class="boxed x"
               aria-label={fill(d.removeNamed, { name: row.name })}
               onclick={() => removeTreasure(row.id)}
             >

@@ -169,7 +169,7 @@
             </LagerField>
           {/if}
         {:else}
-          <button type="button" class="choose" disabled={reading || !mpmb.available} onclick={() => void choose()}>
+          <button type="button" class="flush" disabled={reading || !mpmb.available} onclick={() => void choose()}>
             {t.lagerChooseMpmb}
           </button>
           <small>{t.lagerChooseHint}</small>
@@ -287,14 +287,6 @@
   .mpmb small {
     color: var(--ink-muted);
     font-size: 0.8125rem;
-  }
-
-  .choose {
-    width: 100%;
-    border: 1px solid var(--accent);
-    background: transparent;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .chosen {

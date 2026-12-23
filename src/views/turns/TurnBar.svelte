@@ -75,7 +75,13 @@
               : fill(t.turnNextLine, { after: shown.after, round: shown.round })}
           </span>
         </p>
-        <button type="button" aria-label={t.turnHide} title={t.turnHide} onclick={() => (hidden = keyOf(shown))}>
+        <button
+          type="button"
+          class="boxed"
+          aria-label={t.turnHide}
+          title={t.turnHide}
+          onclick={() => (hidden = keyOf(shown))}
+        >
           <span aria-hidden="true">✕</span>
         </button>
       </div>

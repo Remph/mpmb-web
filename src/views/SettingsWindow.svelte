@@ -34,14 +34,14 @@
 {:else}
   <Modal title={t.settingsTitle} onescape={onclose} closeLabel={t.close}>
     <div class="tiles">
-      <button type="button" class="tile" onclick={() => (rules = true)}>
+      <button type="button" class="boxed tile" onclick={() => (rules = true)}>
         <b>{t.homebrewTitle}</b><small>{rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.homebrewLine}</small>
       </button>
-      <button type="button" class="tile" onclick={() => (looks = true)}>
+      <button type="button" class="boxed tile" onclick={() => (looks = true)}>
         <b>{t.lookTitle}</b><small>{lookLine(look.current, t)}</small>
       </button>
       <!-- The other language's name in that language ("Deutsch"); a tap switches at once and the window stays. -->
-      <button type="button" class="tile" onclick={toggleLanguage} aria-label={t.switchLanguageLabel}>
+      <button type="button" class="boxed tile" onclick={toggleLanguage} aria-label={t.switchLanguageLabel}>
         <b lang={t.switchLanguage === 'English' ? 'en' : 'de'}>{t.switchLanguage}</b><small>{t.menuLanguageLine}</small>
       </button>
     </div>

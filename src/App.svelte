@@ -341,6 +341,7 @@
     /* A theme may paint the bar (Campfire's sky); Purple leaves it on the page. */
     background: var(--bar, none);
     color: var(--on-bar, inherit);
+    --button-ink: var(--on-bar, var(--ink));
   }
 
   .end {
@@ -354,7 +355,6 @@
     display: none;
     align-items: center;
     gap: 0.5rem;
-    font-weight: 600;
   }
 
   .settings svg {

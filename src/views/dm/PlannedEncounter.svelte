@@ -55,12 +55,12 @@
     {/if}
   </div>
   {#if running}
-    <a class="start" href={dmHref({ place: 'fight' })}>{d.toFight}</a>
+    <a class="button" href={dmHref({ place: 'fight' })}>{d.toFight}</a>
   {:else}
-    <button type="button" class="start" disabled={!total} onclick={() => (starting = true)}>{d.startFight}</button>
+    <button type="button" disabled={!total} onclick={() => (starting = true)}>{d.startFight}</button>
   {/if}
   {#if onout}
-    <button type="button" class="out" aria-label={fill(d.takeOutHere, { name: encounter.name })} onclick={onout}>
+    <button type="button" class="boxed out" aria-label={fill(d.takeOutHere, { name: encounter.name })} onclick={onout}>
       ×
     </button>
   {/if}
@@ -117,22 +117,6 @@
 
   .warn {
     color: var(--danger);
-  }
-
-  .start {
-    color: var(--accent);
-    font-weight: 700;
-  }
-
-  a.start {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    text-decoration: none;
   }
 
   .out {

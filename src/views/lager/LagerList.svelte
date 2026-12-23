@@ -94,7 +94,7 @@
         <h3>
           <button
             type="button"
-            class="fold"
+            class="boxed fold"
             aria-expanded={open}
             disabled={finding}
             onclick={() => (folded = toggleFolded(folded, group.id, storage))}
@@ -105,7 +105,7 @@
         </h3>
         <button
           type="button"
-          class="more"
+          class="boxed more"
           aria-label={fill(t.lagerGroupOptions, { name: group.name })}
           disabled={readonly}
           onclick={() => ongroup(group.id)}
@@ -118,7 +118,7 @@
           {#each items as item (item.id)}
             {@const end = draftEnd(item, draft)}
             <li class="row" class:picked={several && end !== item.count}>
-              <button type="button" class="name" onclick={() => onitem(item.id)}>
+              <button type="button" class="boxed name" onclick={() => onitem(item.id)}>
                 <span>
                   {item.name}{#if item.rarity}
                     <em class="rarity {item.rarity.replace(' ', '-')}">{rarityWord(item.rarity, t)}</em>{/if}
@@ -128,7 +128,7 @@
                 {#if item.count !== 1}<span class="times">{item.count}×</span>{/if}
                 <button
                   type="button"
-                  class="place {placeKind(item.place)}"
+                  class="boxed place {placeKind(item.place)}"
                   aria-label={fill(t.lagerPlaceOf, { name: item.name })}
                   disabled={readonly}
                   onclick={() => onplace(item.id)}

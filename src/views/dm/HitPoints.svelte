@@ -67,8 +67,8 @@
     </form>
   {:else}
     <div class="buttons">
-      <button type="button" onclick={() => (mode = 'damage')}>{d.damage}</button>
-      <button type="button" onclick={() => (mode = 'heal')}>{d.heal}</button>
+      <button type="button" class="hurt" onclick={() => (mode = 'damage')}>{d.damage}</button>
+      <button type="button" class="heal" onclick={() => (mode = 'heal')}>{d.heal}</button>
     </div>
   {/if}
 </div>
@@ -154,10 +154,6 @@
     align-items: end;
     justify-content: flex-end;
     gap: 0.375rem;
-  }
-
-  .buttons button {
-    font-weight: 700;
   }
 
   .amount label {

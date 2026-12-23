@@ -663,10 +663,6 @@
   .link {
     min-height: 44px;
     padding: 0;
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   @media (max-width: 499px) {

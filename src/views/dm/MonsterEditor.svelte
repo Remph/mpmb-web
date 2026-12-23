@@ -363,7 +363,7 @@
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     <div class="actions">
       <button type="submit" class="primary" disabled={saving}>{d.save}</button>
-      <a class="cancel" href={back}>{d.cancel}</a>
+      <a class="button" href={back}>{d.cancel}</a>
       <p class="stored">{d.storedHere}</p>
     </div>
   </form>
@@ -542,9 +542,6 @@
   /* A button inside a sentence: the look of a link, still a 44 px target. */
   .inline {
     padding: 0 0.5rem;
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 600;
   }
 
   fieldset {
@@ -633,15 +630,6 @@
     gap: 0.5rem 1rem;
     padding-top: 0.625rem;
     border-top: 1px solid var(--line);
-  }
-
-  .cancel {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 0.5rem;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   /* The block stays in view while the text beside it is long. */

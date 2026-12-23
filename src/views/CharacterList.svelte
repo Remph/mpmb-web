@@ -225,7 +225,7 @@
 <section class="page backups">
   <p>{session.sync.on ? t.storedSynced : t.storedHere}</p>
   <div class="buttons">
-    <button type="button" disabled={!session.characters.length} onclick={() => session.backUp()}>
+    <button type="button" class="flush" disabled={!session.characters.length} onclick={() => session.backUp()}>
       {t.backUpAll}
     </button>
     <button type="button" onclick={() => backupInput?.click()}>{t.restore}</button>

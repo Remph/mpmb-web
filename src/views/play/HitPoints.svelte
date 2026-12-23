@@ -195,7 +195,7 @@
       {#if ac}
         <button
           type="button"
-          class="ac"
+          class="boxed ac"
           aria-haspopup="dialog"
           aria-label={ac.name}
           {disabled}
@@ -213,7 +213,7 @@
       {/if}
       <button
         type="button"
-        class="primary"
+        class="hurt"
         {disabled}
         onclick={() => {
           lowersMax = false;
@@ -222,7 +222,7 @@
       >
         <b aria-hidden="true">−</b><small>{t.damage}</small>
       </button>
-      <button type="button" {disabled} onclick={() => openHeal()}>
+      <button type="button" class="heal" {disabled} onclick={() => openHeal()}>
         <b aria-hidden="true">+</b><small>{t.heal}</small>
       </button>
     </div>
@@ -254,7 +254,7 @@
     <div class="buttons">
       <button
         type="button"
-        class="primary"
+        class="hurt"
         {disabled}
         onclick={() => {
           lowersMax = false;
@@ -263,8 +263,8 @@
       >
         {t.damage}
       </button>
-      <button type="button" {disabled} onclick={() => openHeal()}>{t.heal}</button>
-      <button type="button" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
+      <button type="button" class="heal" {disabled} onclick={() => openHeal()}>{t.heal}</button>
+      <button type="button" class="temp-hp" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
     </div>
     {#if hp.hitDice.length}<HitDice dice={hp.hitDice} {disabled} {change} {t} />{/if}
     {#if dying}{@render deathSaves()}{/if}
@@ -488,8 +488,6 @@
 
   .lowered button {
     padding: 0 0.625rem;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .lowers {
@@ -532,16 +530,8 @@
     white-space: nowrap;
   }
 
-  .buttons .primary {
+  .buttons .hurt {
     flex-grow: 1.5;
-  }
-
-  /* Red, also under the pointer: the shared hover rule would turn it purple. */
-  .buttons .primary,
-  .buttons .primary:not(:disabled):hover {
-    border-color: var(--hp);
-    background: var(--hp);
-    color: var(--on-hp);
   }
 
   .death {
@@ -700,13 +690,6 @@
   .strip-buttons small {
     font-size: 0.6875rem;
     font-weight: 700;
-  }
-
-  .strip-buttons .primary,
-  .strip-buttons .primary:not(:disabled):hover {
-    border-color: var(--hp);
-    background: var(--hp);
-    color: var(--on-hp);
   }
 
   /* AC in its tile's colours, so it reads as the same number as on a laptop. */

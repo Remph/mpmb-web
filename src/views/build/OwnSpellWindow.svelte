@@ -101,7 +101,7 @@
     {#if deleting}
       <button type="button" class="danger" disabled={busy} onclick={ondelete}>{t.ownSpellDeleteSure}</button>
     {:else}
-      <button type="button" class="quiet delete" disabled={busy} onclick={() => (deleting = true)}>
+      <button type="button" class="danger delete" disabled={busy} onclick={() => (deleting = true)}>
         {t.ownSpellDelete}
       </button>
     {/if}
@@ -270,7 +270,7 @@
       />
       <span class="note" id="own-line-hint">{t.ownSpellLineHint}</span>
       {#if ownLine !== null}
-        <button type="button" class="quiet again" disabled={busy} onclick={() => (ownLine = null)}>
+        <button type="button" class="again flush" disabled={busy} onclick={() => (ownLine = null)}>
           {t.ownSpellLineAgain}
         </button>
       {/if}
@@ -411,8 +411,6 @@
 
   .again {
     justify-self: start;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .where {
@@ -425,6 +423,5 @@
 
   .delete {
     margin-right: auto;
-    color: var(--danger);
   }
 </style>

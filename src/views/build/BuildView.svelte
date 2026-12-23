@@ -497,7 +497,7 @@
   asking={session.popUps.asking}
 >
   {#if phone}
-    <button type="button" class="menu-icon" aria-label={t.sheetMenu} onclick={() => (menuOpen = true)}>☰</button>
+    <button type="button" class="boxed menu-icon" aria-label={t.sheetMenu} onclick={() => (menuOpen = true)}>☰</button>
   {:else}
     <button type="button" onclick={() => (menuOpen = true)}>☰ {t.sheetMenu}</button>
   {/if}
@@ -510,7 +510,7 @@
 -->
 {#snippet station(name: string, holds: string, state: Station, on: boolean, pick: () => void)}
   <li>
-    <button type="button" class="step" class:on aria-current={on ? 'step' : undefined} onclick={pick}>
+    <button type="button" class="boxed step" class:on aria-current={on ? 'step' : undefined} onclick={pick}>
       <span class="dot {state}" aria-hidden="true"></span>
       <span class="t">
         {#if state === 'empty' || !notChosen(holds)}
@@ -556,14 +556,14 @@
   <nav class="picker" aria-label={t.buildSteps}>
     <button
       type="button"
-      class="arrow"
+      class="boxed arrow"
       disabled={!pickPrev}
       aria-label={pickPrev ? fill(t.buildStepPrev, { step: pickPrev }) : t.buildStepFirst}
       onclick={() => pickGo(-1)}
     >
       <span aria-hidden="true">‹</span>
     </button>
-    <button type="button" class="current" aria-haspopup="dialog" onclick={() => (stepsOpen = true)}>
+    <button type="button" class="boxed current" aria-haspopup="dialog" onclick={() => (stepsOpen = true)}>
       <span class="lines">
         <b>{pickTitle}</b>
         <small>
@@ -580,7 +580,7 @@
     </button>
     <button
       type="button"
-      class="arrow"
+      class="boxed arrow"
       disabled={!pickNext}
       aria-label={pickNext ? fill(t.buildStepNext, { step: pickNext }) : t.buildStepLast}
       onclick={() => pickGo(1)}
@@ -603,9 +603,9 @@
     <nav class="rail" aria-label={t.buildSteps}>
       {@render steps()}
       {#if guided}
-        <a class="leave" href={playHref} onclick={() => endGuide()}>{t.guideLeave}</a>
+        <a class="button quiet leave" href={playHref} onclick={() => endGuide()}>{t.guideLeave}</a>
       {:else}
-        <a class="done" href={playHref}>{t.buildDone}</a>
+        <a class="button done" href={playHref}>{t.buildDone}</a>
       {/if}
     </nav>
   {/if}
@@ -732,12 +732,12 @@
       <!-- The way on, at the end of the step: not sticky, so it never sits on top of the Spells step's own bar. -->
       <div class="way">
         {#if next}
-          <a class="quiet-link" href={playHref}>{t.buildToPlay}</a>
-          <button type="button" class="next" onclick={() => next && go(next)}>
+          <a class="button" href={playHref}>{t.buildToPlay}</a>
+          <button type="button" onclick={() => next && go(next)}>
             {fill(t.buildNext, { step: stepTitles[next] })} ›
           </button>
         {:else}
-          <a class="done" href={playHref}>{t.buildDone}</a>
+          <a class="button done" href={playHref}>{t.buildDone}</a>
         {/if}
       </div>
     {/if}
@@ -745,7 +745,7 @@
 </div>
 
 {#snippet suggestButton()}
-  <button type="button" class="suggest" disabled={disabled || open.status === 'working'} onclick={() => void suggest()}>
+  <button type="button" disabled={disabled || open.status === 'working'} onclick={() => void suggest()}>
     {suggestLabel}
   </button>
 {/snippet}
@@ -755,7 +755,7 @@
     <!-- No second "Steps" navigation: the window is titled so, and the picker is the page's one. -->
     <div class="sheet-steps">
       {@render steps()}
-      {#if guided}<a class="leave" href={playHref} onclick={() => endGuide()}>{t.guideLeave}</a>{/if}
+      {#if guided}<a class="button quiet leave" href={playHref} onclick={() => endGuide()}>{t.guideLeave}</a>{/if}
     </div>
   </Modal>
 {/if}
@@ -916,48 +916,16 @@
     clip-path: inset(50%);
   }
 
-  /* "Done" is the screen's main way out: a link that looks like the primary button. */
-  /* Outlined, not filled: each step has its own main button ("Choose a class"), and only one may be filled. */
+  /* The screen's way out, in words and not filled: each step has its own main button ("Choose a class"). */
   .done {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tap);
     margin-top: 0.75rem;
-    border: 1px solid var(--accent);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .done:hover {
-    background: var(--accent-soft);
   }
 
   /* In the guide: leaving it is a way out, not the screen's main action (Next is). */
   .leave {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tap);
     margin-top: 0.5rem;
-    color: var(--ink-muted);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .leave:hover {
-    color: var(--accent);
-  }
-
-  /* The suggestion next to the tip: a second choice, outlined; the step's own buttons stay the filled ones. */
-  .suggest {
-    border-color: var(--accent);
-    background: var(--surface);
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .main {
@@ -988,7 +956,7 @@
     padding: 0;
     border-color: transparent;
     background: none;
-    color: var(--accent);
+    color: var(--on-bar, var(--ink));
     font-size: 1.375rem;
   }
 
@@ -1109,28 +1077,10 @@
   .way > * {
     flex: 1 1 8rem;
     min-width: auto;
+    text-align: center;
   }
 
   .way .done {
     margin-top: 0;
-  }
-
-  .quiet-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tap);
-    padding: 0 0.75rem;
-    color: var(--accent);
-    font-weight: 600;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  /* Outlined like the laptop's Done: the step's own main button (Choose, Update spell sheet) stays the filled one. */
-  .next {
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 700;
   }
 </style>

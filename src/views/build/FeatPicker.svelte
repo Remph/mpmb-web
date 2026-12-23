@@ -85,7 +85,7 @@
     <div class="detail" bind:this={detail}>
       {#if feat}
         <!-- Svelte trims the space inside the span: it stands on its own. -->
-        <button type="button" class="quiet back" onclick={back}>
+        <button type="button" class="back" onclick={back}>
           <span aria-hidden="true">‹</span>{' '}{t.buildFeatBack}
         </button>
         <h3 tabindex="-1" bind:this={heading}>{feat.label}</h3>
@@ -229,8 +229,6 @@
       display: block;
       min-height: var(--tap);
       margin: -0.375rem 0 0.25rem -0.5rem;
-      padding: 0 0.5rem;
-      color: var(--accent);
     }
   }
 </style>

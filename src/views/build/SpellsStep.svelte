@@ -317,7 +317,7 @@
     {#if spell}
       <button
         type="button"
-        class="name"
+        class="boxed name"
         aria-label={fill(t.spellsInfoLabel, { name: spell.name })}
         onclick={() => (reading = spell)}
       >
@@ -348,7 +348,7 @@
 
 {#snippet more(open: number, start: AddFilter)}
   {#if open > 0 && !wide.current}
-    <button type="button" class="more" disabled={disabled || busy} onclick={() => (adding = { start })}>
+    <button type="button" class="boxed more" disabled={disabled || busy} onclick={() => (adding = { start })}>
       {counted(t.spellsMoreToChooseOne, t.spellsMoreToChoose, open)}
     </button>
   {:else if open > 0}
@@ -362,7 +362,7 @@
     {#if spell}
       <button
         type="button"
-        class="name"
+        class="boxed name"
         aria-label={fill(t.spellsInfoLabel, { name: spell.name })}
         onclick={() => (reading = spell)}
       >
@@ -401,7 +401,7 @@
           {#if spell}
             <button
               type="button"
-              class="name"
+              class="boxed name"
               aria-label={fill(t.spellsInfoLabel, { name })}
               onclick={() => (reading = spell)}
             >
@@ -456,7 +456,7 @@
       {/each}
     </p>
   {/if}
-  <button type="button" class="plus" disabled={disabled || busy} onclick={() => (editing = { spell: null })}>
+  <button type="button" class="plus flush" disabled={disabled || busy} onclick={() => (editing = { spell: null })}>
     {t.ownSpellAdd}
   </button>
 {/snippet}
@@ -691,7 +691,7 @@
             {#if state === 'open' && !wide.current}
               <button
                 type="button"
-                class="more"
+                class="boxed more"
                 disabled={disabled || busy}
                 onclick={() => {
                   addMode = 'prepare';
@@ -730,7 +730,7 @@
                   <li>
                     <button
                       type="button"
-                      class="more pick"
+                      class="boxed more pick"
                       disabled={disabled || busy}
                       onclick={() => (bonusPicking = i)}
                     >
@@ -847,7 +847,7 @@
           {#if spell}
             <button
               type="button"
-              class="name"
+              class="boxed name"
               aria-label={fill(t.spellsInfoLabel, { name: spell.name })}
               onclick={() => (reading = spell)}
             >
@@ -1279,9 +1279,6 @@
   }
   .change {
     flex: none;
-    padding: 0 0.75rem;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .more.pick {
@@ -1338,16 +1335,18 @@
     height: 1.375rem;
   }
 
+  /* A command like "+ Condition", though it stays pressed: a whole list of boxes would drown the spells' names. */
   .picks .toggle {
     flex: none;
     padding: 0 0.75rem;
+    border-color: transparent;
+    background: none;
     color: var(--accent);
     font-weight: 700;
     white-space: nowrap;
   }
 
   .picks .toggle.on {
-    border-color: var(--accent);
     background: var(--accent-soft);
   }
 

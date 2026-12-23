@@ -109,11 +109,6 @@
   .main {
     width: 100%;
     margin-top: 0.625rem;
-    font-weight: 700;
-  }
-
-  .main:not(.primary) {
-    color: var(--accent);
   }
 
   .note {

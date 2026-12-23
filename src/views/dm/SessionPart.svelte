@@ -151,7 +151,12 @@
     <div class="tools" role="toolbar" aria-label={d.marks}>
       {#each MARKS as kind (kind)}
         <!-- The text box keeps the focus and what is selected in it (an iPad's keyboard would close otherwise). -->
-        <button type="button" class={kind} onpointerdown={(event) => event.preventDefault()} onclick={() => mark(kind)}>
+        <button
+          type="button"
+          class="boxed {kind}"
+          onpointerdown={(event) => event.preventDefault()}
+          onclick={() => mark(kind)}
+        >
           {d[`mark_${kind}`]}
         </button>
       {/each}
@@ -179,7 +184,7 @@
   {#if editing || !planned.length}
     <button
       type="button"
-      class="add plus"
+      class="add plus flush"
       bind:this={addButton}
       aria-expanded={others.length ? choosing : undefined}
       onclick={() => (others.length ? (choosing = !choosing) : void create())}
@@ -190,7 +195,7 @@
       <div class="choose" role="group" aria-label={d.whichEncounter}>
         <button type="button" class="plus" onclick={create}>{d.aNewEncounter}</button>
         {#each others as encounter (encounter.id)}
-          <button type="button" onclick={() => add(encounter.id)}>{encounter.name}</button>
+          <button type="button" class="boxed" onclick={() => add(encounter.id)}>{encounter.name}</button>
         {/each}
       </div>
     {/if}

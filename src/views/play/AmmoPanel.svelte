@@ -70,7 +70,7 @@
     <div class="head">
       <h2 id="ammo-title">{t.ammo}</h2>
       {#if free}
-        <button type="button" class="quiet add" {disabled} onclick={() => (open = { kind: 'pick', side: free })}>
+        <button type="button" class="add" {disabled} onclick={() => (open = { kind: 'pick', side: free })}>
           + {t.ammoAdd}
         </button>
       {/if}
@@ -91,7 +91,7 @@
         </span>
         <span class="count">
           {#if a.used > 0}
-            <button type="button" class="collect" {disabled} onclick={() => (open = { kind: 'collect', side: a.side })}>
+            <button type="button" {disabled} onclick={() => (open = { kind: 'collect', side: a.side })}>
               {t.ammoCollect}
             </button>
           {/if}
@@ -113,7 +113,7 @@
     {/each}
   </section>
 {:else}
-  <button type="button" class="ammo-add plus" {disabled} onclick={() => (open = { kind: 'pick', side: 'Left' })}>
+  <button type="button" class="ammo-add plus flush" {disabled} onclick={() => (open = { kind: 'pick', side: 'Left' })}>
     + {t.ammoAdd}
   </button>
 {/if}
@@ -174,8 +174,6 @@
 
   .add {
     margin-left: auto;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .row {
@@ -225,10 +223,6 @@
     gap: 0.5rem;
   }
 
-  .collect {
-    font-weight: 600;
-  }
-
   .ammo-add {
     margin-bottom: 0.625rem;
   }
@@ -247,6 +241,5 @@
 
   .choices button {
     min-height: 48px;
-    font-weight: 700;
   }
 </style>

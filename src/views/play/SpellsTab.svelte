@@ -323,7 +323,7 @@
   </div>
   <div class="how">
     <p class="hint">{t.spellsHowTo}</p>
-    <a class="change" href={spellsHref(characterId)}>{t.spellsChoose}</a>
+    <a class="button change" href={spellsHref(characterId)}>{t.spellsChoose}</a>
   </div>
 </section>
 
@@ -351,7 +351,7 @@
         {@const spell = entry.spell}
         <li class:off={spell.mark.prepared === false}>
           {@render mark(spell)}
-          <button type="button" class="spell" aria-haspopup="dialog" onclick={() => (details = entry)}>
+          <button type="button" class="boxed spell" aria-haspopup="dialog" onclick={() => (details = entry)}>
             <span class="top">
               <span class="title">
                 <span class="name">{spell.name}</span>
@@ -552,20 +552,7 @@
   }
 
   .change {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
     margin-left: auto;
-    padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .change:hover {
-    background: var(--accent-soft);
   }
 
   /* More prepared than the class allows: MPMB lets it happen, the player should see it. */

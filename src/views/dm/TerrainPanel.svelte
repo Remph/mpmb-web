@@ -56,7 +56,7 @@
           </label>
           <button
             type="button"
-            class="x"
+            class="boxed x"
             aria-label={fill(d.removeNamed, { name: row.name })}
             onclick={() => remove(row.id)}
           >

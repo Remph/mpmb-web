@@ -197,7 +197,7 @@
   <div class="field">
     <span class="label">{t.gearArmour}</span>
     <div class="inline">
-      <button type="button" class="pick" {disabled} onclick={() => (picking = { kind: 'armour' })}>
+      <button type="button" class="boxed pick" {disabled} onclick={() => (picking = { kind: 'armour' })}>
         <b>{armour || t.gearNoArmour}</b>
         <small>{armourEntry ? armourLine(armourEntry) : armour ? '' : t.gearChooseArmour}</small>
       </button>
@@ -219,7 +219,7 @@
   <div class="field">
     <span class="label">{t.gearShield}</span>
     <div class="inline">
-      <button type="button" class="pick" {disabled} onclick={() => (picking = { kind: 'shield' })}>
+      <button type="button" class="boxed pick" {disabled} onclick={() => (picking = { kind: 'shield' })}>
         <b>{shield || t.gearNoShield}</b>
         <small>{shield ? fill(t.gearShieldAc, { ac: valueOf(fields, SHIELD_AC_FIELD) }) : t.gearChooseShield}</small>
       </button>
@@ -285,7 +285,7 @@
             </button>
           </span>
         {:else}
-          <button type="button" class="add plus" {disabled} onclick={() => (picking = { kind: 'weapon', row })}>
+          <button type="button" class="add plus flush" {disabled} onclick={() => (picking = { kind: 'weapon', row })}>
             + {t.gearAddWeapon}
           </button>
         {/if}
