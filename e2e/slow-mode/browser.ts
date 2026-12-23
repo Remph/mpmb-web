@@ -99,10 +99,10 @@ class SlowWorker extends RealWorker {
   }
 
   set onmessage(fn: ((event: MessageEvent) => void) | null) {
-    // Only one onmessage at a time, like the real property.
-    if (this.current) super.removeEventListener('message', this.current);
     this.current = fn ? this.delayed(fn) : null;
-    if (this.current) super.addEventListener('message', this.current);
+    // Through the browser's own onmessage as it is now, not addEventListener: a test that holds the answers back
+    // (e2e/hold-answers.ts) has put itself in there, and would hold nothing in slow mode otherwise.
+    Object.getOwnPropertyDescriptor(RealWorker.prototype, 'onmessage')?.set?.call(this, this.current);
   }
 
   get onmessage(): ((event: MessageEvent) => void) | null {

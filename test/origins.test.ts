@@ -49,10 +49,10 @@ describe('species, backgrounds and feats from MPMB', () => {
     // The cleric form is on the sheet already, and MPMB allows each form once.
     expect(initiate?.choices.map((c) => c.text)).toEqual(['Magic Initiate [Druid]', 'Magic Initiate [Wizard]']);
     // Magic Initiate may be taken twice; epic boons need level 19.
-    expect(initiate?.taken).toBe(false);
+    expect(initiate).toMatchObject({ taken: false, repeats: true });
     expect(origins.feats.filter((f) => f.key === 'boon of fate')[0]?.meets).toBe(false);
     const grappler = origins.feats.filter((f) => f.key === 'grappler')[0];
-    expect(grappler?.meets).toBe(true);
+    expect(grappler).toMatchObject({ meets: true, repeats: false });
     // The picker's text: MPMB's full rule text with its bold names, not the short sheet line.
     expect(grappler?.full).toContain('**Punch and Grab**');
     expect(grappler?.full).not.toBe(grappler?.description);

@@ -9,6 +9,8 @@
 // Buffer layout: Int32 [0] state (0 empty, 1 answer ready), Int32 [1] answer length in bytes, then the
 // answer as UTF-8 JSON.
 
+import { sleepWhile } from './sleep.ts';
+
 const STATE = 0;
 const LENGTH = 1;
 const HEADER_INTS = 2;
@@ -48,7 +50,7 @@ export function sendAnswer(channel: Channel, answer: unknown): void {
 /** Worker side: sleep until the page answered, then take the answer out. */
 export function waitForAnswer<T>(channel: Channel): T {
   const header = new Int32Array(channel.buffer, 0, HEADER_INTS);
-  Atomics.wait(header, STATE, EMPTY);
+  sleepWhile(header, STATE, EMPTY);
   const length = Atomics.load(header, LENGTH);
   // TextDecoder can't read shared memory directly, so the bytes are copied out first.
   const bytes = new Uint8Array(channel.buffer, HEADER_BYTES, length).slice();
