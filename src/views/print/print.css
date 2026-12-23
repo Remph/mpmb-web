@@ -28,8 +28,9 @@
   --p-cp: #94431f;
   --p-letters: 'Recursive Variable', var(--font);
   color: var(--p-ink);
-  /* Chrome cuts off what touches the right margin: a frame's line and the last circle of a row went missing. */
-  padding-right: 0.8mm;
+  /* Browsers cut off what touches the margin: Chrome the last circle of a row on the right, Firefox the ring around the
+     dot of an expertise on the left. */
+  padding: 0 0.8mm;
   background: var(--p-paper);
   font-family: var(--font);
   font-size: 8.5pt;
@@ -128,7 +129,8 @@
 /* A heading never stands alone at a page's end. Firefox ignores break-after there, and what follows is too long for one
    box around both. So the heading holds a float without width, as high as itself and its first lines: where that finds
    no room, the heading goes to the next page with it. (Room made with a padding or a margin doesn't count in Firefox,
-   or makes it push the columns below to the next page without their heading.) */
+   or makes it push the columns below to the next page without their heading.) --room: the height of what follows, where it
+   stays in one piece and may be long (play/print.ts, firstPiece). */
 .print-sheet :is(.part, .waiting) > h2 {
   break-inside: avoid;
 }
@@ -137,12 +139,24 @@
   content: '';
   float: left;
   width: 0;
-  height: 19mm;
+  height: calc(8mm + max(11mm, var(--room, 0mm)));
+}
+
+/* The main page's two columns, where a character with much of everything goes on on a second sheet. */
+.print-sheet :is(.checks, .fight) > h2 {
+  break-inside: avoid;
+}
+
+.print-sheet :is(.checks, .fight) > h2::before {
+  content: '';
+  float: left;
+  width: 0;
+  height: 14mm;
 }
 
 /* More after a part's title: Firefox moves short columns on in one piece, and the title has to go with them. */
 .print-sheet .part > .part-title::before {
-  height: 38mm;
+  height: calc(10mm + max(28mm, var(--room, 0mm)));
 }
 
 /* Pencil marks: a box, a circle, a line to write on. */

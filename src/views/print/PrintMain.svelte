@@ -14,6 +14,7 @@
   import {
     attacksPerAction,
     isOn,
+    linesOf,
     readAbilities,
     readActions,
     readAttacks,
@@ -73,6 +74,12 @@
   const defenses = $derived(readDefenses(fields));
   const profs = $derived(readProficiencies(fields));
   const inspiration = $derived(isOn(fields, 'Inspiration'));
+  /** Every way to move on its own line: MPMB writes a flying speed below the walking one. */
+  const speeds = $derived(
+    linesOf(localMeasures(numbers.speed, t.locale))
+      .map((line) => line.trim())
+      .filter(Boolean),
+  );
 
   const profRows = $derived(
     [
@@ -111,6 +118,12 @@
   const edge = (of: { advantage: boolean; disadvantage: boolean }): string =>
     `${of.advantage ? ' ▲' : ''}${of.disadvantage ? ' ▼' : ''}`;
   const deathSaveCircles = [0, 1, 2];
+  /** A name of more letters than this doesn't fit on two lines beside the portrait. */
+  const LONG_NAME = 28;
+  /** More letters than this are too wide for one number in the row ("9 m; 24 m" fits). */
+  const LONG_SPEED = 10;
+  /** More levels of slots than this take two columns: one would send the last block of a high caster to a second sheet. */
+  const MANY_SLOTS = 5;
   /** The portrait's frame, width by height. */
   const FRAME = 62 / 41;
 </script>
@@ -118,7 +131,7 @@
 <section class="part main">
   <header>
     <div class="who">
-      <h1>{name}</h1>
+      <h1 class:long={name.length > LONG_NAME}>{name}</h1>
       <p>
         {level ? fill(t.printLevelLine, { classes, level }) : classes}<br />{origin.join(', ')}
       </p>
@@ -138,7 +151,7 @@
     </div>
     <div class="speed">
       <dt>{t.speed}</dt>
-      <dd>{localMeasures(numbers.speed, t.locale)}</dd>
+      <dd class:long={speeds.join().length > LONG_SPEED}>{speeds.join('\n')}</dd>
     </div>
     <div class="prof">
       <dt>{t.proficiency}</dt>
@@ -300,7 +313,7 @@
         </ul>
       {/if}
 
-      <div class="two">
+      <div class="two" class:many={slots.length > MANY_SLOTS}>
         {#if slots.length}
           <div>
             <h2>{t.spellSlots}</h2>
@@ -331,7 +344,7 @@
     display: flex;
     gap: 4mm;
     justify-content: space-between;
-    height: 41mm;
+    min-height: 41mm;
   }
 
   .who {
@@ -348,6 +361,10 @@
     overflow-wrap: anywhere;
   }
 
+  h1.long {
+    font-size: 22pt;
+  }
+
   .who p {
     margin-top: 1.2mm;
     font-size: 10.5pt;
@@ -356,6 +373,7 @@
   .face {
     flex: none;
     width: 62mm;
+    height: 41mm;
   }
 
   /* The class emblem of the start page, as an outline: filled it would take more ink than the rest of the page. */
@@ -382,6 +400,12 @@
 
   .speed {
     --k: var(--p-speed);
+  }
+
+  /* A character who also flies, climbs and swims: small lines, or the numbers after it leave the paper. */
+  .speed .long {
+    font-size: 10pt;
+    white-space: pre-line;
   }
 
   .prof {
@@ -635,6 +659,19 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 5mm;
+  }
+
+  .many {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .many ul {
+    columns: 2;
+    column-gap: 5mm;
+  }
+
+  .many li {
+    break-inside: avoid;
   }
 
   .lines span {

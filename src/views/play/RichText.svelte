@@ -40,7 +40,7 @@
           >
             {choose.label}
           </a>{:else if run.role === 'name'}<b class="name">
-            {paper ? run.text.replace('◆ ', '') : run.text}
+            {paper ? run.text.replace(/^◆\s*/, '') : run.text}
           </b>{:else if run.role === 'usage'}{@const uses = paper ? null : usageCount(run.text)}<span class="usage">
             {#if uses}{uses.before}<span class="sr">{uses.count}×</span><span class="dots" aria-hidden="true">
                 {#each { length: uses.count } as _, n (n)}<i></i>{/each}

@@ -7,6 +7,7 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { GearItem, Inventory } from '../../play/read.ts';
+  import { itemPiece } from '../../play/print.ts';
   import PrintText from './PrintText.svelte';
 
   interface Props {
@@ -60,7 +61,7 @@
   </div>
 
   {#if magic.length}
-    <h2>
+    <h2 style:--room="{itemPiece(magic[0]?.description ?? '')}mm">
       {t.magicItems}
       {#if attuned}<small>{fill(t.printAttuned, { count: attuned })}</small>{/if}
     </h2>

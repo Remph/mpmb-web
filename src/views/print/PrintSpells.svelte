@@ -107,7 +107,7 @@
 {/snippet}
 
 {#snippet list(paper: PaperSpells, levels: SpellSource['levels'])}
-  {#if paper.chosen || lists.length === 1}
+  {#if paper.byLevel}
     {@render byLevel(levels, paper === single ? null : paper.source)}
   {:else}
     {#each levels as group, i (group.level)}

@@ -1,9 +1,11 @@
 // The print layout's choices: which parts a character has something to print for, and how the
 // pencil marks are drawn. Kept out of the components so they can be tested on the reference characters.
 import { readNotesPages } from './notes.ts';
-import { linesOf } from './read.ts';
+import { linesOf, textRuns } from './read.ts';
 import { isReady, readSpells } from './spells.ts';
 import type { Spell, SpellMark, SpellSource } from './spells.ts';
+import { namedLines, textBlocks, withTables } from './text-blocks.ts';
+import type { TextLine } from './text-blocks.ts';
 import type { FieldViews } from '../worker/views.ts';
 
 /** The parts of the print, in the order they print: what is looked up at the table first, the person last. */
@@ -64,11 +66,16 @@ export const choosesSpells = (fields: FieldViews): boolean => readSpells(fields)
 /** A source's spells for the paper: those it can cast today, and those that wait to be prepared. */
 export interface PaperSpells {
   source: SpellSource;
-  /** The player chooses from it: it prints under its levels. The others are short lists under their own name. */
+  /** The player chooses from it after a long rest. */
   chosen: boolean;
+  /** It prints under its levels; the others are short lists under their own name, each spell with its level. */
+  byLevel: boolean;
   ready: SpellSource['levels'];
   rest: SpellSource['levels'];
 }
+
+/** A longer list needs its levels as headings when it is the character's main one (a sorcerer who knows every spell). */
+const SHORT_LIST = 6;
 
 /** The sources for the paper, the ones the player chooses from first; the others keep the sheet's order. */
 export function paperSpells(sources: SpellSource[]): PaperSpells[] {
@@ -76,10 +83,14 @@ export function paperSpells(sources: SpellSource[]): PaperSpells[] {
     source.levels
       .map((level) => ({ ...level, spells: level.spells.filter(wanted) }))
       .filter((level) => level.spells.length > 0);
+  const chooses = sources.some(isChosenFrom);
+  const isLong = (source: SpellSource): boolean =>
+    source.levels.reduce((sum, level) => sum + level.spells.length, 0) > SHORT_LIST;
   return sources
     .map((source) => ({
       source,
       chosen: isChosenFrom(source),
+      byLevel: isChosenFrom(source) || sources.length === 1 || (!chooses && isLong(source)),
       ready: only(source, isReady),
       rest: only(source, (spell) => !isReady(spell)),
     }))
@@ -106,3 +117,42 @@ export function listedNames(text: string): ListedName[] | null {
     return at < 0 ? { name: line, note: '' } : { name: line.slice(0, at), note: line.slice(at + 1) };
   });
 }
+
+/** Letters on a line of a half-width column, counted low: too much room only moves a title, too little leaves it alone. */
+const COLUMN_LETTERS = 54;
+/** The height in mm of a line of text and of a name or a table's row. */
+const TEXT_LINE = 3.8;
+const TALL_LINE = 5;
+/** No more than a sheet has, or there would be no place at all for the title. */
+const MOST_ROOM = 200;
+
+const textHeight = (letters: number): number => Math.max(1, Math.ceil(letters / COLUMN_LETTERS)) * TEXT_LINE;
+const lettersOf = (runs: { text: string }[]): number => runs.reduce((sum, run) => sum + run.text.length, 0);
+
+const lineHeight = ({ line, gap }: TextLine): number =>
+  (gap ? TALL_LINE : 0) +
+  1 +
+  ('heading' in line
+    ? TALL_LINE
+    : (line.runs.some((run) => run.role === 'name') ? TALL_LINE - TEXT_LINE : 0) + textHeight(lettersOf(line.runs)));
+
+/**
+ * About how high (mm) the first piece of a text is that stays in one piece on paper: a name with its first lines, or
+ * with its table. A title has to keep that much room below it (print.css, --room): Firefox moves the piece to the next
+ * sheet when it doesn't fit, and left the title behind.
+ */
+export function firstPiece(text: string): number {
+  const height = (withTables(textBlocks(namedLines(text), true))[0] ?? []).reduce(
+    (sum, block) =>
+      sum +
+      (block.kind === 'table'
+        ? block.rows.length * TALL_LINE
+        : block.lines.reduce((lines, line) => lines + lineHeight(line), 0)),
+    0,
+  );
+  return Math.min(MOST_ROOM, Math.ceil(height));
+}
+
+/** The same for a magic item, whose name stands above its whole description. */
+export const itemPiece = (description: string): number =>
+  Math.min(MOST_ROOM, Math.ceil(TALL_LINE + textHeight(lettersOf(textRuns(description)))));

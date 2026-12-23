@@ -11,7 +11,7 @@
   import type { SheetColor } from '../../look.ts';
   import { DEFAULT_NOTES_TITLE } from '../../play/notes.ts';
   import type { Face } from '../../play/pictures.ts';
-  import { choosesSpells, filledNotesPages } from '../../play/print.ts';
+  import { choosesSpells, filledNotesPages, firstPiece } from '../../play/print.ts';
   import type { PrintPart } from '../../play/print.ts';
   import { readFeatures, readInventory, valueOf } from '../../play/read.ts';
   import { readSpells } from '../../play/spells.ts';
@@ -55,7 +55,9 @@
 
   {#if has('features') && features.length}
     <section class="part features">
-      <h2 class="part-title">{t.features} <small>{name}</small></h2>
+      <h2 class="part-title" style:--room="{firstPiece(features[0]?.text ?? '')}mm">
+        {t.features} <small>{name}</small>
+      </h2>
       <div class="flow">
         {#each features as block, i (i)}
           <div class="block">
@@ -78,7 +80,7 @@
   {#if has('notes')}
     {#each notes as page (page.prefix)}
       <section class="part notes">
-        <h2 class="part-title">
+        <h2 class="part-title" style:--room="{firstPiece(page.left || page.right)}mm">
           {page.title && page.title !== DEFAULT_NOTES_TITLE ? page.title : t.notes} <small>{name}</small>
         </h2>
         <div class="flow">

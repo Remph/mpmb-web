@@ -6,6 +6,8 @@ import { viewsOf } from '../worker/views.ts';
 import {
   PRINT_PARTS,
   choosesSpells,
+  firstPiece,
+  itemPiece,
   listedNames,
   marks,
   paperSpells,
@@ -14,6 +16,7 @@ import {
   spellMarks,
 } from './print.ts';
 import { readSpells } from './spells.ts';
+import type { SpellSource } from './spells.ts';
 
 describe('print parts', () => {
   it('offers every part for the paladin, who has spells and a notes page with the oath', () => {
@@ -103,6 +106,52 @@ describe('spells ready today', () => {
     const [evoker] = paperSpells(readSpells(fieldsOf('wizard10-evoker')));
     expect(names(evoker!.ready)).toContain('Light');
     expect(names(evoker!.rest)).toContain('Fireball');
+  });
+});
+
+describe('levels as headings in the spell lists', () => {
+  const sources = readSpells(viewsOf(openSheet(referenceSheet('wizard10-evoker')).doc));
+  /** The wizard's lists as a caster has them who knows every spell: nothing to tick. */
+  const known: SpellSource[] = sources.map((source) => ({
+    ...source,
+    levels: source.levels.map((level) => ({
+      ...level,
+      spells: level.spells.map((spell) => ({ ...spell, mark: { ...spell.mark, prepared: null, always: false } })),
+    })),
+  }));
+  const withLevels = (of: SpellSource[]) =>
+    paperSpells(of).flatMap((paper) => (paper.byLevel ? [paper.source.title] : []));
+
+  it('are for the class that prepares, not for its staff', () => {
+    expect(withLevels(sources)).toEqual(['Evoker Spells']);
+  });
+
+  it('are for every long list where nothing is prepared, not for a feat', () => {
+    const titles = withLevels(known);
+    expect(titles).toContain('Evoker Spells');
+    expect(titles).not.toContain('Magic Initiate');
+  });
+});
+
+describe('the room a title keeps below it', () => {
+  const sentence = 'The lamp went out and three ships ran aground. ';
+
+  it('grows with the first paragraph under a name, not with the text after it', () => {
+    const short = firstPiece('**◆ Lay on Hands** (Paladin 1)\nI heal.');
+    expect(firstPiece(`**◆ Lay on Hands** (Paladin 1)\nI heal.\n${sentence.repeat(20)}`)).toBe(short);
+    expect(firstPiece(`**◆ Lay on Hands** (Paladin 1)\n${sentence.repeat(20)}`)).toBeGreaterThan(short + 40);
+  });
+
+  it('holds a table that stays with its name', () => {
+    const rows = Array.from({ length: 20 }, (_, i) => `${i}\tLight`).join('\n');
+    expect(firstPiece(`**Charges**\n${rows}`)).toBeGreaterThan(80);
+  });
+
+  it('is nothing without a text and never more than a sheet', () => {
+    expect(firstPiece('')).toBe(0);
+    expect(firstPiece(sentence.repeat(500))).toBeLessThanOrEqual(200);
+    expect(itemPiece(sentence.repeat(500))).toBeLessThanOrEqual(200);
+    expect(itemPiece('')).toBeLessThan(itemPiece(sentence.repeat(5)));
   });
 });
 

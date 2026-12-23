@@ -13,9 +13,10 @@ const TOP_ROW_MIN = 5;
 /** The smallest picture there is: one see-through pixel. */
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-async function openWizard(page: Page, portrait = ''): Promise<void> {
+async function openWizard(page: Page, portrait = '', typed: Record<string, string> = {}): Promise<void> {
   const day = '2026-12-14T00:00:00.000Z';
   const character = currentCharacter('wizard10-evoker');
+  for (const [field, value] of Object.entries(typed)) character.fields[field] = { ...character.fields[field], value };
   const backup = {
     format: 'mpmb-web-backup',
     version: 1,
@@ -135,6 +136,32 @@ test('the top row keeps its values level when a German label takes two lines', a
   // The last one is a box to tick, not a number.
   const numbers = bottoms.slice(0, -1);
   expect(Math.max(...numbers) - Math.min(...numbers)).toBeLessThanOrEqual(1);
+});
+
+test('a long name and many speeds push nothing off the paper', async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await openWizard(page, PIXEL, {
+    'PC Name': 'Lady Philippa Augusta Wilhelmina of the Seven Lighthouses the Younger',
+    Speed: '9 m\rFly 18 m\rClimb 9 m\rSwim 9 m',
+  });
+  await page.emulateMedia({ media: 'print' });
+  // The width of an A4 sheet between its margins.
+  await page.addStyleTag({ content: '.print-sheet { width: 190mm; box-sizing: border-box; }' });
+  await page.evaluate(beforePrint);
+  await expect(page.locator('.print-sheet .numbers .speed dd')).toHaveText(/^9 m\s+Fly 18 m\s+Climb 9 m\s+Swim 9 m$/);
+  const box = async (selector: string) => {
+    const found = await page.locator(`.print-sheet ${selector}`).boundingBox();
+    expect(found, selector).not.toBeNull();
+    return found!;
+  };
+  const sheet = await box('.main');
+  const name = await box('h1');
+  // The name once stood above the sheet's upper edge, where the paper cuts it off.
+  expect(name.y).toBeGreaterThanOrEqual(sheet.y);
+  expect(name.y + name.height).toBeLessThanOrEqual((await box('.numbers')).y);
+  // The last box of the row: the spell save DC and passive perception stand before it.
+  const last = await box('.numbers .tick');
+  expect(last.x + last.width).toBeLessThanOrEqual(sheet.x + sheet.width + 1);
 });
 
 test('the paper keeps its own colours, whatever theme the screen shows', async ({ page }) => {
