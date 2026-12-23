@@ -21,14 +21,16 @@
     big: boolean;
     /** The slab's width in px while no slab is hovered: the name's size and the text's lines come from it. */
     width: number;
+    /** On phones: the slabs lie below each other, and the styles for that say where the text goes. */
+    stacked: boolean;
     onmore: () => void;
     t: Texts;
   }
 
-  let { session, character, big, width, onmore, t }: Props = $props();
+  let { session, character, big, width, stacked, onmore, t }: Props = $props();
 
   /** From this width on the text stands beside the picture instead of under it. */
-  const WIDE_FROM = 420;
+  const WIDE_FROM = 400;
   /** Below it only the class and the level: "Paladin (Oath of Devotion) 8" would push the name into the picture. */
   const LONG_FROM = 330;
 
@@ -90,7 +92,7 @@
 <div
   class="slab"
   class:big
-  class:wide={width >= WIDE_FROM}
+  class:wide={!stacked && width >= WIDE_FROM}
   class:cut={thumb && kind !== 'photo'}
   class:bust={thumb && kind === 'bust'}
   role="listitem"

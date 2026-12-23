@@ -50,10 +50,11 @@
   let width = $state(Math.min(window.innerWidth, ROWS_MAX));
   const big = $derived(look.current.lastPlayedBig);
   const rows = $derived(slabRows(session.characters, width, big));
+  /** On phones the slabs lie below each other (the media queries' own width, src/breakpoints.ts). */
+  const stacked = $derived(width < BREAKPOINTS.phone);
   /** A slab's width in px: its share of the row, where the big one has two. */
   const slabWidth = (row: number, index: number): number => {
-    // On phones they lie below each other (the media queries' own width, src/breakpoints.ts).
-    if (width < BREAKPOINTS.phone) return width;
+    if (stacked) return width;
     const isBig = big && row === 0;
     const shares = (rows[row]?.length ?? 1) + Number(isBig);
     return Math.round((width / shares) * (isBig && index === 0 ? 2 : 1));
@@ -173,6 +174,7 @@
               {character}
               big={big && r === 0 && i === 0}
               width={slabWidth(r, i)}
+              {stacked}
               onmore={() => (moreOf = character.id)}
               {t}
             />
