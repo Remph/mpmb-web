@@ -192,6 +192,8 @@ test('a campaign file brings the sessions along', async ({ page, browser }) => {
 
   const other = await (await browser.newContext()).newPage();
   await other.goto(page.url().replace(/#.*/, '#/dm/session'));
+  // The start page, shown until the storage answers, has a file box of its own.
+  await expect(list(other)).toHaveCount(1);
   await other.locator('input[type=file]').first().setInputFiles(path);
   await expect(other.getByRole('status')).toHaveText('Loaded: the campaign "The Drowned Bell", 1 session.');
   await list(other).last().click();
