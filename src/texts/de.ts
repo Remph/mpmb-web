@@ -15,17 +15,18 @@ export const de = {
     'Beruht auf dem Character Record Sheet von MorePurpleMoreBetter (Joost Wijnen), GPL\u20113.0. Nicht von MPMB erstellt oder unterstützt.',
   creditsSrd:
     'Regelinhalte aus dem System Reference Document 5.2.1 von Wizards of the Coast LLC, lizenziert unter CC\u2011BY\u20114.0.',
-  creditsIcons: 'Symbole für Monster und Gegenstände von',
+  creditsIcons: 'Symbole für Klassen, Monster und Gegenstände von',
   source: 'Quellcode (GPL\u20113.0)',
   privacy: 'Datenschutz',
   version: 'Version {commit} vom {date}',
   supportMpmb: 'MPMB auf Patreon unterstützen',
   notAffiliated:
     'MPMB Web ist ein inoffizielles Fanprojekt: weder mit MorePurpleMoreBetter (Joost Wijnen) verbunden noch von MPMB befürwortet.',
-  getPdf: 'PDF holen',
-  // Starts with the visible text, so voice control ("PDF holen") finds the button.
-  getPdfLabel: 'PDF holen: den Bogen bei MPMB (öffnet MPMBs Website in einem neuen Tab)',
-  getPdfFrom: '„PDF holen“ öffnet MPMBs Website. Die Bögen gibt es auch auf',
+  getPdf: 'Hol dir das offizielle PDF',
+  // Starts with the visible text, so voice control finds the link.
+  getPdfLabel: 'Hol dir das offizielle PDF (öffnet MPMBs Website in einem neuen Tab)',
+  getPdfOr: 'oder',
+  getPdfPatreon: 'unterstütze MPMB auf Patreon',
   mpmbPatreon: 'MPMBs Patreon',
   // The About window. The players' first names live only here.
   aboutTitle: 'Über MPMB Web',
@@ -35,10 +36,10 @@ export const de = {
     'An André, Cedric und Oliver, die die ersten Runden mit MPMB Web am Tisch gespielt haben, und an Tobias, unseren Spielleiter. Eure Notizen von diesen Abenden haben die App besser gemacht. Danke!',
   aboutGetPdf: 'MPMBs Bögen (PDF)',
 
-  charactersTitle: 'Charaktere',
+  startTitle: 'Wen spielst du?',
+  startNew: 'Jemand Neues dazu',
+  startNewFirst: 'Dein erster Charakter',
   importPdf: 'PDF importieren',
-  startHintEmpty:
-    'Mit „Neuer Charakter“ baust du einen Schritt für Schritt, ohne PDF; eine Anleitung erklärt jede Wahl. Oder importiere einen ausgefüllten Bogen von MPMB: Colorful (A4 oder Letter) oder Printer Friendly, Version {version}.',
   importHint:
     'Importiere einen ausgefüllten Bogen von MPMB als PDF: Colorful (A4 oder Letter) oder Printer Friendly, Version {version}. Zusatzskripte darin kommen mit.',
   storedHere:
@@ -50,13 +51,13 @@ export const de = {
   syncNoService:
     'Für diese Ausgabe der App ist kein Sync eingerichtet. Charaktere bringst du per Sicherungsdatei auf andere Geräte.',
   syncConnect: 'Code eingeben',
-  syncOnTitle: 'Abgeglichen mit deinem Code',
+  syncOnTitle: 'Abgeglichen',
   syncWaitingTitle: 'Änderungen gehen gleich raus',
   syncBusyTitle: 'Wird abgeglichen …',
-  syncOfflineTitle: 'Offline: Änderungen warten auf diesem Gerät',
-  syncOfflineLine: 'Sie gehen raus, sobald der Abgleich wieder antwortet.',
-  syncDevicesLine: 'Deine Charaktere sind auf {devices}',
-  syncLastChange: 'letzte Änderung {time}',
+  syncOfflineTitle: 'Offline',
+  syncOfflineLine: 'Änderungen warten auf diesem Gerät und gehen raus, sobald der Abgleich wieder antwortet.',
+  syncDevicesLine: 'Auf {devices}.',
+  syncLastChange: 'Letzte Änderung {time}.',
   syncThisDevice: 'diesem Gerät',
   syncDevices: 'Geräte',
   syncForget: 'Dieses Gerät vergessen',
@@ -234,10 +235,10 @@ export const de = {
   syncAutoOnLine: 'Jede Änderung geht in Sekunden an deine anderen Geräte.',
   syncAutoOffLine: 'Dieses Gerät gleicht nur ab, wenn du auf „Jetzt abgleichen“ tippst.',
   syncManualTitle: 'Gleicht ab, wenn du es sagst',
-  syncChangedNone: 'Hier nichts geändert',
-  syncChangedOne: '1 Charakter hier geändert',
-  syncChangedMany: '{count} Charaktere hier geändert',
-  syncLastSync: 'zuletzt abgeglichen {time}',
+  syncChangedNone: 'Hier nichts geändert.',
+  syncChangedOne: '1 Charakter hier geändert.',
+  syncChangedMany: '{count} Charaktere hier geändert.',
+  syncLastSync: 'Zuletzt abgeglichen {time}.',
   syncNow: 'Jetzt abgleichen',
   syncCardHereOnly: 'bisher nur auf diesem Gerät',
   syncNowTitle: 'Jetzt abgleichen',
@@ -260,13 +261,15 @@ export const de = {
     '{name} bleibt vorerst nur auf diesem Gerät: dein Code gleicht schon {max} Charaktere ab, mehr geht nicht. Lösch einen, den du nicht mehr brauchst, dann geht er beim nächsten Abgleich mit.',
   syncTooMuchData:
     '{name} bleibt vorerst nur auf diesem Gerät: die Charaktere deines Codes belegen zusammen schon fast {max} MB, mehr geht nicht. Lösch einen, den du nicht mehr brauchst, oder nimm große Bilder heraus, dann geht er beim nächsten Abgleich mit.',
-  noCharacters: 'Noch keine Charaktere.',
+  noCharacters: 'Noch keine Charaktere',
   noCharactersHow:
     'Fang mit „Neuer Charakter“ an: Die Anleitung führt dich in etwa 15 Minuten durch deinen ersten. Hast du einen ausgefüllten Bogen von MPMB? „PDF importieren“ holt ihn herein.',
   unnamed: 'Ohne Namen',
   addOnCountOne: '1 Zusatzskript',
   addOnCount: '{count} Zusatzskripte',
   changedOn: 'Geändert am {date}',
+  changedToday: 'Heute geändert',
+  cardMore: 'Mehr zu {name}',
   open: 'Öffnen',
   backUp: 'Sichern',
   delete: 'Löschen',
@@ -625,6 +628,15 @@ export const de = {
   portraitChange: 'Porträt ändern',
   pictureChange: 'Ändern',
   pictureRemove: 'Entfernen',
+  // Where the face is in the portrait, for the start page (views/play/FaceWindow.svelte).
+  faceButton: 'Startseiten-Bild',
+  faceTitle: 'Bild auf der Startseite',
+  faceLead: 'Tippe auf das Gesicht: Die Startseite hält diese Stelle im Bild.',
+  facePick: 'Tippe im Porträt auf das Gesicht',
+  faceAcross: 'Von links nach rechts',
+  faceDown: 'Von oben nach unten',
+  facePreview: 'So sieht es aus',
+  faceSave: 'Speichern',
   symbol: 'Symbol',
   symbolChange: 'Symbol ändern',
   symbolHint: 'Symbol deiner Organisation: ein Bild für deine Fraktion oder deinen Orden (freiwillig).',
@@ -998,7 +1010,6 @@ export const de = {
   // The way into the game master's area, on the start page.
   dmLineTitle: 'Spielleitung',
   dmLineText: 'Die Monster des SRD und deine eigenen, für alle, die das Spiel leiten. Bleibt auf diesem Gerät.',
-  dmLineOpen: 'Öffnen',
   // The group's Lager: a line at the end of the Inventory tab and its side panel.
   lagerTitle: 'Lager',
   lagerLine: 'Das Lager der Kampagne: {items} im Lager, {gold} Gold.',
@@ -1766,6 +1777,8 @@ export const de = {
   lookSheetLine:
     'Jeder Charakter in seiner Bogenfarbe (im Bogenmenü unter „Bogenfarbe“). Lila, MPMBs Standard, behält die Farbe des Farbschemas.',
   lookSheetNow: 'Dieser Charakter: {color}',
+  lookLast: 'Zuletzt gespielt größer',
+  lookLastLine: 'Auf der Startseite bekommt der zuletzt geänderte Charakter den größten Platz.',
   sheetColorTitle: 'Bogenfarbe',
   sheetColorLine: 'Gilt für diesen Charakter, auf jedem Gerät.',
   sheetColorOff:

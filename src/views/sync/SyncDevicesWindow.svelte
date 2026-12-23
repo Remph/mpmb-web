@@ -1,7 +1,7 @@
 <!--
   The player's devices: where their code is used and when each was last seen. Another device can be forgotten from here
-  (a lost phone): it stops syncing at once. This device is forgotten from the start page's "Forget this device", which
-  also takes the characters out of this browser.
+  (a lost phone): it stops syncing at once. Below the list, what belongs to this device alone: the switch for auto sync,
+  and "Forget this device", which also takes the characters out of this browser.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -9,14 +9,17 @@
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { Session } from '../../session.svelte.ts';
+  import OnOffSwitch from '../OnOffSwitch.svelte';
 
   interface Props {
     session: Session;
+    /** The auto sync switch was tapped; the start page asks about changes made meanwhile before it goes back on. */
+    ontoggle: () => void;
     onclose: () => void;
     t: Texts;
   }
 
-  let { session, onclose, t }: Props = $props();
+  let { session, ontoggle, onclose, t }: Props = $props();
   const sync = $derived(session.sync);
 
   let loading = $state(true);
@@ -35,6 +38,12 @@
 
   async function forget(id: number) {
     failed = !(await session.sync.forgetDevice(id));
+  }
+
+  /** The window steps aside: what came of it is said on the start page, and the list is no longer this device's. */
+  function forgetThis() {
+    onclose();
+    void session.forgetThisDevice();
   }
 
   const when = (at: number) =>
@@ -70,7 +79,14 @@
       {/each}
     </ul>
   {/if}
+  <div class="auto">
+    <span class="auto-text" id="sync-auto">
+      <b>{t.syncAutoTitle}</b><small>{sync.auto ? t.syncAutoOnLine : t.syncAutoOffLine}</small>
+    </span>
+    <OnOffSwitch on={sync.auto} labelledby="sync-auto" onchange={ontoggle} {t} />
+  </div>
   {#snippet actions()}
+    <button type="button" class="quiet danger" onclick={forgetThis}>{t.syncForget}</button>
     <button type="button" class="primary" onclick={onclose}>{t.done}</button>
   {/snippet}
 </Modal>
@@ -110,6 +126,21 @@
   small {
     color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  .auto {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .auto-text {
+    display: grid;
+    min-width: 0;
   }
 
   .tag {

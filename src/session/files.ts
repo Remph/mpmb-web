@@ -10,6 +10,7 @@ import type { SyncConnect, SyncJoin } from '../sync/sync.svelte.ts';
 import type { CharacterMeta, StoredCharacter } from '../store/characters.ts';
 import { EngineClient, EngineError } from '../worker/client.ts';
 import { download } from '../download.ts';
+import { SAFE_PICTURE } from '../play/pictures.ts';
 import { readOnly } from './types.ts';
 import { CLOSED_POP_UPS } from './import.ts';
 import { SessionHomebrew } from './homebrew.svelte.ts';
@@ -59,6 +60,12 @@ export abstract class SessionFiles extends SessionHomebrew {
       const why = { offline: this.t.syncForgetOffline, waiting: this.t.syncForgetWaiting, kept: this.t.syncForgetKept };
       this.note('error', why[result]);
     }
+  }
+
+  /** A character's portrait at its full size, for the start page: the list itself only holds the small one. */
+  async portraitOf(id: string): Promise<string | null> {
+    const src = (await this.store?.get(id))?.data.images?.portrait?.src;
+    return src && SAFE_PICTURE.test(src) ? src : null;
   }
 
   async remove(meta: CharacterMeta): Promise<void> {

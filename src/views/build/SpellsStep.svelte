@@ -986,16 +986,30 @@
   .source {
     display: grid;
     min-height: 48px;
-    padding: 0.25rem 0.75rem;
+    /* On the right as much as the chosen one's slant takes, so that choosing another moves none of them. */
+    padding: 0.25rem 1.5rem 0.25rem 0.75rem;
     border-radius: 0.5rem;
     text-align: left;
     line-height: 1.25;
   }
 
+  /* The chosen one is a slab in the sheet's colour: another shape too, so it doesn't rely on the colour alone. */
   .source[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    box-shadow: inset 0 -3px 0 var(--accent);
+    border-color: transparent;
+    border-radius: 0;
+    background: var(--fill);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 0.875rem) 100%, 0 100%);
+    color: var(--on-fill);
+  }
+
+  .source[aria-pressed='true']:hover {
+    background: var(--fill);
+  }
+
+  /* Inside: an outline around the slab would be cut off with its corner. */
+  .source[aria-pressed='true']:focus-visible {
+    outline-color: var(--on-fill);
+    outline-offset: -5px;
   }
 
   .source small {
@@ -1016,6 +1030,20 @@
 
   .dot.open {
     background: var(--danger);
+  }
+
+  .source[aria-pressed='true'] small {
+    color: var(--on-fill-muted);
+  }
+
+  /* On the slab green and red would both fade: full or empty says it. */
+  .source[aria-pressed='true'] .dot {
+    border: 2px solid var(--on-fill);
+    background: var(--on-fill);
+  }
+
+  .source[aria-pressed='true'] .dot.open {
+    background: none;
   }
 
   .sr {

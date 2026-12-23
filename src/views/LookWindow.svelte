@@ -1,5 +1,6 @@
 <!--
-  The Look window: the theme, light or dark, and whether characters show their sheet colour. Like the
+  The Look window: the theme, light or dark, whether characters show their sheet colour, and whether the start
+  page shows the one played last bigger. Like the
   language, it counts for this browser and acts at once, nothing to save. Opened from the start page and the
   sheet menu.
 -->
@@ -95,6 +96,15 @@
             </button>
           </div>
         {/if}
+      </div>
+      <div class="setting">
+        <span id="look-last">{t.lookLast}<small>{t.lookLastLine}</small></span>
+        <OnOffSwitch
+          on={look.current.lastPlayedBig}
+          labelledby="look-last"
+          onchange={(on) => look.set({ lastPlayedBig: on })}
+          {t}
+        />
       </div>
     </div>
 

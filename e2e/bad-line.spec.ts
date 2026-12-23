@@ -67,7 +67,7 @@ test('a character opens from this device when the sync gives no answer, and sync
 }) => {
   const { service, context, page, errors } = await table(browser);
   await page.getByRole('link', { name: /Characters/ }).click();
-  const card = page.locator('.characters li').first();
+  const card = page.locator('.characters .slab').first();
   await expect(card).toBeVisible();
 
   service.silent = true;

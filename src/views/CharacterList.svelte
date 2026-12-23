@@ -1,24 +1,30 @@
-<!-- The start page: the characters in this browser, importing PDFs, backups. -->
+<!--
+  The start page: the characters in this browser as a line-up of slanted slabs, the one played last bigger than the
+  others, then importing PDFs, the game master's area and backups.
+-->
 <script lang="ts">
+  import { BREAKPOINTS } from '../breakpoints.ts';
   import { guide } from '../guide/guide.svelte.ts';
   import { SHEET_ID } from '../engine/sheet-id.ts';
   import type { Texts } from '../i18n.ts';
-  import { counted, fill } from '../i18n.ts';
+  import { fill } from '../i18n.ts';
   import { MPMB_DOWNLOAD, MPMB_PATREON } from '../mpmb-links.ts';
-  import { SAFE_PICTURE } from '../play/pictures.ts';
   import type { Session } from '../session.svelte.ts';
   import { look } from '../look.svelte.ts';
+  import { slabRows } from '../start/rows.ts';
   import { dueForBackup, isSafari } from '../store/backup-reminder.ts';
   import Notes from './Notes.svelte';
+  import CharacterSlab from './start/CharacterSlab.svelte';
+  import CharacterWindow from './start/CharacterWindow.svelte';
+  import Emblem from './start/Emblem.svelte';
   import SyncLine from './sync/SyncLine.svelte';
 
   interface Props {
     session: Session;
     t: Texts;
-    lang: string;
   }
 
-  let { session, t, lang }: Props = $props();
+  let { session, t }: Props = $props();
   let pdfInput: HTMLInputElement | undefined = $state();
   let backupInput: HTMLInputElement | undefined = $state();
   const importing = $derived(session.notes.some((n) => n.kind === 'busy'));
@@ -39,8 +45,23 @@
   });
   const safari = isSafari(navigator.userAgent);
 
-  const changed = (iso: string) =>
-    new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' });
+  /** As wide as the slabs get (.rows below), and the first guess of their width: the page's own is measured. */
+  const ROWS_MAX = 1312;
+  let width = $state(Math.min(window.innerWidth, ROWS_MAX));
+  const big = $derived(look.current.lastPlayedBig);
+  const rows = $derived(slabRows(session.characters, width, big));
+  /** A slab's width in px: its share of the row, where the big one has two. */
+  const slabWidth = (row: number, index: number): number => {
+    // On phones they lie below each other (the media queries' own width, src/breakpoints.ts).
+    if (width < BREAKPOINTS.phone) return width;
+    const isBig = big && row === 0;
+    const shares = (rows[row]?.length ?? 1) + Number(isBig);
+    return Math.round((width / shares) * (isBig && index === 0 ? 2 : 1));
+  };
+
+  /** The character whose "•••" window is open. */
+  let moreOf = $state<string | null>(null);
+  const shownMore = $derived(session.characters.find((c) => c.id === moreOf));
 
   async function pickedPdfs(input: HTMLInputElement) {
     const files = [...(input.files ?? [])];
@@ -98,126 +119,110 @@
   }
 </script>
 
-<section class="head">
-  <h1>{t.charactersTitle}</h1>
-  <div class="row">
-    <!-- MPMB's condition for this site: point people to the official sheet (see mpmb-links.ts). -->
-    <a class="button" href={MPMB_DOWNLOAD} target="_blank" rel="noopener" aria-label={t.getPdfLabel}>
-      {t.getPdf}
-    </a>
-    <!--
-      While no character exists, making one is the main action, last in the row: a newcomer without MPMB's PDF needs
-      none. Once there are characters, importing leads again.
-    -->
-    {#if empty}
-      <button type="button" disabled={importing} onclick={() => pdfInput?.click()}>{t.importPdf}</button>
-      <button type="button" class="primary" disabled={importing || creating} onclick={newCharacter}>
-        {t.newCharacter}
-      </button>
-    {:else}
-      <button type="button" disabled={importing || creating} onclick={newCharacter}>{t.newCharacter}</button>
-      <button type="button" class="primary" disabled={importing} onclick={() => pdfInput?.click()}>
-        {t.importPdf}
-      </button>
-    {/if}
+<div class="page top">
+  <div>
+    <h1>{empty && !importing ? t.noCharacters : t.startTitle}</h1>
+    {#if empty}<p class="how">{t.noCharactersHow}</p>{/if}
+    <!-- MPMB's conditions for this site: say plainly, at the top, that it is not MPMB's, and point people to the
+         official sheet (see mpmb-links.ts). -->
+    <p class="fan">
+      {t.notAffiliated}
+      <a href={MPMB_DOWNLOAD} target="_blank" rel="noopener" aria-label={t.getPdfLabel}>{t.getPdf}</a>
+      {t.getPdfOr} <a href={MPMB_PATREON} target="_blank" rel="noopener">{t.getPdfPatreon}</a>.
+    </p>
   </div>
-  <input
-    bind:this={pdfInput}
-    type="file"
-    accept=".pdf,application/pdf"
-    multiple
-    hidden
-    onchange={(e) => pickedPdfs(e.currentTarget)}
-  />
-</section>
-<p class="hint">
-  {fill(empty ? t.startHintEmpty : t.importHint, { version: SHEET_ID.version })}
-  {t.getPdfFrom} <a href={MPMB_PATREON} target="_blank" rel="noopener">{t.mpmbPatreon}</a>.
-</p>
+  {#if !session.storageError}
+    <SyncLine {session} {t} />
+  {/if}
+</div>
 
-<Notes notes={session.notes} />
+<div class="page">
+  <Notes notes={session.notes} />
 
-{#if !session.client.answersPopUps}
-  <!-- Without the page's isolation headers MPMB's questions can't wait for an answer:
-       said here too, so a check on a new device (the iPad) sees it at once. -->
-  <p class="warning">{t.notIsolated}</p>
-{/if}
+  {#if !session.client.answersPopUps}
+    <!-- Without the page's isolation headers MPMB's questions can't wait for an answer:
+         said here too, so a check on a new device (the iPad) sees it at once. -->
+    <p class="warning">{t.notIsolated}</p>
+  {/if}
 
-{#if due.length}
-  <div class="reminder" role="status">
-    <span class="icon" aria-hidden="true">⤓</span>
-    <p><strong>{dueText}</strong> {t.backupDueWhy}{safari ? ` ${t.backupDueSafari}` : ''}</p>
-    <button type="button" class="primary" onclick={() => session.backUp()}>{t.backUpAll}</button>
-  </div>
-{/if}
+  {#if due.length}
+    <div class="reminder" role="status">
+      <p><strong>{dueText}</strong> {t.backupDueWhy}{safari ? ` ${t.backupDueSafari}` : ''}</p>
+      <button type="button" onclick={() => session.backUp()}>{t.backUpAll}</button>
+    </div>
+  {/if}
 
-{#if !session.storageError}
-  <SyncLine {session} {t} />
-{/if}
+  {#if session.storageError}
+    <Notes notes={[{ id: 0, kind: 'error', text: fill(t.storageFailed, { reason: session.storageError }) }]} />
+  {/if}
 
-{#if session.storageError}
-  <Notes notes={[{ id: 0, kind: 'error', text: fill(t.storageFailed, { reason: session.storageError }) }]} />
-{/if}
+  <!-- Always here: a live region that comes with its text is often not read out. -->
+  <p class="sr-only" role="status">
+    {openingName === null ? '' : fill(t.cardOpeningName, { name: openingName })}
+  </p>
+</div>
 
-<!-- Always here: a live region that comes with its text is often not read out. -->
-<p class="sr-only" role="status">
-  {openingName === null ? '' : fill(t.cardOpeningName, { name: openingName })}
-</p>
-{#if session.characters.length}
-  <ul class="characters">
-    {#each session.characters as character (character.id)}
-      {@const addOns = character.addOns.files.length + Number(character.addOns.manual)}
-      {@const portrait = character.portrait && SAFE_PICTURE.test(character.portrait) ? character.portrait : ''}
-      {@const mark = session.sync.mark(character)}
-      {@const lease = session.sync.heldElsewhere(character.id)}
-      {@const opening = session.opening === character.id}
-      <!-- With sheet colours on, the card in the character's colour from its sheet (app.css, [data-sheet]). -->
-      <li data-sheet={look.current.sheetColors ? character.color : undefined}>
-        <a class="card" class:pictured={portrait} aria-busy={opening} href={`#/character/${character.id}`}>
-          {#if portrait}<img class="thumb" src={portrait} alt="" />{/if}
-          <span class="name">{character.name || t.unnamed}</span>
-          <span class="line">{[character.classes, character.species].filter(Boolean).join(' · ')}</span>
-          <!-- "Opening …" lies over the line, which keeps its room: the card keeps its height and nothing moves
-               under a finger, also where the line needs two rows. -->
-          <span class="line muted state" class:opening>
-            <span class="was">
-              {fill(t.changedOn, { date: changed(character.updated) })}{addOns
-                ? ` · ${counted(t.addOnCountOne, t.addOnCount, addOns)}`
-                : ''}
-              {#if lease}
-                · <span class="held">{fill(t.syncCardOpenOn, { device: lease.device })}</span>
-              {:else if mark === 'synced'}
-                · <span class="synced">☁ {t.syncCardSynced}</span>
-              {:else if mark === 'waiting'}
-                · {session.sync.auto ? t.syncCardWaiting : t.syncCardHereOnly}
-              {/if}
-            </span>
-            {#if opening}<span class="opening-mark">{t.cardOpening}</span>{/if}
-          </span>
-          {#if character.sheetUpdate && !character.sheetUpdate.seen}
-            <span class="line updated">↻ {fill(t.updListMark, { to: character.sheetUpdate.to })}</span>
-          {/if}
-        </a>
-        <div class="actions">
-          <button type="button" onclick={() => session.backUp([character.id])}>{t.backUp}</button>
-          <button type="button" class="quiet" onclick={() => session.remove(character)}>{t.delete}</button>
+<div class="rows" class:many={rows.length > 1} bind:clientWidth={width}>
+  {#if rows.length}
+    <div class="characters" role="list">
+      {#each rows as row, r (r)}
+        <div class="row" role="presentation">
+          {#each row as character, i (character.id)}
+            <CharacterSlab
+              {session}
+              {character}
+              big={big && r === 0 && i === 0}
+              width={slabWidth(r, i)}
+              onmore={() => (moreOf = character.id)}
+              {t}
+            />
+          {/each}
         </div>
-      </li>
-    {/each}
-  </ul>
-{:else if !importing}
-  <p class="empty"><b>{t.noCharacters}</b>{t.noCharactersHow}</p>
-{/if}
+      {/each}
+    </div>
+  {/if}
 
-<!-- The game master's area: one line, for whoever leads the game. -->
-<a class="dm-line" href="#/dm">
-  <span><b>{t.dmLineTitle}</b><small>{t.dmLineText}</small></span>
-  <span class="go">{t.dmLineOpen} ›</span>
-</a>
+  <div class="low">
+    <section class="new" aria-labelledby="new-title">
+      <h2 id="new-title">{empty ? t.startNewFirst : t.startNew}</h2>
+      <!--
+        While no character exists, making one is the main action: a newcomer without MPMB's PDF needs none. Once there
+        are characters, importing leads again.
+      -->
+      <div class="buttons">
+        {#if empty}
+          <button type="button" class="primary" disabled={importing || creating} onclick={newCharacter}>
+            {t.newCharacter}
+          </button>
+          <button type="button" disabled={importing} onclick={() => pdfInput?.click()}>{t.importPdf}</button>
+        {:else}
+          <button type="button" class="primary" disabled={importing} onclick={() => pdfInput?.click()}>
+            {t.importPdf}
+          </button>
+          <button type="button" disabled={importing || creating} onclick={newCharacter}>{t.newCharacter}</button>
+        {/if}
+      </div>
+      <p>{fill(t.importHint, { version: SHEET_ID.version })}</p>
+      <input
+        bind:this={pdfInput}
+        type="file"
+        accept=".pdf,application/pdf"
+        multiple
+        hidden
+        onchange={(e) => pickedPdfs(e.currentTarget)}
+      />
+    </section>
+    <!-- The game master's area, for whoever leads the game. -->
+    <a class="dm" href="#/dm">
+      <span class="dragon"><Emblem emblem="dm" /></span>
+      <span class="dm-text"><b>{t.dmLineTitle}</b><span>{t.dmLineText}</span></span>
+    </a>
+  </div>
+</div>
 
-<section class="backups">
-  <p class="hint">{session.sync.on ? t.storedSynced : t.storedHere}</p>
-  <div class="row">
+<section class="page backups">
+  <p>{session.sync.on ? t.storedSynced : t.storedHere}</p>
+  <div class="buttons">
     <button type="button" disabled={!session.characters.length} onclick={() => session.backUp()}>
       {t.backUpAll}
     </button>
@@ -232,45 +237,71 @@
   </div>
 </section>
 
+{#if shownMore}
+  <CharacterWindow {session} character={shownMore} onclose={() => (moreOf = null)} {t} />
+{/if}
+
 <style>
-  .dm-line {
-    display: flex;
-    align-items: center;
+  .page {
+    max-width: 74rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 2rem);
+  }
+
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
-    margin: 0 0 1.25rem;
-    padding: 0.75rem 1rem;
-    min-height: var(--tap);
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-    color: inherit;
-    text-decoration: none;
+    margin-bottom: 1.5rem;
   }
 
-  .dm-line:hover {
-    background: var(--hover);
+  /* Beside each other only where the heading keeps one line. */
+  @media (min-width: 900px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr) minmax(19rem, 27rem);
+      gap: 2rem;
+      align-items: center;
+    }
   }
 
-  .dm-line > span:first-child {
-    flex: 1;
-    min-width: 0;
+  h1,
+  h2,
+  .dm b {
+    margin: 0;
+    font-family: var(--font-display, var(--font));
+    font-variation-settings: 'CASL' 1;
+    font-weight: 900;
+    text-wrap: balance;
   }
 
-  .dm-line b {
-    display: block;
-    font-weight: 700;
+  h1 {
+    font-size: clamp(2rem, 5.4vw, 3.5rem);
+    letter-spacing: -0.01em;
+    line-height: 1.02;
   }
 
-  .dm-line small {
-    display: block;
+  h2,
+  .dm b {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
+  .how {
+    max-width: 60ch;
+    margin: 0.75rem 0 0;
+  }
+
+  .fan {
+    max-width: 66ch;
+    margin: 0.625rem 0 0;
     color: var(--ink-muted);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
-  .dm-line .go {
-    color: var(--accent);
-    font-weight: 700;
-    white-space: nowrap;
+  .fan a {
+    color: var(--ink);
+    /* Inline padding leaves the lines where they are but makes the link a 44 px touch target. */
+    padding-block: 0.75rem;
   }
 
   .warning {
@@ -280,7 +311,7 @@
     border-radius: 0.5rem;
   }
 
-  /* Like the update line in the play view: something to do, not a failure. */
+  /* Something to do, not a failure. */
   .reminder {
     display: flex;
     flex-wrap: wrap;
@@ -288,30 +319,14 @@
     gap: 0.5rem 0.75rem;
     margin: 0 0 1.25rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--accent);
     border-radius: 0.5rem;
     background: var(--accent-soft);
-  }
-
-  .reminder .icon {
-    font-weight: 700;
-    color: var(--accent);
   }
 
   .reminder p {
     flex: 1;
     min-width: min(14rem, 100%);
     margin: 0;
-  }
-
-  .updated {
-    color: var(--accent);
-    font-weight: 500;
-  }
-
-  .synced {
-    color: var(--ok);
-    font-weight: 600;
   }
 
   .sr-only {
@@ -323,199 +338,141 @@
     white-space: nowrap;
   }
 
-  .state {
-    display: grid;
-  }
-
-  .state > * {
-    grid-area: 1 / 1;
-  }
-
-  .state.opening .was {
-    visibility: hidden;
-  }
-
-  .opening-mark {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .opening-mark::before {
-    content: '';
-    display: inline-block;
-    width: 0.75rem;
-    height: 0.75rem;
-    margin-right: 0.375rem;
-    border: 2px solid var(--line);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: turn 0.8s linear infinite;
-    vertical-align: -0.1rem;
-  }
-
-  @keyframes turn {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .opening-mark::before {
-      animation: none;
-    }
-  }
-
-  .held {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1rem;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: clamp(1.75rem, 4vw, 2.25rem);
-    line-height: 1.1;
-  }
-
-  .hint {
-    color: var(--ink-muted);
-    margin: 0.5rem 0 1.25rem;
-  }
-
-  .hint a {
-    color: var(--accent);
-    /* Inline padding leaves the lines where they are but makes the link a 44 px touch target. */
-    padding-block: 0.75rem;
-  }
-
-  /* A link that looks like the other buttons: it leaves the app, so it's no <button>. */
-  .button {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  .button:hover {
-    background: var(--hover);
-  }
-
-  .characters {
-    list-style: none;
-    margin: 0 0 2rem;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 0.75rem;
-  }
-
-  .characters li {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-    overflow: hidden;
-  }
-
-  /* A sheet colour: a band on top, the name in it (the accent, set by [data-sheet]). */
-  .characters li[data-sheet] {
-    border-top: 4px solid var(--accent);
-  }
-
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    padding: 0.875rem 1rem 0.5rem;
-    color: inherit;
-    text-decoration: none;
-    flex: 1;
-  }
-
-  /* With a portrait: the small picture on the left, the three lines beside it. */
-  .card.pictured {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    column-gap: 0.875rem;
-    align-content: start;
-  }
-
-  .card.pictured > :not(.thumb) {
-    grid-column: 2;
-  }
-
-  .thumb {
-    grid-row: 1 / span 3;
-    width: 4.5rem;
-    max-width: 100%;
-    aspect-ratio: 4 / 5;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    object-fit: cover;
-  }
-
-  .card:hover .name,
-  .card:focus-visible .name {
-    text-decoration: underline;
-  }
-
-  .name {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--accent);
-  }
-
-  .muted {
-    color: var(--ink-muted);
-    font-size: 0.9375rem;
-  }
-
-  .actions {
-    display: flex;
-    gap: 0.5rem;
-    padding: 0.25rem 1rem 0.875rem;
-  }
-
-  .empty {
-    margin: 1.5rem 0 2rem;
-    padding: 1.5rem;
-    border: 1px dashed var(--line);
-    border-radius: 0.75rem;
-    text-align: center;
-    color: var(--ink-muted);
-  }
-
-  .empty b {
-    display: block;
-    margin-bottom: 0.375rem;
-    color: var(--ink);
-  }
-
-  .backups {
-    border-top: 1px solid var(--line);
-    padding-top: 1rem;
-  }
-
-  .backups .hint {
-    margin-top: 0;
+  .rows {
+    --slab-gap: 10px;
+    /* How far a slab leans, on phones how far its long sides rise. */
+    --slant: 64px;
+    --rise: 18px;
+    max-width: 82rem;
+    margin-inline: auto;
   }
 
   .row {
     display: flex;
+    height: clamp(300px, 52vh, 460px);
+    margin-bottom: var(--slab-gap);
+  }
+
+  /* Several rows: the first still leads, the others are lower, so the page stays short. */
+  .many .row {
+    /* A lower slab leans less far, so that all of them lean at the same angle. */
+    --slant: 42px;
+    height: 290px;
+  }
+
+  .many .row:first-child {
+    --slant: 52px;
+    height: clamp(300px, 44vh, 380px);
+  }
+
+  .low {
+    display: flex;
+    --slant: 22px;
+  }
+
+  .new,
+  .dm {
+    position: relative;
+    display: grid;
+    flex: 1 1 0;
+    align-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 150px;
+    padding: 1.25rem 2.75rem;
+    clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  }
+
+  .new {
+    background: var(--slab, var(--surface));
+  }
+
+  .new p {
+    max-width: 52ch;
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  .dm {
+    margin-left: calc(var(--slab-gap) - var(--slant));
+    background: var(--fill-dm);
+    color: var(--on-fill);
+    text-decoration: none;
+  }
+
+  .dm-text {
+    position: relative;
+    display: grid;
+    gap: 0.25rem;
+    max-width: 24rem;
+  }
+
+  .dm:hover b,
+  .dm:focus-visible b {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+  }
+
+  /* The slab's cut would cut an outline off: the ring goes around the text instead. */
+  .dm:focus-visible {
+    outline: none;
+  }
+
+  .dm:focus-visible .dm-text {
+    outline: 3px solid var(--on-fill);
+    outline-offset: 6px;
+  }
+
+  .dragon {
+    --emblem-top: -20%;
+    --emblem-height: 150%;
+    position: absolute;
+    inset: 0;
+  }
+
+  .buttons {
+    display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  .backups {
+    margin-top: 2.5rem;
+  }
+
+  .backups p {
+    margin: 0 0 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 699px) {
+    .row,
+    .many .row,
+    .many .row:first-child {
+      display: block;
+      height: auto;
+    }
+
+    .low {
+      display: block;
+    }
+
+    .new,
+    .dm {
+      min-height: 178px;
+      padding: 2rem 1.25rem;
+      clip-path: polygon(0 var(--rise), 100% 0, 100% calc(100% - var(--rise)), 0 100%);
+    }
+
+    .dm {
+      margin: calc(var(--slab-gap) - var(--rise)) 0 0;
+    }
+
+    .dragon {
+      --emblem-top: 0;
+      --emblem-height: 100%;
+    }
   }
 </style>

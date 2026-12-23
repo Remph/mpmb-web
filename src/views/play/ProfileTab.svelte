@@ -8,10 +8,12 @@
   import type { ImageSlot, SheetImages } from '../../engine/types.ts';
   import type { Texts, UiKey } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
+  import { pictureKind, SAFE_PICTURE, type Face } from '../../play/pictures.ts';
   import { choicesOf, valueOf } from '../../play/read.ts';
   import { savesTyped } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import Experience from './Experience.svelte';
+  import FaceWindow from './FaceWindow.svelte';
   import Picture from './Picture.svelte';
 
   interface Props {
@@ -20,10 +22,22 @@
     disabled: boolean;
     change: (steps: Step[]) => void;
     setImage: (slot: ImageSlot, file: File | null) => Promise<boolean>;
+    /** Where the face is in the portrait, and how to change it (the start page's view of the picture). */
+    face: Face | undefined;
+    setFace: (face: Face) => void;
     t: Texts;
   }
 
-  let { fields, images, disabled, change, setImage, t }: Props = $props();
+  let { fields, images, disabled, change, setImage, face, setFace, t }: Props = $props();
+
+  const portrait = $derived(images.portrait && SAFE_PICTURE.test(images.portrait.src) ? images.portrait.src : '');
+  /** A photo, which the start page cuts to its slab. A figure without a background stands there whole. */
+  let photo = $state('');
+  $effect(() => {
+    const src = portrait;
+    if (src) void pictureKind(src).then((kind) => (photo = kind === 'photo' ? src : ''));
+  });
+  let placing = $state(false);
 
   type Box = readonly [field: string, label: UiKey];
   const FACTS: Box[] = [
@@ -128,16 +142,21 @@
 <section class="panel" aria-labelledby="appearance-title">
   <h2 id="appearance-title">{t.appearance}</h2>
   <div class="hero">
-    <Picture
-      image={images.portrait}
-      label={t.portrait}
-      empty={t.portraitAdd}
-      change={t.portraitChange}
-      shape="portrait"
-      {disabled}
-      set={(file) => setImage('portrait', file)}
-      {t}
-    />
+    <div class="portrait">
+      <Picture
+        image={images.portrait}
+        label={t.portrait}
+        empty={t.portraitAdd}
+        change={t.portraitChange}
+        shape="portrait"
+        {disabled}
+        set={(file) => setImage('portrait', file)}
+        {t}
+      />
+      {#if portrait && photo === portrait}
+        <button type="button" class="face" {disabled} onclick={() => (placing = true)}>{t.faceButton}</button>
+      {/if}
+    </div>
     <div class="beside">
       {@render facts(FACTS)}
       {@render texts([['Background_Appearance', 'description']])}
@@ -174,6 +193,10 @@
   {@render texts([['Background_History', 'backstory']])}
 </section>
 
+{#if placing && portrait}
+  <FaceWindow src={portrait} {face} onsave={setFace} onclose={() => (placing = false)} {t} />
+{/if}
+
 <style>
   .panel {
     display: flex;
@@ -194,6 +217,17 @@
     grid-template-columns: 9.5rem minmax(0, 1fr);
     gap: 0.75rem;
     align-items: start;
+  }
+
+  .portrait {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  .face {
+    padding: 0 0.5rem;
+    font-size: 0.9375rem;
   }
 
   .beside {

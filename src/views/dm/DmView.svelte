@@ -221,7 +221,7 @@
     gap: 0.25rem 0.75rem;
     padding: 0.375rem max(1rem, env(safe-area-inset-right), calc((100% - var(--page-max)) / 2 + 1rem)) 0.375rem
       max(1rem, env(safe-area-inset-left), calc((100% - var(--page-max)) / 2 + 1rem));
-    border-bottom: var(--bar-edge, 1px solid var(--line));
+    border-bottom: 1px solid var(--line);
     background: var(--bar, var(--surface));
     color: var(--on-bar, var(--ink));
   }

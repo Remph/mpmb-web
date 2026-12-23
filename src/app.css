@@ -9,8 +9,9 @@
  * it, and src/play/stat-colors.test.ts checks the coloured text on its wash in each of them).
  * A few tokens are left unset by Purple and read with a fallback where they are used: --backdrop (the page
  * behind the cards), --bar, --on-bar, --on-bar-muted, --on-bar-link (the top bars), --font-display (names
- * and card titles). A token that refers to another one is resolved where it is set, so the sheet colours
- * below can only replace --accent on #app if nothing else is built from it here.
+ * and card titles), --slab (the start page's plain slabs). A token that refers to another one is resolved
+ * where it is set, so the sheet colours below can only replace --accent on #app if nothing else is built
+ * from it here.
  */
 :root {
   /*
@@ -250,6 +251,8 @@
  * same glare.
  */
 :root[data-theme='oled'] {
+  /* Cards show their outline on black; a slab has none, so it gets a ground one can see. */
+  --slab: #17151d;
   color-scheme: dark;
   --ink: #eceaf2;
   --ink-muted: #a29cae;
@@ -295,7 +298,7 @@
 /*
  * Sheet colours: the colours of MPMB's Colorful sheet ("Set Color Theme"; its ColorList), made readable as
  * text on the app's light and dark cards. With "Sheet colours" on, an open character's sheet colour replaces
- * the theme's accent (data-sheet on #app, set by App.svelte, and on the character list's cards); the stat colours stay. MPMB's purple is the
+ * the theme's accent (data-sheet on #app, set by App.svelte); the stat colours stay. MPMB's purple is the
  * sheet's default and keeps the theme's own accent, so it has no [data-sheet] rule; --sheet-purple only colours its
  * dot in the colour chooser, where the theme's accent may already be another sheet colour.
  */
@@ -345,6 +348,28 @@
   --sheet-teal-soft: #1c403f;
   --sheet-yellow: #ddac62;
   --sheet-yellow-soft: #40321c;
+}
+
+/*
+ * The sheet colours as a ground to write on: the start page's slabs, the name in the top bar, the chosen spell
+ * source. One value for light and dark, dark enough for the cream letters (src/start/start.test.ts checks it).
+ */
+:root {
+  --fill-purple: #4b3fa0;
+  --fill-aqua: #1b65a3;
+  --fill-blue: #006c8a;
+  --fill-brown: #785c53;
+  --fill-gray: #5c5d5e;
+  --fill-green: #046633;
+  --fill-orange: #ac3a0b;
+  --fill-pink: #b91557;
+  --fill-red: #b01620;
+  --fill-teal: #00726d;
+  --fill-yellow: #905600;
+  --fill: #4b3fa0;
+  --fill-dm: #2b1b52;
+  --on-fill: #fff6e0;
+  --on-fill-muted: #ffe9d2;
 }
 
 /*
@@ -414,53 +439,62 @@
 }
 
 /*
- * On #app (the open character) or one card of the character list, below <html>: an accent set on an element
- * wins over the one it would inherit from any theme, whatever their selectors weigh. The top bar gets a stripe.
+ * On #app (the open character) or one slab of the start page, below <html>: an accent set on an element
+ * wins over the one it would inherit from any theme, whatever their selectors weigh.
  */
 [data-sheet] {
   --accent: var(--sheet);
   --accent-soft: var(--sheet-soft);
-  --bar-edge: 3px solid var(--sheet);
 }
 [data-sheet='aqua'] {
   --sheet: var(--sheet-aqua);
   --sheet-soft: var(--sheet-aqua-soft);
+  --fill: var(--fill-aqua);
 }
 [data-sheet='blue'] {
   --sheet: var(--sheet-blue);
   --sheet-soft: var(--sheet-blue-soft);
+  --fill: var(--fill-blue);
 }
 [data-sheet='brown'] {
   --sheet: var(--sheet-brown);
   --sheet-soft: var(--sheet-brown-soft);
+  --fill: var(--fill-brown);
 }
 [data-sheet='gray'] {
   --sheet: var(--sheet-gray);
   --sheet-soft: var(--sheet-gray-soft);
+  --fill: var(--fill-gray);
 }
 [data-sheet='green'] {
   --sheet: var(--sheet-green);
   --sheet-soft: var(--sheet-green-soft);
+  --fill: var(--fill-green);
 }
 [data-sheet='orange'] {
   --sheet: var(--sheet-orange);
   --sheet-soft: var(--sheet-orange-soft);
+  --fill: var(--fill-orange);
 }
 [data-sheet='pink'] {
   --sheet: var(--sheet-pink);
   --sheet-soft: var(--sheet-pink-soft);
+  --fill: var(--fill-pink);
 }
 [data-sheet='red'] {
   --sheet: var(--sheet-red);
   --sheet-soft: var(--sheet-red-soft);
+  --fill: var(--fill-red);
 }
 [data-sheet='teal'] {
   --sheet: var(--sheet-teal);
   --sheet-soft: var(--sheet-teal-soft);
+  --fill: var(--fill-teal);
 }
 [data-sheet='yellow'] {
   --sheet: var(--sheet-yellow);
   --sheet-soft: var(--sheet-yellow-soft);
+  --fill: var(--fill-yellow);
 }
 
 *,
