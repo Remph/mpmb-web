@@ -6,6 +6,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { NO_GUIDE } from './no-guide.ts';
 import { FakeSync } from '../test/fake-sync.ts';
+import type { Offer } from '../src/offers/protocol.ts';
 import { routeSync } from './fake-service.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
@@ -111,7 +112,8 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
   const roll = (page: Page) => page.getByRole('dialog', { name: 'Mara hands out Roll off for Cloak of Protection' });
   await roll(bram).getByRole('button', { name: 'Roll a d20' }).click();
   await expect(roll(bram).getByRole('button', { name: 'Rolled' })).toBeDisabled();
-  await expect(roll(bram)).toContainText('12');
+  // A die for each of the two: Bram's own first with its number, Cora's still waiting.
+  await expect(roll(bram).locator('.die')).toHaveText(['12', '']);
   await roll(cora).getByRole('button', { name: 'Roll a d20' }).click();
   // A tie: both roll again.
   await expect(roll(bram)).toContainText('A tie: roll again (round 2)');
@@ -123,7 +125,8 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
   );
   const decided = bram.getByRole('dialog', { name: 'Cloak of Protection Hand-out decided' });
   await expect(decided).toContainText('Cora gets Cloak of Protection.');
-  await expect(decided).toContainText('18');
+  await expect(decided.locator('.die')).toHaveText(['7', '18']);
+  await expect(decided.locator('.die.won')).toHaveText('18');
   await decided.getByText('Close', { exact: true }).click();
   await expect(decided).toBeHidden();
   await expect(loot).toContainText('✓ Cora gets it');
@@ -354,4 +357,55 @@ test('a winner who has the item already says so, and the game master can still e
   const magicCard = bram.locator('section.panel').filter({ has: bram.locator('#magic-title') });
   await expect(magicCard).toBeVisible();
   await expect(magicCard).not.toContainText('Bag of Holding');
+});
+
+test('the drawing is whole, a rolled number stays through the next reads, and who lost a tie is out to the end', async ({
+  browser,
+}) => {
+  const service = table();
+  const bram = await device(browser, service, 'Bram');
+  const reply = (player: string, roll: number | null, rolling = true) =>
+    ({ player, answer: 'want', roll, rolling }) as const;
+  const offer: Offer = {
+    id: 1,
+    campaign: 1,
+    name: 'Cloak of Protection',
+    rarity: '',
+    note: '',
+    by: 'Mara',
+    to: null,
+    state: 'open',
+    winner: null,
+    round: 1,
+    created: Date.now(),
+    updated: Date.now(),
+    replies: [{ player: 'Bram', answer: null, roll: null, rolling: false }],
+  };
+  service.offers.offers.push(offer);
+  // The drawing is whole: the window's scrolling body once cut its top off.
+  const picture = bram.getByRole('dialog', { name: 'Mara hands out Cloak of Protection' }).locator('.picture');
+  await expect(picture).toBeVisible();
+  const cut = await picture.evaluate(
+    (own) => own.closest('.body')!.getBoundingClientRect().top - own.getBoundingClientRect().top,
+  );
+  expect(cut).toBeLessThanOrEqual(0);
+
+  offer.state = 'rolling';
+  offer.replies = [reply('Bram', null), reply('Cora', null), reply('Dain', null, false)];
+  const roll = bram.getByRole('dialog', { name: 'Mara hands out Roll off for Cloak of Protection' });
+  await expect(roll.locator('.die')).toHaveText(['', '']);
+  await expect(roll.locator('.others')).toHaveText('Dain: Out');
+
+  // Cora's number comes in: her die rolls in, and the reads after it leave it alone (they once cut its tumble short).
+  offer.replies = [reply('Bram', null), reply('Cora', 14), reply('Dain', null, false)];
+  await expect(roll.locator('.die')).toHaveText(['', '14']);
+  await expect(roll.locator('.die .fresh')).toHaveCount(1);
+  await twoReads(bram);
+  await expect(roll.locator('.die .fresh')).toHaveCount(1);
+
+  Object.assign(offer, { state: 'won', winner: 'Cora' } satisfies Partial<Offer>);
+  offer.replies = [reply('Bram', 3), reply('Cora', 14), reply('Dain', null, false)];
+  const decided = bram.getByRole('dialog', { name: 'Cloak of Protection Hand-out decided' });
+  await expect(decided.locator('.die')).toHaveText(['3', '14']);
+  await expect(decided.locator('.others')).toHaveText('Dain: Out');
 });

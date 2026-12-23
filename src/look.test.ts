@@ -284,6 +284,13 @@ describe('theme colours in app.css', () => {
       ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact'].forEach((rarity) =>
         expect(contrast(c(`rarity-${rarity}`), c(`rarity-${rarity}-soft`)), rarity).toBeGreaterThanOrEqual(READABLE),
       );
+      // A handed-out item's window glows in it: the grey lines stand on the glow, the word on its faded end.
+      ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact'].forEach((rarity) => {
+        expect(contrast(c('ink-muted'), c(`rarity-${rarity}-soft`)), rarity).toBeGreaterThanOrEqual(READABLE);
+        expect(contrast(c(`rarity-${rarity}`), c('surface')), rarity).toBeGreaterThanOrEqual(READABLE);
+      });
+      // The plain glow of an item nobody knows the rarity of.
+      expect(contrast(c('ink-muted'), c('accent-soft'))).toBeGreaterThanOrEqual(READABLE);
     });
     // A sheet colour takes the accent's place: as text on the cards and its wash, and under the button text.
     SHEET_COLORS.forEach((sheet) =>
@@ -293,6 +300,10 @@ describe('theme colours in app.css', () => {
         expect(contrast(accent, c('paper'))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(accent, c(`sheet-${sheet}-soft`))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(c('on-accent'), accent)).toBeGreaterThanOrEqual(READABLE);
+        // The grey lines of a handed-out item's window when nobody knows the rarity: they start below the title, where
+        // the glow is weaker than at its corner.
+        const glow = mix(c(`sheet-${sheet}-soft`), 0.8, c('surface'));
+        expect(contrast(c('ink-muted'), glow), 'grey on the plain glow').toBeGreaterThanOrEqual(READABLE);
       }),
     );
   });

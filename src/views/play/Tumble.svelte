@@ -1,6 +1,6 @@
 <!--
-  The dice card's total: it tumbles through a few numbers for about 0.4 s before it lands, like dice on the table, then
-  settles with a small bounce. Mounted anew for every roll (the card's {#key dice.count}), so each roll tumbles once. A
+  The dice card's total, and the number on a die of a roll-off: it tumbles through a few numbers for about 0.4 s before
+  it lands, like dice on the table, then settles with a small bounce. Mounted anew for every roll (the card's {#key dice.count}), so each roll tumbles once. A
   device set to reduce motion gets the result at once. Screen readers get only the result: the page reads it out
   (CharacterView's live line), and the number is hidden from them while it tumbles.
 -->
@@ -13,9 +13,11 @@
     total: number;
     /** "+" before a heal. */
     prefix?: string;
+    /** A single die: how many sides it has, so it tumbles through its own numbers. */
+    sides?: number;
   }
 
-  let { total, prefix = '' }: Props = $props();
+  let { total, prefix = '', sides }: Props = $props();
   /** The number on screen while it tumbles; null once it has landed. */
   let rolling: number | null = $state(null);
   let landed = $state(false);
@@ -25,7 +27,7 @@
 
   onMount(() => {
     if (!motionOn()) return;
-    const frames = tumbleFrames(total, FRAMES);
+    const frames = tumbleFrames(total, FRAMES, Math.random, sides);
     rolling = frames.shift() ?? null;
     const timer = setInterval(() => {
       const next = frames.shift();
