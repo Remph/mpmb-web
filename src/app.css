@@ -735,15 +735,20 @@ label.option-row > span {
   display: grid;
   min-width: 0;
 }
+/* Never bold, on the picked row either: wider letters could wrap the line and push the rows below down. */
 .option-row small {
   color: var(--ink-muted);
   font-size: 0.875rem;
+  font-weight: 400;
 }
 :is(button.option-row[aria-pressed='true'], label.option-row:has(input:checked)),
 :is(button.option-row[aria-pressed='true'], label.option-row:has(input:checked)):hover {
   border-bottom-color: transparent;
   border-radius: 0.5rem;
   background: var(--accent-soft);
+}
+/* Not for the hovered row above: that rule is stronger than a component's, whose own colour (green, red) must stay. */
+:is(button.option-row[aria-pressed='true'], label.option-row:has(input:checked)) {
   color: var(--accent);
 }
 

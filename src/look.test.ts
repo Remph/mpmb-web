@@ -26,6 +26,9 @@ const OK_TINT = 0.18;
 /** The share of --accent in the companion bar while the character is in a form (CompanionBar's `.bar.in-form`). */
 const FORM_TINT = 0.12;
 
+/** The share of --ink in the ground of the row looked at in a fight (FightScreen's `.row.shown`). */
+const LOOKED_AT_TINT = 0.07;
+
 // The colour stops of a linear gradient: "linear-gradient(100deg, #48309a, #7448ad 55%)" matches with the stops
 // inside; the "radial-gradient(1px 1px at 8% 30%, #fff6d0 50%)" of a star doesn't.
 // Try it: https://regex101.com/?regex=linear-gradient%5C%28%28%5B%5E%29%5D*%29%5C%29&testString=radial-gradient%281px%201px%20at%208%25%2030%25%2C%20%23fff6d0%2050%25%29%2C%20linear-gradient%28100deg%2C%20%2348309a%2C%20%237448ad%2055%25%29
@@ -295,6 +298,15 @@ describe('theme colours in app.css', () => {
       });
       // The plain glow of an item nobody knows the rarity of.
       expect(contrast(c('ink-muted'), c('accent-soft'))).toBeGreaterThanOrEqual(READABLE);
+    });
+    // The fight's order (FightScreen's `.row`): its small print on the row that has the turn and on the one looked at.
+    it(`keeps the fight's marked rows readable (${theme}, ${mode})`, () => {
+      const lookedAt = mix(c('ink'), LOOKED_AT_TINT, c('surface'));
+      expect(contrast(c('accent'), c('accent-soft')), 'the name of whose turn it is').toBeGreaterThanOrEqual(READABLE);
+      ['ink', 'ink-muted', 'stat-init', 'stat-dc', 'hp'].forEach((letters) => {
+        expect(contrast(c(letters), c('accent-soft')), `${letters} on the turn`).toBeGreaterThanOrEqual(READABLE);
+        expect(contrast(c(letters), lookedAt), `${letters} on the one looked at`).toBeGreaterThanOrEqual(READABLE);
+      });
     });
     // A sheet colour takes the accent's place: as text on the cards and its wash, and under the button text.
     SHEET_COLORS.forEach((sheet) =>
