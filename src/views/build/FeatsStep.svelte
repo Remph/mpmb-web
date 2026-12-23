@@ -21,9 +21,11 @@
     disabled: boolean;
     change: (steps: Step[]) => void;
     t: Texts;
+    /** In the guide for new players: its card above has the step's title already. */
+    guided?: boolean;
   }
 
-  let { info, fields, disabled, change, t }: Props = $props();
+  let { info, fields, disabled, change, t, guided = false }: Props = $props();
 
   const LINES = Array.from({ length: 9 }, (_, i) => i + 1);
   /** MPMB's feat types in the order a character meets them; others (older add-ons) after these. */
@@ -93,7 +95,7 @@
 </script>
 
 <section class="card">
-  <h2>{t.buildFeats}</h2>
+  {#if !guided}<h2>{t.buildFeats}</h2>{/if}
   <p class="line">{t.buildFeatsLine}</p>
 
   {#each lines as line (line.n)}
@@ -174,7 +176,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 

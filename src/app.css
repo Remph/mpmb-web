@@ -642,6 +642,28 @@ button.plus {
   font-weight: 700;
 }
 
+/*
+ * One option of a list to pick from: a row with a line under it, not a box of its own. Only the picked one (pressed) has a
+ * ground; its line stays, see-through, so picking moves no text.
+ */
+button.option-row {
+  width: 100%;
+  min-height: 56px;
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+button.option-row[aria-pressed='true'],
+button.option-row[aria-pressed='true']:hover {
+  border-bottom-color: transparent;
+  border-radius: 0.5rem;
+  background: var(--accent-soft);
+}
+
 button.danger {
   border-color: var(--danger);
   color: var(--danger);

@@ -65,8 +65,8 @@
           <li>
             <button
               type="button"
+              class="option-row"
               data-value={option.value}
-              class:on={option.value === shown}
               aria-pressed={option.value === shown}
               onclick={() => show(option.value)}
             >
@@ -127,8 +127,6 @@
   }
 
   ul {
-    display: grid;
-    gap: 0.375rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -138,16 +136,6 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    width: 100%;
-    min-height: 56px;
-    padding: 0.375rem 0.75rem;
-    border-radius: 0.625rem;
-    text-align: left;
-  }
-
-  li button.on {
-    border-color: var(--accent);
-    background: var(--accent-soft);
   }
 
   .text {
@@ -180,15 +168,15 @@
     top: 0;
     max-height: calc(100svh - 8rem);
     overflow-y: auto;
-    padding: 0.75rem 1rem 1rem;
-    border-radius: 0.625rem;
-    background: var(--paper);
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--line);
   }
 
   h3 {
     margin: 0;
-    font-size: 1.25rem;
-    line-height: 1.25;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.15;
   }
 
   h3:focus {
@@ -231,6 +219,8 @@
 
     .detail {
       position: static;
+      padding-left: 0;
+      border-left: 0;
       max-height: none;
       overflow: visible;
     }

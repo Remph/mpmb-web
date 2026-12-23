@@ -38,6 +38,10 @@ test('a new character gets a class, a species, armour and a weapon, and the play
     .getByRole('button', { name: /^Fighter/ })
     .click();
   await expect(rail.getByRole('button', { name: /Class & level/ })).toContainText('Fighter 1');
+  // A step that still waits for picks says so in the trail, and its station is the ring for "open".
+  const skillsStep = rail.getByRole('button', { name: /^Skills & languages/ });
+  await expect(skillsStep).toContainText(/\d picks still open/);
+  await expect(skillsStep.locator('.dot')).toHaveClass(/open/);
 
   // Species: a dwarf, for the walking speed MPMB fills in.
   await rail.getByRole('button', { name: /Species/ }).click();
@@ -322,7 +326,7 @@ test('a new wizard chooses spells on the Build screen, and the Spells tab shows 
   await expect(rail.getByRole('button', { name: /Class & level/ })).toContainText('Wizard 1');
 
   // The Spells step: what MPMB's spell dialog offers, the add list next to it on a laptop.
-  await rail.getByRole('button', { name: /^9 Spells/ }).click();
+  await rail.getByRole('button', { name: /^Spells/ }).click();
   const adder = page.locator('.adder');
   await adder.getByRole('button', { name: 'Cantrips' }).click();
   await adder.getByRole('button', { name: 'Add Fire Bolt' }).click();

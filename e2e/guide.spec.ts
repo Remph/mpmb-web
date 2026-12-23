@@ -75,6 +75,8 @@ test('the first New character asks once; "No, I know my way" is remembered and t
   await guideSwitch.click();
   await expect(guideSwitch).toHaveAttribute('aria-checked', 'true');
   await expect(guideTitle(page, 'Class & level')).toBeVisible();
+  // The guide's title is the step's: its card doesn't say the same name again.
+  await expect(page.getByRole('heading', { name: 'Class & level' })).toHaveCount(1);
   await expect(page.getByText('Step 2 of 9')).toBeVisible();
   await expect(rail.getByRole('link', { name: 'Leave the guide' })).toBeVisible();
   // Off again: the Build screen as before. The next New character follows the switch: no question, no guide.

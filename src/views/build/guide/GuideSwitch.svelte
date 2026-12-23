@@ -31,17 +31,14 @@
 </div>
 
 <style>
-  /* Its own box over the steps: a setting for the whole screen, not a step. */
+  /* Over the steps, without their lines: a setting for the whole screen, not a step. */
   .row {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     min-height: 52px;
     margin-bottom: 0.5rem;
-    padding: 0.25rem 0.375rem 0.25rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
+    padding: 0.25rem 0 0.25rem 0.75rem;
   }
 
   .text {
@@ -63,6 +60,8 @@
     gap: 0.5rem;
     min-width: 5.5rem;
     padding: 0 0.75rem;
+    border: 0;
+    background: none;
     font-weight: 700;
   }
 

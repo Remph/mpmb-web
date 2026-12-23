@@ -60,9 +60,11 @@
     updated: string;
     disabled: boolean;
     t: Texts;
+    /** In the guide for new players: its card above has the step's title already. */
+    guided?: boolean;
   }
 
-  let { load, apply, loadOwn, writeOwn, fields, characterId, updated, disabled, t }: Props = $props();
+  let { load, apply, loadOwn, writeOwn, fields, characterId, updated, disabled, t, guided = false }: Props = $props();
 
   let info = $state<SpellsInfo | null>(null);
   let drafts = $state<Record<string, SpellDraft>>({});
@@ -559,10 +561,10 @@
   </p>
 {/snippet}
 
-<section class="card" aria-labelledby="spells-title">
+<section class="card" aria-label={t.buildSpellsStep}>
   <header class="head">
     <div>
-      <h2 id="spells-title">{t.buildSpellsStep}</h2>
+      {#if !guided}<h2>{t.buildSpellsStep}</h2>{/if}
       <p class="line">{t.spellsStepLine}</p>
     </div>
     {#if numbers?.dc || numbers?.attack}
@@ -935,7 +937,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -1055,7 +1057,7 @@
 
   .panes {
     display: grid;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .panes.split {
@@ -1066,13 +1068,12 @@
   .chosen,
   .adder {
     min-width: 0;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
   }
 
   /* The add list stays in view while the chosen spells scroll by. */
   .adder {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--line);
     position: sticky;
     top: calc(0.75rem + var(--turn-top));
     max-height: calc(100dvh - 7rem - var(--turn-top));

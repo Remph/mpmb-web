@@ -1223,6 +1223,8 @@ export const en = {
   buildModOpenList: 'Open the list',
   buildModSetCount: '{n} set',
   buildSkillsStep: 'Skills & languages',
+  buildSpellsUnsentOne: '1 change not on the sheet yet',
+  buildSpellsUnsent: '{count} changes not on the sheet yet',
   buildSkillsOpenOne: '1 pick still open',
   buildSkillsOpen: '{count} picks still open',
   buildSkillsTitle: 'Skills',

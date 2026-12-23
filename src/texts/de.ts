@@ -1252,6 +1252,8 @@ export const de = {
   buildModOpenList: 'Liste öffnen',
   buildModSetCount: '{n} gesetzt',
   buildSkillsStep: 'Fertigkeiten & Sprachen',
+  buildSpellsUnsentOne: '1 Änderung noch nicht auf dem Bogen',
+  buildSpellsUnsent: '{count} Änderungen noch nicht auf dem Bogen',
   buildSkillsOpenOne: '1 Wahl noch offen',
   buildSkillsOpen: '{count} Wahlen noch offen',
   buildSkillsTitle: 'Fertigkeiten',

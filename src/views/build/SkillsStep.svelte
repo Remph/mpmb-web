@@ -325,7 +325,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -409,7 +409,7 @@
   .skills {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.375rem;
+    gap: 0 1.25rem;
   }
 
   .skill {
@@ -417,14 +417,12 @@
     align-items: center;
     gap: 0.5rem;
     min-height: 52px;
-    padding: 0.25rem 0.625rem;
-    border-radius: 0.625rem;
+    padding: 0.25rem 0.375rem;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
     text-align: left;
-  }
-
-  .skill.can {
-    border-style: dashed;
-    border-color: var(--accent);
   }
 
   .dot {
@@ -435,7 +433,14 @@
     border-radius: 50%;
   }
 
+  /* One the class can still pick: its dot is dashed in the accent, and the line under the name says who picks. */
+  .skill.can .dot {
+    border-style: dashed;
+    border-color: var(--accent);
+  }
+
   .skill.on .dot {
+    border-style: solid;
     border-color: var(--accent);
     background: var(--accent);
   }
@@ -468,8 +473,13 @@
     font-size: 0.8125rem;
   }
 
-  .skill.on small {
+  .skill:is(.on, .can) small,
+  .skill.on b {
     color: var(--accent);
+  }
+
+  .skill.can small {
+    font-weight: 700;
   }
 
   .sr {
