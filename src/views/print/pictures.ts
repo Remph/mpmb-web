@@ -27,14 +27,6 @@ export function loadPictures(images: SheetImages): PrintPictures {
   return { face: load(images.portrait), portrait: load(images.portrait), symbol: load(images.symbol) };
 }
 
-/**
- * The letters of the headings, loaded before anybody prints for the same reason. The screen uses them in one theme only,
- * so on the others the browser would first ask for them when it is too late.
- */
-export async function loadLetters(): Promise<void> {
-  await document.fonts.load("900 12pt 'Recursive Variable'");
-}
-
 /** How much of the space above the face stays, as the start page places it: a third down. */
 const FACE_AT = 0.35;
 

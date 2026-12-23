@@ -202,14 +202,18 @@ test('the sheet is drawn while the browser holds the page still for printing', a
   expect(drawn.pictures).toEqual([true, true]);
 });
 
-test('the heading letters are there before the browser prints', async ({ page }) => {
+test('the fonts of the sheet are there before it prints', async ({ page }) => {
+  // Chrome loads no font file while it prints, so a letter only the paper shows would come out in another font. The
+  // headings' letters are on screen in one theme only, and not in this one.
   await page.setViewportSize(LAPTOP);
-  // Only Campfire shows them on screen, and Chrome loads no font while it prints.
   await page.addInitScript(() => localStorage.setItem('mpmb-web.look', '{"theme":"purple","mode":"light"}'));
   await openWizard(page);
-  await expect
-    .poll(() => page.evaluate("document.fonts.check(\"900 20px 'Recursive Variable'\", 'Ready today')"))
-    .toBe(true);
+  const fonts = [
+    ...[400, 700, 800].map((weight) => `${weight} 1em "Atkinson Hyperlegible Next"`),
+    '900 1em "Recursive Variable"',
+  ];
+  const missing = `${JSON.stringify(fonts)}.filter((font) => !document.fonts.check(font, 'a\u0160'))`;
+  await expect.poll(() => page.evaluate(missing)).toEqual([]);
 });
 
 test('the paper size is left to the print dialog', async ({ page }) => {

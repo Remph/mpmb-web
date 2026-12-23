@@ -54,7 +54,8 @@
   import { dice, spokenOf } from '../play/dice.svelte.ts';
   import DiceCard from './play/DiceCard.svelte';
   import PrintSheet from './print/PrintSheet.svelte';
-  import { loadLetters, loadPictures, NO_PICTURES } from './print/pictures.ts';
+  import { loadPrintFonts } from './print/fonts.ts';
+  import { loadPictures, NO_PICTURES } from './print/pictures.ts';
   import { choosesSpells, printableParts } from '../play/print.ts';
   import type { PrintPart } from '../play/print.ts';
   import PrintWindow from './print/PrintWindow.svelte';
@@ -264,8 +265,7 @@
   $effect(() => {
     printPictures = loadPictures(open.images);
   });
-  // Without the heading letters the sheet still prints, in the app's usual ones.
-  onMount(() => void loadLetters().catch(() => undefined));
+  onMount(loadPrintFonts);
 
   // The browser's own Print (Ctrl+P) works too: the sheet is drawn just before the browser lays out the pages.
   function beforePrint() {

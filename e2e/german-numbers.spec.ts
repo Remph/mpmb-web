@@ -31,9 +31,8 @@ const HALVES: Record<string, string> = {
 const RULE_TEXTS = [
   // Class features, species traits and feats, on screen and on paper.
   '.keep',
-  // The one-line rules of a spell, in the spell list and in the print sheet's last column.
+  // The one-line rules of a spell, in the spell list and on paper.
   '.spell .summary',
-  '.spell-table td.small',
 ];
 
 /**

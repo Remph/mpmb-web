@@ -4,7 +4,7 @@ import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/500.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import '@fontsource/atkinson-hyperlegible-next/800.css';
-// Campfire's display letters (names, card titles), remph.de's own; only that theme asks for them. Latin only.
+// Campfire's display letters (names, card titles), remph.de's own; on screen only that theme asks for them, on paper every sheet does. Latin only.
 import './fonts/recursive-latin.css';
 import './app.css';
 import App from './App.svelte';
