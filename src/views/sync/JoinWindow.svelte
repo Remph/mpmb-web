@@ -77,11 +77,14 @@
     if (busy) return;
     busy = true;
     problem = '';
+    const asked = invite;
     const result = await session
-      .joinSync(invite, name.trim() || guessDeviceName('', 0))
+      .joinSync(asked, name.trim() || guessDeviceName('', 0))
       .catch(() => 'offline' as const)
       .finally(() => (busy = false));
     if (typeof result === 'object') joined = { code: result.code, player: result.player };
+    // Another link came in meanwhile: this refusal isn't about the one the window shows now.
+    else if (asked !== invite) return;
     else if (result === 'signedIn') problem = fill(t.joinSignedIn, { player: session.sync.account?.player ?? '' });
     else problem = { used: t.joinUsed, wait: t.syncWait, offline: t.syncNoAnswer }[result];
   }
@@ -111,18 +114,20 @@
       <button type="button" class="primary" onclick={onclose}>{t.done}</button>
     {/snippet}
   </Modal>
+{:else if !invite && !busy}
+  <!-- Ahead of "already syncs": that one says to forget this device, which wouldn't make a link without its token work.
+       Not while another link is still joining: the window can't be closed then, so the form stays until the answer. -->
+  <Modal title={t.joinTitle} onescape={onclose} closeLabel={t.close}>
+    <p class="lead" role="alert">{t.joinBroken}</p>
+    {#snippet actions()}
+      <button type="button" class="primary" onclick={onclose}>{t.close}</button>
+    {/snippet}
+  </Modal>
 {:else if signedIn}
   <Modal title={t.joinTitle} onescape={onclose} closeLabel={t.close}>
     <p class="lead" role="alert">{fill(t.joinSignedIn, { player: signedIn.player })}</p>
     {#snippet actions()}
       <button type="button" class="primary" onclick={onclose}>{t.close}</button>
-    {/snippet}
-  </Modal>
-{:else if !invite}
-  <Modal title={t.joinTitle} onescape={close} closeLabel={t.close}>
-    <p class="lead" role="alert">{t.joinBroken}</p>
-    {#snippet actions()}
-      <button type="button" class="primary" onclick={close}>{t.close}</button>
     {/snippet}
   </Modal>
 {:else}

@@ -140,6 +140,44 @@ test('the window stays open while the device joins: its answer is the only time 
   await context.close();
 });
 
+test('another link pasted while the device joins: the code still shows, and a refusal stays with its own link', async ({
+  browser,
+}) => {
+  const { service } = table();
+  service.campaigns.splice(1);
+  for (const refused of [true, false]) {
+    const context = await browser.newContext({ storageState: NO_GUIDE });
+    await routeSync(context, service);
+    const page = await context.newPage();
+    let answered = () => {};
+    const slow = new Promise<void>((resolve) => (answered = resolve));
+    await page.route('**/join', async (route) => {
+      await slow;
+      await route.fallback();
+    });
+    await page.goto(`./#/join/${refused ? 'used-before' : INVITE}`);
+    const window = page.getByRole('dialog');
+    await window.getByRole('button', { name: 'Join' }).click();
+    await expect(window.getByRole('button', { name: 'Joining …' })).toBeDisabled();
+    // The link without its code waits its turn: this window can't be closed yet, so it doesn't offer to.
+    await page.goto('./#/join/');
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(window.getByRole('button', { name: 'Joining …' })).toBeDisabled();
+    if (refused) {
+      await page.goto(`./#/join/${INVITE}`);
+      await expect(page.getByRole('dialog', { name: 'Join Ashfall' })).toContainText('Invite for Anna');
+    }
+    answered();
+    if (refused) {
+      await expect(window.getByRole('button', { name: 'Join' })).toBeEnabled();
+      await expect(window.getByRole('alert')).toHaveCount(0);
+    } else {
+      await expect(page.getByRole('dialog', { name: 'Your sync code' })).toContainText('lantern-quill-ember-1');
+    }
+    await context.close();
+  }
+});
+
 test('a link opened on a device that already syncs says so and signs nobody in', async ({ browser }) => {
   const { service } = table();
   service.addInvite('Mara', 'second-link');
@@ -153,6 +191,11 @@ test('a link opened on a device that already syncs says so and signs nobody in',
   await page.goto('./#/join/second-link');
   await expect(page.getByRole('dialog')).toContainText('This device already syncs as Anna.');
   expect(service.invites.has('second-link')).toBe(true);
+
+  // A link without its code is told apart here too: forgetting the device first wouldn't make it work.
+  await page.getByRole('dialog').locator('.actions').getByRole('button', { name: 'Close' }).click();
+  await page.goto('./#/join/');
+  await expect(page.getByRole('alert')).toContainText('This link is incomplete');
   await context.close();
 });
 
