@@ -8,7 +8,8 @@ import type { ScriptChanges } from '../src/engine/add-ons.ts';
 import { tidyClassFeatures } from '../src/engine/class-leftovers.ts';
 import type { Engine } from '../src/engine/engine.ts';
 import type { DialogView } from '../src/engine/host.ts';
-import { diffCharacter } from '../src/engine/sheet-data.ts';
+import { applyCharacter, diffCharacter } from '../src/engine/sheet-data.ts';
+import { blankSheet } from '../src/engine/sheet.ts';
 import { UPSTREAM_FIXES } from '../src/engine/upstream-fixes.ts';
 import { REFERENCE_CHARACTERS, openSheet, referenceSheet } from './characters.ts';
 import { ScriptedHost } from './hosts.ts';
@@ -35,6 +36,16 @@ RequiredSheetVersion("24.0.0");
 	});
 });`;
 
+/** A class of the same name with other features; MPMB takes the newer one for "Barbarian". */
+const OWN_BARBARIAN = `var iFileName = "Own.js";
+RequiredSheetVersion("24.0.0");
+SourceList.OWN = { name : "My Own Book", abbreviation : "OWN", group : "Homebrew", date : "2026/01/01" };
+ClassList["own barbarian"] = eval(ClassList.barbarian.toSource());
+ClassList["own barbarian"].source = ["OWN", 1];
+ClassList["own barbarian"].features = {
+	"temper" : { name : "Temper", source : ["OWN", 1], minlevel : 1, description : "\\n   I lose it." }
+};`;
+
 /** Changes the sheet's add-on scripts as the "Add-on scripts" window does. */
 function sheetWithScripts() {
   let answer: ReturnType<typeof answerFilesDialog> | null = null;
@@ -58,6 +69,10 @@ function sheetWithScripts() {
   const files = () => Object.keys(engine.tools.realm.global.CurrentScriptFiles as object);
   return { engine, scripts, files };
 }
+
+/** The character saved and opened again: MPMB reads the class anew. */
+const reopened = (engine: Engine): Engine =>
+  openSheet(applyCharacter(blankSheet(), diffCharacter(blankSheet(), engine.snapshot())));
 
 const FEATURES = 'Class Features';
 const textOf = (engine: Engine, field = FEATURES): string => String(engine.values()[field] ?? '').replace(/\r/g, '\n');
@@ -124,6 +139,14 @@ describe('after a script brought another book', () => {
     setClass(engine, 'Bard 3');
     expect(allNotes(engine)).not.toContain(note);
   });
+});
+
+// A companion's traits go through the same function, and there one name can stand for two traits.
+test('a companion’s trait that goes leaves another of the same name', () => {
+  const engine = openSheet();
+  engine.edit(FEATURES, '##◆ Multiattack##. One.\n##◆ Multiattack##. Two.');
+  engine.evaluate(`applyClassFeatureText("remove", ["${FEATURES}"], ["##\\u25C6 Multiattack##", ""], "", "")`);
+  expect(textOf(engine)).toBe('##◆ Multiattack##. Two.');
 });
 
 describe('armour that came with a class feature', () => {
@@ -210,6 +233,44 @@ describe('opening a character that still has the old text', () => {
     expect(textOf(engine)).toContain('Twin Trick');
     expect(textOf(engine)).toContain('We strike.');
     expect(tidyClassFeatures(engine)).toBe(0);
+  });
+
+  test.each([
+    ['class', 'classExcl', 'barbarian'],
+    ['subclass', 'classExcl', 'barbarian-berserker'],
+    ['book', 'globalExcl', 'SRD24'],
+  ])('keeps the features of a %s switched off in the Sources', (_, list, key) => {
+    const engine = openSheet();
+    setClass(engine, 'Barbarian (Path of the Berserker) 5');
+    const before = textOf(engine);
+    expect(engine.evaluate('classes.known.barbarian.subclass')).toBe('barbarian-berserker');
+    engine.evaluate(`CurrentSources.${list} = ["${key}"]; SetStringifieds("sources")`);
+    const again = reopened(engine);
+    // MPMB doesn't find it any more, yet the character still is one.
+    expect(again.evaluate('classes.known.barbarian && classes.known.barbarian.subclass')).toBeFalsy();
+    expect(tidyClassFeatures(again)).toBe(0);
+    expect(textOf(again)).toBe(before);
+  });
+
+  test('keeps the features of a class that a later script brings its own version of', () => {
+    const { engine, scripts } = sheetWithScripts();
+    setClass(engine, 'Barbarian 5');
+    const before = textOf(engine);
+    scripts({ remove: [], add: [OWN_BARBARIAN] });
+    const again = reopened(engine);
+    expect(again.evaluate('Object.keys(classes.known).join()')).toBe('own barbarian');
+    expect(tidyClassFeatures(again)).toBe(0);
+    expect(textOf(again)).toBe(before);
+  });
+
+  test('an odd class from a script doesn’t keep the character from opening', () => {
+    const { engine } = mixed();
+    const before = textOf(engine);
+    engine.evaluate('ClassList.barbarian.subclasses = null');
+    expect(tidyClassFeatures(engine)).toBe(0);
+    expect(textOf(engine)).toBe(before);
+    expect(engine.stats.errors).toHaveLength(1);
+    expect(engine.evaluate('Object.keys(classes.known).join()')).toBe('bard');
   });
 
   test.each(REFERENCE_CHARACTERS)('changes nothing on %s', (name) => {

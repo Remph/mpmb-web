@@ -5,6 +5,11 @@
 // It only touches text MPMB itself writes. A feature counts as MPMB's when its whole text, without the book in its
 // first line, is what MPMB writes for that feature at some level; one changed by a single letter is the player's and
 // stays.
+//
+// Nothing goes either when the class on the sheet and the text don't belong together for another reason: MPMB reads the
+// class anew each time a sheet opens, without writing its features again. So a class or subclass switched off in the
+// Sources is no longer found, and one that an add-on script brings its own version of is found as that version, while
+// the features on the sheet are still the only ones the character has.
 import type { Engine } from './engine.ts';
 
 /** Runs in the sheet, next to MPMB's scripts: ES5. Returns how many features it removed or rewrote. */
@@ -55,6 +60,11 @@ const TIDY_CLASS_FEATURES_SCRIPT = String.raw`(function () {
     return write({ cl: it.cl, sub: own.subclass, prop: it.prop, obj: obj }, own.level, choice.toLowerCase());
   };
 
+  // A class or subclass switched off in the Sources: MPMB doesn't find it on this character, but it isn't gone.
+  var off = function (key, obj) {
+    return !!testSource(key, obj, "classExcl");
+  };
+
   // Whether MPMB writes this text for the feature, at any level and with any choice.
   var writes = function (it, text) {
     var choices = [""].concat(it.obj.choices || []);
@@ -73,9 +83,13 @@ const TIDY_CLASS_FEATURES_SCRIPT = String.raw`(function () {
     var gone = null;
     if (!place) return null;
     for (var cl in ClassList) {
+      if (off(cl, ClassList[cl])) continue;
       var lists = [["", ClassList[cl]]];
       var subs = ClassList[cl].subclasses[1];
-      for (var s = 0; s < subs.length; s++) if (ClassSubList[subs[s]]) lists.push([subs[s], ClassSubList[subs[s]]]);
+      for (var s = 0; s < subs.length; s++) {
+        var sub = ClassSubList[subs[s]];
+        if (sub && !off(subs[s], sub)) lists.push([subs[s], sub]);
+      }
       for (var l = 0; l < lists.length; l++) {
         var list = lists[l][1];
         var names = [ClassList[cl].nameShort || ClassList[cl].name, list.subnameShort || list.subname];
@@ -95,18 +109,38 @@ const TIDY_CLASS_FEATURES_SCRIPT = String.raw`(function () {
   var changed = 0;
   var right = {}; // by feature, the block that stays
   var found = [];
+  var there = {}; // what the sheet has: features by key, and texts MPMB didn't write by name and place
+  var heading = function (text) {
+    return (text.match(/^#\u25C6 [^\n]+?# \([^()\n]+\)/) || [""])[0];
+  };
   for (var b = 0; b < blocks.length; b++) {
     if (!blocks[b].feature) continue;
     var text = plain(blocks[b].lines.join("\n"));
     var it = find(text);
-    if (!it) continue;
+    if (!it) {
+      there[heading(text)] = true;
+      continue;
+    }
     var key = it.cl + "|" + it.prop;
     found.push({ block: blocks[b], key: key, wanted: it.wanted });
+    if (it.wanted) there[key] = true;
     if (it.wanted && plain(it.wanted) === text && !right[key]) right[key] = blocks[b];
+  }
+
+  // Whether each feature the character has is on the sheet, as MPMB wrote it or in the player's words. If one is
+  // missing, MPMB may never have written this class as it finds it now, and then nothing is taken out.
+  var complete = true;
+  for (var c in known) {
+    var features = CurrentClasses[c].features;
+    for (var p in features) {
+      if (!features[p] || features[p].description === undefined || there[c + "|" + p]) continue;
+      var missing = now({ cl: c, sub: known[c].subclass, prop: p, obj: features[p] });
+      if (missing && !there[heading(plain(missing))]) complete = false;
+    }
   }
   for (var f = 0; f < found.length; f++) {
     var one = found[f];
-    if (right[one.key] === one.block) continue;
+    if (right[one.key] === one.block || (!one.wanted && !complete)) continue;
     changed++;
     if (one.wanted && !right[one.key]) {
       right[one.key] = one.block;
@@ -122,4 +156,12 @@ const TIDY_CLASS_FEATURES_SCRIPT = String.raw`(function () {
   return changed;
 })()`;
 
-export const tidyClassFeatures = (engine: Engine): number => Number(engine.evaluate(TIDY_CLASS_FEATURES_SCRIPT));
+/** An add-on script's odd class must not keep a character from opening, so an error only leaves the text as it is. */
+export function tidyClassFeatures(engine: Engine): number {
+  try {
+    return Number(engine.evaluate(TIDY_CLASS_FEATURES_SCRIPT));
+  } catch (err) {
+    engine.doc.logError('class leftovers', err);
+    return 0;
+  }
+}

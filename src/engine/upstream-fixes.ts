@@ -65,7 +65,8 @@ export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
     // once an add-on script brings another book (or a book is switched off) MPMB looks for "(Barbarian 1, PHB'24 51)",
     // finds nothing, and the old text stays: the Barbarian's features under a Bard, a feature above a lowered level,
     // last level's numbers. The book no longer counts (ANY_BOOK). A removal takes every copy, because the missed
-    // text could also end up on the sheet twice.
+    // text could also end up on the sheet twice. Not so for a companion's traits, which come through here too ("##◆
+    // Multiattack##"): two of one name are two traits, for different levels.
     name: 'applyClassFeatureText',
     edits: [
       {
@@ -74,7 +75,7 @@ export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
       },
       {
         find: /fldTxt\.replace\(oldRx\.full, ""\)/g,
-        replace: 'fldTxt.replace(RegExp(oldRx.full.source, "gi"), "")',
+        replace: 'fldTxt.replace(RegExp(oldRx.full.source, /^#\\u25C6 /.test(oldTxtA[0]) ? "gi" : "i"), "")',
       },
     ],
   },
