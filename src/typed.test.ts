@@ -1,7 +1,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- times are the test data */
 // Text boxes that save by themselves (typed.svelte.ts), on a stand-in box: Vitest has no page here.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TYPED_SAVE_MS, typedBox, typing } from './typed.svelte.ts';
+import { leftBox, TYPED_SAVE_MS, typedBox, typing } from './typed.svelte.ts';
 
 /** What typedBox uses of an <input> or <textarea>. */
 class Box extends EventTarget {
@@ -165,5 +165,96 @@ describe('a text box that saves by itself', () => {
     const { saves, remove } = boxOn('Camp');
     remove();
     expect(saves).toEqual([]);
+  });
+});
+
+describe('a text box that applies when the player leaves it', () => {
+  /** A box on MPMB's number; `apply` says whether a typed text can be used ("lots" can't). */
+  function numberBox(text: string) {
+    let stored = text;
+    const applied: string[] = [];
+    const box = new Box();
+    const { show, remove } = leftBox(
+      box as unknown as HTMLInputElement,
+      () => stored,
+      (typed) => {
+        applied.push(typed);
+        return typed !== 'lots';
+      },
+    );
+    show();
+    return {
+      box,
+      applied,
+      remove,
+      /** MPMB's answer: `next` is its number now, maybe the same as before. */
+      answer: (next: string) => {
+        stored = next;
+        show();
+      },
+    };
+  }
+
+  it("shows MPMB's number, also after it changed", () => {
+    const { box, answer } = numberBox('+8');
+    expect(box.value).toBe('+8');
+    answer('+9');
+    expect(box.value).toBe('+9');
+  });
+
+  it('applies nothing before the player leaves the box', () => {
+    const { box, applied } = numberBox('+8');
+    box.type('+9');
+    vi.advanceTimersByTime(TYPED_SAVE_MS * 2);
+    expect(applied).toEqual([]);
+    box.leave();
+    expect(applied).toEqual(['+9']);
+  });
+
+  it('keeps what is being typed when the answer to an earlier change comes in', () => {
+    const { box, applied, answer } = numberBox('+8');
+    box.type('+1');
+    answer('+9');
+    expect(box.value).toBe('+1');
+    box.type('+10');
+    box.leave();
+    expect(applied).toEqual(['+10']);
+  });
+
+  it("shows MPMB's number of now again for a text it can't use", () => {
+    const { box, answer } = numberBox('+8');
+    box.type('lots');
+    answer('+9');
+    box.leave();
+    expect(box.value).toBe('+9');
+  });
+
+  it('keeps a text it can use until the answer to it comes in', () => {
+    const { box, answer } = numberBox('+8');
+    box.type('+10');
+    box.leave();
+    // The answer to a change before this one: MPMB's number is still the old one.
+    answer('+8');
+    expect(box.value).toBe('+10');
+    answer('+10');
+    expect(box.value).toBe('+10');
+    answer('+11');
+    expect(box.value).toBe('+11');
+  });
+
+  it('applies a text that is the same as when the player came, though the number changed meanwhile', () => {
+    const { box, applied, answer } = numberBox('+8');
+    box.type('+7');
+    answer('+9');
+    box.type('+8');
+    // As it was when the player came to it: no `change`.
+    box.leave(false);
+    expect(applied).toEqual(['+8']);
+  });
+
+  it('left without a key typed, it applies nothing', () => {
+    const { box, applied } = numberBox('+8');
+    box.leave(false);
+    expect(applied).toEqual([]);
   });
 });

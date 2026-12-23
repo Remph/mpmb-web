@@ -3,7 +3,11 @@
  * then end just outside it: the browser sends the click to whatever holds the button, and the tap does nothing (up to
  * 5 px on each side of a 240 px button; on a phone's full-width button it is more). This hands such
  * a click to the button the press began on, when it ended inside the button's size before the shrink. A press dragged
- * further off still cancels, as browsers do. Without the shrink the case never comes up, so it needs no motion check.
+ * further off still cancels, as browsers do.
+ *
+ * The browser sends such a click too when a window opens in the middle of a press (MPMB's pop-ups open by themselves):
+ * the button is behind the window then, and the press doesn't count. Handed on, it once opened a second window on top
+ * of the pop-up, which hid it while MPMB waited for its answer.
  */
 
 /** A button's place on screen: its middle (a scale keeps it) and its size before any transform. */
@@ -25,10 +29,14 @@ export function insideUnshrunk(box: Unshrunk, x: number, y: number): boolean {
 
 export function keepEdgePresses(root: Document = document): void {
   let pressed: HTMLButtonElement | null = null;
+  /** The windows that were open when the press began. */
+  let windows: Element[] = [];
+  const openWindows = (): Element[] => [...root.querySelectorAll('dialog[open]')];
   root.addEventListener(
     'pointerdown',
     (event) => {
       pressed = event.target instanceof Element ? event.target.closest('button') : null;
+      windows = openWindows();
     },
     true,
   );
@@ -43,6 +51,7 @@ export function keepEdgePresses(root: Document = document): void {
       if (!from || event.detail === 0 || !(target instanceof Node) || from.contains(target) || !target.contains(from))
         return;
       if (from.disabled || !from.isConnected) return;
+      if (openWindows().some((open) => !windows.includes(open))) return;
       const rect = from.getBoundingClientRect();
       const box = {
         x: rect.left + rect.width * HALF,

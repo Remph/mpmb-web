@@ -4,6 +4,7 @@
   location column).
 -->
 <script lang="ts">
+  import { localMeasures, localNumber } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
@@ -111,10 +112,9 @@
   function setWeight(item: GearItem, event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const text = input.value.trim().replace(',', '.');
-    if (text === item.weightValue) return;
-    // Not a number: show the stored weight again, so the field never shows what wasn't saved.
-    if (text !== '' && !Number.isFinite(Number(text))) {
-      input.value = item.weightValue;
+    // The same weight, or not a number: show the stored weight again, so the field never shows what wasn't saved.
+    if (text === item.weightValue.replace(',', '.') || (text !== '' && !Number.isFinite(Number(text)))) {
+      input.value = localNumber(item.weightValue, t.locale);
       return;
     }
     change([{ edit: item.weightField, text }]);
@@ -130,9 +130,12 @@
   <div class="head">
     <h2 id="gear-title">{t.gear}</h2>
     {#if inventory.carried}<span class="muted">
-        {inventory.capacity
-          ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
-          : inventory.carried}
+        {localMeasures(
+          inventory.capacity
+            ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
+            : inventory.carried,
+          t.locale,
+        )}
       </span>{/if}
   </div>
   {#if hasExtra}
@@ -190,9 +193,9 @@
               {disabled}
               onclick={() => (detailsOf = item.nameField)}
             >
-              {#if item.weight}{item.amount !== null
-                  ? fill(t.weightEach, { weight: item.weight })
-                  : item.weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}
+              {#if item.weight}{@const weight = localNumber(item.weight, t.locale)}{item.amount !== null
+                  ? fill(t.weightEach, { weight })
+                  : weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}
             </button>
             <button
               type="button"
@@ -255,7 +258,7 @@
       <input
         type="text"
         inputmode="decimal"
-        value={details.weightValue}
+        value={localNumber(details.weightValue, t.locale)}
         {disabled}
         onchange={(event) => setWeight(details, event)}
       />

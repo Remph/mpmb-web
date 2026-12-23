@@ -14,6 +14,7 @@
   import { readBonuses } from '../../play/attack-setup.ts';
   import type { Attack } from '../../play/read.ts';
   import type { Step } from '../../session.svelte.ts';
+  import { appliesOnLeaving } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import AttackSetup from './AttackSetup.svelte';
 
@@ -51,16 +52,23 @@
     return extras.length ? fill(t.attackEditExtra, { extra: extras.join(', ') }) : t.attackEditMpmb;
   }
 
-  /** A box the player left: the steps for it, or its problem, and MPMB's value back in a box it can't use. */
-  function apply(row: number, box: 'name' | 'hit' | 'damage', input: HTMLInputElement, shown: string) {
-    const typed = input.value;
+  /** A box the player left: makes the steps for it, or says its problem. False: nothing changes, MPMB's text stays. */
+  function apply(row: number, box: 'name' | 'hit' | 'damage', typed: string): boolean {
     const result =
       box === 'name'
         ? { steps: nameSteps(fields, row, typed), problem: null }
         : (box === 'hit' ? hitSteps : damageSteps)(fields, row, typed);
     problems = { ...problems, [`${row}-${box}`]: result.problem };
-    if (result.problem || (box === 'name' && typed.trim() === '')) input.value = shown;
     if (result.steps.length) change(result.steps);
+    return result.steps.length > 0;
+  }
+
+  /**
+   * A tap on an iPad leaves the cursor in the box. Blurs it, so what was typed applies now, to its own row: after a
+   * move another attack is in that row and would get it.
+   */
+  function leaveBox() {
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
   }
 
   /**
@@ -71,6 +79,7 @@
     const from = attacks[index]?.row;
     const to = attacks[index + by]?.row;
     if (from === undefined || to === undefined) return;
+    leaveBox();
     moving = true;
     try {
       await onmove(from, to);
@@ -97,9 +106,8 @@
     input?.select();
   }
 
-  /** Leaving with a box still focused: blur it first, so what was typed applies (like the attack's window). */
   function done() {
-    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+    leaveBox();
     ondone();
   }
 </script>
@@ -136,26 +144,32 @@
         <label class="box name-box">
           {t.attackEditName}<input
             class="name"
-            value={attack.name}
             {disabled}
-            onchange={(ev) => apply(attack.row, 'name', ev.currentTarget, attack.name)}
+            {@attach appliesOnLeaving(
+              () => attack.name,
+              (typed) => apply(attack.row, 'name', typed),
+            )}
           />
         </label>
         <label class="box">
           {isDc(attack) ? t.attackSetupDcBonus : t.attackSetupHitBonus}{#if attack.toHit}<input
               inputmode="text"
-              value={attack.toHit}
               aria-invalid={hitProblem ? 'true' : undefined}
               {disabled}
-              onchange={(ev) => apply(attack.row, 'hit', ev.currentTarget, attack.toHit)}
+              {@attach appliesOnLeaving(
+                () => attack.toHit,
+                (typed) => apply(attack.row, 'hit', typed),
+              )}
             />{:else}<span class="plain">—</span>{/if}
         </label>
         <label class="box">
           {t.attackSetupDamageBonus}{#if damageTypable(fields, attack.row)}<input
-              value={attack.damage}
               aria-invalid={damageProblem ? 'true' : undefined}
               {disabled}
-              onchange={(ev) => apply(attack.row, 'damage', ev.currentTarget, attack.damage)}
+              {@attach appliesOnLeaving(
+                () => attack.damage,
+                (typed) => apply(attack.row, 'damage', typed),
+              )}
             />{:else}<span class="plain" title={t.attackEditWords}>{attack.damage}</span>{/if}
         </label>
       </div>
