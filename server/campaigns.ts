@@ -8,7 +8,7 @@
 // code did.
 import { clearTries, takeTry, triesKey } from './attempts.ts';
 import { hashCode, hashToken, newCode, newToken } from './codes.ts';
-import type { Queries } from './db.ts';
+import type { Db, Queries } from './db.ts';
 import { BAD_REQUEST, FORBIDDEN, isRecord, Refusal, UNAUTHORIZED } from './http.ts';
 import { cleanName, type Context, type Device } from './sync.ts';
 
@@ -222,6 +222,28 @@ export async function openInvites(db: Queries, now: number): Promise<Map<number,
 }
 
 /**
+ * Puts a new code in place of everything that let a player in before: an open invite, the old code, and the devices
+ * that knew it. Always in this order, so a link opened while the admin makes a code can't block it, nor the other
+ * way round.
+ */
+async function replaceCode(tx: Queries, playerId: number, codeHash: string): Promise<void> {
+  await tx.change('DELETE FROM invites WHERE player_id = ?', [playerId]);
+  await tx.change('UPDATE players SET code_hash = ? WHERE id = ?', [codeHash, playerId]);
+  await tx.change('DELETE FROM devices WHERE player_id = ?', [playerId]);
+}
+
+/**
+ * A new code for a player, made by the admin instead of by an invite link: for a link that won't open on the
+ * player's side. Returned once, for the admin to pass on; the database keeps only its hash.
+ */
+export async function newPlayerCode(db: Db, playerId: number): Promise<string> {
+  const code = newCode();
+  const codeHash = await hashCode(code);
+  await db.transaction((tx) => replaceCode(tx, playerId, codeHash));
+  return code;
+}
+
+/**
  * POST /invite {invite}: what an invite link is for, before it is used: whose it is, their campaigns and when it runs
  * out, so the app can say "Join Ashfall" instead of asking blind. Uses nothing up. The token is the secret, like a
  * code, so a wrong one counts as a wrong try (attempts.ts) and a right one clears nothing.
@@ -270,11 +292,8 @@ export async function join(
       [hash, now],
     );
     if (!invite) return null;
-    // Used up at once: the same link opened twice at the same moment signs in only one of them.
-    await tx.change('DELETE FROM invites WHERE player_id = ?', [invite.player_id]);
-    await tx.change('UPDATE players SET code_hash = ? WHERE id = ?', [codeHash, invite.player_id]);
-    // The code that was there before is gone, so are the devices that knew it.
-    await tx.change('DELETE FROM devices WHERE player_id = ?', [invite.player_id]);
+    // Uses the link up at once: opened twice at the same moment, it signs in only one of them.
+    await replaceCode(tx, invite.player_id, codeHash);
     const { insertId } = await tx.change(
       'INSERT INTO devices (player_id, token_hash, name, created, last_seen) VALUES (?, ?, ?, ?, ?)',
       [invite.player_id, hashToken(token), cleanName(body.device, 'Device'), now, now],
