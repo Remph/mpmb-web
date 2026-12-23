@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { spellsHref } from '../../build/choose-link.ts';
+  import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -136,7 +137,8 @@
     const key = WORDS[text];
     return key ? String(t[key]) : text;
   };
-  const range = (spell: Spell): string => word(spell.range).replace(/^S:\s*/, `${t.spellSelf}, `);
+  const range = (spell: Spell): string =>
+    localMeasures(word(spell.range), t.locale).replace(/^S:\s*/, `${t.spellSelf}, `);
   const duration = (spell: Spell): string => word(spell.duration);
   const save = (spell: Spell): string => {
     if (!spell.save) return '';
