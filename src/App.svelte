@@ -417,9 +417,8 @@
   }
 
   .about h2 {
+    font-weight: 700;
     font-size: 0.875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     margin: 1.5rem 0 0.5rem;
   }
 

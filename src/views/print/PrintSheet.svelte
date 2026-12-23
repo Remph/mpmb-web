@@ -1063,7 +1063,10 @@
     color: var(--p-accent);
   }
 
+  /* An outlined box here: as a block of its own it moves to the next line as a whole instead of being cut in two. */
   .flow :global(.usage) {
+    display: inline-block;
+    color: var(--accent);
     padding: 0 0.8mm;
     border: 0.5pt solid var(--p-line);
     border-radius: 1mm;

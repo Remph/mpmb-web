@@ -240,7 +240,7 @@
         <li>
           <button
             type="button"
-            class="add"
+            class="plus"
             disabled={disabled || freeLangToolRow(fields, kind) === null}
             onclick={() => (picking = { kind, row: null })}
           >
@@ -502,7 +502,7 @@
     min-height: 48px;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 0.5rem;
     background: var(--paper);
   }
 
@@ -518,7 +518,7 @@
   .pick {
     min-height: var(--tap);
     padding: 0 0.75rem;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     color: var(--accent);
     font-weight: 700;
   }
@@ -532,14 +532,7 @@
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0;
-    border-radius: 999px;
-  }
-
-  .add {
-    min-height: var(--tap);
-    border-style: dashed;
-    border-radius: 999px;
-    color: var(--accent);
+    border-radius: 0.5rem;
   }
 
   .note {

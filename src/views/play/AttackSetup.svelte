@@ -165,7 +165,7 @@
   .chip {
     min-height: 32px;
     padding: 0 0.625rem;
-    border-radius: 16px;
+    border-radius: 0.5rem;
     color: var(--ink-muted);
     font-size: 0.8125rem;
     font-weight: 600;
@@ -206,7 +206,7 @@
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0 0.625rem;
-    border-radius: 22px;
+    border-radius: 0.5rem;
   }
 
   .choice[aria-pressed='true'] {

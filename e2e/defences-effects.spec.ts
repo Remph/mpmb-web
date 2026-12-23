@@ -7,6 +7,7 @@ import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
 const LAPTOP = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
 const AC_BONUS = 2;
 
 async function openPaladin(page: Page): Promise<void> {
@@ -60,9 +61,79 @@ test('the defences sit under the tiles, and only there', async ({ page }) => {
   expect((cardBox?.y ?? 0) < (nowBox?.y ?? 0)).toBe(true);
 
   await page.getByRole('tab', { name: 'Features', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Senses' })).toBeVisible();
+  // Senses and proficiencies share one card, a row for each kind.
+  const known = page.getByRole('region', { name: 'Proficiencies' });
+  await expect(known.getByRole('list', { name: 'Senses' })).toHaveText(/^Darkvision/);
+  await expect(known.getByRole('list', { name: 'Armour' }).getByRole('listitem')).toHaveText([
+    'Light',
+    'Medium',
+    'Heavy',
+    'Shields',
+  ]);
   await expect(page.getByRole('heading', { name: 'Resistances' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Immunities' })).toHaveCount(0);
+});
+
+test('a condition goes on in the window and comes off with a tap on its tile', async ({ page }) => {
+  await openPaladin(page);
+  const card = page.locator('section[aria-labelledby=now-title]');
+  const add = card.getByRole('button', { name: 'Add condition' });
+  await add.click();
+  const window = page.getByRole('dialog', { name: 'Conditions' });
+  const poisoned = window.getByRole('button', { name: 'Poisoned', exact: true });
+  await expect(poisoned).toHaveAttribute('aria-pressed', 'false');
+  await poisoned.click();
+  await expect(poisoned).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+
+  const tile = card.getByRole('button', { name: 'Remove Poisoned' });
+  await tile.focus();
+  await page.keyboard.press('Enter');
+  await expect(tile).toHaveCount(0);
+  // The tile is gone: the keyboard goes on from the button beside the title, not from the top of the page.
+  await expect(add).toBeFocused();
+
+  // The reaction: ready until it is used, and a tap gives it back.
+  const reaction = card.getByRole('button', { name: 'Reaction used' });
+  await expect(reaction).toContainText('Ready');
+  await reaction.click();
+  await expect(reaction).toHaveAttribute('aria-pressed', 'true');
+  await expect(reaction).toContainText('Used');
+  await reaction.click();
+  await expect(reaction).toContainText('Ready');
+});
+
+test('taking a condition off leaves the page where it is, also when "+ Condition" is above the screen', async ({
+  page,
+}) => {
+  await openPaladin(page);
+  await page.setViewportSize(PHONE);
+  const card = page.locator('section[aria-labelledby=now-title]');
+  const add = card.getByRole('button', { name: 'Add condition' });
+  await add.click();
+  // Two, so the hit point strip above keeps its line of names, and with it its height.
+  const window = page.getByRole('dialog', { name: 'Conditions' });
+  await window.getByRole('button', { name: 'Frightened', exact: true }).click();
+  await window.getByRole('button', { name: 'Poisoned', exact: true }).click();
+  await page.keyboard.press('Escape');
+  const tile = card.getByRole('button', { name: 'Remove Poisoned' });
+  await expect(tile).toBeVisible();
+  await settled(page);
+
+  // Scrolled until the tile is on the screen and the card's head is not. As a string: this file has no page types.
+  await page.evaluate(
+    "window.scrollBy(0, document.querySelector('section[aria-labelledby=now-title] .plus').getBoundingClientRect().bottom + 1)",
+  );
+  await expect(add).not.toBeInViewport();
+  const top = await page.evaluate('window.scrollY');
+  // Straight on the element: Playwright's own click would first scroll the tile from under the hit point strip. With the
+  // focus, as after a real press: closing the window left it on "+ Condition", where a second focus moves nothing.
+  await page.evaluate(
+    `{ const tile = document.querySelector('[aria-label="Remove Poisoned"]'); tile.focus({ preventScroll: true }); tile.click(); }`,
+  );
+  await expect(tile).toHaveCount(0);
+  await expect(add).toBeFocused();
+  expect(await page.evaluate('window.scrollY')).toBe(top);
 });
 
 test("an effect's to hit raises the halberd's attack and takes it back", async ({ page }) => {
@@ -82,7 +153,7 @@ test("an effect's to hit raises the halberd's attack and takes it back", async (
   await song.click();
   await expect(song).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: '+2 Halberd attack roll +10', exact: true })).toBeVisible();
-  await expect(card.getByText('Made-up Song: to hit +2')).toBeVisible();
+  await expect(song).toContainText('to hit +2');
   await settled(page);
   await song.click();
   await expect(song).toHaveAttribute('aria-pressed', 'false');
@@ -106,7 +177,7 @@ test('a quick change raises the AC at once and is gone once tapped off', async (
 
   const chip = card.getByRole('button', { name: 'Quick change' });
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  await expect(card.getByText('Quick change: AC +2')).toBeVisible();
+  await expect(chip).toContainText('AC +2');
   await expect(armorClass.locator('.v')).toContainText(String(ac + AC_BONUS));
   // One at a time: the window says so while this one is on.
   await card.getByRole('button', { name: 'Change effects' }).click();
@@ -118,8 +189,9 @@ test('a quick change raises the AC at once and is gone once tapped off', async (
 
   await chip.click();
   await expect(chip).toHaveCount(0);
+  // Its tile is gone too: the keyboard goes on from the button that adds one.
+  await expect(card.getByRole('button', { name: '+ Effect' })).toBeFocused();
   await expect(armorClass.locator('.v')).toHaveText(String(ac));
-  await expect(card.getByText('Quick change: AC +2')).toHaveCount(0);
   await settled(page);
   // Not in the window's list either.
   await card.getByRole('button', { name: '+ Effect' }).click();

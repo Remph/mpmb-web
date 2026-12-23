@@ -679,7 +679,7 @@
 
   .tag {
     padding: 0.125rem 0.5rem;
-    border-radius: 999px;
+    border-radius: 0.375rem;
     background: var(--surface);
     color: var(--accent);
     font-size: 0.8125rem;

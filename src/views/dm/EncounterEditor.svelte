@@ -198,7 +198,7 @@
   <section class="panel" aria-labelledby="enc-monsters">
     <div class="panel-head">
       <h2 id="enc-monsters">{d.monsters}</h2>
-      <button type="button" class="add" onclick={() => (picking = 'monsters')}>{d.addMonsters}</button>
+      <button type="button" class="plus" onclick={() => (picking = 'monsters')}>{d.addMonsters}</button>
     </div>
     {#if rows.length}
       <ul class="rows">
@@ -249,7 +249,7 @@
   <section class="panel" aria-labelledby="enc-party">
     <div class="panel-head">
       <h2 id="enc-party">{d.withParty}</h2>
-      <button type="button" class="add" onclick={() => (picking = 'npc')}>{d.addNpc}</button>
+      <button type="button" class="plus" onclick={() => (picking = 'npc')}>{d.addNpc}</button>
     </div>
     {#if campaign}<PlayerSwitches {encounter} {campaign} {d} />{/if}
     {#if encounter.npcs.length}
@@ -307,7 +307,7 @@
   <section class="panel" aria-labelledby="enc-treasure">
     <div class="panel-head">
       <h2 id="enc-treasure">{d.treasure}</h2>
-      <button type="button" class="add" onclick={addTreasure}>{d.addTreasure}</button>
+      <button type="button" class="plus" onclick={addTreasure}>{d.addTreasure}</button>
     </div>
     {#if encounter.treasure.length}
       <ul class="rows treasure">
@@ -559,13 +559,6 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 800;
-  }
-
-  .add {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .hint {

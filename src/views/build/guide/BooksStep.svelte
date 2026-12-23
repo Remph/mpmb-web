@@ -123,7 +123,9 @@
         {/each}
       </ul>
     {/if}
-    <button type="button" class="file" disabled={busy} onclick={() => fileInput?.click()}>{t.guideBooksAddFile}</button>
+    <button type="button" class="file plus" disabled={busy} onclick={() => fileInput?.click()}>
+      {t.guideBooksAddFile}
+    </button>
     <input bind:this={fileInput} type="file" multiple hidden onchange={(e) => void picked(e.currentTarget)} />
     {#if unreadable.length}<p class="note error">
         {unreadable.map((name) => fill(t.addOnsUnreadable, { name })).join(' ')}
@@ -234,9 +236,6 @@
 
   .file {
     margin-top: 0.75rem;
-    border-style: dashed;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .note {

@@ -355,7 +355,7 @@
     margin-left: 0.25rem;
     padding: 0 0.3125rem;
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 999px;
+    border-radius: 0.375rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-size: 0.75rem;

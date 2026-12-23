@@ -83,7 +83,7 @@
   .chips button {
     max-width: 100%;
     padding: 0 0.875rem;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

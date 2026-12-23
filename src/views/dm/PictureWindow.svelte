@@ -222,10 +222,8 @@
   h3 {
     margin: 0.75rem 0 0.25rem;
     color: var(--ink-muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .grid {

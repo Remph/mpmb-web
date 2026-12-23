@@ -171,7 +171,7 @@
 </ol>
 <div class="foot">
   {#if emptyRow !== null}
-    <button type="button" class="own" {disabled} onclick={() => void addOwn()}>{t.attackEditOwn}</button>
+    <button type="button" class="own plus" {disabled} onclick={() => void addOwn()}>{t.attackEditOwn}</button>
   {/if}
   <button type="button" class="primary done" onclick={done}>{t.attackEditDone}</button>
 </div>

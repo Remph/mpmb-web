@@ -328,7 +328,7 @@
   .chips button {
     max-width: 100%;
     padding: 0 0.75rem;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     overflow-wrap: anywhere;
   }
 
@@ -376,7 +376,7 @@
     max-width: 100%;
     padding: 0 0.5rem 0 0.75rem;
     border-color: var(--accent);
-    border-radius: 999px;
+    border-radius: 0.5rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;

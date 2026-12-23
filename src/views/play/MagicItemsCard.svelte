@@ -252,7 +252,7 @@
     align-items: center;
     gap: 0.4rem;
     min-height: var(--tap);
-    border-radius: 22px;
+    border-radius: 0.5rem;
     font-weight: 500;
   }
 
@@ -280,7 +280,7 @@
 
   .tag {
     padding: 0.125rem 0.5rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-size: 0.75rem;

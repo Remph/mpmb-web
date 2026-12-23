@@ -374,7 +374,7 @@
       {@const addRow = block.addRow}
       <button
         type="button"
-        class="add-row"
+        class="add-row plus"
         aria-haspopup="menu"
         aria-label={fill(t.spellsAddRowLabel, { level: levelName(block.level) })}
         {disabled}
@@ -770,10 +770,7 @@
   .add-row {
     display: block;
     margin: 0.25rem 0 0 auto;
-    padding: 0 0.75rem;
-    color: var(--accent);
     font-size: 0.875rem;
-    font-weight: 600;
   }
 
   .rows {

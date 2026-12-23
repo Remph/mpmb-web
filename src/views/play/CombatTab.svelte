@@ -846,10 +846,8 @@
   .kind {
     padding-top: 0.8125rem;
     color: var(--k);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .chips {
@@ -916,7 +914,7 @@
 
   .chip.ult.ready:not([aria-expanded='true']) small {
     padding: 0 0.375rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--accent);
     color: var(--on-accent);
     font-weight: 700;
@@ -932,7 +930,7 @@
 
   .chip.more,
   .chip.more:not(:disabled):hover {
-    border: 1px dashed var(--line);
+    border-color: transparent;
     background: none;
     color: var(--accent);
   }
