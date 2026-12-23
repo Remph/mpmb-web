@@ -176,6 +176,11 @@ test('an offer that comes up while a player types is not answered by the keys', 
     timeout: STARTUP,
   });
   await expect(deck).toContainText('Legendary');
+  // The box fades at its end while there is more below.
+  const deckRules = deck.getByRole('region', { name: 'What it does' });
+  await expect(deckRules).toHaveClass(/more/);
+  await deckRules.evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await expect(deckRules).not.toHaveClass(/more/);
   await deck.getByRole('button', { name: 'Pass' }).click();
   await expect(deck).toBeHidden();
 

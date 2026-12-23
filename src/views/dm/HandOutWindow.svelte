@@ -19,6 +19,7 @@
   import { rarityWord } from '../lager/rarity.ts';
   import RadioList from '../RadioList.svelte';
   import ItemPicture from '../offers/ItemPicture.svelte';
+  import RulesText from '../offers/RulesText.svelte';
   import ScriptsWindow from './ScriptsWindow.svelte';
 
   interface Props {
@@ -100,10 +101,7 @@
         </select>
       </label>
     {/if}
-    {#if text.note}
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{text.note}</div>
-    {/if}
+    {#if text.note}<RulesText text={text.note} label={t.offerRules} low />{/if}
   {:else if dmItems.items}
     <p class="hint">{fill(d.handOutNoText, { item: row.name })}</p>
     <button type="button" class="flush" onclick={() => (scripts = true)}>{d.scripts}</button>
@@ -174,15 +172,6 @@
     font-weight: 800;
   }
 
-  .rules {
-    max-height: min(12rem, 30dvh);
-    margin: 0 0 1rem;
-    overflow-y: auto;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
-  }
-
   .version {
     display: grid;
     gap: 0.25rem;
@@ -221,5 +210,12 @@
     margin: 0.75rem 0 0;
     color: var(--danger);
     font-weight: 700;
+  }
+
+  @media (max-width: 499px) {
+    .picture {
+      width: 4.5rem;
+      height: 4.5rem;
+    }
   }
 </style>

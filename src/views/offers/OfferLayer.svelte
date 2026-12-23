@@ -27,6 +27,7 @@
   import ItemPicture from './ItemPicture.svelte';
   import { putIn, type PutInResult } from './put-in.ts';
   import RollOffDie from './RollOffDie.svelte';
+  import RulesText from './RulesText.svelte';
 
   interface Props {
     session: Session;
@@ -239,8 +240,7 @@
   {@const found = lookup(offer)}
   {@const note = noteOf(offer)}
   {#if note}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{note}</div>
+    <RulesText text={note} label={t.offerRules} />
   {:else if nowhereToLook(offer)}
     <p class="hint first">{t.offerOpenToRead}</p>
   {:else if offer.rarity && !found}
@@ -250,8 +250,7 @@
   {:else if found === null}
     <p class="hint first">{fill(t.offerUnknownItem, { gm: gmOf(offer) })}</p>
   {:else if found.text}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{found.text}</div>
+    <RulesText text={found.text} label={t.offerRules} />
   {/if}
 {/snippet}
 
@@ -437,11 +436,8 @@
         {t.offerStateCancelled}
       {/if}
     </p>
-    {#if offer.note}
-      <!-- Below the answers: they are what this window is for. -->
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{offer.note}</div>
-    {/if}
+    <!-- Below the answers: they are what this window is for. -->
+    {#if offer.note}<div class="below"><RulesText text={offer.note} label={t.offerRules} /></div>{/if}
     <!-- Once won too: the winner may never put it into a character. -->
     {#if deciding || offer.state === 'won'}
       <div class="more">
@@ -555,17 +551,7 @@
     color: var(--ink-muted);
   }
 
-  /* Rules text can run to several paragraphs and a table: it scrolls on its own, so Want and Pass stay in view. */
-  .rules {
-    max-height: min(16rem, 40dvh);
-    margin: 0 0 0.75rem;
-    overflow-y: auto;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
-  }
-
-  .hint + .rules {
+  .below {
     margin-top: 0.75rem;
   }
 
@@ -683,11 +669,6 @@
     .picture:not(.small) {
       width: 5.5rem;
       height: 5.5rem;
-    }
-
-    /* Beside the drawing, a rules text would have half a phone's width, down to its last line. */
-    .rules {
-      clear: both;
     }
 
     .dice {

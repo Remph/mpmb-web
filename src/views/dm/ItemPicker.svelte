@@ -32,7 +32,11 @@
   });
   const groups = $derived.by(() => {
     const all = [...(dmItems.items ?? [])].sort((a, b) => a.name.localeCompare(b.name, t.locale));
-    const own = pickerGroups(all.filter((item) => item.added).map(entry), t).flatMap((group) => group.options);
+    // The scripts' few items by name, not kind by kind.
+    const own = all
+      .filter((item) => item.added)
+      .flatMap((item) => pickerGroups([entry(item)], t))
+      .flatMap((group) => group.options);
     return [
       ...(own.length ? [{ title: d.chooseItemOwn, options: own }] : []),
       ...pickerGroups(all.filter((item) => !item.added).map(entry), t),
