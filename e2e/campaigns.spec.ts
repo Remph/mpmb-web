@@ -1,6 +1,7 @@
 // Campaigns in a real browser, on the stand-in sync service (test/fake-sync.ts): an invite link opened on a new
-// device (the window names the player and campaign, joining shows the code once, and the link works only once), a
-// character's Campaign setting in the Sheet menu, and the Lager of the campaign chosen. Made-up names only.
+// device (the window names the player and campaign, joining shows the code once, and the link works only once), links
+// that changed on the way, a character's Campaign setting in the Sheet menu, and the Lager of the campaign chosen.
+// Made-up names only.
 import { expect, test } from '@playwright/test';
 import { NO_GUIDE } from './no-guide.ts';
 import { FakeSync } from '../test/fake-sync.ts';
@@ -52,6 +53,64 @@ test('an invite link: says what it is for, makes the code on this device, and wo
   await phone.goto(`./#/join/${INVITE}`);
   await expect(phone.getByRole('alert')).toHaveText('This link was used already or has run out. Ask for a new one.');
   await other.close();
+  await context.close();
+});
+
+test('an invite link that picked something up on the way still opens its window, and joins', async ({ browser }) => {
+  const { service } = table();
+  service.campaigns.splice(1);
+  const context = await browser.newContext({ storageState: NO_GUIDE });
+  await routeSync(context, service);
+  const page = await context.newPage();
+  // The full stop of the sentence it stood in, and an invisible space: both end up in the address.
+  await page.goto(`./#/join/${INVITE}.%E2%80%8B`);
+  const join = page.getByRole('dialog', { name: 'Join Ashfall' });
+  await expect(join).toContainText('Invite for Anna');
+  expect(page.url()).not.toContain(INVITE);
+  await join.getByRole('button', { name: 'Join' }).click();
+  await expect(page.getByRole('dialog', { name: 'Your sync code' })).toContainText('Joined as Anna');
+
+  // Read more kindly, not let in more kindly: once used, the link is refused with the extra marks too.
+  const other = await browser.newContext({ storageState: NO_GUIDE });
+  await routeSync(other, service);
+  const phone = await other.newPage();
+  await phone.goto(`./#/join/${INVITE}.%E2%80%8B`);
+  await expect(phone.getByRole('alert')).toHaveText('This link was used already or has run out. Ask for a new one.');
+  await phone.getByRole('dialog').getByRole('button', { name: 'Join' }).click();
+  await expect(phone.getByRole('alert')).toHaveText('This link was used already or has run out. Ask for a new one.');
+  expect(service.devices).toHaveLength(1);
+  await other.close();
+  await context.close();
+});
+
+test('an invite link without its code says so, and the next link in the same tab counts', async ({ browser }) => {
+  const { service } = table();
+  service.campaigns.splice(1);
+  const context = await browser.newContext({ storageState: NO_GUIDE });
+  await routeSync(context, service);
+  const page = await context.newPage();
+  let asked = 0;
+  page.on('request', (request) => {
+    if (/\/(invite|join)$/.test(new URL(request.url()).pathname)) asked += 1;
+  });
+  await page.goto('./#/join/');
+  const window = page.getByRole('dialog');
+  await expect(window.getByRole('alert')).toHaveText(
+    'This link is incomplete or was changed on the way. Copy the whole link again, or ask for a new one.',
+  );
+  await expect(window.getByRole('button', { name: 'Join' })).toHaveCount(0);
+  await window.locator('.actions').getByRole('button', { name: 'Close' }).click();
+  await expect(window).toBeHidden();
+  expect(asked).toBe(0);
+
+  // Pasted over the old address, a link only changes the part after the "#": the page isn't loaded again.
+  await page.goto('./#/join/');
+  await expect(window.getByRole('alert')).toContainText('incomplete');
+  await page.goto('./#/join/used-before');
+  await expect(window.getByRole('alert')).toHaveText('This link was used already or has run out. Ask for a new one.');
+  await page.goto(`./#/join/${INVITE}`);
+  await expect(page.getByRole('dialog', { name: 'Join Ashfall' })).toContainText('Invite for Anna');
+  await expect(window.getByRole('alert')).toHaveCount(0);
   await context.close();
 });
 
