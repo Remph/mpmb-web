@@ -1,8 +1,6 @@
-// The app's own Print on the SRD reference wizard: the
-// rest of a spell list names its list, the Spells may follow the Features on the same sheet with their title kept
-// on the first list, the Scholar's pointer to the PDF's "Choose Feature" button stays off paper, the top row's
-// values line up, and the page size is left to the print dialog. Where the pages break is checked by printing
-// (on paper); this checks the sheet the browser is handed.
+// The app's own Print on the SRD reference wizard: what stands where, that the colours are the paper's own, and that
+// the browser can draw it all while it holds the page still. Where the pages break is checked by printing (on paper);
+// this checks the sheet the browser is handed.
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
@@ -47,38 +45,77 @@ async function openWizard(page: Page, portrait = ''): Promise<void> {
   await expect(page.locator('.now').first()).toBeVisible({ timeout: STARTUP });
 }
 
-test('the print sheet names continued spell lists and leaves screen-only notes out', async ({ page }) => {
+const beforePrint = "window.dispatchEvent(new Event('beforeprint'))";
+const afterPrint = "window.dispatchEvent(new Event('afterprint'))";
+
+test('the print sheet has its parts in the order of play and leaves screen-only notes out', async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await openWizard(page);
   // A string, not a function: this file is type-checked with Node's types, which have no `window`.
-  await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
+  await page.evaluate(beforePrint);
   const sheet = page.locator('.print-sheet');
   await expect(sheet.locator('.part.spells')).toHaveCount(1);
+  await expect(sheet.locator('.part .part-title')).toContainText([
+    'Features',
+    'Ready today',
+    'Inventory',
+    'Notes',
+    'Notes',
+    'Profile',
+  ]);
 
-  // 07: every spell table has the same fixed columns.
-  const layouts = (await page.evaluate(
-    "[...document.querySelectorAll('.print-sheet .spell-table')].map((table) => getComputedStyle(table).tableLayout)",
-  )) as string[];
-  expect(layouts.length).toBeGreaterThan(1);
-  expect(new Set(layouts)).toEqual(new Set(['fixed']));
-
-  // 08: the rest of a list repeats the list's name with its column titles; the list's start has none.
-  await expect(sheet.locator('.spell-table.more thead .continued')).toContainText(['Evoker Spells, continued']);
-  await expect(sheet.locator('.list-start thead .continued')).toHaveCount(0);
-
-  // 10: the Spells may start under the Features; their title stays with the first list's start.
-  await expect(sheet.locator('.part.spells > .source').first().locator('.list-start .part-title')).toContainText(
-    'Spells',
-  );
-  await expect(sheet.locator('.part.spells')).toHaveCSS('break-before', 'auto');
-  await expect(sheet.locator('.part.features')).not.toHaveCSS('break-before', 'auto');
-
-  // 12: MPMB's 'Select option with "Choose Feature"' points at a PDF button; the paper leaves it out.
+  // MPMB's 'Select option with "Choose Feature"' points at a PDF button; the paper leaves it out.
   await expect(sheet.locator('.part.features')).toContainText('Scholar');
   await expect(sheet.locator('.part.features')).not.toContainText('Select option with');
 
-  await page.evaluate("window.dispatchEvent(new Event('afterprint'))");
+  await page.evaluate(afterPrint);
   await expect(sheet).toHaveCount(0);
+});
+
+test('Ready today puts what can be cast first, and its switch gives the plain list', async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await openWizard(page);
+  // window.print() would wait for a dialog the test can't answer: it fires the browser's two events instead, and the
+  // test looks at the sheet in between.
+  await page.evaluate("window.print = () => window.dispatchEvent(new Event('beforeprint'))");
+  const openWindow = async () => {
+    await page.getByRole('button', { name: /^☰/ }).click();
+    await page.getByRole('button', { name: /^Print/ }).click();
+    return page.getByRole('dialog', { name: 'Print' });
+  };
+  const sheet = page.locator('.print-sheet');
+
+  let printWindow = await openWindow();
+  const ready = printWindow.getByRole('checkbox', { name: /^Ready today/ });
+  await expect(ready).toBeChecked();
+  // It says how the spells print, so without them there is nothing to choose.
+  await printWindow.getByRole('checkbox', { name: /^Spells/ }).uncheck();
+  await expect(ready).toBeDisabled();
+  await printWindow.getByRole('checkbox', { name: /^Spells/ }).check();
+  await printWindow.getByRole('button', { name: 'Print …' }).click();
+
+  const spells = sheet.locator('.part.spells');
+  await expect(spells.locator('.part-title')).toContainText('Ready today');
+  await expect(spells).toHaveCSS('break-before', 'page');
+  // Cantrips and what the Tiefling always has ready stand on top, a spell still to prepare below the line.
+  await expect(spells.locator('.large .ready', { hasText: 'Ray of Frost' })).toHaveCount(1);
+  await expect(spells.locator('.large .ready', { hasText: 'False Life' })).toHaveCount(1);
+  await expect(spells.locator('.large')).not.toContainText('Burning Hands');
+  await expect(spells.locator('.waiting .spell', { hasText: 'Burning Hands' }).locator('.box')).toHaveCount(1);
+  await page.evaluate(afterPrint);
+
+  printWindow = await openWindow();
+  await printWindow.getByRole('checkbox', { name: /^Ready today/ }).uncheck();
+  await printWindow.getByRole('button', { name: 'Print …' }).click();
+  await expect(spells.locator('.part-title')).toContainText('Spells');
+  await expect(spells).toHaveCSS('break-before', 'auto');
+  await expect(spells.locator('.waiting')).toHaveCount(0);
+  await expect(spells.locator('.spell', { hasText: 'Burning Hands' })).toHaveCount(1);
+  await page.evaluate(afterPrint);
+
+  // The browser's own print (Ctrl+P) prints what the window last printed.
+  await page.evaluate(beforePrint);
+  await expect(spells.locator('.part-title')).toContainText('Spells');
 });
 
 test('the top row keeps its values level when a German label takes two lines', async ({ page }) => {
@@ -89,13 +126,13 @@ test('the top row keeps its values level when a German label takes two lines', a
   await page.reload();
   await expect(page.locator('.now').first()).toBeVisible({ timeout: STARTUP });
   await page.emulateMedia({ media: 'print' });
-  await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
+  await page.evaluate(beforePrint);
   await expect(page.locator('.print-sheet .numbers')).toContainText('Passive Wahrnehmung');
   const bottoms = (await page.evaluate(
     "[...document.querySelectorAll('.print-sheet .numbers dd')].map((dd) => Math.round(dd.getBoundingClientRect().bottom))",
   )) as number[];
   expect(bottoms.length).toBeGreaterThanOrEqual(TOP_ROW_MIN);
-  // The tick box (last) is shorter than a number: the numbers share one bottom line.
+  // The last one is a box to tick, not a number.
   const numbers = bottoms.slice(0, -1);
   expect(Math.max(...numbers) - Math.min(...numbers)).toBeLessThanOrEqual(1);
 });
@@ -106,14 +143,22 @@ test('the paper keeps its own colours, whatever theme the screen shows', async (
   await openWizard(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'campfire');
   await page.emulateMedia({ media: 'print' });
-  await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
-  const features = page.locator('.print-sheet .part.features');
+  await page.evaluate(beforePrint);
+  // The spells may still be on their way from the engine.
+  await expect(page.locator('.print-sheet .part.spells')).toHaveCount(1);
   // The print sheet's --p-accent; Campfire's own accent at night is a pale orange, unreadable on white paper.
-  const purple = 'rgb(61, 50, 144)';
-  await expect(features.locator('h3').first()).toHaveCSS('border-bottom-color', purple);
+  const purple = 'rgb(75, 63, 160)';
+  const features = page.locator('.print-sheet .part.features');
+  await expect(features.locator('h3').first()).toHaveCSS('color', purple);
   await expect(features.locator('.usage').first()).toHaveCSS('color', purple);
-  // An outlined box on paper: as inline text, a line's end would cut it in two.
-  await expect(features.locator('.usage').first()).toHaveCSS('display', 'inline-block');
+  // Each kind of defence has its colour, also where RichText or the theme brings one of its own.
+  await expect(page.locator('.print-sheet .sense')).toHaveCSS('color', 'rgb(13, 103, 103)');
+  await expect(page.locator('.print-sheet .resist')).toHaveCSS('color', 'rgb(163, 36, 59)');
+  // Where only some places keep their colours on paper, Firefox prints the grey text of the others black.
+  const adjust = (await page.evaluate(
+    "[...document.querySelectorAll('.print-sheet *')].map((element) => getComputedStyle(element).printColorAdjust)",
+  )) as string[];
+  expect(new Set(adjust)).toEqual(new Set(['exact']));
 });
 
 test('the sheet is drawn while the browser holds the page still for printing', async ({ page }) => {
@@ -157,26 +202,14 @@ test('the sheet is drawn while the browser holds the page still for printing', a
   expect(drawn.pictures).toEqual([true, true]);
 });
 
-test('a spell list looks the same from its first row to its last', async ({ page }) => {
+test('the heading letters are there before the browser prints', async ({ page }) => {
   await page.setViewportSize(LAPTOP);
+  // Only Campfire shows them on screen, and Chrome loads no font while it prints.
+  await page.addInitScript(() => localStorage.setItem('mpmb-web.look', '{"theme":"purple","mode":"light"}'));
   await openWizard(page);
-  await page.emulateMedia({ media: 'print' });
-  await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
-  // The spells may still be on their way from the engine.
-  await expect(page.locator('.print-sheet .part.spells')).toHaveCount(1);
-  // Where only some cells keep their colours on paper, Firefox prints the grey text of the others black.
-  const adjust = (await page.evaluate(
-    "[...document.querySelectorAll('.print-sheet .spell-table td')].map((cell) => getComputedStyle(cell).printColorAdjust)",
-  )) as string[];
-  expect(adjust.length).toBeGreaterThan(1);
-  expect(new Set(adjust)).toEqual(new Set(['exact']));
-  // The rest of a list begins with two hidden title rows whose line lies on the start's last line, not under it.
-  const gaps = (await page.evaluate(`[...document.querySelectorAll('.print-sheet .spell-table.more')].map((rest) => {
-    const start = rest.previousElementSibling.getBoundingClientRect().bottom;
-    return rest.querySelector('tbody').getBoundingClientRect().top - start;
-  })`)) as number[];
-  expect(gaps.length).toBeGreaterThan(0);
-  for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(0.3);
+  await expect
+    .poll(() => page.evaluate("document.fonts.check(\"900 20px 'Recursive Variable'\", 'Ready today')"))
+    .toBe(true);
 });
 
 test('the paper size is left to the print dialog', async ({ page }) => {

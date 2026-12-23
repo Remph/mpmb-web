@@ -4,6 +4,7 @@
   what a turn needs: its kind of action, range and duration.
 -->
 <script lang="ts">
+  import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { CASTING_KINDS, castingTime, spellLevelName, spellRangeText } from '../../play/labels.ts';
@@ -83,7 +84,7 @@
             {spell.mark.free ? freeCast(spell.mark.free) : ''}
           </span>{/each}
       </span>
-      <p>{spell.summary}</p>
+      <p>{localMeasures(spell.summary, t.locale)}</p>
       {#if spell.options.length}<p>
           {spell.options.map((option) => option.fullName || option.name).join(', ')}
         </p>{/if}

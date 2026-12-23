@@ -270,7 +270,7 @@
 
       {#if limited.length || ult}
         <h2>{t.limitedFeatures}</h2>
-        <ul class="uses">
+        <ul class="uses limited">
           {#if ult}
             <!-- The ult as a count to write down, like a pool: its charges fill over a fight, too many for circles. -->
             <li>

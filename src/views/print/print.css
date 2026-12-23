@@ -28,6 +28,8 @@
   --p-cp: #94431f;
   --p-letters: 'Recursive Variable', var(--font);
   color: var(--p-ink);
+  /* Chrome cuts off what touches the right margin: a frame's line and the last circle of a row went missing. */
+  padding-right: 0.8mm;
   background: var(--p-paper);
   font-family: var(--font);
   font-size: 8.5pt;
