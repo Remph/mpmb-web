@@ -13,6 +13,7 @@
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     encounter: Encounter;
@@ -40,8 +41,9 @@
 
   async function begin(fight: Fight) {
     starting = false;
+    const goOn = goOnFrom();
     await encounters.setFight(fight);
-    location.hash = dmHref({ place: 'fight' });
+    goOn(dmHref({ place: 'fight' }));
   }
 </script>
 
@@ -54,12 +56,12 @@
     {/if}
   </div>
   {#if running}
-    <a class="start" href={dmHref({ place: 'fight' })}>{d.toFight}</a>
+    <a class="button" href={dmHref({ place: 'fight' })}>{d.toFight}</a>
   {:else}
-    <button type="button" class="start" disabled={!total} onclick={() => (starting = true)}>{d.startFight}</button>
+    <button type="button" disabled={!total} onclick={() => (starting = true)}>{d.startFight}</button>
   {/if}
   {#if onout}
-    <button type="button" class="out" aria-label={fill(d.takeOutHere, { name: encounter.name })} onclick={onout}>
+    <button type="button" class="boxed out" aria-label={fill(d.takeOutHere, { name: encounter.name })} onclick={onout}>
       ×
     </button>
   {/if}
@@ -116,22 +118,6 @@
 
   .warn {
     color: var(--danger);
-  }
-
-  .start {
-    color: var(--accent);
-    font-weight: 700;
-  }
-
-  a.start {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    text-decoration: none;
   }
 
   .out {

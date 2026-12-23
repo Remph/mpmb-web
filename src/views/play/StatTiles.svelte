@@ -169,7 +169,7 @@
           <!-- Tapping initiative rolls it with its mark, like a skill; the card's Mark opens the pop-up. -->
           <button
             type="button"
-            class="tile"
+            class="boxed tile"
             style:--stat={statColor(tile.kind)}
             style:--stat-soft={statSoft(tile.kind)}
             aria-label={`${tile.label} ${tile.value}${initiativeEdge ? `, ${wordOf(t, initiativeEdge, initiativeDouble)}` : ''}`}
@@ -186,7 +186,7 @@
           <!-- Tapping AC marks how enemies roll against the character, like initiative's mark. -->
           <button
             type="button"
-            class="tile"
+            class="boxed tile"
             style:--stat={statColor(tile.kind)}
             style:--stat-soft={statSoft(tile.kind)}
             aria-haspopup="dialog"
@@ -210,7 +210,7 @@
         {:else if tile.kind === 'speed'}
           <button
             type="button"
-            class="tile"
+            class="boxed tile"
             style:--stat={statColor(tile.kind)}
             style:--stat-soft={statSoft(tile.kind)}
             aria-haspopup="dialog"
@@ -238,7 +238,7 @@
         <!-- On a phone the hit dice leave the hit points card: a tile with what is left, the steppers behind it. -->
         <button
           type="button"
-          class="tile dice-tile"
+          class="boxed tile dice-tile"
           style:--stat="var(--ink)"
           style:--stat-soft="var(--surface)"
           aria-haspopup="dialog"
@@ -355,7 +355,7 @@
     margin-left: 0.25rem;
     padding: 0 0.3125rem;
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 999px;
+    border-radius: 0.375rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-size: 0.75rem;

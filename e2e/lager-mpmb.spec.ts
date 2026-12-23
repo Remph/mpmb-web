@@ -6,6 +6,7 @@ import { NO_GUIDE } from './no-guide.ts';
 import { applyOps } from '../src/lager/lager.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
+import { openInventory } from './inventory.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -27,8 +28,7 @@ async function openLager(page: Page) {
     .getByRole('button', { name: 'Apply' })
     .click({ timeout: STARTUP });
   await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
-  await page.getByRole('tab', { name: 'Inventory' }).click();
-  await page.getByRole('region', { name: 'Lager' }).getByRole('button', { name: 'Open the Lager' }).click();
+  await (await openInventory(page)).getByRole('button', { name: 'Open the Lager' }).click();
   return page.getByRole('dialog', { name: 'Lager' });
 }
 

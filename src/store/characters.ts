@@ -13,6 +13,7 @@ import type { HiddenAction } from '../play/action-edit.ts';
 import { readWeaponMarks } from '../play/edge.ts';
 import type { DoubleMarks, WeaponMarks } from '../play/edge.ts';
 import type { Effect } from '../play/effects.ts';
+import { readFace, type Face } from '../play/pictures.ts';
 import type { InForm } from '../play/wild-shapes.ts';
 import { sheetColor, type SheetColor } from '../look.ts';
 import { textOf } from './field-text.ts';
@@ -67,6 +68,8 @@ export interface CharacterHomebrew {
   weaponEdges?: WeaponMarks;
   /** Action rows MPMB filled that the player hid from the Actions card (src/play/action-edit.ts). */
   hiddenActions?: HiddenAction[];
+  /** Where the face is in the portrait, when the player picked the spot (src/play/pictures.ts). */
+  face?: Face;
 }
 
 /** A character moved to a new release of MPMB's sheet with MPMB's own import. */
@@ -439,6 +442,7 @@ export function describeCharacter(
 /** A plain copy (the page's values can be reactive proxies, which IndexedDB can't store). */
 export function copyHomebrew(homebrew: CharacterHomebrew): CharacterHomebrew {
   const { ult, effects, acEdge, attackChoices, wildShape, doubleEdges, weaponEdges, hiddenActions } = homebrew;
+  const face = readFace(homebrew.face);
   return {
     ...(ult ? { ult: { ...ult } } : {}),
     ...(effects ? { effects: effects.map(copyEffect) } : {}),
@@ -448,6 +452,7 @@ export function copyHomebrew(homebrew: CharacterHomebrew): CharacterHomebrew {
     ...(doubleEdges ? { doubleEdges: { ...doubleEdges } } : {}),
     ...(weaponEdges ? { weaponEdges: readWeaponMarks(weaponEdges) } : {}),
     ...(hiddenActions ? { hiddenActions: readHidden(hiddenActions) } : {}),
+    ...(face ? { face } : {}),
   };
 }
 

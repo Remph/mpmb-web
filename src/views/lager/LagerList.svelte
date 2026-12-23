@@ -94,7 +94,7 @@
         <h3>
           <button
             type="button"
-            class="fold"
+            class="boxed fold"
             aria-expanded={open}
             disabled={finding}
             onclick={() => (folded = toggleFolded(folded, group.id, storage))}
@@ -105,7 +105,7 @@
         </h3>
         <button
           type="button"
-          class="more"
+          class="boxed more"
           aria-label={fill(t.lagerGroupOptions, { name: group.name })}
           disabled={readonly}
           onclick={() => ongroup(group.id)}
@@ -118,7 +118,7 @@
           {#each items as item (item.id)}
             {@const end = draftEnd(item, draft)}
             <li class="row" class:picked={several && end !== item.count}>
-              <button type="button" class="name" onclick={() => onitem(item.id)}>
+              <button type="button" class="boxed name" onclick={() => onitem(item.id)}>
                 <span>
                   {item.name}{#if item.rarity}
                     <em class="rarity {item.rarity.replace(' ', '-')}">{rarityWord(item.rarity, t)}</em>{/if}
@@ -128,7 +128,7 @@
                 {#if item.count !== 1}<span class="times">{item.count}×</span>{/if}
                 <button
                   type="button"
-                  class="place {placeKind(item.place)}"
+                  class="boxed place {placeKind(item.place)}"
                   aria-label={fill(t.lagerPlaceOf, { name: item.name })}
                   disabled={readonly}
                   onclick={() => onplace(item.id)}
@@ -193,25 +193,19 @@
 
   .quick {
     margin-top: 0.25rem;
-    border-style: dashed !important;
   }
 
   /*
-   * A magic item's rarity after its name: a small tag in the rarity's colour (app.css), on one line with itself
+   * A magic item's rarity after its name: a word in the rarity's colour (app.css), on one line with itself
    * ("Sehr selten" never splits), wrapping as a whole under a long name.
    */
   em.rarity {
     display: inline-block;
     margin-left: 0.375rem;
-    padding: 0 0.375rem;
-    border-radius: 0.3125rem;
-    background: var(--rarity-soft);
     color: var(--rarity);
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-style: normal;
     font-weight: 700;
-    line-height: 1.375rem;
-    vertical-align: 0.0625rem;
     white-space: nowrap;
   }
 
@@ -353,7 +347,7 @@
     flex: none;
     max-width: 11rem;
     padding: 0 0.875rem;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -361,7 +355,6 @@
   }
 
   .place.lager {
-    border-color: var(--accent);
     color: var(--accent);
   }
 

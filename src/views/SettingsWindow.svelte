@@ -1,7 +1,6 @@
 <!--
   The start page's Settings on a phone: house rules, look and language behind one button, because three buttons beside
-  the title need two rows at 360 px. The same tiles as the Sheet menu's; house rules and Look open in this window's
-  place, as there.
+  the title need two rows at 360 px. House rules and Look open in this window's place, as in the Sheet menu.
 -->
 <script lang="ts">
   import { fill } from '../i18n.ts';
@@ -35,14 +34,14 @@
 {:else}
   <Modal title={t.settingsTitle} onescape={onclose} closeLabel={t.close}>
     <div class="tiles">
-      <button type="button" class="tile" onclick={() => (rules = true)}>
+      <button type="button" class="boxed tile" onclick={() => (rules = true)}>
         <b>{t.homebrewTitle}</b><small>{rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.homebrewLine}</small>
       </button>
-      <button type="button" class="tile" onclick={() => (looks = true)}>
+      <button type="button" class="boxed tile" onclick={() => (looks = true)}>
         <b>{t.lookTitle}</b><small>{lookLine(look.current, t)}</small>
       </button>
       <!-- The other language's name in that language ("Deutsch"); a tap switches at once and the window stays. -->
-      <button type="button" class="tile" onclick={toggleLanguage} aria-label={t.switchLanguageLabel}>
+      <button type="button" class="boxed tile" onclick={toggleLanguage} aria-label={t.switchLanguageLabel}>
         <b lang={t.switchLanguage === 'English' ? 'en' : 'de'}>{t.switchLanguage}</b><small>{t.menuLanguageLine}</small>
       </button>
     </div>
@@ -50,7 +49,7 @@
 {/if}
 
 <style>
-  /* Like the Sheet menu's tiles: one per row on a phone, the title over a muted line. */
+  /* One per row on a phone, the title over a muted line. */
   .tiles {
     display: grid;
     gap: 0.5rem;

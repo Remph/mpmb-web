@@ -171,7 +171,7 @@
 <section class="card classes">
   <header class="head">
     <div>
-      <h2>{t.buildClassTitle}</h2>
+      {#if !guided}<h2>{t.buildClassTitle}</h2>{/if}
       <p>
         {[
           level ? fill(t.buildLevel, { level }) : t.buildNoClass,
@@ -193,14 +193,14 @@
     <div class="row">
       <div class="cls">
         <span class="lbl">{t.buildClass}</span>
-        <button type="button" class="pick" {disabled} onclick={() => (picking = { kind: 'class', index: i })}>
+        <button type="button" class="boxed pick" {disabled} onclick={() => (picking = { kind: 'class', index: i })}>
           <span>{classInfo(row.key)?.name ?? row.key}</span>
           <span class="src">{classInfo(row.key)?.source ?? ''}</span>
         </button>
       </div>
       <div class="sub">
         <span class="lbl">{t.buildSubclass}</span>
-        <button type="button" class="pick" {disabled} onclick={() => (picking = { kind: 'subclass', index: i })}>
+        <button type="button" class="boxed pick" {disabled} onclick={() => (picking = { kind: 'subclass', index: i })}>
           <span>
             {classInfo(row.key)?.subclasses.filter((s) => s.key === row.subclass)[0]?.name ?? t.buildNoSubclass}
           </span>
@@ -211,6 +211,7 @@
         <div class="stepper" role="group" aria-labelledby={`level-${i}`}>
           <button
             type="button"
+            class="boxed"
             aria-label={t.buildLevelDown}
             disabled={disabled || row.level <= 1}
             onclick={() => write(setLevel(rows, i, row.level - 1))}
@@ -230,6 +231,7 @@
           />
           <button
             type="button"
+            class="boxed"
             aria-label={t.buildLevelUp}
             disabled={disabled || level >= MAX_LEVEL}
             onclick={() => write(setLevel(rows, i, row.level + 1))}
@@ -255,7 +257,8 @@
   {#if !guided || !rows.length}
     <button
       type="button"
-      class="add"
+      class="add flush"
+      class:plus={rows.length}
       class:primary={!rows.length}
       disabled={disabled || level >= MAX_LEVEL}
       onclick={() => (picking = { kind: 'add', index: rows.length })}
@@ -334,7 +337,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -467,13 +470,11 @@
   }
 
   .add {
-    width: 100%;
     margin-top: 0.5rem;
   }
 
-  .add:not(.primary) {
-    border-style: dashed;
-    color: var(--accent);
+  .add.primary {
+    width: 100%;
   }
 
   .pair {

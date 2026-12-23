@@ -80,7 +80,7 @@
   <div class="actions">
     {@render children()}
     {#if onfold}
-      <button type="button" class="fold" aria-label={t.foldBar} title={t.foldBar} onclick={onfold}>
+      <button type="button" class="boxed fold" aria-label={t.foldBar} title={t.foldBar} onclick={onfold}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
       </button>
     {/if}
@@ -96,11 +96,27 @@
     /* The bar spans the screen; its contents line up with the page below, which stops at --page-max. */
     padding: 0.375rem max(1rem, env(safe-area-inset-right), calc((100% - var(--page-max)) / 2 + 1rem)) 0.375rem
       max(1rem, env(safe-area-inset-left), calc((100% - var(--page-max)) / 2 + 1rem));
-    /* With sheet colours, a stripe in the character's colour (app.css, [data-sheet]). */
-    border-bottom: var(--bar-edge, 1px solid var(--line));
+    border-bottom: 1px solid var(--line);
     /* A theme may paint the bar (Campfire's sky, with its own letter colours); Purple keeps the card colour. */
     background: var(--bar, var(--surface));
     color: var(--on-bar, var(--ink));
+  }
+
+  /*
+   * With sheet colours, the character's colour glows up from below the name and fades out into the theme's own bar.
+   * It starts where the bar's contents start, also on a wide screen. The way back takes the name's colour: the
+   * accent is hard to read on a glow of the same hue.
+   */
+  :global([data-sheet]) .top {
+    --on-bar-link: var(--on-bar, var(--ink));
+    --on-bar-muted: var(--on-glow-muted);
+    background:
+      radial-gradient(
+        ellipse 46rem 14rem at max(0px, (100% - var(--page-max)) / 2) 130%,
+        color-mix(in srgb, var(--fill) var(--glow), transparent),
+        transparent
+      ),
+      var(--bar, var(--surface));
   }
 
   .back {
@@ -169,6 +185,11 @@
     font-weight: 700;
   }
 
+  /* On the glow the accent would be a colour on its own hue, like the way back above. */
+  :global([data-sheet]) .status.waiting {
+    color: var(--on-bar, var(--ink));
+  }
+
   .status.waiting::before {
     content: '';
     width: 0.5rem;
@@ -209,6 +230,7 @@
   }
 
   .actions {
+    --button-ink: var(--on-bar, var(--ink));
     display: flex;
     gap: 0.5rem;
   }

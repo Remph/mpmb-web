@@ -12,6 +12,11 @@ describe('stat tile colours', () => {
         expect(contrast(color(tokens, `stat-${kind}`), color(tokens, `stat-${kind}-soft`))).toBeGreaterThanOrEqual(4.5);
       });
     }
+    // The proficiencies' words stand in these colours on the card itself.
+    it(`they are readable on a card (${theme}, ${mode})`, () => {
+      for (const kind of STAT_KINDS)
+        expect(contrast(color(tokens, `stat-${kind}`), color(tokens, 'surface')), kind).toBeGreaterThanOrEqual(4.5);
+    });
     // Initiative's advantage and disadvantage arrows sit on its wash.
     it(`initiative's arrows are readable on its wash (${theme}, ${mode})`, () => {
       const wash = color(tokens, 'stat-init-soft');

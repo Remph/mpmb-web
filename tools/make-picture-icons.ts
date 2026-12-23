@@ -3,13 +3,18 @@
 // the app takes only pictures made by people, and that release is from before image generators drew icons like
 // these. Adding an icon: it has to be in that release, its artist in src/dm/icon-artists.ts, its words in
 // src/dm/icons.ts.
+// The start page's class emblems (src/start/emblems.json) and the character sheet's icons (src/play/sheet-icons.json)
+// come from the same release and are written along.
 // Usage: npm pack @iconify-json/game-icons@1.1.0 && tar -xzf iconify-json-game-icons-1.1.0.tgz
 //        node tools/make-picture-icons.ts package/icons.json
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { IconKey } from '../src/dm/icons.ts';
+import type { Emblem } from '../src/start/emblems.ts';
 
 export const ICONS_OUT = 'src/dm/data/icons.json';
+const EMBLEMS_OUT = 'src/start/emblems.json';
+const SHEET_ICONS_OUT = 'src/play/sheet-icons.json';
 
 /** Our key: the icon's name in the set and its artist. */
 export const DRAWN = {
@@ -166,6 +171,39 @@ export const DRAWN = {
   barrier: ['bell-shield', 'Lorc'],
 } as const satisfies Record<IconKey, readonly [name: string, artist: string]>;
 
+/** The start page's emblems: the icon's name in the set and its artist. */
+export const EMBLEMS_DRAWN = {
+  artificer: ['anvil', 'Lorc'],
+  barbarian: ['battle-axe', 'Lorc'],
+  bard: ['lyre', 'Lorc'],
+  cleric: ['holy-symbol', 'Lorc'],
+  druid: ['bear-head', 'Delapouite'],
+  fighter: ['crossed-swords', 'Lorc'],
+  monk: ['fist', 'Skoll'],
+  paladin: ['visored-helm', 'Lorc'],
+  ranger: ['pocket-bow', 'Lorc'],
+  rogue: ['cowled', 'Lorc'],
+  sorcerer: ['flame', 'Carl Olsen'],
+  warlock: ['warlock-eye', 'Delapouite'],
+  wizard: ['pointy-hat', 'Lorc'],
+  other: ['hooded-figure', 'DarkZaitzev'],
+  dm: ['spiked-dragon-head', 'Delapouite'],
+} as const satisfies Record<Emblem, readonly [name: string, artist: string]>;
+
+/**
+ * The character sheet's own icons: the phone's tabs, the Drink button and the two empty picture frames. Checks has a
+ * d10: the d20 of the set has twenty small numbers, which run together at a tab's size.
+ */
+export const SHEET_ICONS_DRAWN = {
+  combat: ['broadsword', 'Lorc'],
+  spells: ['wizard-staff', 'Lorc'],
+  checks: ['d10', 'Skoll'],
+  inventory: ['knapsack', 'Lorc'],
+  drink: ['standing-potion', 'Lorc'],
+  portrait: ['cowled', 'Lorc'],
+  symbol: ['griffin-shield', 'Delapouite'],
+} as const satisfies Record<string, readonly [name: string, artist: string]>;
+
 interface IconSet {
   icons: Record<string, { body: string } | undefined>;
 }
@@ -179,13 +217,18 @@ const OUTLINE = / d="([^"]+)"/;
 
 function write(file: string): void {
   const set = JSON.parse(fs.readFileSync(file, 'utf8')) as IconSet;
-  const outlines = Object.entries(DRAWN).map(([key, [name]]): [string, string] => {
-    const outline = OUTLINE.exec(set.icons[name]?.body ?? '')?.[1];
-    if (!outline) throw new Error(`No outline for ${name}`);
-    return [key, outline];
-  });
-  fs.writeFileSync(ICONS_OUT, `${JSON.stringify(Object.fromEntries(outlines), null, 1)}\n`);
-  console.log(`${ICONS_OUT}: ${outlines.length} icons`);
+  const save = (out: string, drawn: Record<string, readonly [name: string, artist: string]>) => {
+    const outlines = Object.entries(drawn).map(([key, [name]]) => {
+      const outline = OUTLINE.exec(set.icons[name]?.body ?? '')?.[1];
+      if (!outline) throw new Error(`No outline for ${name}`);
+      return [key, outline];
+    });
+    fs.writeFileSync(out, `${JSON.stringify(Object.fromEntries(outlines), null, 1)}\n`);
+    console.log(`${out}: ${outlines.length} icons`);
+  };
+  save(ICONS_OUT, DRAWN);
+  save(EMBLEMS_OUT, EMBLEMS_DRAWN);
+  save(SHEET_ICONS_OUT, SHEET_ICONS_DRAWN);
 }
 
 const file = process.argv[2];

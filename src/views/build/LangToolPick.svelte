@@ -41,7 +41,7 @@
     <h3>{t.skillsMoveOwn}</h3>
     <div class="chips">
       {#each own as row (row.field)}
-        <button type="button" onclick={() => onmove(row)}>{row.name}</button>
+        <button type="button" class="boxed" onclick={() => onmove(row)}>{row.name}</button>
       {/each}
     </div>
   {/if}
@@ -50,7 +50,7 @@
       <h3>{group.title}</h3>
       <div class="chips">
         {#each group.names as name (name)}
-          <button type="button" onclick={() => ontake(name)}>{name}</button>
+          <button type="button" class="boxed" onclick={() => ontake(name)}>{name}</button>
         {/each}
       </div>
     {/if}
@@ -78,10 +78,8 @@
   h3 {
     margin: 0.75rem 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   .chips {

@@ -33,6 +33,7 @@ a MySQL or MariaDB (`server/README.md`, "Tests"). `pnpm dev` serves the app loca
   finished, further fixes go on a new branch with a new PR.
 - Stacked PRs (a PR whose base is another PR's branch): each PR body says the merge order. Merge them with
   merge commits only, never squash or rebase-merge: that rewrites the lower branch and breaks every PR above it.
+  UI PRs of one design round are stacked, not built side by side: each was fine alone and broke another once merged.
 - A push to `main` (a merged pull request) deploys to <https://remph.de/mpmb/> in about a minute
   (`.github/workflows/deploy.yml`; setup and safety nets in `docs/deploy.md`). Other branches never deploy.
 - The private repo `mpmb-web-dev` has its own rules (Claude merges there itself); see its `CLAUDE.md`.
@@ -71,6 +72,8 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
   Playwright script in the project folder, plus a phone-viewable overview page. The group plays in Firefox, so
   take them in Firefox. For dark shots set the Look window's mode (localStorage `mpmb-web.look`): Playwright's
   colour-scheme emulation fails under the app's COOP/COEP headers and quietly gives light shots.
+  Include one shot of Campfire in light mode: it is the only light theme with a painted top bar, where words in the
+  page's accent vanish.
 
 ## Code rules
 
@@ -85,6 +88,10 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
   ones and stay zoomed (`e2e/phone.spec.ts` checks the windows it opens).
 - Colours come only from the theme tokens in `src/app.css` (every theme, light and dark); components never
   ask for `prefers-color-scheme`. `test/theme-guard.test.ts` fails otherwise.
+- Controls use the shared parts of `src/app.css`: words, filled (`.primary`, `.hurt`, `.heal`, `.temp-hp`) or `.boxed`
+  buttons, `.line-tabs`, `.option-row`, and the one look for a chosen button (`aria-pressed`, `aria-checked`). A
+  button that is pressed but means something else ("used") sets its own look. A new kind of button, tab or chosen
+  state needs the owner's pick first.
 - Every visible text in German and English (`src/texts/en.ts` and `de.ts`; a missing key is a type error). The app loads
   only the language on screen (`src/i18n.ts`, `loadTexts`); tests read both through `src/texts/both.ts`.
 - Comment non-obvious code; explain the "why", not the "what".

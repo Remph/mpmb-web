@@ -3,6 +3,7 @@
   right. The list is the address: a row is a link, so a reload, Back and a bookmark open the same monster.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { fill } from '../../i18n.ts';
   import { blockAt } from '../../dm/phases.ts';
@@ -20,6 +21,8 @@
   import PictureWindow from './PictureWindow.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
+  import UnitsChoice from './UnitsChoice.svelte';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     monsters: Monster[];
@@ -58,18 +61,35 @@
         (!type || typeOf(m.kind) === type),
     ),
   );
-  const current = $derived(monsters.find((m) => m.id === picked) ?? null);
+  const named = $derived(monsters.find((m) => m.id === picked));
+  const last = $derived(monsters.find((m) => m.id === dmSettings.current.openMonster));
+  /**
+   * The one in the address; without one (or with one that is gone) the last looked at, else the list's first. Until the
+   * own monsters are read, one of them can't be found yet: nothing shows for that moment, rather than another monster.
+   */
+  const current = $derived.by(() => {
+    if (named) return named;
+    const unread = picked !== null || (dmSettings.current.openMonster !== null && !last);
+    if (unread && !ownMonsters.ready) return null;
+    return last ?? monsters[0] ?? null;
+  });
+  /** The address's monster by its id, a string: the list is made anew with every change to an own monster. */
+  const namedId = $derived(named?.id ?? null);
+  $effect(() => {
+    if (namedId && untrack(() => dmSettings.current.openMonster) !== namedId) dmSettings.set({ openMonster: namedId });
+  });
   const filtered = $derived(shown.length !== monsters.length);
 
   let blockPanel: HTMLElement | undefined = $state();
 
+  const pickedId = $derived(current?.id ?? null);
   /**
    * One column (below 700 px): the stat block sits under the long list, so a picked monster scrolls it into view.
-   * Two columns show both already. Keyed on the id, a string, so a new list with the same monster doesn't scroll.
+   * Two columns show both already. Only for the address's own: the one shown without a pick leaves the page at its
+   * top. Keyed on the id, so a new list with the same monster doesn't scroll.
    */
-  const pickedId = $derived(current?.id ?? null);
   $effect(() => {
-    if (pickedId && blockPanel && matchMedia(below(BREAKPOINTS.phone)).matches) {
+    if (namedId && blockPanel && matchMedia(below(BREAKPOINTS.phone)).matches) {
       blockPanel.scrollIntoView({ block: 'start' });
     }
   });
@@ -81,15 +101,16 @@
 
   async function remove(id: string): Promise<void> {
     deleting = null;
+    const goOn = goOnFrom();
     if (!(await ownMonsters.remove(id))) return;
     void monsterPictures.set({ [id]: null });
-    location.hash = dmHref({ place: 'monsters', id: null });
+    goOn(dmHref({ place: 'monsters', id: null }));
   }
 </script>
 
 <div class="library">
   <section class="panel list-panel" aria-labelledby="monsters-title">
-    <a class="new" href={dmHref({ place: 'new', from: null })}>{d.newButton}</a>
+    <a class="button primary new" href={dmHref({ place: 'new', from: null })}>{d.newButton}</a>
     <div class="list-head">
       <h2 id="monsters-title">{d.monsters}</h2>
       <span class="count" aria-live="polite">
@@ -130,7 +151,7 @@
           <li>
             <a
               href={dmHref({ place: 'monsters', id: monster.id })}
-              aria-current={monster.id === picked ? 'true' : undefined}
+              aria-current={monster.id === pickedId ? 'true' : undefined}
             >
               <span class="name" lang={monster.source === 'srd' ? 'en' : undefined}>{monster.name}</span>
               <span class="sub">
@@ -155,9 +176,9 @@
       onloaded={(loaded) => {
         if (loaded.monsters.length) source = 'own';
       }}
-      onfoundry={(brought) => {
+      onfoundry={(brought, goOn) => {
         source = 'own';
-        if (brought[0]) location.hash = dmHref({ place: 'monsters', id: brought[0].id });
+        if (brought[0]) goOn(dmHref({ place: 'monsters', id: brought[0].id }));
       }}
     />
   </section>
@@ -196,16 +217,17 @@
           />
         {/snippet}
         {#snippet head()}
+          <UnitsChoice {d} />
           <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
         {/snippet}
       </StatBlock>
       <div class="block-acts">
         <button type="button" onclick={() => (picturing = current.id)}>{d.changePicture}</button>
         {#if current.source === 'own'}
-          <a class="act" href={dmHref({ place: 'edit', id: current.id })}>{d.change}</a>
+          <a class="button" href={dmHref({ place: 'edit', id: current.id })}>{d.change}</a>
           <button type="button" class="danger" onclick={() => (deleting = current.id)}>{d.delete}</button>
         {:else}
-          <a class="act" href={dmHref({ place: 'new', from: current.id })}>{d.copyChange}</a>
+          <a class="button" href={dmHref({ place: 'new', from: current.id })}>{d.copyChange}</a>
         {/if}
       </div>
       {#if deleting === current.id}
@@ -230,8 +252,6 @@
         />
       {/if}
       {#if current.source === 'srd'}<p class="note">{d.srdNote}</p>{/if}
-    {:else}
-      <p class="empty">{d.pickOne}</p>
     {/if}
   </section>
 </div>
@@ -349,7 +369,7 @@
   .list a[aria-current] {
     border-radius: 0.5rem;
     background: var(--accent-soft);
-    box-shadow: inset 0 0 0 2px var(--accent);
+    color: var(--accent);
   }
 
   .list li:has(a[aria-current]) + li a {
@@ -385,19 +405,7 @@
   /* The list's one main action. */
   .new {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tap);
     margin-bottom: 0.625rem;
-    border-radius: 0.5rem;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .new:hover {
-    filter: brightness(1.1);
   }
 
   .filters .full {
@@ -420,22 +428,6 @@
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.625rem;
-  }
-
-  .act {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 1rem;
-    border: 1px solid var(--accent);
-    border-radius: 0.5rem;
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .act:hover {
-    background: var(--hover);
   }
 
   .confirm {

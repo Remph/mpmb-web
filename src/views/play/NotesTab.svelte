@@ -95,12 +95,12 @@
   };
 </script>
 
-<div class="pagetabs" role="group" aria-label={t.notesPages}>
+<div class="line-tabs pages" role="group" aria-label={t.notesPages}>
   <button type="button" aria-pressed={on === MAIN} onclick={() => select(MAIN)}>{t.notes}</button>
   {#each pages as p, i (p.prefix)}
     <button type="button" aria-pressed={on === p.prefix} onclick={() => select(p.prefix)}>{titleOf(p, i)}</button>
   {/each}
-  <button type="button" class="add" {disabled} onclick={addPage}>+ {t.notesAddPage}</button>
+  <button type="button" class="plus" {disabled} onclick={addPage}>+ {t.notesAddPage}</button>
 </div>
 
 {#if page}
@@ -198,29 +198,8 @@
 {/if}
 
 <style>
-  .pagetabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
+  .pages {
     margin-bottom: 0.625rem;
-  }
-
-  .pagetabs button {
-    min-height: var(--tap);
-    padding: 0 0.875rem;
-    border-radius: 999px;
-    font-weight: 600;
-  }
-
-  .pagetabs button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .pagetabs .add {
-    border-style: dashed;
-    color: var(--accent);
   }
 
   .panel {
@@ -242,10 +221,6 @@
     margin: 0;
     font-size: 1.125rem;
     font-weight: 800;
-  }
-
-  .danger {
-    color: var(--danger);
   }
 
   label {
@@ -300,14 +275,14 @@
      middle column narrows when the play view gets its third column). */
   .col + .col {
     padding-top: 0.5rem;
-    border-top: 1px dashed var(--line);
+    border-top: 1px solid var(--line);
   }
 
   @container (min-width: 37rem) {
     .col + .col {
       padding: 0 0 0 1rem;
       border-top: 0;
-      border-left: 1px dashed var(--line);
+      border-left: 1px solid var(--line);
     }
   }
 </style>

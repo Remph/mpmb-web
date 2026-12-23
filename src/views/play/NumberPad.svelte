@@ -77,16 +77,20 @@
   <output class="display" class:danger aria-label={t.amount}>{digits || '0'}</output>
   <div class="keys">
     {#each KEYS as key (key)}
-      <button type="button" onclick={() => press(key)}>{key}</button>
+      <button type="button" class="boxed" onclick={() => press(key)}>{key}</button>
     {/each}
     <span></span>
-    <button type="button" onclick={() => press('0')}>0</button>
-    <button type="button" aria-label={t.clearDigit} onclick={() => (digits = digits.slice(0, -1))}>⌫</button>
+    <button type="button" class="boxed" onclick={() => press('0')}>0</button>
+    <button type="button" class="boxed" aria-label={t.clearDigit} onclick={() => (digits = digits.slice(0, -1))}>
+      ⌫
+    </button>
   </div>
   {@render children?.()}
   {#snippet actions()}
     <button type="button" onclick={onclose}>{t.cancel}</button>
-    <button type="button" class="primary" class:danger disabled={digits === ''} onclick={apply}>{applyLabel}</button>
+    <button type="button" class={danger ? 'hurt' : 'primary'} disabled={digits === ''} onclick={apply}>
+      {applyLabel}
+    </button>
   {/snippet}
 </Modal>
 
@@ -122,12 +126,5 @@
     min-height: 52px;
     font-size: 1.375rem;
     font-weight: 700;
-  }
-
-  button.primary.danger,
-  button.primary.danger:not(:disabled):hover {
-    border-color: var(--hp);
-    background: var(--hp);
-    color: var(--on-hp);
   }
 </style>

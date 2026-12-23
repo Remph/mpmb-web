@@ -157,7 +157,8 @@ test('a turn sent while the service is away arrives once it is back, the bar sta
   const cora = await device(browser, service, 'Cora');
   // Now or next, as the goblin's initiative was rolled.
   await expect(bar(cora)).toContainText('round 1');
-  await cora.getByRole('button', { name: 'Forget this device' }).click();
+  await cora.getByRole('button', { name: 'Devices' }).click();
+  await cora.getByRole('dialog').getByRole('button', { name: 'Forget this device' }).click();
   await cora.getByRole('dialog').getByRole('button', { name: 'Forget', exact: true }).click();
   await expect(cora.getByRole('button', { name: 'Type your code' })).toBeVisible();
   await expect(bar(cora)).toHaveCount(0);

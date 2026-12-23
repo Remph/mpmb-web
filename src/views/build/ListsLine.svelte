@@ -31,8 +31,8 @@
   <p>{line}</p>
   <!-- The two buttons wrap together, so neither ends up alone on a line. -->
   <span class="acts">
-    <button type="button" class="quiet" {disabled} onclick={onscripts}>{t.addOnsTitle}</button>
-    <button type="button" class="quiet" {disabled} onclick={onsources}>{t.menuSources}</button>
+    <button type="button" {disabled} onclick={onscripts}>{t.addOnsTitle}</button>
+    <button type="button" {disabled} onclick={onsources}>{t.menuSources}</button>
   </span>
 </div>
 
@@ -42,9 +42,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 0.5rem;
-    padding: 0.375rem 0.5rem 0.375rem 1rem;
-    border: 1px dashed var(--line);
-    border-radius: 0.75rem;
+    padding: 0 0.25rem 0 1.25rem;
   }
 
   p {
@@ -57,10 +55,5 @@
   .acts {
     display: flex;
     margin-left: auto;
-  }
-
-  button.quiet {
-    color: var(--accent);
-    font-weight: 600;
   }
 </style>

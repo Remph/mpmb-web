@@ -75,10 +75,8 @@
 
   .label {
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
@@ -103,7 +101,7 @@
 
   li {
     padding: 0.125rem 0.625rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--accent-soft);
     font-weight: 700;
     overflow-wrap: anywhere;

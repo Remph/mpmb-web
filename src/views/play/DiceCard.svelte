@@ -125,7 +125,6 @@
     {#if shown.kind === 'd20' && shown.ask.mark}
       <button
         type="button"
-        class="link"
         aria-haspopup="dialog"
         aria-label={fill(t.diceMarkLabel, { title })}
         onclick={shown.ask.mark}
@@ -133,7 +132,7 @@
         {t.diceMark}
       </button>
     {/if}
-    <button type="button" class="x" aria-label={t.close} onclick={close}>
+    <button type="button" class="boxed x" aria-label={t.close} onclick={close}>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
       </svg>
@@ -180,7 +179,7 @@
 
   <div class="acts">
     {#if damage}
-      <button type="button" class="main" onclick={() => dice.damage(damage, { crit })}>
+      <button type="button" class="primary" onclick={() => dice.damage(damage, { crit })}>
         {fill(crit ? t.diceCritDamage : t.diceDamage, { formula: damageText(damage, crit, dice.slot) })}
       </button>
     {/if}
@@ -208,7 +207,7 @@
         </button>
       {/if}
     {:else if restepped}
-      <button type="button" class="main" onclick={() => again()}>
+      <button type="button" class="primary" onclick={() => again()}>
         {fill(shown.crit ? t.diceCritDamage : t.diceDamage, {
           formula: damageText(shown.ask, shown.crit, dice.slot),
         })}
@@ -270,16 +269,6 @@
     overflow-wrap: anywhere;
   }
 
-  .link {
-    min-height: var(--tap);
-    padding: 0 0.5rem;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font: inherit;
-    font-weight: 700;
-  }
-
   .x {
     display: grid;
     place-items: center;
@@ -293,8 +282,7 @@
   }
 
   .x:hover,
-  .x:focus-visible,
-  .link:hover {
+  .x:focus-visible {
     background: var(--hover);
   }
 
@@ -409,14 +397,7 @@
 
   .acts button {
     flex: 1 1 auto;
-    min-height: var(--tap);
     padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    background: var(--surface);
-    color: var(--accent);
-    font: inherit;
-    font-weight: 700;
   }
 
   .slot {
@@ -436,11 +417,8 @@
   }
 
   /* German "Kritischer Schaden 2d10+4" takes the row; the two "again" buttons share the next one. */
-  .acts .main {
+  .acts .primary {
     flex: 1 1 10rem;
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
   }
 
   .sr {

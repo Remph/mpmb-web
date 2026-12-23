@@ -220,7 +220,7 @@
     <section class="panel">
       <div class="head">
         <label for="dm-campaign">{d.campaign}</label>
-        <button type="button" class="add" onclick={createCampaign}>{d.addCampaign}</button>
+        <button type="button" class="plus" onclick={createCampaign}>{d.addCampaign}</button>
       </div>
       <select id="dm-campaign" value={campaign.id} onchange={(event) => show(event.currentTarget.value)}>
         {#each encounters.campaigns as one (one.id)}
@@ -230,7 +230,7 @@
 
       <div class="head sessions">
         <h2 id="dm-sessions">{d.sessions}</h2>
-        <button type="button" class="add" onclick={createSession}>{d.addSession}</button>
+        <button type="button" class="plus" onclick={createSession}>{d.addSession}</button>
       </div>
       <ul class="list" aria-labelledby="dm-sessions">
         {@render pageLink(undefined, d.aboutCampaign, aboutLine)}
@@ -243,19 +243,12 @@
         {/each}
       </ul>
       {#if listed.length < sessions.length}
-        <button type="button" class="add" onclick={() => (all = true)}>
+        <button type="button" class="plus" onclick={() => (all = true)}>
           {fill(d.allSessions, { count: sessions.length })}
         </button>
       {/if}
 
-      <CampaignFile
-        {d}
-        onloaded={(loaded) => {
-          // The file's campaign is open now. The address may still name a session of the one before (`page` is the new
-          // campaign's already), and a reload would open that one again.
-          if (loaded.campaign && home && home !== loaded.campaign.id) goTo(undefined);
-        }}
-      />
+      <CampaignFile {d} />
     </section>
 
     <!-- Drawn afresh for another page and after a file: a text half typed belongs to the page it was typed in. -->
@@ -334,14 +327,14 @@
           {/if}
         </section>
 
-        <nav class="parts" aria-label={d.parts}>
+        <nav class="line-tabs" aria-label={d.parts}>
           {#if onAbout}<a href={hrefOf(page)} aria-current={part ? undefined : 'page'}>{d.partyTab}</a>{/if}
           {#each page.parts as one (one.id)}
             <a href={hrefOf(page, one.id)} aria-current={part?.id === one.id ? 'page' : undefined}>
               {one.title || d.newPart}
             </a>
           {/each}
-          <button type="button" onclick={createPart}>{d.addPart}</button>
+          <button type="button" class="plus" onclick={createPart}>{d.addPart}</button>
         </nav>
 
         {#if part}
@@ -468,14 +461,6 @@
     flex: 1 1 16rem;
   }
 
-  .add {
-    padding: 0 0.5rem;
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   select,
   input {
     width: 100%;
@@ -523,49 +508,12 @@
 
   .list a[aria-current] {
     background: var(--accent-soft);
-    box-shadow: inset 0 0 0 2px var(--accent);
+    color: var(--accent);
   }
 
   .list small {
     color: var(--ink-muted);
     font-size: 0.875rem;
-  }
-
-  .parts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-  }
-
-  .parts :is(a, button) {
-    display: inline-flex;
-    align-items: center;
-    max-width: 100%;
-    min-height: var(--tap);
-    padding: 0.25rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 1.375rem;
-    background: var(--surface);
-    color: inherit;
-    font-weight: 600;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-  }
-
-  .parts a:hover {
-    background: var(--hover);
-  }
-
-  .parts a[aria-current] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .parts button {
-    border-style: dashed;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .hint {

@@ -37,11 +37,19 @@
 </script>
 
 <span class="stepper" role="group" aria-label={name}>
-  <button type="button" aria-label={`${name}: ${t.fewer}`} disabled={disabled || !canLess} onclick={onless}>−</button>
+  <button
+    type="button"
+    class="boxed"
+    aria-label={`${name}: ${t.fewer}`}
+    disabled={disabled || !canLess}
+    onclick={onless}
+  >
+    −
+  </button>
   {#if onpick}
     <button
       type="button"
-      class="pick"
+      class="boxed pick"
       aria-label={pickLabel}
       disabled={disabled || (!canLess && !pickAlways)}
       onclick={onpick}
@@ -51,7 +59,15 @@
   {:else}
     <b aria-live="polite">{text}</b>
   {/if}
-  <button type="button" aria-label={`${name}: ${t.more}`} disabled={disabled || !canMore} onclick={onmore}>+</button>
+  <button
+    type="button"
+    class="boxed"
+    aria-label={`${name}: ${t.more}`}
+    disabled={disabled || !canMore}
+    onclick={onmore}
+  >
+    +
+  </button>
 </span>
 
 <style>

@@ -37,7 +37,7 @@ test('a character made on the laptop shows on the iPad, read only while open the
 
   // The laptop: the code, a new character, a note; the top bar says Synced once it went out.
   await connect(laptop, 'Laptop');
-  await expect(laptop.getByRole('heading', { name: 'Synced with your code' })).toBeVisible();
+  await expect(laptop.getByRole('heading', { name: 'Synced', exact: true })).toBeVisible();
   await laptop.getByRole('button', { name: 'New character' }).click();
   await laptop
     .getByRole('dialog', { name: 'Source selection' })
@@ -52,7 +52,7 @@ test('a character made on the laptop shows on the iPad, read only while open the
 
   // The iPad: the code brings the character; open on the laptop, it asks, and Read only shows the laptop's note.
   await connect(ipad, 'iPad');
-  const card = ipad.locator('.characters li').first();
+  const card = ipad.locator('.characters .slab').first();
   await expect(card).toContainText('open on Laptop');
   await card.locator('a.card').click();
   const asked = ipad.getByRole('dialog', { name: 'Open on Laptop' });
@@ -114,11 +114,14 @@ test('with auto sync off, a change stays on this device until Sync now sends it'
   await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
   await expect(page.getByText('✓ Synced', { exact: true })).toBeVisible({ timeout: SYNCED });
 
-  // The switch off; a try-out on the sheet says it is saved on this device only, and nothing goes out.
+  // The switch (in the devices window) off; a try-out on the sheet says it is saved on this device only, and nothing goes out.
   await page.getByRole('link', { name: '← Characters' }).click();
-  const auto = page.getByRole('switch', { name: 'Sync automatically' });
+  const devices = page.getByRole('dialog', { name: 'Your devices' });
+  const auto = devices.getByRole('switch', { name: 'Sync automatically' });
+  await page.getByRole('button', { name: 'Devices' }).click();
   await auto.click();
   await expect(auto).toHaveAttribute('aria-checked', 'false');
+  await devices.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('heading', { name: 'Syncs when you say so' })).toBeVisible();
   const sent = puts();
   await page.locator('.characters a.card').first().click();
@@ -128,7 +131,7 @@ test('with auto sync off, a change stays on this device until Sync now sends it'
   await notes.blur();
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible({ timeout: SYNCED });
   await page.getByRole('link', { name: '← Characters' }).click();
-  await expect(page.locator('.characters li').first()).toContainText('only on this device so far');
+  await expect(page.locator('.characters .slab').first()).toContainText('only on this device so far');
   await expect(page.getByText(/^1 character changed here/)).toBeVisible();
 
   // Sync now, keeping it here: still nothing out. Then sending it.
@@ -138,17 +141,19 @@ test('with auto sync off, a change stays on this device until Sync now sends it'
   await window.getByRole('combobox').selectOption('keep');
   await window.getByRole('button', { name: 'Sync now' }).click();
   await expect(window).toBeHidden();
-  await expect(page.getByText(/^1 character changed here · last sync/)).toBeVisible();
+  await expect(page.getByText(/^1 character changed here\. Last sync/)).toBeVisible();
   expect(puts()).toBe(sent);
   await syncNow.click();
   await window.getByRole('button', { name: 'Sync now' }).click();
-  await expect(page.locator('.characters li').first()).toContainText('☁ synced');
+  await expect(page.locator('.characters .slab').first()).toContainText(', synced');
   expect(puts()).toBe(sent + 1);
 
   // Back on: nothing waits, so no question; it syncs by itself again.
+  await page.getByRole('button', { name: 'Devices' }).click();
   await auto.click();
   await expect(auto).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('heading', { name: 'Synced with your code' })).toBeVisible({ timeout: SYNCED });
+  await devices.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('heading', { name: 'Synced', exact: true })).toBeVisible({ timeout: SYNCED });
   await expect(syncNow).toBeHidden();
   expect(errors).toEqual([]);
   await context.close();

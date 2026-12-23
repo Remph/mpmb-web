@@ -85,10 +85,8 @@
   /* On a line of its own under the phase it is in. */
   .next {
     padding-block: 0.375rem;
-    border-color: var(--hp);
     color: var(--hp);
     overflow-wrap: anywhere;
-    font-weight: 700;
   }
 
   .quiet + .next {

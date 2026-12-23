@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings } from './settings.ts';
 
 const NO_TURNS = { on: false, campaign: null, cast: {} };
-const rest = { openCampaign: null, openPage: null, party: [], blocks: 'one', rollEach: false, turns: NO_TURNS };
+const rest = {
+  openCampaign: null,
+  openPage: null,
+  openMonster: null,
+  openEncounter: null,
+  party: [],
+  blocks: 'one',
+  rollEach: false,
+  turns: NO_TURNS,
+};
 
 describe('the area settings', () => {
   it('start with metres, no dice, no party and one stat block', () => {
@@ -21,18 +30,27 @@ describe('the area settings', () => {
     expect(parseSettings(stored)).toEqual({
       units: 'm',
       dice: false,
-      openCampaign: null,
-      openPage: null,
+      ...rest,
       party: ['Ana', 'Bo'],
       blocks: 'all',
       rollEach: true,
-      turns: NO_TURNS,
     });
   });
 
   it('keep which campaign is open', () => {
     expect(parseSettings('{"openCampaign":"camp:1"}').openCampaign).toBe('camp:1');
     expect(parseSettings('{"openCampaign":7}').openCampaign).toBeNull();
+  });
+
+  it('keep the monster and the encounter last looked at', () => {
+    expect(parseSettings('{"openMonster":"srd:wolf","openEncounter":"enc:1"}')).toMatchObject({
+      openMonster: 'srd:wolf',
+      openEncounter: 'enc:1',
+    });
+    expect(parseSettings('{"openMonster":3,"openEncounter":{}}')).toMatchObject({
+      openMonster: null,
+      openEncounter: null,
+    });
   });
 
   it('keep who plays whom per campaign, and drop what isn’t a name', () => {

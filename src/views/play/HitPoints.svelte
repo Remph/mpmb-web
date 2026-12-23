@@ -195,7 +195,7 @@
       {#if ac}
         <button
           type="button"
-          class="ac"
+          class="boxed ac"
           aria-haspopup="dialog"
           aria-label={ac.name}
           {disabled}
@@ -213,7 +213,7 @@
       {/if}
       <button
         type="button"
-        class="primary"
+        class="hurt"
         {disabled}
         onclick={() => {
           lowersMax = false;
@@ -222,7 +222,7 @@
       >
         <b aria-hidden="true">−</b><small>{t.damage}</small>
       </button>
-      <button type="button" {disabled} onclick={() => openHeal()}>
+      <button type="button" class="heal" {disabled} onclick={() => openHeal()}>
         <b aria-hidden="true">+</b><small>{t.heal}</small>
       </button>
     </div>
@@ -254,7 +254,7 @@
     <div class="buttons">
       <button
         type="button"
-        class="primary"
+        class="hurt"
         {disabled}
         onclick={() => {
           lowersMax = false;
@@ -263,8 +263,8 @@
       >
         {t.damage}
       </button>
-      <button type="button" {disabled} onclick={() => openHeal()}>{t.heal}</button>
-      <button type="button" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
+      <button type="button" class="heal" {disabled} onclick={() => openHeal()}>{t.heal}</button>
+      <button type="button" class="temp-hp" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
     </div>
     {#if hp.hitDice.length}<HitDice dice={hp.hitDice} {disabled} {change} {t} />{/if}
     {#if dying}{@render deathSaves()}{/if}
@@ -388,7 +388,7 @@
 
   .temp {
     padding: 0.125rem 0.5rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--temp-soft);
     color: var(--temp);
     font-weight: 700;
@@ -488,8 +488,6 @@
 
   .lowered button {
     padding: 0 0.625rem;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .lowers {
@@ -532,16 +530,8 @@
     white-space: nowrap;
   }
 
-  .buttons .primary {
+  .buttons .hurt {
     flex-grow: 1.5;
-  }
-
-  /* Red, also under the pointer: the shared hover rule would turn it purple. */
-  .buttons .primary,
-  .buttons .primary:not(:disabled):hover {
-    border-color: var(--hp);
-    background: var(--hp);
-    color: var(--on-hp);
   }
 
   .death {
@@ -596,7 +586,7 @@
     margin-left: 0.25rem;
     padding: 0 0.3125rem;
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 999px;
+    border-radius: 0.375rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-size: 0.75rem;
@@ -702,13 +692,6 @@
     font-weight: 700;
   }
 
-  .strip-buttons .primary,
-  .strip-buttons .primary:not(:disabled):hover {
-    border-color: var(--hp);
-    background: var(--hp);
-    color: var(--on-hp);
-  }
-
   /* AC in its tile's colours, so it reads as the same number as on a laptop. */
   .strip-buttons .ac,
   .strip-buttons .ac:not(:disabled):hover {
@@ -737,24 +720,30 @@
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 0 0.875rem;
     margin: 0.375rem 0 0;
   }
 
+  /* What is on, by name: a green dot before what helps, a red one before a condition. */
   .active .on {
-    padding: 0 0.5rem;
-    border: 1px solid transparent;
-    border-radius: 1rem;
-    background: var(--accent-soft);
-    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
     font-size: 0.8125rem;
     font-weight: 700;
   }
 
-  .active .on.bad {
-    border-color: var(--hp);
-    background: var(--surface);
-    color: var(--hp);
+  .active .on::before {
+    content: '';
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+
+  .active .on.bad::before {
+    background: var(--hp);
   }
 
   .strip .lowered,

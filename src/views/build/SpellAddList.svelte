@@ -78,7 +78,7 @@
         <li>
           <button
             type="button"
-            class="name"
+            class="boxed name"
             aria-label={fill(t.spellsInfoLabel, { name: spell.name })}
             onclick={() => oninfo(spell)}
           >
@@ -134,13 +134,6 @@
     padding: 0 0.75rem;
   }
 
-  .chips button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 700;
-  }
-
   ul {
     margin: 0;
     padding: 0;
@@ -194,16 +187,18 @@
     font-weight: 700;
   }
 
+  /* A command like "+ Condition", though it stays pressed: a whole list of boxes would drown the spells' names. */
   .toggle {
     flex: none;
     padding: 0 0.75rem;
+    border-color: transparent;
+    background: none;
     color: var(--accent);
     font-weight: 700;
     white-space: nowrap;
   }
 
   .toggle.on {
-    border-color: var(--accent);
     background: var(--accent-soft);
   }
 

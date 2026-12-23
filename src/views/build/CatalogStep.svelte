@@ -26,9 +26,11 @@
     onselect: (value: string) => void;
     detail: Snippet;
     t: Texts;
+    /** In the guide for new players: its card above has the step's title already. */
+    guided?: boolean;
   }
 
-  let { title, line, searchLabel, items, selected, onselect, detail, t }: Props = $props();
+  let { title, line, searchLabel, items, selected, onselect, detail, t, guided = false }: Props = $props();
   /** From this many entries a search field helps (MPMB's SRD has nine species; add-ons bring more). */
   const SEARCH_FROM = 9;
   let query = $state('');
@@ -49,7 +51,7 @@
 </script>
 
 <section class="card">
-  <h2>{title}</h2>
+  {#if !guided}<h2>{title}</h2>{/if}
   <p class="line">{line}</p>
   <div class="catalog">
     <div class="list">
@@ -61,8 +63,7 @@
           <li>
             <button
               type="button"
-              class="entry"
-              class:on={item.value === selected}
+              class="entry option-row"
               aria-pressed={item.value === selected}
               onclick={() => select(item.value)}
             >
@@ -97,7 +98,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -109,7 +110,7 @@
   .catalog {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    gap: 0.75rem;
+    gap: 1.25rem;
     align-items: start;
   }
 
@@ -126,8 +127,6 @@
   }
 
   ul {
-    display: grid;
-    gap: 0.375rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -137,15 +136,10 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    width: 100%;
-    min-height: 56px;
-    padding: 0.375rem 0.75rem;
-    text-align: left;
   }
 
-  .entry.on {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .entry b {
+    font-size: 1.0625rem;
   }
 
   .text {
@@ -180,16 +174,16 @@
     position: sticky;
     top: calc(0.75rem + var(--turn-top));
     min-width: 0;
-    padding: 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--line);
   }
 
   /* What the steps put into the details (their snippet): the same look for species and backgrounds. */
   .detail :global(h3) {
     margin: 0;
-    font-size: 1.125rem;
+    font-size: 1.75rem;
     font-weight: 800;
+    line-height: 1.15;
   }
 
   .detail :global(.meta) {
@@ -214,13 +208,6 @@
 
   .detail :global(.chips button) {
     padding: 0 0.75rem;
-  }
-
-  .detail :global(.chips button[aria-pressed='true']) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .detail :global(.traits) {
@@ -275,6 +262,8 @@
     .detail {
       position: static;
       order: -1;
+      padding: 0;
+      border: 0;
     }
   }
 </style>

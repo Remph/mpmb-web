@@ -152,7 +152,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -164,15 +164,12 @@
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    gap: 0.75rem;
+    gap: 1.5rem 2rem;
     align-items: start;
   }
 
   .tile {
     min-width: 0;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
   }
 
   h3 {

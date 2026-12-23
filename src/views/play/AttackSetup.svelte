@@ -72,7 +72,7 @@
 
 <button
   type="button"
-  class="chip"
+  class="boxed chip"
   class:odd
   aria-haspopup="dialog"
   aria-label={fill(t.attackSetupLabel, { name, state: label })}
@@ -165,7 +165,7 @@
   .chip {
     min-height: 32px;
     padding: 0 0.625rem;
-    border-radius: 16px;
+    border-radius: 0.5rem;
     color: var(--ink-muted);
     font-size: 0.8125rem;
     font-weight: 600;
@@ -206,14 +206,7 @@
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0 0.625rem;
-    border-radius: 22px;
-  }
-
-  .choice[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
+    border-radius: 0.5rem;
   }
 
   .bonuses {

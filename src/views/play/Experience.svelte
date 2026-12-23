@@ -94,6 +94,5 @@
 
   button {
     flex: none;
-    font-weight: 600;
   }
 </style>

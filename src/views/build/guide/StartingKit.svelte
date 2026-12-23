@@ -107,7 +107,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -149,7 +149,7 @@
   }
 
   .option.on {
-    border: 2px solid var(--accent);
+    border-color: transparent;
     background: var(--accent-soft);
   }
 

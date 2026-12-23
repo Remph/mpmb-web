@@ -19,8 +19,15 @@ import {
 
 /** WCAG AA for normal text. */
 const READABLE = 4.5;
+/** The same for large letters: from 24 px, or from about 19 px in bold. */
+const READABLE_LARGE = 3;
 /** The share of --ok in the tint behind a full spell count (SpellsStep's `.chip.full`). */
 const OK_TINT = 0.18;
+/** The share of --accent in the companion bar while the character is in a form (CompanionBar's `.bar.in-form`). */
+const FORM_TINT = 0.12;
+
+/** The share of --ink in the ground of the row looked at in a fight (FightScreen's `.row.shown`). */
+const LOOKED_AT_TINT = 0.07;
 
 // The colour stops of a linear gradient: "linear-gradient(100deg, #48309a, #7448ad 55%)" matches with the stops
 // inside; the "radial-gradient(1px 1px at 8% 30%, #fff6d0 50%)" of a star doesn't.
@@ -219,7 +226,10 @@ describe('theme colours in app.css', () => {
         expect(contrast(c('ok'), c(background)), `--ok on --${background}`).toBeGreaterThanOrEqual(READABLE);
       });
       expect(contrast(c('on-accent'), c('accent'))).toBeGreaterThanOrEqual(READABLE);
+      // Grey words with the pointer on them: a spell's spent free cast ("1× used").
+      expect(contrast(c('ink-muted'), c('hover')), '--ink-muted on --hover').toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('accent'), c('accent-soft'))).toBeGreaterThanOrEqual(READABLE);
+      expect(contrast(c('danger'), c('accent-soft')), '--danger on --accent-soft').toBeGreaterThanOrEqual(READABLE);
       // Build: "Done ✓" on a step's lilac note box, and a full spell count ("2 of 2") on its own green tint.
       expect(contrast(c('ok'), c('accent-soft')), '--ok on --accent-soft').toBeGreaterThanOrEqual(READABLE);
       ['paper', 'surface'].forEach((card) =>
@@ -234,6 +244,8 @@ describe('theme colours in app.css', () => {
       // A raised maximum on the hit point card: "/ 97" and "Max raised by 5" in --temp, "· normally 92" muted.
       expect(contrast(c('temp'), c('hp-soft')), '--temp on --hp-soft').toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('ink-muted'), c('hp-soft')), '--ink-muted on --hp-soft').toBeGreaterThanOrEqual(READABLE);
+      // Buttons made of words there: "+ Condition" in a fight, "End" beside a raised maximum.
+      expect(contrast(c('accent'), c('hp-soft')), '--accent on --hp-soft').toBeGreaterThanOrEqual(READABLE);
       ['pp', 'gp', 'ep', 'sp', 'cp'].forEach((coin) =>
         expect(contrast(c(coin), c(`${coin}-soft`))).toBeGreaterThanOrEqual(READABLE),
       );
@@ -253,11 +265,50 @@ describe('theme colours in app.css', () => {
         });
       });
     }
+    // With sheet colours: the name, the way back and the small text on the glow at its strongest.
+    it(`keeps the top bar's letters readable on the glow of every sheet colour (${theme}, ${mode})`, () => {
+      const strength = parseInt(tokens['--glow'] ?? '', 10) / 100;
+      const letters = { name: tokens['--on-bar'] ?? c('ink'), small: c('on-glow-muted') };
+      for (const sheet of SHEET_COLORS) {
+        for (const ground of sky.length ? sky : [c('surface')]) {
+          const glow = mix(c(`fill-${sheet}`), strength, ground);
+          Object.entries(letters).forEach(([what, ink]) =>
+            expect(contrast(ink, glow), `${what} on ${sheet}`).toBeGreaterThanOrEqual(READABLE),
+          );
+        }
+      }
+    });
+    // The Sheet menu's window: its large bold words in the accent and the lines under them, on its glow's brightest part.
+    it(`keeps the Sheet menu readable on the glow of every sheet colour (${theme}, ${mode})`, () => {
+      const strength = parseInt(tokens['--window-glow'] ?? '', 10) / 100;
+      for (const sheet of SHEET_COLORS) {
+        const glow = mix(c(`sheet-${sheet}`), strength, c('surface'));
+        expect(contrast(c(`sheet-${sheet}`), glow), `words on ${sheet}`).toBeGreaterThanOrEqual(READABLE_LARGE);
+        const line = mix(c('ink'), 0.5, c('ink-muted'));
+        expect(contrast(line, glow), `lines on ${sheet}`).toBeGreaterThanOrEqual(READABLE);
+      }
+    });
     // A magic item's rarity tag in the Lager: its word on its own ground.
     it(`keeps the rarity tags readable (${theme}, ${mode})`, () => {
       ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact'].forEach((rarity) =>
         expect(contrast(c(`rarity-${rarity}`), c(`rarity-${rarity}-soft`)), rarity).toBeGreaterThanOrEqual(READABLE),
       );
+      // A handed-out item's window glows in it: the grey lines stand on the glow, the word on its faded end.
+      ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact'].forEach((rarity) => {
+        expect(contrast(c('ink-muted'), c(`rarity-${rarity}-soft`)), rarity).toBeGreaterThanOrEqual(READABLE);
+        expect(contrast(c(`rarity-${rarity}`), c('surface')), rarity).toBeGreaterThanOrEqual(READABLE);
+      });
+      // The plain glow of an item nobody knows the rarity of.
+      expect(contrast(c('ink-muted'), c('accent-soft'))).toBeGreaterThanOrEqual(READABLE);
+    });
+    // The fight's order (FightScreen's `.row`): its small print on the row that has the turn and on the one looked at.
+    it(`keeps the fight's marked rows readable (${theme}, ${mode})`, () => {
+      const lookedAt = mix(c('ink'), LOOKED_AT_TINT, c('surface'));
+      expect(contrast(c('accent'), c('accent-soft')), 'the name of whose turn it is').toBeGreaterThanOrEqual(READABLE);
+      ['ink', 'ink-muted', 'stat-init', 'stat-dc', 'hp'].forEach((letters) => {
+        expect(contrast(c(letters), c('accent-soft')), `${letters} on the turn`).toBeGreaterThanOrEqual(READABLE);
+        expect(contrast(c(letters), lookedAt), `${letters} on the one looked at`).toBeGreaterThanOrEqual(READABLE);
+      });
     });
     // A sheet colour takes the accent's place: as text on the cards and its wash, and under the button text.
     SHEET_COLORS.forEach((sheet) =>
@@ -266,7 +317,19 @@ describe('theme colours in app.css', () => {
         expect(contrast(accent, c('surface'))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(accent, c('paper'))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(accent, c(`sheet-${sheet}-soft`))).toBeGreaterThanOrEqual(READABLE);
+        // The grey second line of a chosen row, which stands on the wash (app.css, `.option-row` and `aria-pressed`).
+        expect(contrast(c('ink-muted'), c(`sheet-${sheet}-soft`)), 'grey on a chosen row').toBeGreaterThanOrEqual(
+          READABLE,
+        );
+        expect(contrast(accent, c('hp-soft')), 'words on the hit point card').toBeGreaterThanOrEqual(READABLE);
+        // The companion bar's own words are --ink: a form's stronger tint is too strong for the accent.
+        const formBar = mix(accent, FORM_TINT, c(`sheet-${sheet}-soft`));
+        expect(contrast(c('ink'), formBar), 'words on the bar of a form').toBeGreaterThanOrEqual(READABLE);
         expect(contrast(c('on-accent'), accent)).toBeGreaterThanOrEqual(READABLE);
+        // The grey lines of a handed-out item's window when nobody knows the rarity: they start below the title, where
+        // the glow is weaker than at its corner.
+        const glow = mix(c(`sheet-${sheet}-soft`), 0.8, c('surface'));
+        expect(contrast(c('ink-muted'), glow), 'grey on the plain glow').toBeGreaterThanOrEqual(READABLE);
       }),
     );
   });

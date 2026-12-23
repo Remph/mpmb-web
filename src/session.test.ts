@@ -7,6 +7,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ui } from './texts/both.ts';
 import { SHEET_ID } from './engine/sheet-id.ts';
+import { DEFAULT_ULT } from './homebrew/ult.ts';
 import type { Session } from './session.svelte.ts';
 import { makeBackup } from './store/backup.ts';
 import { CharacterStore, describeCharacter } from './store/characters.ts';
@@ -899,6 +900,52 @@ describe('backups and the reminder', () => {
     await answer(session, 'restore');
     await restoring;
     expect(session.characters[0]?.lastBackup).toBe('2026-11-01T10:00:00.000Z');
+  });
+});
+
+describe('the spot of the face in the portrait', () => {
+  const PORTRAIT = { src: 'data:image/jpeg;base64,AAAA', thumb: 'data:image/jpeg;base64,BBBB' };
+  const FACE = { x: 0.4, y: 0.6 };
+  const ULT = { ult: { ...DEFAULT_ULT, name: 'Storm', charges: 3 } };
+
+  /** A session with one character, Anna, who has a portrait, a picked spot and other homebrew. */
+  async function withFace(): Promise<{ session: Awaited<ReturnType<typeof startSession>>; id: string }> {
+    const session = await startSession();
+    const data = { ...sheetOf('Anna'), images: { portrait: PORTRAIT } };
+    const meta = describeCharacter(data, NO_ADD_ONS, null);
+    const anna = { meta: { ...meta, homebrew: { ...ULT, face: FACE } }, data };
+    const restoring = session.restore(new File([JSON.stringify(makeBackup([anna], SHEET_ID))], 'backup.json'));
+    await answer(session, 'restore');
+    await restoring;
+    expect(session.characters[0]?.homebrew).toEqual({ ...ULT, face: FACE });
+    return { session, id: meta.id };
+  }
+
+  test('goes with the portrait: another one, or none, starts at the usual spot', async () => {
+    const { session, id } = await withFace();
+    await session.open(id);
+    await session.setImage('symbol', null);
+    expect(session.current?.meta.homebrew).toEqual({ ...ULT, face: FACE });
+    await session.setImage('portrait', null);
+    expect(session.current?.meta.homebrew).toEqual(ULT);
+    expect(session.characters[0]?.homebrew).toEqual(ULT);
+  });
+
+  test('goes when an imported PDF replaces the character with another portrait', async () => {
+    const { session } = await withFace();
+    const importing = session.importPdfs([pdf(sheetOf('Anna', 'Wizard 4'))]);
+    await answer(session, 'replace');
+    await importing;
+    expect(session.characters).toHaveLength(1);
+    expect(session.characters[0]?.homebrew).toEqual(ULT);
+  });
+
+  test('is not saved over a character another device has taken over', async () => {
+    const { session, id } = await withFace();
+    await session.open(id);
+    if (session.current) session.current.status = 'readonly';
+    await session.setFace({ x: 0.1, y: 0.1 });
+    expect(session.characters[0]?.homebrew).toEqual({ ...ULT, face: FACE });
   });
 });
 

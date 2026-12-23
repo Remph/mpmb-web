@@ -654,6 +654,8 @@
     --p-line: #999;
     --p-faint: #ccc;
     --p-accent: #3d3290;
+    /* The parts the screen shows too (RichText) take the theme's accent: on paper it is this sheet's. */
+    --accent: var(--p-accent);
     color: var(--p-ink);
     background: #fff;
     font-family: var(--font);
@@ -1061,7 +1063,10 @@
     color: var(--p-accent);
   }
 
+  /* An outlined box here: as a block of its own it moves to the next line as a whole instead of being cut in two. */
   .flow :global(.usage) {
+    display: inline-block;
+    color: var(--accent);
     padding: 0 0.8mm;
     border: 0.5pt solid var(--p-line);
     border-radius: 1mm;

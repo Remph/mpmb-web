@@ -18,7 +18,7 @@
   let { label, text, small = '', damage = false, onroll }: Props = $props();
 </script>
 
-<button type="button" class="badge" class:damage aria-label={label} onclick={(ev) => onroll(ev.currentTarget)}>
+<button type="button" class="boxed badge" class:damage aria-label={label} onclick={(ev) => onroll(ev.currentTarget)}>
   {text}{#if small}{' '}<small>{small}</small>{/if}
 </button>
 

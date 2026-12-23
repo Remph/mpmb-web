@@ -60,9 +60,11 @@
     updated: string;
     disabled: boolean;
     t: Texts;
+    /** In the guide for new players: its card above has the step's title already. */
+    guided?: boolean;
   }
 
-  let { load, apply, loadOwn, writeOwn, fields, characterId, updated, disabled, t }: Props = $props();
+  let { load, apply, loadOwn, writeOwn, fields, characterId, updated, disabled, t, guided = false }: Props = $props();
 
   let info = $state<SpellsInfo | null>(null);
   let drafts = $state<Record<string, SpellDraft>>({});
@@ -315,7 +317,7 @@
     {#if spell}
       <button
         type="button"
-        class="name"
+        class="boxed name"
         aria-label={fill(t.spellsInfoLabel, { name: spell.name })}
         onclick={() => (reading = spell)}
       >
@@ -346,7 +348,7 @@
 
 {#snippet more(open: number, start: AddFilter)}
   {#if open > 0 && !wide.current}
-    <button type="button" class="more" disabled={disabled || busy} onclick={() => (adding = { start })}>
+    <button type="button" class="boxed more" disabled={disabled || busy} onclick={() => (adding = { start })}>
       {counted(t.spellsMoreToChooseOne, t.spellsMoreToChoose, open)}
     </button>
   {:else if open > 0}
@@ -360,7 +362,7 @@
     {#if spell}
       <button
         type="button"
-        class="name"
+        class="boxed name"
         aria-label={fill(t.spellsInfoLabel, { name: spell.name })}
         onclick={() => (reading = spell)}
       >
@@ -399,7 +401,7 @@
           {#if spell}
             <button
               type="button"
-              class="name"
+              class="boxed name"
               aria-label={fill(t.spellsInfoLabel, { name })}
               onclick={() => (reading = spell)}
             >
@@ -444,7 +446,7 @@
       {#each others as other (other.name)}
         <button
           type="button"
-          class="chip-add"
+          class="plus"
           aria-label={fill(t.ownSpellReuseLabel, { name: other.name })}
           disabled={disabled || busy}
           onclick={() => toggleOwn(ownSpellKey(other.name))}
@@ -454,7 +456,7 @@
       {/each}
     </p>
   {/if}
-  <button type="button" class="more own-add" disabled={disabled || busy} onclick={() => (editing = { spell: null })}>
+  <button type="button" class="plus flush" disabled={disabled || busy} onclick={() => (editing = { spell: null })}>
     {t.ownSpellAdd}
   </button>
 {/snippet}
@@ -559,15 +561,15 @@
   </p>
 {/snippet}
 
-<section class="card" aria-labelledby="spells-title">
+<section class="card" aria-label={t.buildSpellsStep}>
   <header class="head">
     <div>
-      <h2 id="spells-title">{t.buildSpellsStep}</h2>
+      {#if !guided}<h2>{t.buildSpellsStep}</h2>{/if}
       <p class="line">{t.spellsStepLine}</p>
     </div>
     {#if numbers?.dc || numbers?.attack}
       <div class="numbers">
-        {#if numbers.dc}<span class="badge"><small>{t.spellSaveDcShort}</small>{numbers.dc}</span>{/if}
+        {#if numbers.dc}<span class="badge dc"><small>{t.spellSaveDcShort}</small>{numbers.dc}</span>{/if}
         {#if numbers.attack}<span class="badge"><small>{t.spellAttackShort}</small>{numbers.attack}</span>{/if}
       </div>
     {/if}
@@ -689,7 +691,7 @@
             {#if state === 'open' && !wide.current}
               <button
                 type="button"
-                class="more"
+                class="boxed more"
                 disabled={disabled || busy}
                 onclick={() => {
                   addMode = 'prepare';
@@ -728,7 +730,7 @@
                   <li>
                     <button
                       type="button"
-                      class="more pick"
+                      class="boxed more pick"
                       disabled={disabled || busy}
                       onclick={() => (bonusPicking = i)}
                     >
@@ -786,7 +788,7 @@
       {#if !phone.current}{@render status()}{/if}
       <div class="acts">
         {#if !wide.current && addable}
-          <button type="button" class="add" disabled={disabled || busy} onclick={() => (adding = { start: null })}>
+          <button type="button" class="add plus" disabled={disabled || busy} onclick={() => (adding = { start: null })}>
             {t.spellsAddOpen}
           </button>
         {/if}
@@ -845,7 +847,7 @@
           {#if spell}
             <button
               type="button"
-              class="name"
+              class="boxed name"
               aria-label={fill(t.spellsInfoLabel, { name: spell.name })}
               onclick={() => (reading = spell)}
             >
@@ -935,7 +937,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -961,19 +963,23 @@
     place-items: center;
     min-width: 4.5rem;
     padding: 0.125rem 0.5rem;
-    border: 2px solid var(--accent);
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--accent-soft);
     color: var(--accent);
     font-size: 1.25rem;
     font-weight: 800;
     line-height: 1.15;
   }
 
+  /* The colours of the play view's Spell DC tile. */
+  .badge.dc {
+    background: var(--stat-dc-soft);
+    color: var(--stat-dc);
+  }
+
   .badge small {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   .sources {
@@ -986,16 +992,30 @@
   .source {
     display: grid;
     min-height: 48px;
-    padding: 0.25rem 0.75rem;
+    /* On the right as much as the chosen one's slant takes, so that choosing another moves none of them. */
+    padding: 0.25rem 1.5rem 0.25rem 0.75rem;
     border-radius: 0.5rem;
     text-align: left;
     line-height: 1.25;
   }
 
+  /* The chosen one is a slab in the sheet's colour: another shape too, so it doesn't rely on the colour alone. */
   .source[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    box-shadow: inset 0 -3px 0 var(--accent);
+    border-color: transparent;
+    border-radius: 0;
+    background: var(--fill);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 0.875rem) 100%, 0 100%);
+    color: var(--on-fill);
+  }
+
+  .source[aria-pressed='true']:hover {
+    background: var(--fill);
+  }
+
+  /* Inside: an outline around the slab would be cut off with its corner. */
+  .source[aria-pressed='true']:focus-visible {
+    outline-color: var(--on-fill);
+    outline-offset: -5px;
   }
 
   .source small {
@@ -1018,6 +1038,20 @@
     background: var(--danger);
   }
 
+  .source[aria-pressed='true'] small {
+    color: var(--on-fill-muted);
+  }
+
+  /* On the slab green and red would both fade: full or empty says it. */
+  .source[aria-pressed='true'] .dot {
+    border: 2px solid var(--on-fill);
+    background: var(--on-fill);
+  }
+
+  .source[aria-pressed='true'] .dot.open {
+    background: none;
+  }
+
   .sr {
     position: absolute;
     width: 1px;
@@ -1029,7 +1063,7 @@
 
   .panes {
     display: grid;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .panes.split {
@@ -1040,13 +1074,12 @@
   .chosen,
   .adder {
     min-width: 0;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
   }
 
   /* The add list stays in view while the chosen spells scroll by. */
   .adder {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--line);
     position: sticky;
     top: calc(0.75rem + var(--turn-top));
     max-height: calc(100dvh - 7rem - var(--turn-top));
@@ -1071,14 +1104,13 @@
     padding-bottom: 0.25rem;
     border-bottom: 1px solid var(--line);
     color: var(--ink-muted);
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 0.8125rem;
   }
 
   .chip {
     padding: 0 0.5rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-size: 0.8125rem;
@@ -1146,26 +1178,12 @@
     color: var(--stat-speed);
   }
 
-  .more.own-add {
-    color: var(--accent);
-    font-weight: 700;
-    text-align: center;
-  }
-
   .reuse {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
     margin: 0.5rem 0 0;
-  }
-
-  .chip-add {
-    min-height: var(--tap);
-    padding: 0 0.75rem;
-    border-radius: 22px;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .icon {
@@ -1181,7 +1199,7 @@
     min-height: 48px;
     margin: 0.5rem 0 0;
     padding: 0.5rem 0.75rem;
-    border: 1px dashed var(--line);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
     background: none;
     color: var(--ink-muted);
@@ -1246,12 +1264,6 @@
     margin-left: auto;
   }
 
-  .bar .add {
-    border-style: dashed;
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   dl {
     display: grid;
     grid-template-columns: max-content 1fr;
@@ -1273,9 +1285,6 @@
   }
   .change {
     flex: none;
-    padding: 0 0.75rem;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .more.pick {
@@ -1332,16 +1341,18 @@
     height: 1.375rem;
   }
 
+  /* A command like "+ Condition", though it stays pressed: a whole list of boxes would drown the spells' names. */
   .picks .toggle {
     flex: none;
     padding: 0 0.75rem;
+    border-color: transparent;
+    background: none;
     color: var(--accent);
     font-weight: 700;
     white-space: nowrap;
   }
 
   .picks .toggle.on {
-    border-color: var(--accent);
     background: var(--accent-soft);
   }
 

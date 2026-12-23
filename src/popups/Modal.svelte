@@ -57,6 +57,10 @@
     title: string;
     /** A small line over the title: whose window it is ("MPMB asks"). Part of the window's name. */
     eyebrow?: string;
+    /** What the window is, read aloud before a title that only names whose it is (the Sheet menu). */
+    spoken?: string;
+    /** The sheet colour glows from the window's corner, as in the top bar, and the title is larger. */
+    glow?: boolean;
     /** A line under the title, at the top of the body. */
     sub?: string;
     /** Escape and the X: the pop-up's "cancel" answer. */
@@ -76,6 +80,11 @@
      * at that moment would press that button with their next space or Enter.
      */
     unasked?: boolean;
+    /**
+     * A window about one magic item: a large title on a glow in the item's rarity, by its classes in app.css ("rarity
+     * very-rare"). With 'plain' the glow has the app's accent. Its content paints with --tone.
+     */
+    loot?: string;
     children: Snippet;
     actions?: Snippet;
   }
@@ -83,6 +92,8 @@
   let {
     title,
     eyebrow = '',
+    spoken = '',
+    glow = false,
     sub = '',
     onescape,
     closeLabel,
@@ -91,6 +102,7 @@
     aboveTabBar = false,
     side = false,
     unasked = false,
+    loot = '',
     children,
     actions,
   }: Props = $props();
@@ -215,10 +227,12 @@
 
 <dialog
   bind:this={dialog}
+  class={loot && `loot ${loot}`}
   class:wide
   class:widest
   class:above-bar={aboveTabBar}
   class:side
+  class:glow
   class:again
   class:takes-over={takesOver}
   aria-labelledby={titleId}
@@ -226,7 +240,9 @@
   onclose={closed}
 >
   <h2 id={titleId}>
-    {#if eyebrow}<span class="eyebrow">{eyebrow}</span>{/if}{title}
+    {#if spoken}<span class="sr-only">{spoken}: </span>{/if}{#if eyebrow}<span class="eyebrow">
+        {eyebrow}
+      </span>{/if}{title}
   </h2>
   <div class="body">
     {#if sub}<p class="sub">{sub}</p>{/if}
@@ -243,7 +259,7 @@
   -->
   <button
     type="button"
-    class="close"
+    class="boxed close"
     aria-label={closeLabel}
     title={closeLabel}
     onpointerdown={xDown}
@@ -282,6 +298,24 @@
 
   dialog.wide {
     width: min(56rem, calc(100vw - 2rem));
+  }
+
+  /* The item's colour comes in from its drawing's corner and fades out into the window, as the sheet's in the top bar. */
+  dialog.loot {
+    --tone: var(--rarity, var(--accent));
+    width: min(34rem, calc(100vw - 2rem));
+    background: radial-gradient(120% 22rem at 85% 0, var(--rarity-soft, var(--accent-soft)), transparent) var(--surface);
+  }
+
+  dialog.loot > h2 {
+    padding-top: 1.25rem;
+    font-size: 1.75rem;
+    line-height: 1.15;
+  }
+
+  /* A sheet's own colour can be close to a rarity's ground (green on green); on its own ground it is readable. */
+  dialog.loot.rarity .eyebrow {
+    color: var(--ink-muted);
   }
 
   /*
@@ -329,8 +363,10 @@
     align-self: center;
     margin: 0;
     padding: 1rem 0.25rem 0.5rem 1.25rem;
-    font-size: 1.125rem;
-    line-height: 1.3;
+    font-family: var(--font-display, var(--font));
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.2;
     /* A typed name can be one long word, wider than a phone's window. */
     overflow-wrap: anywhere;
   }
@@ -339,10 +375,28 @@
     display: block;
     margin-bottom: 0.125rem;
     color: var(--accent);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Without a sheet colour (purple, or switched off) the window keeps its plain ground, like the top bar. */
+  :global([data-sheet]) dialog.glow {
+    background:
+      radial-gradient(
+        ellipse 38rem 26rem at 0 0,
+        color-mix(in srgb, var(--sheet) var(--window-glow), transparent),
+        transparent
+      ),
+      var(--surface);
   }
 
   .sub {
@@ -358,6 +412,7 @@
   }
 
   .actions {
+    --button-ink: var(--ink);
     grid-area: actions;
     display: flex;
     flex-wrap: wrap;
@@ -410,7 +465,8 @@
   @media (max-width: 699px) {
     dialog,
     dialog.wide,
-    dialog.widest {
+    dialog.widest,
+    dialog.loot {
       width: 100%;
       min-width: 0;
       max-width: 100%;
@@ -423,6 +479,11 @@
 
     h2 {
       padding: 0.875rem 0.25rem 0.5rem 1rem;
+    }
+
+    dialog.loot > h2 {
+      padding-top: 1rem;
+      font-size: 1.5rem;
     }
 
     .body {

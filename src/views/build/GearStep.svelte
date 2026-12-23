@@ -57,6 +57,11 @@
   const armourEntry = $derived(armour ? armourNamed(gear, armour) : null);
   const shield = $derived(readShield(fields));
   const rows = $derived(weaponRows(fields));
+  /** The filled rows and the first empty one: one way to add a weapon is enough. */
+  const shownRows = $derived.by(() => {
+    const free = rows.find((row) => !attackOf(row).name);
+    return rows.filter((row) => row === free || attackOf(row).name);
+  });
 
   const ARMOUR_GROUPS: ArmourGroup[] = ['own', 'none', 'light', 'medium', 'heavy', 'other'];
   const WEAPON_GROUPS: WeaponGroup[] = [
@@ -192,7 +197,7 @@
   <div class="field">
     <span class="label">{t.gearArmour}</span>
     <div class="inline">
-      <button type="button" class="pick" {disabled} onclick={() => (picking = { kind: 'armour' })}>
+      <button type="button" class="boxed pick" {disabled} onclick={() => (picking = { kind: 'armour' })}>
         <b>{armour || t.gearNoArmour}</b>
         <small>{armourEntry ? armourLine(armourEntry) : armour ? '' : t.gearChooseArmour}</small>
       </button>
@@ -214,7 +219,7 @@
   <div class="field">
     <span class="label">{t.gearShield}</span>
     <div class="inline">
-      <button type="button" class="pick" {disabled} onclick={() => (picking = { kind: 'shield' })}>
+      <button type="button" class="boxed pick" {disabled} onclick={() => (picking = { kind: 'shield' })}>
         <b>{shield || t.gearNoShield}</b>
         <small>{shield ? fill(t.gearShieldAc, { ac: valueOf(fields, SHIELD_AC_FIELD) }) : t.gearChooseShield}</small>
       </button>
@@ -243,7 +248,7 @@
     </div>
   </header>
   <ol class="weapons">
-    {#each rows as row (row)}
+    {#each shownRows as row (row)}
       {@const attack = attackOf(row)}
       <li class="weapon" class:empty={!attack.name}>
         <span class="n" aria-hidden="true">{row}</span>
@@ -280,7 +285,7 @@
             </button>
           </span>
         {:else}
-          <button type="button" class="add" {disabled} onclick={() => (picking = { kind: 'weapon', row })}>
+          <button type="button" class="add plus flush" {disabled} onclick={() => (picking = { kind: 'weapon', row })}>
             + {t.gearAddWeapon}
           </button>
         {/if}
@@ -346,7 +351,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -361,9 +366,10 @@
     place-items: center;
     min-width: 4rem;
     padding: 0.25rem 0.5rem;
-    border: 2px solid var(--accent);
     border-radius: 0.75rem 0.75rem 1.5rem 1.5rem;
-    color: var(--accent);
+    /* The colours of the play view's AC tile. */
+    background: var(--stat-ac-soft);
+    color: var(--stat-ac);
     font-size: 1.5rem;
     font-weight: 800;
     line-height: 1.1;
@@ -429,8 +435,6 @@
   }
 
   .weapons {
-    display: grid;
-    gap: 0.375rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -442,14 +446,12 @@
     gap: 0.75rem;
     align-items: center;
     min-height: 56px;
-    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
+    padding: 0.25rem 0;
+    border-top: 1px solid var(--line);
   }
 
   .weapon.empty {
     grid-template-columns: 1.75rem minmax(0, 1fr);
-    border-style: dashed;
   }
 
   .n {
@@ -509,8 +511,6 @@
   .add {
     justify-self: start;
     min-height: var(--tap);
-    border-style: dashed;
-    color: var(--accent);
   }
 
   /* The iPad upright: the numbers go under the name. */

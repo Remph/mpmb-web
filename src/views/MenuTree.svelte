@@ -21,12 +21,16 @@
         <details>
           <summary>{node.name.trim()}</summary>
           {#if node.action}
-            <button type="button" {disabled} onclick={() => run([...path, node.name])}>{node.name.trim()}</button>
+            <button type="button" class="boxed" {disabled} onclick={() => run([...path, node.name])}>
+              {node.name.trim()}
+            </button>
           {/if}
           <MenuTree nodes={node.children} path={[...path, node.name]} {disabled} {run} />
         </details>
       {:else if node.action}
-        <button type="button" {disabled} onclick={() => run([...path, node.name])}>{node.name.trim()}</button>
+        <button type="button" class="boxed" {disabled} onclick={() => run([...path, node.name])}>
+          {node.name.trim()}
+        </button>
       {:else}
         <span>{node.name.trim()}</span>
       {/if}

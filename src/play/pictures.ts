@@ -80,6 +80,65 @@ async function scaled(bitmap: ImageBitmap, max: number): Promise<string> {
   return readAsDataUrl(await blobOf(canvas, seeThrough(canvas) ? 'image/png' : 'image/jpeg'));
 }
 
+/** Below this alpha a pixel shows nothing of the picture. */
+const EMPTY = 20;
+/** A picture with more of its pixels empty than this is a figure without a background, not a photo with round corners. */
+const CUT_OUT_SHARE = 0.05;
+/** The long side of the copy a picture is measured on: a figure's outline is big, so few pixels tell. */
+const MEASURE_SIZE = 64;
+
+/**
+ * How the start page shows a picture. `photo`: it fills its place. `figure`: it has no background and stands there whole.
+ * `bust`: a figure that the picture's lower edge cuts off, which would show as a straight line in mid-air.
+ */
+export type PictureKind = 'photo' | 'figure' | 'bust';
+
+/** What these RGBA pixels show, in rows of `width`. */
+export function kindOfPixels(data: Uint8ClampedArray, width: number): PictureKind {
+  const filled = Array.from({ length: data.length / RGBA }, (_, i) => (data[i * RGBA + ALPHA] ?? 0) >= EMPTY);
+  const empty = filled.filter((pixel) => !pixel).length;
+  if (empty <= filled.length * CUT_OUT_SHARE) return 'photo';
+  // The last row can be half a pixel of the picture after scaling, so the one above it decides.
+  const lowest = filled.slice(-2 * width, -width);
+  // Two feet cover little of it; a chest or a coat much more.
+  const BUST_SHARE = 0.2;
+  return lowest.filter(Boolean).length > width * BUST_SHARE ? 'bust' : 'figure';
+}
+
+/** What a stored picture shows. A JPEG has no empty parts, so only a PNG is looked at. */
+export async function pictureKind(src: string): Promise<PictureKind> {
+  if (!src.startsWith('data:image/png')) return 'photo';
+  const bitmap = await createImageBitmap(blobOfDataUrl(src));
+  try {
+    const { width, height } = fitSize(bitmap.width, bitmap.height, MEASURE_SIZE);
+    const canvas = canvasOf(width, height);
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (!context) return 'photo';
+    context.drawImage(bitmap, 0, 0, width, height);
+    return kindOfPixels(context.getImageData(0, 0, width, height).data, width);
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** Where the face is in a portrait, as shares of its width and height: the start page keeps that spot in view. */
+export interface Face {
+  x: number;
+  y: number;
+}
+
+/** Most portraits have the face in the middle of the upper part. */
+export const DEFAULT_FACE: Readonly<Face> = { x: 0.5, y: 0.25 };
+
+const share = (value: unknown): number | null => (typeof value === 'number' && value >= 0 && value <= 1 ? value : null);
+
+/** The spot the player picked, or undefined for anything else (a restored backup could hold it). */
+export function readFace(value: unknown): Face | undefined {
+  const { x, y } = (value ?? {}) as Partial<Record<keyof Face, unknown>>;
+  const [left, top] = [share(x), share(y)];
+  return left === null || top === null ? undefined : { x: left, y: top };
+}
+
 /** A picture file (or an image from a PDF) as the app keeps it. Throws when the browser can't read it. */
 export async function fitPicture(file: Blob): Promise<SheetImage> {
   const bitmap = await createImageBitmap(file);

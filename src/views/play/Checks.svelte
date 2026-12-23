@@ -105,7 +105,7 @@
           <td class="num">
             <button
               type="button"
-              class="save"
+              class="boxed save"
               aria-label={`${fill(t.saveTitle, { ability: t[`ability${a.key}`] })} ${a.save}${e ? `, ${edgeWord(t, e, doubled(`${a.key} ST`, e))}` : ''}`}
               onclick={(ev) =>
                 roll(
@@ -140,7 +140,7 @@
       <li>
         <button
           type="button"
-          class="skill"
+          class="boxed skill"
           onclick={(ev) => roll({ kind: 'skill', key: s.key }, ev.currentTarget, t[`skill${s.key}`], s.bonus, e)}
         >
           <span>

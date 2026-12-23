@@ -23,7 +23,9 @@
   import { slow } from '../../slow.svelte.ts';
   import { placeName } from '../../lager/take-store.ts';
   import RadioList from '../RadioList.svelte';
+  import ItemPicture from './ItemPicture.svelte';
   import { putIn, type PutInResult } from './put-in.ts';
+  import RollOffDie from './RollOffDie.svelte';
 
   interface Props {
     session: Session;
@@ -62,12 +64,10 @@
     });
   });
 
-  // What the item does, before Want or Pass and once won: the game master sends only its name, so it is looked up in
-  // MPMB's list of the character open here (its sources, its imported scripts). An offer that carries its own note
-  // shows that instead.
-  const lookFor = $derived(
-    (shown?.kind === 'answer' || shown?.kind === 'won') && !shown.offer.note ? shown.offer.name : null,
-  );
+  // What the item does, before Want or Pass and once won, and its rarity for every window: the game master sends only
+  // its name, so it is looked up in MPMB's list of the character open here (its sources, its imported scripts). An
+  // offer that carries its own note shows that instead.
+  const lookFor = $derived(shown && !shown.offer.note ? shown.offer.name : null);
   const lookIn = $derived(session.current && !readOnly(session.current.status) ? session.current.meta.id : null);
   const opening = $derived(session.current?.status === 'opening');
   let looked: { name: string; id: string; found: OfferItemText | null } | null = $state(null);
@@ -117,13 +117,28 @@
     }
   });
 
+  /** The item's rarity, for the window's glow: the game master's word, else what the open character's list says. */
+  const rarityOf = (offer: Offer) => offer.rarity || (!offer.note && lookup(offer)?.rarity) || '';
+  const glowOf = (offer: Offer): string => {
+    const rarity = rarityOf(offer);
+    return rarity ? `rarity ${rarity.replace(' ', '-')}` : 'plain';
+  };
+  /** Whether a roll-off is on, or decided the hand-out. */
+  const rolledOff = (offer: Offer): boolean =>
+    offer.state === 'rolling' || offer.replies.some((reply) => reply.roll !== null);
+  const inRollOff = (reply: OfferReply): boolean => reply.rolling || reply.roll !== null;
+  /** The player's own die first: it is the one they look for. */
+  const ownFirst = (replies: OfferReply[]): OfferReply[] => [
+    ...replies.filter((reply) => reply.player === player),
+    ...replies.filter((reply) => reply.player !== player),
+  ];
+
   /**
    * The line beside a name in the answers: Wants it, Passes, not answered yet; in a roll-off their roll, still rolling,
-   * or out (lost a tie). Those who never wanted it keep their answer.
+   * or out (lost a tie), also once it is decided. Those who never wanted it keep their answer.
    */
   function replyText(offer: Offer, reply: OfferReply): string {
-    const rolled = offer.state === 'rolling' || reply.roll !== null;
-    if (rolled && reply.answer === 'want') {
+    if (rolledOff(offer) && reply.answer === 'want') {
       if (reply.roll !== null) return String(reply.roll);
       return reply.rolling ? t.offerRolling : t.offerOut;
     }
@@ -131,12 +146,6 @@
     if (reply.answer === 'pass') return t.offerPasses;
     return t.offerWaiting;
   }
-  function replyClass(offer: Offer, reply: OfferReply): string {
-    if (reply.roll !== null) return 'roll';
-    const rolling = offer.state === 'rolling' && reply.answer === 'want';
-    return reply.answer === 'want' && !rolling ? 'want' : 'wait';
-  }
-
   // The won window: which character, and how the last try went.
   let picked = $state<string | null>(null);
   let putting = $state(false);
@@ -205,50 +214,75 @@
   );
 </script>
 
+<!-- What it is: its drawing beside the text, its rarity in the rarity's colour, and who can use it. -->
 {#snippet item(offer: Offer)}
-  {#if offer.rarity}
-    <p class="item"><em class="rarity {offer.rarity.replace(' ', '-')}">{rarityWord(offer.rarity, t)}</em></p>
+  {@const found = offer.note ? null : lookup(offer)}
+  {@const rarity = rarityOf(offer)}
+  {@const said = found ? /attunement/i.test(found.prerequisite) : false}
+  {@const needs = found
+    ? [found.attunement && !said ? t.needsAttunement : '', found.prerequisite].filter(Boolean).join(' · ')
+    : ''}
+  <div class="picture" class:small={rolledOff(offer)}><ItemPicture name={offer.name} /></div>
+  {#if rarity || needs}
+    <p class="item">
+      {#if rarity}<b>{rarityWord(rarity, t)}</b>{/if}
+      {#if needs}<span class="needs">{needs}</span>{/if}
+    </p>
   {/if}
-  {#if offer.note}<p class="text">{offer.note}</p>{/if}
 {/snippet}
 
 {#snippet lookedUp(offer: Offer)}
   {@const found = lookup(offer)}
-  {#if offer.note || offer.rarity}
-    {@render item(offer)}
+  {#if offer.note}
+    <p class="text">{offer.note}</p>
   {:else if nowhereToLook(offer)}
     <p class="hint first">{t.offerOpenToRead}</p>
+  {:else if offer.rarity && !found}
+    <!-- The game master's word for its rarity is all there is to say. -->
   {:else if found === undefined}
     <p class="hint first" role="status">{opening ? t.opening : t.magicItemsLoading}</p>
   {:else if found === null}
     <p class="hint first">{fill(t.offerUnknownItem, { gm: gmOf(offer) })}</p>
-  {:else}
-    {@const said = /attunement/i.test(found.prerequisite)}
-    {@const needs = [found.attunement && !said ? t.needsAttunement : '', found.prerequisite]
-      .filter(Boolean)
-      .join(' · ')}
-    {#if found.rarity || needs}
-      <p class="item">
-        {#if found.rarity}<em class="rarity {found.rarity.replace(' ', '-')}">{rarityWord(found.rarity, t)}</em>{/if}
-        {#if needs}<span class="needs">{needs}</span>{/if}
-      </p>
-    {/if}
-    {#if found.text}
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{found.text}</div>
-    {/if}
+  {:else if found.text}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{found.text}</div>
   {/if}
 {/snippet}
 
+<!-- In a roll-off a die for everyone in it, and a line for those who aren't; before it, who wants the item. -->
 {#snippet replies(offer: Offer)}
-  <ul class="answers">
-    {#each offer.replies as reply (reply.player)}
-      <li>
-        <b>{reply.player === player ? t.offerYou : reply.player}</b>
-        <span class={replyClass(offer, reply)}>{replyText(offer, reply)}</span>
-      </li>
-    {/each}
-  </ul>
+  {#if rolledOff(offer)}
+    {@const others = offer.replies.filter((reply) => !inRollOff(reply))}
+    <ul class="dice" class:many={offer.replies.length - others.length > 3}>
+      {#each ownFirst(offer.replies.filter(inRollOff)) as reply (reply.player)}
+        <li>
+          <RollOffDie
+            id={`${offer.id}/${offer.round}/${reply.player}`}
+            roll={reply.roll}
+            won={offer.winner === reply.player}
+          />
+          <b>{reply.player === player ? t.offerYou : reply.player}</b>
+          {#if offer.state === 'rolling'}<small>{reply.roll === null ? replyText(offer, reply) : ''}</small>{/if}
+        </li>
+      {/each}
+    </ul>
+    {#if others.length}
+      <ul class="others">
+        {#each others as reply (reply.player)}
+          <li>{reply.player === player ? t.offerYou : reply.player}: {replyText(offer, reply)}</li>
+        {/each}
+      </ul>
+    {/if}
+  {:else}
+    <ul class="answers">
+      {#each offer.replies as reply (reply.player)}
+        <li>
+          <b>{reply.player === player ? t.offerYou : reply.player}</b>
+          <span class:want={reply.answer === 'want'}>{replyText(offer, reply)}</span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 {/snippet}
 
 {#snippet failed()}
@@ -262,9 +296,11 @@
     title={offer.name}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
+    loot={glowOf(offer)}
     onescape={() => laterRead(offer)}
     closeLabel={t.close}
   >
+    {@render item(offer)}
     {@render lookedUp(offer)}
     <p class="hint">{fill(t.offerHint, { gm: gmOf(offer) })}</p>
     {@render failed()}
@@ -283,9 +319,11 @@
     title={fill(t.offerRollTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
+    loot={glowOf(offer)}
     onescape={() => later(offer)}
     closeLabel={t.close}
   >
+    {@render item(offer)}
     {#if offer.round > 0}<p class="again" role="status">{fill(t.offerRollAgain, { round: offer.round + 1 })}</p>{/if}
     {@render replies(offer)}
     <p class="hint">{t.offerRollHint}</p>
@@ -304,25 +342,32 @@
     title={fill(t.offerWonTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
     unasked
+    loot={glowOf(offer)}
     onescape={() => laterRead(offer)}
     closeLabel={t.close}
   >
+    {@render item(offer)}
+    {#if rolledOff(offer)}{@render replies(offer)}{/if}
     {@render lookedUp(offer)}
     {#if pendingName}
       <p class="hint">{fill(t.offerOnSheet, { name: pendingName })}</p>
     {:else if choice.list.length}
-      <RadioList
-        legend={t.offerInto}
-        name="offer-into"
-        options={choice.list.map((meta) => ({
-          value: meta.id,
-          title: meta.name || t.unnamed,
-          line: [meta.classes, session.current?.meta.id === meta.id ? t.offerOpenNow : ''].filter(Boolean).join(' · '),
-        }))}
-        value={into?.id}
-        disabled={putting}
-        onpick={(id) => (picked = id)}
-      />
+      <div class="into">
+        <RadioList
+          legend={t.offerInto}
+          name="offer-into"
+          options={choice.list.map((meta) => ({
+            value: meta.id,
+            title: meta.name || t.unnamed,
+            line: [meta.classes, session.current?.meta.id === meta.id ? t.offerOpenNow : '']
+              .filter(Boolean)
+              .join(' · '),
+          }))}
+          value={into?.id}
+          disabled={putting}
+          onpick={(id) => (picked = id)}
+        />
+      </div>
       <p class="hint">
         {choice.inCampaign ? t.offerWonHint : fill(t.offerNotInCampaign, { campaign: campaignName(offer) })}
       </p>
@@ -359,8 +404,16 @@
   {@const offer = shown.offer}
   {@const wants = wanting(offer)}
   {@const deciding = ['open', 'contested', 'rolling'].includes(offer.state)}
-  <Modal title={offer.name} eyebrow={t.offerAnswers} unasked onescape={() => later(offer)} closeLabel={t.close}>
+  <Modal
+    title={offer.name}
+    eyebrow={t.offerAnswers}
+    unasked
+    loot={glowOf(offer)}
+    onescape={() => later(offer)}
+    closeLabel={t.close}
+  >
     {@render item(offer)}
+    {#if offer.note}<p class="text">{offer.note}</p>{/if}
     {@render replies(offer)}
     <p class="hint" role="status">
       {#if offer.state === 'open'}
@@ -429,13 +482,21 @@
   </Modal>
 {:else if shown?.kind === 'result'}
   {@const offer = shown.offer}
-  <Modal title={t.offerResultTitle} eyebrow={offer.name} unasked onescape={() => later(offer)} closeLabel={t.close}>
+  <Modal
+    title={t.offerResultTitle}
+    eyebrow={offer.name}
+    unasked
+    loot={glowOf(offer)}
+    onescape={() => later(offer)}
+    closeLabel={t.close}
+  >
+    {@render item(offer)}
     <p class="text">
       {offer.state === 'lager'
         ? fill(t.offerResultLager, { gm: gmOf(offer), item: offer.name })
         : fill(t.offerResultWon, { winner: offer.winner ?? '', item: offer.name })}
     </p>
-    {#if offer.replies.some((reply) => reply.roll !== null)}{@render replies(offer)}{/if}
+    {#if rolledOff(offer)}{@render replies(offer)}{/if}
     {#snippet actions()}
       <button type="button" class="primary" onclick={() => later(offer)}>{t.close}</button>
     {/snippet}
@@ -443,32 +504,45 @@
 {/if}
 
 <style>
-  /* A long "Requires Attunement by …" starts its own line under the tag instead of breaking beside it. */
+  /*
+   * The text flows beside the drawing; in a roll-off the dice are what everyone looks at. No negative margin to lift it
+   * towards the title: the window's body scrolls, so it cuts off what stands above it.
+   */
+  .picture {
+    float: right;
+    width: 8.5rem;
+    height: 8.5rem;
+    margin: 0 0 0.5rem 1rem;
+  }
+
+  .picture.small {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  /* The characters to pick from take the whole width, below the drawing. */
+  .into {
+    clear: both;
+    margin-top: 0.5rem;
+  }
+
+  /* A long "Requires Attunement by …" starts its own line under the rarity instead of breaking beside it. */
   .item {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.5rem;
-    margin: 0 0 0.5rem;
+    align-items: baseline;
+    gap: 0 0.625rem;
+    margin: -0.25rem 0 0.875rem;
   }
 
-  /* The rarity's tag, as the Lager draws it (LagerList.svelte); its colours come from app.css. */
-  em.rarity {
-    display: inline-block;
-    padding: 0 0.375rem;
-    border-radius: 0.3125rem;
-    background: var(--rarity-soft);
-    color: var(--rarity);
-    font-size: 0.75rem;
-    font-style: normal;
-    font-weight: 700;
-    line-height: 1.375rem;
-    white-space: nowrap;
+  .item b {
+    color: var(--tone);
+    font-size: 1.125rem;
+    font-weight: 800;
   }
 
   .needs {
     color: var(--ink-muted);
-    font-size: 0.875rem;
   }
 
   /* Rules text can run to several paragraphs and a table: it scrolls on its own, so Want and Pass stay in view. */
@@ -513,39 +587,70 @@
     font-weight: 700;
   }
 
-  .answers {
+  ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .answers li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    min-height: 2.75rem;
-    border-bottom: 1px solid var(--line);
+    padding: 0.375rem 0;
+    color: var(--ink-muted);
   }
 
   .answers b {
-    min-width: 0;
+    margin-right: 0.375rem;
+    color: var(--ink);
     overflow-wrap: anywhere;
   }
 
   .want {
-    color: var(--accent);
+    color: var(--tone);
     font-weight: 700;
   }
 
-  .wait {
-    color: var(--ink-muted);
+  .dice {
+    --die: 7rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    gap: 0.5rem 1rem;
+    clear: both;
+    padding: 0.25rem 0;
   }
 
-  .roll {
-    font-size: 1.5rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
+  .dice.many {
+    --die: 5.5rem;
+  }
+
+  .dice li {
+    display: grid;
+    justify-items: center;
+    gap: 0.125rem;
+    min-width: 0;
+    max-width: 9rem;
+  }
+
+  .dice li b {
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* Its line stays when the number comes, so the window doesn't shrink under a finger. */
+  .dice small {
+    min-height: 1.25rem;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .others {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin: 0.25rem 0 0.75rem;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
   }
 
   .more {
@@ -558,9 +663,25 @@
   .link {
     min-height: 44px;
     padding: 0;
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
+  }
+
+  @media (max-width: 499px) {
+    .picture:not(.small) {
+      width: 5.5rem;
+      height: 5.5rem;
+    }
+
+    /* Beside the drawing, a rules text would have half a phone's width, down to its last line. */
+    .rules {
+      clear: both;
+    }
+
+    .dice {
+      --die: 5.25rem;
+    }
+
+    .dice.many {
+      --die: 4.5rem;
+    }
   }
 </style>

@@ -271,7 +271,7 @@ export abstract class SessionPoints extends SessionImport {
 
   /**
    * A character whose update was undone: the player closes the line that offers it again ("Not now"). The
-   * offer moves to the Sheet menu (a tile under Character) until they update.
+   * offer moves to the Sheet menu (an entry under what the player does) until they update.
    */
   async parkUpdate(): Promise<void> {
     const open = this.current;

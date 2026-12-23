@@ -1,5 +1,6 @@
-// Who drew the icons of the game master's area (icons.ts), for the credits their licence (CC BY 3.0) asks for. In a file of
-// its own: the About window names them without loading the area.
+// Who drew the icons of the game master's area (icons.ts), the start page's class emblems (src/start/emblems.ts), the
+// character sheet's tabs (src/play/sheet-icons.json) and the app's own icon (tools/app-icon.svg), for the credits their
+// licence (CC BY 3.0) asks for. In a file of its own: the About window names them without loading the area.
 export const ICON_SOURCE = 'https://game-icons.net';
 export const ICON_LICENCE = 'https://creativecommons.org/licenses/by/3.0/';
 export const ICON_ARTISTS = [

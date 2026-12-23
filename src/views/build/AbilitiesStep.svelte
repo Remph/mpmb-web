@@ -53,7 +53,10 @@
     change: (steps: Step[]) => void;
     setScores: (changes: ScoreChange[]) => Promise<void>;
     t: Texts;
-    /** In the guide for new players: the feats & level-ups column hides while it adds nothing. */
+    /**
+     * In the guide for new players: the feats & level-ups column hides while it adds nothing,
+     * and its card above has the step's title already.
+     */
     guided?: boolean;
   }
 
@@ -213,7 +216,7 @@
 <section class="card">
   <header class="head">
     <div>
-      <h2>{t.buildAbilities}</h2>
+      {#if !guided}<h2>{t.buildAbilities}</h2>{/if}
       <p>
         {t.buildScoresLine}{#if method === 'points' && used !== null}{' · '}<span class:over={used > POINT_BUDGET}>
             {used > POINT_BUDGET
@@ -285,6 +288,7 @@
             <span class="stepper">
               <button
                 type="button"
+                class="boxed"
                 aria-label={fill(t.buildScoreDown, { ability: name })}
                 disabled={disabled || (base[i] ?? 0) <= POINT_MIN}
                 onclick={() => writeBase(withScore(base, i, (base[i] ?? 0) - 1))}
@@ -294,6 +298,7 @@
               <b>{base[i]}</b>
               <button
                 type="button"
+                class="boxed"
                 aria-label={fill(t.buildScoreUp, { ability: name })}
                 disabled={disabled || !canRaise(base, i)}
                 onclick={() => writeBase(withScore(base, i, (base[i] ?? 0) + 1))}
@@ -350,6 +355,7 @@
           <span class="stepper">
             <button
               type="button"
+              class="boxed"
               aria-label={fill(t.buildScoreDown, { ability: `${name} (${t.buildColBonus})` })}
               disabled={disabled || !canLower(columns, i)}
               onclick={() => write(stepBonus(columns, i, -1))}
@@ -359,6 +365,7 @@
             <b>{signedOrZero(bonus[i] ?? 0)}</b>
             <button
               type="button"
+              class="boxed"
               aria-label={fill(t.buildScoreUp, { ability: `${name} (${t.buildColBonus})` })}
               {disabled}
               onclick={() => write(stepBonus(columns, i, 1))}
@@ -442,7 +449,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -604,7 +611,6 @@
   }
 
   .chip[aria-pressed='true'] {
-    border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 700;
@@ -666,7 +672,6 @@
 
   .all {
     margin-left: 0.25rem;
-    color: var(--accent);
   }
 
   .anywhere {
@@ -679,7 +684,7 @@
 
   .tag {
     padding: 0.125rem 0.5rem;
-    border-radius: 999px;
+    border-radius: 0.375rem;
     background: var(--surface);
     color: var(--accent);
     font-size: 0.8125rem;

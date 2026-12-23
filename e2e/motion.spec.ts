@@ -93,7 +93,7 @@ async function movements(page: Page): Promise<[window: string, behind: string]> 
 
 /** Taps the first choice's button in Build: where the page is two frames later, and where it ends. */
 const SCROLL_TO_OPTIONS = `(async () => {
-  [...document.querySelectorAll('.main button')].find((button) => /Choose|Change/.test(button.textContent)).click();
+  [...document.querySelectorAll('.main .choice button')].find((button) => /Choose|Change/.test(button.textContent)).click();
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   const soon = window.scrollY;
   await new Promise((done) => setTimeout(done, ${SETTLED}));
@@ -265,7 +265,7 @@ test.describe('with reduced motion', () => {
     await page.locator('.rail').getByText('Choices').first().click();
     await expect(
       page
-        .locator('.main')
+        .locator('.main .choice')
         .getByRole('button', { name: /Choose|Change/ })
         .first(),
     ).toBeVisible();

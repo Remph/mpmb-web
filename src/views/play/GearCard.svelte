@@ -136,7 +136,7 @@
       </span>{/if}
   </div>
   {#if hasExtra}
-    <div class="lists" role="group" aria-label={t.gear}>
+    <div class="line-tabs" role="group" aria-label={t.gear}>
       {#each LISTS as [key, label] (key)}
         <button type="button" aria-pressed={list === key} onclick={() => (list = key)}>
           {t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span>
@@ -184,7 +184,7 @@
             <!-- MPMB weighs one of a thing; the sheet multiplies it by the amount. A tap sets it and the place. -->
             <button
               type="button"
-              class="weight"
+              class="boxed weight"
               aria-haspopup="dialog"
               aria-label={fill(t.itemDetailsOf, { name: item.name })}
               {disabled}
@@ -196,7 +196,7 @@
             </button>
             <button
               type="button"
-              class="more"
+              class="boxed more"
               aria-label={fill(t.itemMenu, { name: item.name })}
               {disabled}
               onclick={() => change([{ click: item.button, menuTitle: item.name }])}
@@ -221,7 +221,7 @@
       />
       <button
         type="button"
-        class="more"
+        class="boxed more"
         aria-label={t.addFromLists}
         {disabled}
         onclick={() =>
@@ -239,7 +239,7 @@
   {#if list === 'gear'}
     <button
       type="button"
-      class="lists-menu"
+      class="lists-menu plus flush"
       {disabled}
       onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}
     >
@@ -351,64 +351,18 @@
   h3 {
     margin: 0.625rem 0 0;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
-  /* Page 2's and page 3's lists, as two buttons that look like one switch. */
-  .lists {
-    display: inline-flex;
+  /* Page 2's and page 3's lists. */
+  .line-tabs {
     margin-bottom: 0.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    overflow: hidden;
-  }
-
-  .lists button {
-    min-height: var(--tap);
-    padding: 0 0.875rem;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: var(--ink-muted);
-    font: inherit;
-    font-weight: 700;
-  }
-
-  .lists button[aria-pressed='true'] {
-    background: var(--accent-soft);
-    color: var(--accent);
   }
 
   .count {
+    margin-left: 0.375rem;
     font-weight: 400;
-  }
-
-  /*
-   * Phones: the two gear lists share the width, each name on its line and the count under it, rather than
-   * "Adventuring gear 3" breaking wherever it runs out of room.
-   */
-  @media (max-width: 699px) {
-    .lists {
-      display: flex;
-    }
-
-    .lists button {
-      flex: 1 1 0;
-      min-width: 0;
-      padding: 0.25rem 0.5rem;
-      line-height: 1.2;
-      /* "Abenteuerausrüstung" is one word wider than half a phone: break it as German does, with a hyphen. */
-      hyphens: auto;
-      overflow-wrap: anywhere;
-    }
-
-    .lists .count {
-      display: block;
-      font-size: 0.8125rem;
-    }
   }
 
   /* The name looks like text until it is tapped, then it is a field to type in. */
@@ -436,7 +390,7 @@
   }
 
   .new input.name {
-    border: 1px dashed var(--line);
+    border: 1px solid var(--line);
     margin-left: 0;
   }
 
@@ -539,13 +493,6 @@
   }
 
   .lists-menu {
-    min-height: var(--tap);
     margin-top: 0.5rem;
-    padding: 0 0.875rem;
-    border: 1px dashed var(--line);
-    border-radius: 0.5rem;
-    background: transparent;
-    color: var(--accent);
-    font: inherit;
   }
 </style>

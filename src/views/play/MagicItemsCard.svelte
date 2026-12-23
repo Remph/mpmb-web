@@ -72,7 +72,7 @@
         {#if item.description || item.attunable || item.rarity}
           <button
             type="button"
-            class="item"
+            class="boxed item"
             aria-expanded={itemOpen === item.row}
             aria-controls="magic-text"
             onclick={() => (itemOpen = itemOpen === item.row ? null : item.row)}
@@ -138,9 +138,6 @@
   /* Like "Change weapons" on the Combat tab: quiet, the panel's own content comes first. */
   .change {
     margin-left: auto;
-    padding: 0 0.75rem;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .head:has(.change) {
@@ -180,7 +177,7 @@
     gap: 0.25rem;
   }
 
-  /* One 44 px line like an action tile; long names wrap and push the tag below. */
+  /* One 44 px line like an action tile; long names wrap and push "attuned" below. */
   .item {
     display: flex;
     flex-wrap: wrap;
@@ -210,13 +207,8 @@
     color: var(--surface);
   }
 
-  .item .tag {
-    margin: 0;
-  }
-
   button.item[aria-expanded='true'] .tag {
-    background: color-mix(in srgb, var(--surface) 20%, transparent);
-    color: var(--surface);
+    color: inherit;
   }
 
   .text {
@@ -252,7 +244,7 @@
     align-items: center;
     gap: 0.4rem;
     min-height: var(--tap);
-    border-radius: 22px;
+    border-radius: 0.5rem;
     font-weight: 500;
   }
 
@@ -261,13 +253,6 @@
     height: 0.75rem;
     border: 2px solid currentColor;
     border-radius: 50%;
-  }
-
-  .chip.on {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .chip.on .dot {
@@ -279,11 +264,8 @@
   }
 
   .tag {
-    padding: 0.125rem 0.5rem;
-    border-radius: 1rem;
-    background: var(--accent-soft);
     color: var(--accent);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
   }
 </style>
