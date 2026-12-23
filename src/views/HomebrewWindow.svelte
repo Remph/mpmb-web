@@ -60,9 +60,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.625rem 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    padding: 0.625rem 0;
+    border-top: 1px solid var(--line);
   }
 
   .text {

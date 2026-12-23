@@ -60,9 +60,9 @@
 
 <Modal title={fill(t.levelUpTitle, { level: next })} onescape={onclose} closeLabel={t.close}>
   <p class="ask">{t.levelUpWhich}</p>
-  <div class="options" role="radiogroup" aria-label={t.levelUpWhich}>
+  <div role="radiogroup" aria-label={t.levelUpWhich}>
     {#each info.known as known (known.key)}
-      <label class="option" class:on={choice === known.key}>
+      <label class="option-row">
         <input type="radio" name="level-up" value={known.key} bind:group={choice} />
         <span>
           <b>{name(known.key)} {known.level + 1}</b>
@@ -71,7 +71,7 @@
       </label>
     {/each}
     {#if others.length}
-      <label class="option" class:on={choice.startsWith('new')}>
+      <label class="option-row">
         <input
           type="radio"
           name="level-up"
@@ -87,10 +87,10 @@
     {/if}
   </div>
   {#if choice.startsWith('new')}
-    <div class="options others" role="radiogroup" aria-label={t.levelUpAnother}>
+    <div class="others" role="radiogroup" aria-label={t.levelUpAnother}>
       {#each others as other (other.key)}
         {@const met = meetsPrereqs(other.prereqs, scores)}
-        <label class="option" class:on={choice === `new:${other.key}`}>
+        <label class="option-row">
           <input type="radio" name="level-up-class" value={`new:${other.key}`} bind:group={choice} />
           <span>
             <b>{other.name} 1</b>
@@ -121,46 +121,8 @@
     color: var(--ink-muted);
   }
 
-  .options {
-    display: grid;
-    gap: 0.5rem;
-  }
-
   .others {
-    margin: 0.5rem 0 0 1.5rem;
-  }
-
-  .option {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 52px;
-    padding: 0.375rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    cursor: pointer;
-  }
-
-  .option.on {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  input {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin: 0;
-  }
-
-  .option span {
-    display: grid;
-    min-width: 0;
-  }
-
-  small {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
+    margin: 0 0 0 1.5rem;
   }
 
   .hp {

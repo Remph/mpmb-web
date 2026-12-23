@@ -3,6 +3,7 @@
   right. The list is the address: a row is a link, so a reload, Back and a bookmark open the same monster.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { fill } from '../../i18n.ts';
   import { blockAt } from '../../dm/phases.ts';
@@ -20,6 +21,7 @@
   import PictureWindow from './PictureWindow.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
+  import UnitsChoice from './UnitsChoice.svelte';
 
   interface Props {
     monsters: Monster[];
@@ -58,7 +60,14 @@
         (!type || typeOf(m.kind) === type),
     ),
   );
-  const current = $derived(monsters.find((m) => m.id === picked) ?? null);
+  /** The one in the address; without one (or with one that is gone) the last looked at, else the list's first. */
+  const named = $derived(monsters.find((m) => m.id === picked));
+  const current = $derived(
+    named ?? monsters.find((m) => m.id === dmSettings.current.openMonster) ?? monsters[0] ?? null,
+  );
+  $effect(() => {
+    if (named && untrack(() => dmSettings.current.openMonster) !== named.id) dmSettings.set({ openMonster: named.id });
+  });
   const filtered = $derived(shown.length !== monsters.length);
 
   let blockPanel: HTMLElement | undefined = $state();
@@ -69,7 +78,7 @@
    */
   const pickedId = $derived(current?.id ?? null);
   $effect(() => {
-    if (pickedId && blockPanel && matchMedia(below(BREAKPOINTS.phone)).matches) {
+    if (named && pickedId && blockPanel && matchMedia(below(BREAKPOINTS.phone)).matches) {
       blockPanel.scrollIntoView({ block: 'start' });
     }
   });
@@ -130,7 +139,7 @@
           <li>
             <a
               href={dmHref({ place: 'monsters', id: monster.id })}
-              aria-current={monster.id === picked ? 'true' : undefined}
+              aria-current={monster.id === pickedId ? 'true' : undefined}
             >
               <span class="name" lang={monster.source === 'srd' ? 'en' : undefined}>{monster.name}</span>
               <span class="sub">
@@ -196,6 +205,7 @@
           />
         {/snippet}
         {#snippet head()}
+          <UnitsChoice {d} />
           <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
         {/snippet}
       </StatBlock>
@@ -230,8 +240,6 @@
         />
       {/if}
       {#if current.source === 'srd'}<p class="note">{d.srdNote}</p>{/if}
-    {:else}
-      <p class="empty">{d.pickOne}</p>
     {/if}
   </section>
 </div>
@@ -349,7 +357,7 @@
   .list a[aria-current] {
     border-radius: 0.5rem;
     background: var(--accent-soft);
-    box-shadow: inset 0 0 0 2px var(--accent);
+    color: var(--accent);
   }
 
   .list li:has(a[aria-current]) + li a {

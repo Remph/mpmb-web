@@ -569,7 +569,6 @@
   }
 
   .chip[aria-pressed='true'] {
-    border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
   }

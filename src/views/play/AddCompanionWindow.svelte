@@ -129,7 +129,7 @@
         <legend>{tpl.menuName}</legend>
         {#each open ? tpl.creatures : tpl.creatures.slice(0, FIRST_SHOWN) as c (idOf(tpl, c))}
           {@const id = idOf(tpl, c)}
-          <label class="opt" class:on={picked === id} {@attach revealIf(id)}>
+          <label class="option-row opt" {@attach revealIf(id)}>
             <input
               type="radio"
               name="companion"
@@ -172,7 +172,7 @@
     {#if !page}
       <fieldset>
         <legend>{t.companionOther}</legend>
-        <label class="opt" class:on={picked === EMPTY}>
+        <label class="option-row opt">
           <input
             type="radio"
             name="companion"
@@ -195,7 +195,6 @@
 <style>
   fieldset {
     display: grid;
-    gap: 0.375rem;
     margin: 0 0 0.75rem;
     padding: 0;
     border: 0;
@@ -214,20 +213,14 @@
     color: var(--ink-muted);
   }
 
+  /* The row is the radio button; the real one stays for keyboards and screen readers. */
   .opt {
     position: relative;
     display: grid;
     gap: 0.125rem;
-    min-height: var(--tap);
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    background: var(--surface);
     line-height: 1.25;
-    cursor: pointer;
   }
 
-  /* The card is the radio button; the real one stays for keyboards and screen readers. */
   .opt input {
     position: absolute;
     opacity: 0;
@@ -239,14 +232,7 @@
     outline-offset: 2px;
   }
 
-  .opt.on {
-    border: 2px solid var(--accent);
-    padding: calc(0.5rem - 1px) calc(0.75rem - 1px);
-    background: var(--accent-soft);
-  }
-
   .opt small {
-    color: var(--ink-muted);
     font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
@@ -266,8 +252,7 @@
     display: grid;
     gap: 0.375rem;
     padding: 0.625rem 0.75rem;
-    border-radius: 0.625rem;
-    background: var(--accent-soft);
+    border-bottom: 1px solid var(--line);
   }
 
   .levels-title {
@@ -285,12 +270,6 @@
     min-width: var(--tap);
     min-height: var(--tap);
     font-weight: 700;
-  }
-
-  .seg button[aria-checked='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
   }
 
   .stats {

@@ -91,6 +91,7 @@
   }
 
   .now {
+    white-space: nowrap;
     grid-area: now;
     margin: 0;
     color: var(--hp);
@@ -154,6 +155,13 @@
     align-items: end;
     justify-content: flex-end;
     gap: 0.375rem;
+  }
+
+  /* Three digits of three have to fit beside them on a phone. */
+  @media (width < 700px) {
+    .buttons button {
+      padding: 0 0.625rem;
+    }
   }
 
   .amount label {

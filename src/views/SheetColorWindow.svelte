@@ -94,14 +94,6 @@
     padding: 0 0.875rem;
     border-radius: 0.75rem;
     text-align: left;
-    font-weight: 600;
-  }
-
-  /* The colour in force: a heavier border and the accent, so it doesn't rely on the dot's colour alone. */
-  .colors button[aria-pressed='true'] {
-    border: 2px solid var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
   }
 
   .dot {

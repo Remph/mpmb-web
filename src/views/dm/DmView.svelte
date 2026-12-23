@@ -19,7 +19,7 @@
   import { ABOUT, dmHref, dmPlace, type DmPlace } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { dmTexts } from '../../dm/texts.ts';
-  import { inUnits, type Units } from '../../dm/units.ts';
+  import { inUnits } from '../../dm/units.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import EncountersPage from './EncountersPage.svelte';
   import FightScreen from './FightScreen.svelte';
@@ -111,19 +111,6 @@
     },
   ]);
   const onMonsters = $derived(place.place === 'monsters' || place.place === 'new' || place.place === 'edit');
-  let ending = $state(false);
-  async function endFight() {
-    ending = false;
-    // The players' bars go with the fight.
-    const { on, campaign } = dmSettings.current.turns;
-    if (turns && on && campaign !== null) void turns.end(campaign);
-    await encounters.endFight();
-  }
-  /** The same words and order as a character's Sheet menu; metres stay the default here. */
-  const unitChoices: { value: Units; label: 'imperial' | 'metric' }[] = [
-    { value: 'ft', label: 'imperial' },
-    { value: 'm', label: 'metric' },
-  ];
 </script>
 
 <header class="top">
@@ -132,52 +119,12 @@
     <h1>{d.area}</h1>
     <p>{subtitle}</p>
   </div>
-  <nav class="tabs" aria-label={d.places}>
+  <nav class="line-tabs tabs" aria-label={d.places}>
     {#each tabs as tab (tab.href)}
       <a href={tab.href} aria-current={tab.open ? 'page' : undefined}>{tab.label}</a>
     {/each}
   </nav>
-  {#if onMonsters}
-    <div class="units" role="group" aria-label={d.units}>
-      <span class="units-label" aria-hidden="true">{d.units}</span>
-      <div class="seg">
-        {#each unitChoices as choice (choice.value)}
-          <button
-            type="button"
-            aria-pressed={dmSettings.current.units === choice.value}
-            onclick={() => dmSettings.set({ units: choice.value })}
-          >
-            {d[choice.label]}
-          </button>
-        {/each}
-      </div>
-    </div>
-  {:else if place.place === 'fight' && encounters.fight}
-    <div class="units" role="group" aria-label={d.blocks}>
-      <span class="units-label" aria-hidden="true">{d.blocks}</span>
-      <div class="seg">
-        {#each ['one', 'all'] as const as choice (choice)}
-          <button
-            type="button"
-            aria-pressed={dmSettings.current.blocks === choice}
-            onclick={() => dmSettings.set({ blocks: choice })}
-          >
-            {choice === 'one' ? d.blocksOne : d.blocksAll}
-          </button>
-        {/each}
-      </div>
-    </div>
-    <button type="button" class="quiet end" onclick={() => (ending = true)}>{d.endFight}</button>
-  {/if}
 </header>
-
-{#if ending}
-  <div class="ask" role="alert">
-    <p>{d.endAsk}</p>
-    <button type="button" class="danger" onclick={endFight}>{d.endYes}</button>
-    <button type="button" onclick={() => (ending = false)}>{d.keep}</button>
-  </div>
-{/if}
 
 <main class="page" class:wide={place.place === 'fight'}>
   {#if encounters.failed && !onMonsters}
@@ -213,18 +160,17 @@
 </main>
 
 <style>
-  /* Like a character's top bar (TopBar.svelte): the way back, where you are, the area's own controls. */
+  /* Like a character's top bar (TopBar.svelte): the way back, where you are, and the area's places as its tabs. */
   .top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem 0.75rem;
-    padding: 0.375rem max(1rem, env(safe-area-inset-right), calc((100% - var(--page-max)) / 2 + 1rem)) 0.375rem
+    gap: 0 0.75rem;
+    padding: 0 max(1rem, env(safe-area-inset-right), calc((100% - var(--page-max)) / 2 + 1rem)) 0
       max(1rem, env(safe-area-inset-left), calc((100% - var(--page-max)) / 2 + 1rem));
     border-bottom: 1px solid var(--line);
     background: var(--bar, var(--surface));
     color: var(--on-bar, var(--ink));
-    --button-ink: var(--on-bar, var(--ink));
   }
 
   .back {
@@ -254,107 +200,47 @@
     font-size: 0.875rem;
   }
 
-  /* The area's places: links that read as tabs; the one open carries the accent. */
+  /* The bar's own line runs under the tabs: as high as the bar, so the open one's line lies on it. */
   .tabs {
-    display: flex;
-    gap: 0.25rem;
+    align-self: stretch;
+    margin-bottom: -1px;
+    border-bottom: 0;
   }
 
   .tabs a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 0.875rem;
-    border-radius: 0.5rem;
-    color: var(--on-bar, var(--ink));
-    font-weight: 700;
-    text-decoration: none;
+    min-height: 3.5rem;
   }
 
-  .tabs a:hover {
-    background: var(--hover);
+  .tabs a:not([aria-current]) {
+    color: var(--on-bar-muted, var(--ink-muted));
   }
 
+  /* A painted bar has its own letter colours: the page's accent would vanish on Campfire's dusk. */
   .tabs a[aria-current] {
-    background: var(--accent-soft);
-    color: var(--accent);
+    border-bottom-color: var(--on-bar-link, var(--accent));
+    color: var(--on-bar-link, var(--accent));
   }
 
   /* Phones: four places need the row to themselves, and closer together; the longest words still wrap at 320 px. */
   @media (width < 700px) {
+    .who p {
+      display: none;
+    }
+
     .tabs {
-      flex-wrap: wrap;
-      gap: 0;
+      justify-content: space-between;
       width: 100%;
     }
 
     .tabs a {
-      padding: 0 0.5rem;
+      min-height: var(--tap);
+      padding-inline: 0.5rem;
     }
-  }
-
-  .end {
-    color: var(--on-bar-muted, var(--ink-muted));
-  }
-
-  /* "End the fight?" under the top bar: what ends, and the two answers. */
-  .ask {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem 0.75rem;
-    padding: 0.5rem max(1rem, calc((100% - var(--page-max)) / 2 + 1rem));
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
-  }
-
-  .ask p {
-    margin: 0;
-    font-weight: 600;
   }
 
   .failed {
     margin: 0 0 0.625rem;
     color: var(--danger);
-  }
-
-  .units {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .units-label {
-    color: var(--on-bar-muted, var(--ink-muted));
-    font-size: 0.875rem;
-  }
-
-  /* Two buttons that read as one control; the one picked carries the accent. */
-  .seg {
-    display: flex;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    overflow: hidden;
-  }
-
-  .seg button {
-    min-width: 4.5rem;
-    border: 0;
-    border-left: 1px solid var(--line);
-    border-radius: 0;
-    padding: 0 0.75rem;
-    font-weight: 600;
-  }
-
-  .seg button:first-child {
-    border-left: 0;
-  }
-
-  .seg button[aria-pressed='true'] {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 800;
   }
 
   .missing {

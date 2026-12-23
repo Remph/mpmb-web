@@ -93,7 +93,7 @@
   {:else if campaigns.status === 'loading'}
     <p class="hint" role="status">{d.handOutLoading}</p>
   {:else if campaigns.status === 'ready'}
-    <p class="hint">{d.handOutNoCampaign}</p>
+    <p class="hint">{d.castNoCampaign}</p>
   {:else}
     <p class="hint" role="alert">{d.handOutFailed}</p>
   {/if}

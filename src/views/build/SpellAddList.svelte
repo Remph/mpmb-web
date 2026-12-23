@@ -134,13 +134,6 @@
     padding: 0 0.75rem;
   }
 
-  .chips button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 700;
-  }
-
   ul {
     margin: 0;
     padding: 0;

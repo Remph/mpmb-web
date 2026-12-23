@@ -137,7 +137,7 @@
     {#each choices as choice (choice.text)}
       <button
         type="button"
-        class="choice {choice.edge}"
+        class="option-row choice {choice.edge}"
         aria-pressed={isCurrent(choice)}
         {disabled}
         onclick={() => mark(choice)}
@@ -182,38 +182,16 @@
     overflow-wrap: anywhere;
   }
 
-  .seg button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .roll {
     margin: 0 0 0.75rem;
     color: var(--ink-muted);
-  }
-
-  .choices {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
   }
 
   .choice {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 48px;
-    padding: 0 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
     font-weight: 700;
-    text-align: left;
-    cursor: pointer;
   }
 
   .words {
@@ -235,11 +213,6 @@
 
   .choice.dis {
     color: var(--hp);
-  }
-
-  .choice[aria-pressed='true'] {
-    border-color: currentColor;
-    background: var(--accent-soft);
   }
 
   .choice.adv[aria-pressed='true'] {
@@ -264,10 +237,6 @@
 
   .against .choice.dis[aria-pressed='true'] {
     background: color-mix(in srgb, var(--ok) 14%, var(--surface));
-  }
-
-  .choice:hover:not(:disabled, [aria-pressed='true']) {
-    background: var(--hover);
   }
 
   .hint {

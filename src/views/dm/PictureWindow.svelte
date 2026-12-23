@@ -247,9 +247,6 @@
   }
 
   .grid [aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    box-shadow: inset 0 0 0 1px var(--accent);
     color: var(--accent);
   }
 

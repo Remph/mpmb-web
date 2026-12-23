@@ -196,21 +196,16 @@
   }
 
   /*
-   * A magic item's rarity after its name: a small tag in the rarity's colour (app.css), on one line with itself
+   * A magic item's rarity after its name: a word in the rarity's colour (app.css), on one line with itself
    * ("Sehr selten" never splits), wrapping as a whole under a long name.
    */
   em.rarity {
     display: inline-block;
     margin-left: 0.375rem;
-    padding: 0 0.375rem;
-    border-radius: 0.3125rem;
-    background: var(--rarity-soft);
     color: var(--rarity);
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-style: normal;
     font-weight: 700;
-    line-height: 1.375rem;
-    vertical-align: 0.0625rem;
     white-space: nowrap;
   }
 
@@ -360,7 +355,6 @@
   }
 
   .place.lager {
-    border-color: var(--accent);
     color: var(--accent);
   }
 

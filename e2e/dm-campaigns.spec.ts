@@ -173,3 +173,22 @@ test('what was there before campaigns moves into the first one, with a fight run
   await page.reload();
   await expect(page.getByRole('switch', { checked: true })).toHaveText(['Mira', 'Besk']);
 });
+
+test('Encounters opens with the one looked at last, and with the next one after a delete', async ({ page }) => {
+  await page.goto('./#/dm/encounters');
+  await expect(page.getByText('No encounters yet')).toBeVisible();
+  await encounter(page, 'Bridge at dusk');
+  await encounter(page, 'Cellar rats');
+  await page.getByRole('link', { name: /^Bridge at dusk/ }).click();
+  await expect(nameField(page)).toHaveValue('Bridge at dusk');
+
+  await go(page, 'Monsters');
+  await go(page, 'Encounters');
+  await expect(nameField(page)).toHaveValue('Bridge at dusk');
+  await expect(page.getByRole('link', { name: /^Bridge at dusk/ })).toHaveAttribute('aria-current', 'page');
+
+  await page.getByRole('button', { name: 'Delete encounter' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(nameField(page)).toHaveValue('Cellar rats');
+  await expect(page.getByRole('button', { name: 'Delete encounter' })).toBeVisible();
+});

@@ -289,18 +289,6 @@
     font-size: 0.8125rem;
   }
 
-  .pick[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 700;
-  }
-
-  .pick[aria-pressed='true'] small {
-    color: inherit;
-    opacity: 0.85;
-  }
-
   .pick.gone:not([aria-pressed='true']) {
     border-style: dashed;
     color: var(--ink-muted);

@@ -177,7 +177,7 @@
     gap: 0.25rem;
   }
 
-  /* One 44 px line like an action tile; long names wrap and push the tag below. */
+  /* One 44 px line like an action tile; long names wrap and push "attuned" below. */
   .item {
     display: flex;
     flex-wrap: wrap;
@@ -207,13 +207,8 @@
     color: var(--surface);
   }
 
-  .item .tag {
-    margin: 0;
-  }
-
   button.item[aria-expanded='true'] .tag {
-    background: color-mix(in srgb, var(--surface) 20%, transparent);
-    color: var(--surface);
+    color: inherit;
   }
 
   .text {
@@ -260,13 +255,6 @@
     border-radius: 50%;
   }
 
-  .chip.on {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .chip.on .dot {
     background: currentColor;
   }
@@ -276,11 +264,8 @@
   }
 
   .tag {
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background: var(--accent-soft);
     color: var(--accent);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
   }
 </style>

@@ -12,6 +12,9 @@ export interface DmSettings {
   openCampaign: string | null;
   /** The address of the page last open in the Session place: its tab leads back there, from a fight for example. */
   openPage: string | null;
+  /** The monster and the encounter last looked at, by id: their places open with it instead of an empty page. */
+  openMonster: string | null;
+  openEncounter: string | null;
   /**
    * The one party there was before campaigns had their own. Empty once the first campaign has taken it over
    * (encounters.svelte.ts).
@@ -63,6 +66,8 @@ export const DEFAULT_SETTINGS: DmSettings = {
   dice: false,
   openCampaign: null,
   openPage: null,
+  openMonster: null,
+  openEncounter: null,
   party: [],
   blocks: 'one',
   rollEach: false,
@@ -83,6 +88,8 @@ export function parseSettings(stored: string | null): DmSettings {
       dice: typeof record['dice'] === 'boolean' ? record['dice'] : DEFAULT_SETTINGS.dice,
       openCampaign: typeof record['openCampaign'] === 'string' ? record['openCampaign'] : null,
       openPage: typeof record['openPage'] === 'string' ? record['openPage'] : null,
+      openMonster: typeof record['openMonster'] === 'string' ? record['openMonster'] : null,
+      openEncounter: typeof record['openEncounter'] === 'string' ? record['openEncounter'] : null,
       party: names(record['party']),
       blocks: record['blocks'] === 'all' ? 'all' : 'one',
       rollEach: record['rollEach'] === true,

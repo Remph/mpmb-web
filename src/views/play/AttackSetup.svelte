@@ -209,13 +209,6 @@
     border-radius: 0.5rem;
   }
 
-  .choice[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .bonuses {
     display: flex;
     flex-wrap: wrap;

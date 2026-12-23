@@ -210,13 +210,6 @@
     padding: 0 0.75rem;
   }
 
-  .detail :global(.chips button[aria-pressed='true']) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .detail :global(.traits) {
     margin-top: 0.5rem;
   }

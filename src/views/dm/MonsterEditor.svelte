@@ -36,6 +36,7 @@
   import Picture from './Picture.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
+  import UnitsChoice from './UnitsChoice.svelte';
 
   interface Props {
     /** The monster changed, or null for a new one. */
@@ -374,6 +375,7 @@
           <Picture picture={monsterPictures.of(pictureOf)} icon={monsterIcon(monster.name, monster.kind)} />
         {/snippet}
         {#snippet head()}
+          <UnitsChoice {d} />
           <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
         {/snippet}
       </StatBlock>

@@ -515,7 +515,6 @@
 
   .seg button[aria-pressed='true'] {
     position: relative;
-    border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
   }

@@ -317,7 +317,7 @@
     font-weight: 600;
   }
 
-  /* Four even buttons, two by two (four across would squeeze "Bonusaktion"); the picked one filled. */
+  /* Four even buttons, two by two (four across would squeeze "Bonusaktion"); the picked one on the accent's ground. */
   .kinds {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -327,12 +327,6 @@
   .kinds button {
     padding: 0 0.5rem;
     font-weight: 600;
-  }
-
-  .kinds button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
   }
 
   .text {
