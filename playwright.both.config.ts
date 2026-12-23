@@ -2,7 +2,8 @@
 // in one run, on one build and one server.
 //
 // Each browser still runs one test at a time (`workers` of its project). Two tests at once make the machine busier, so
-// a race can show up here that a single browser hides: that test is flaky, run it again with its browser's own command.
+// a race can show up here that a single browser hides. A test that is red here and green with its browser's own command
+// is flaky: report it, the deploy can meet the same race.
 import { defineConfig } from '@playwright/test';
 import firefox from './playwright.config.ts';
 import chrome from './playwright.chrome.config.ts';

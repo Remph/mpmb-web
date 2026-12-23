@@ -165,7 +165,7 @@ jobs:
             timeout --kill-after=10 120 pnpm exec playwright install ${{ matrix.install }}
           }
 
-      # Normally 1 to 2 minutes; a red test can wait 3 minutes for its own limit.
+      # Normally 1 to 3 minutes; a red test can wait 3 minutes for its own limit.
       # Parts for each browser: all jobs of the matrix, divided by its two browsers.
       - name: Browser tests
         timeout-minutes: 20

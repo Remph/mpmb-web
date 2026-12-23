@@ -44,8 +44,9 @@ a MySQL or MariaDB (`server/README.md`, "Tests"). `pnpm dev` serves the app loca
 GitHub doesn't check pull requests here. Before reporting done, run `pnpm test`, `pnpm check`,
 `pnpm build`, `pnpm format:check`, `pnpm e2e` and `pnpm e2e:chrome`, and list each with its result in the PR description (and
 anything that could not run, with the reason). `pnpm e2e:both` counts for the two e2e commands and is faster. A review
-runs them again on the branch. They need their browsers once (`pnpm exec playwright install firefox` and `pnpm exec playwright install --no-shell chromium`);
-the deploy runs both too, so a red browser test in either stops the upload.
+runs them again on the branch. They need their browsers once (`pnpm exec playwright install firefox` and
+`pnpm exec playwright install --no-shell chromium`); the deploy runs both too, so a red browser test in either stops the
+upload.
 
 For any change in `server/`, `src/sync/`, `src/lager/` or `test/fake-sync.ts`, also run `pnpm test:db` (`pnpm test`
 skips those tests without a database, so it stays green without them). In a cloud session it needs MariaDB once:
