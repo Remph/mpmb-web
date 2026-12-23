@@ -10,6 +10,7 @@
   import { encounters } from '../../dm/encounters.svelte.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
 
@@ -67,7 +68,7 @@
 {#if starting}
   <InitiativeWindow
     {encounter}
-    party={playersIn(encounter, campaign.party)}
+    party={playersIn(encounter, syncParty.names(campaign))}
     {find}
     {d}
     onbegin={begin}

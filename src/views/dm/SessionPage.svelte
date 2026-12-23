@@ -13,8 +13,10 @@
   import { ABOUT, dmHref } from '../../dm/route.ts';
   import { dayText, isAbout, movedPart, newPart, plannedCount, withoutPart, type DmSession } from '../../dm/session.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { localDay } from '../../local-day.ts';
+  import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import { savesTyped, typing } from '../../typed.svelte.ts';
   import CampaignFile from './CampaignFile.svelte';
   import PartyPart from './PartyPart.svelte';
@@ -25,11 +27,13 @@
     session: string | null;
     part: string | null;
     find: (id: string) => Monster | undefined;
+    /** The sync service's campaigns, for the party's characters. */
+    campaigns?: CampaignList | null;
     d: DmTexts;
     lang: Lang;
   }
 
-  let { session: sessionId, part: partId, find, d, lang }: Props = $props();
+  let { session: sessionId, part: partId, find, campaigns = null, d, lang }: Props = $props();
 
   /** So many sessions are listed before "Show all": on an upright iPad the list stands over the page. */
   const LISTED = 5;
@@ -184,10 +188,11 @@
   /** What goes with a campaign; nothing to name for an empty one. */
   function askFor(asked: DmCampaign): string {
     const name = campaignName(asked, d);
+    const party = syncParty.names(asked);
     const count = encounters.of(asked.id).length;
     const written = encounters.sessionsOf(asked.id).length;
     const what = [
-      ...(asked.party.length ? [fill(d.loadedParty, { names: asked.party.join(', ') })] : []),
+      ...(party.length ? [fill(d.loadedParty, { names: party.join(', ') })] : []),
       ...(encounters.about(asked.id).parts.length ? [d.aboutNotes] : []),
       ...(written ? [counted(d.sessionOne, d.sessionMany, written)] : []),
       ...(count ? [counted(d.loadedEncounterOne, d.loadedEncounterMany, count)] : []),
@@ -361,7 +366,7 @@
             />
           {/key}
         {:else if onAbout}
-          <PartyPart {campaign} {d} />
+          <PartyPart {campaign} {campaigns} {d} />
           <div class="foot">
             {#if deleting === campaignId}
               <p role="alert">{askFor(campaign)}</p>

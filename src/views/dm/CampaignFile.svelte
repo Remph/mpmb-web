@@ -15,6 +15,7 @@
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { isAbout } from '../../dm/session.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { typing } from '../../typed.svelte.ts';
 
@@ -44,7 +45,9 @@
     // A tap on a button leaves the cursor in the box on an iPad: what was just typed belongs in the file too.
     typing.flush();
     if (!campaign) return;
-    const text = fileText(campaign, encounters.list, encounters.sessions, ownMonsters.list, monsterPictures.all);
+    const text = fileText(campaign, encounters.list, encounters.sessions, ownMonsters.list, monsterPictures.all, [
+      ...syncParty.cast(campaign.sync?.id),
+    ]);
     download(new Blob([text], { type: 'application/json' }), fileName(campaign.name));
   }
 
@@ -75,6 +78,7 @@
         : true,
       Object.keys(loaded.pictures).length ? await monsterPictures.set(loaded.pictures) : true,
     ].every(Boolean);
+    if (loaded.campaign?.sync) syncParty.fill(loaded.campaign.sync.id, loaded.characters);
     const sessions = loaded.sessions.filter((session) => !isAbout(session)).length;
     const what = [
       ...(loaded.campaign ? [fill(d.loadedCampaign, { name: campaignName(loaded.campaign, d) })] : []),

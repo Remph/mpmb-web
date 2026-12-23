@@ -31,6 +31,12 @@ export interface CampaignInfo {
   players: string[];
 }
 
+/** What a game master learns of a character: its name and who plays it, nothing else from the sheet. */
+export interface CastMember {
+  name: string;
+  player: string;
+}
+
 interface CampaignRow {
   id: number;
   name: string;
@@ -51,7 +57,7 @@ async function campaignRows(db: Queries, playerId: number): Promise<CampaignRow[
   );
 }
 
-/** GET /campaigns: where this device's player plays or leads, with who else is in each. */
+/** Where this device's player plays or leads, with who else is in each. */
 export async function campaigns({ db }: Context, device: Device): Promise<{ campaigns: CampaignInfo[] }> {
   const rows = await campaignRows(db, device.playerId);
   const members = rows.length
@@ -70,6 +76,83 @@ export async function campaigns({ db }: Context, device: Device): Promise<{ camp
       leads: row.gm_player_id === device.playerId,
       players: members.filter((m) => m.campaign_id === row.id).map((m) => m.name),
     })),
+  };
+}
+
+interface CastRow {
+  campaign_id: number;
+  player_id: number;
+  player: string;
+  meta: string;
+}
+
+/**
+ * A character's name and campaign from its `meta`, the app's own list entry, which the service otherwise keeps unopened.
+ * Whatever isn't as the app writes it reads as "no name" (left out) or "not chosen".
+ */
+function nameAndCampaign(metaText: string): { name: string; campaign: number | 'none' | null } {
+  const meta: unknown = JSON.parse(metaText);
+  if (!isRecord(meta)) return { name: '', campaign: null };
+  const { campaign } = meta;
+  return {
+    name: cleanName(meta.name, ''),
+    campaign: campaign === 'none' || typeof campaign === 'number' ? campaign : null,
+  };
+}
+
+/**
+ * The characters in each of these campaigns, by player, then name. A character is in the campaign its player chose for
+ * it; one without a choice is in the player's oldest campaign, as with the Lager (campaignOf). Only those of players
+ * with a seat: a game master's own characters aren't in the party they lead.
+ */
+async function castOf(db: Queries, ids: number[]): Promise<Map<number, CastMember[]>> {
+  const casts = new Map(ids.map((id): [number, CastMember[]] => [id, []]));
+  if (!ids.length) return casts;
+  const rows = await db.rows<CastRow>(
+    `SELECT cp.campaign_id, p.id AS player_id, p.name AS player, c.meta
+     FROM campaign_players cp JOIN players p ON p.id = cp.player_id
+       JOIN characters c ON c.player_id = p.id AND c.deleted = 0
+     WHERE cp.campaign_id IN (${ids.map(() => '?').join(', ')}) ORDER BY p.name, c.id`,
+    ids,
+  );
+  const players = [...new Set(rows.map((row) => row.player_id))];
+  const oldest = new Map(
+    await Promise.all(
+      players.map(async (player): Promise<[number, number | undefined]> => [
+        player,
+        (await campaignRows(db, player))[0]?.id,
+      ]),
+    ),
+  );
+  rows.forEach((row) => {
+    const { name, campaign } = nameAndCampaign(row.meta);
+    if (name && (campaign ?? oldest.get(row.player_id)) === row.campaign_id) {
+      casts.get(row.campaign_id)?.push({ name, player: row.player });
+    }
+  });
+  // sort() is stable, so the players stay in the order the database gave them.
+  casts.forEach((cast) => cast.sort((a, b) => (a.player === b.player ? a.name.localeCompare(b.name) : 0)));
+  return casts;
+}
+
+/**
+ * GET /campaigns as the app asks for it: campaigns(), and with each one this player leads the characters in it. An
+ * invite link's answers go without them: whoever holds a link that wasn't used yet isn't signed in.
+ */
+export async function campaignsWithCast(
+  context: Context,
+  device: Device,
+): Promise<{ campaigns: (CampaignInfo & { characters?: CastMember[] })[] }> {
+  const { campaigns: list } = await campaigns(context, device);
+  const casts = await castOf(
+    context.db,
+    list.filter((campaign) => campaign.leads).map((campaign) => campaign.id),
+  );
+  return {
+    campaigns: list.map((campaign) => {
+      const characters = casts.get(campaign.id);
+      return characters ? { ...campaign, characters } : campaign;
+    }),
   };
 }
 

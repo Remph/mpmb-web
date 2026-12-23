@@ -1,27 +1,55 @@
 <!--
-  The Party tab of the page about a campaign: its characters' names, typed in, and how a new encounter starts.
+  The Party tab of the page about a campaign: its characters, from one of the sync service's campaigns this game master
+  leads, typed in, or both, and how a new encounter starts.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
-  import { withNames, withoutName, type DmCampaign, type PartyStart } from '../../dm/campaign.ts';
+  import { withNames, withOut, withoutName, withSync, type DmCampaign, type PartyStart } from '../../dm/campaign.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import RadioList from '../RadioList.svelte';
   import TypeNames from './TypeNames.svelte';
 
   interface Props {
     campaign: DmCampaign;
+    /** The sync service's campaigns; null where the app has none (tests). */
+    campaigns?: CampaignList | null;
     d: DmTexts;
   }
 
-  let { campaign, d }: Props = $props();
+  let { campaign, campaigns = null, d }: Props = $props();
   let party: HTMLElement | undefined = $state();
 
   const starts: { value: PartyStart; title: string; line: string }[] = $derived([
     { value: 'all', title: d.startAll, line: d.startAllLine },
     { value: 'none', title: d.startNone, line: d.startNoneLine },
   ]);
+
+  const members = $derived(syncParty.members(campaign));
+  /** The campaigns whose characters the service names; one from before it did that offers none. */
+  const led = $derived((campaigns?.list ?? []).filter((one) => one.leads && one.characters));
+  const linked = $derived(led.find((one) => one.id === campaign.sync?.id));
+  /** What "Take them from" offers: the one in use stays in the list while the service can't be asked. */
+  const sources = $derived([
+    ...led.map(({ id, name }) => ({ id, name })),
+    ...(campaign.sync && !linked ? [{ id: campaign.sync.id, name: campaign.sync.name }] : []),
+  ]);
+  /** Why the names from Sync may be old; '' while they are fresh. */
+  const stale = $derived.by(() => {
+    if (!campaign.sync || linked || campaigns?.status === 'loading') return '';
+    return campaigns?.status === 'ready' ? d.syncNotLed : d.syncStale;
+  });
+
+  function takeFrom(value: string) {
+    const source = sources.find((one) => String(one.id) === value) ?? null;
+    void encounters.changeCampaign(campaign.id, (now) => withSync(now, source));
+  }
+
+  const setOut = (name: string, out: boolean) =>
+    encounters.changeCampaign(campaign.id, (now) => withOut(now, name, out));
 
   /** The row goes with the name: the focus moves to the next name's ×, or to "+ Type a name" after the last. */
   async function takeOut(name: string, at: number) {
@@ -40,26 +68,54 @@
       {d}
       onadd={(typed) => encounters.changeCampaign(campaign.id, (now) => withNames(now, typed))}
     />
-    {#if campaign.party.length}
+    {#if sources.length}
+      <label class="from">
+        <span>{d.takeFrom}</span>
+        <select value={String(campaign.sync?.id ?? '')} onchange={(event) => takeFrom(event.currentTarget.value)}>
+          <option value="">{d.onlyTyped}</option>
+          {#each sources as source (source.id)}
+            <option value={String(source.id)}>{fill(d.fromSync, { campaign: source.name })}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
+    {#if members.length}
       <ul>
-        {#each campaign.party as name, at (name)}
-          <li>
-            <b>{name}</b>
-            <button
-              type="button"
-              class="out"
-              aria-label={fill(d.removeNamed, { name })}
-              onclick={() => takeOut(name, at)}
-            >
-              ×
-            </button>
+        {#each members as { name, player, out }, at (name)}
+          <li class:gone={out}>
+            <span class="member">
+              <b>{name}</b>
+              {#if player}<small>{out ? d.notInParty : fill(d.playedBy, { player })}</small>{/if}
+            </span>
+            {#if player === null}
+              <button
+                type="button"
+                class="out"
+                aria-label={fill(d.removeNamed, { name })}
+                onclick={() => takeOut(name, at)}
+              >
+                ×
+              </button>
+            {:else}
+              <!-- The row stays: Sync would bring the name back anyway, and here it can be let in again. -->
+              <button
+                type="button"
+                class="out"
+                class:back={out}
+                aria-label={fill(out ? d.backInNamed : d.removeNamed, { name })}
+                onclick={() => setOut(name, !out)}
+              >
+                {out ? d.backIn : '×'}
+              </button>
+            {/if}
           </li>
         {/each}
       </ul>
     {:else}
-      <p class="hint">{d.partyNone}</p>
+      <p class="hint">{campaign.sync ? d.syncEmpty : d.partyNone}</p>
     {/if}
-    <p class="hint">{d.partyHint}</p>
+    {#if stale}<p class="hint" role="status">{stale}</p>{/if}
+    <p class="hint">{campaign.sync ? d.syncHint : d.partyHint}</p>
   </div>
   <div>
     <RadioList
@@ -108,9 +164,47 @@
     border-top: 1px solid var(--line);
   }
 
-  li b {
+  .member {
+    display: grid;
     min-width: 0;
+    padding: 0.25rem 0;
+    line-height: 1.3;
     overflow-wrap: anywhere;
+  }
+
+  .member small {
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  .gone b {
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .from {
+    display: grid;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .from span {
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  select {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
   }
 
   .out {
@@ -119,6 +213,12 @@
     background: none;
     color: var(--ink-muted);
     font-size: 1.25rem;
+  }
+
+  .back {
+    color: var(--accent);
+    font-size: 1rem;
+    font-weight: 700;
   }
 
   .hint {

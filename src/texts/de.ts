@@ -70,7 +70,8 @@ export const de = {
   campaignNone: 'Keine',
   campaignSave: 'Speichern',
   campaignNoneLine: 'Kein Lager, nichts Verteiltes',
-  campaignHint: 'Das Lager zeigt das Lager dieser Kampagne, und was die Spielleitung verteilt, kann bei {name} landen.',
+  campaignHint:
+    'Das Lager zeigt das Lager dieser Kampagne, und was die Spielleitung verteilt, kann bei {name} landen. Die Spielleitung sieht den Namen des Charakters.',
   campaignLoading: 'Deine Kampagnen werden geladen …',
   campaignOffline: 'Der Sync hat nicht geantwortet. Prüf die Verbindung und versuch es noch einmal.',
   campaignEmpty: 'Du bist noch in keiner Kampagne: der Admin trägt dich ein.',

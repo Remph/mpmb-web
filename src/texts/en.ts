@@ -64,7 +64,8 @@ export const en = {
   campaignNone: 'None',
   campaignSave: 'Save',
   campaignNoneLine: 'No Lager, no hand-outs',
-  campaignHint: 'The Lager shows this campaign’s Lager, and what its game master hands out can land in {name}.',
+  campaignHint:
+    'The Lager shows this campaign’s Lager, and what its game master hands out can land in {name}. The game master sees the character’s name.',
   campaignLoading: 'Loading your campaigns …',
   campaignOffline: 'The sync didn’t answer. Check the connection and try again.',
   campaignEmpty: 'You aren’t in a campaign yet: the admin adds you to one.',

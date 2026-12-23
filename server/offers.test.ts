@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { OFFER_KEEP_MS, OFFER_LIMITS, type Offer } from '../src/offers/protocol.ts';
 import { TURN_KEEP_MS, type TurnNews } from '../src/turns/protocol.ts';
 import { service } from './app.ts';
+import { newInvite } from './campaigns.ts';
 import { connect, type Db } from './db.ts';
 
 const OK = 200;
@@ -267,6 +268,60 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     expect(both.map((res) => res.status)).toEqual([OK, OK]);
     expect(await list(anna)).toHaveLength(2);
     expect((await offer(anna, { name: 'Rope', request: 'no spaces' })).status).toBe(BAD_REQUEST);
+  });
+
+  it('names a campaign’s characters and their players to its game master, and to nobody else', async () => {
+    const { anna, bram, cora, dana } = await table();
+    const put = (token: string, id: string, meta: object) =>
+      call('PUT', `/characters/${id}`, { version: 0, meta, data: 'the sheet' }, token);
+    await put(bram, 'b1', { name: ' Wren ', classes: 'Bard 3', portrait: 'data:secret' });
+    await put(bram, 'b2', { name: 'Moss', campaign: 1 });
+    await put(bram, 'b3', { name: 'Elsewhere', campaign: 'none' });
+    await put(bram, 'b4', { name: 'Another table', campaign: 2 });
+    await put(cora, 'c1', { name: '', campaign: 1 });
+    await put(cora, 'c2', { name: 7 });
+    await put(cora, 'c3', { name: 'Pip' });
+    await put(dana, 'd1', { name: 'Gone' });
+    await call('DELETE', '/characters/d1', { version: 1 }, dana);
+    // The game master's own character: they have no seat at the table they lead.
+    await put(anna, 'a1', { name: 'Not a player' });
+
+    const [led] = (await call('GET', '/campaigns', undefined, anna)).body.campaigns as Record<string, unknown>[];
+    expect(led).toMatchObject({ id: 1, leads: true });
+    expect(led?.characters).toEqual([
+      { name: 'Moss', player: 'Bram' },
+      { name: 'Wren', player: 'Bram' },
+      { name: 'Pip', player: 'Cora' },
+    ]);
+    const [played] = (await call('GET', '/campaigns', undefined, bram)).body.campaigns as Record<string, unknown>[];
+    expect(played).toMatchObject({ id: 1, leads: false });
+    expect(played).not.toHaveProperty('characters');
+
+    // An invite link for the game master names the campaign, not who is in it: its holder isn't signed in yet.
+    const [{ id: gm } = { id: 0 }] = await db.rows<{ id: number }>("SELECT id FROM players WHERE name = 'Anna'");
+    const { token } = await newInvite(db, gm, now);
+    const preview = await call('POST', '/invite', { invite: token });
+    expect(preview).toMatchObject({ status: OK, body: { campaigns: [{ id: 1, leads: true }] } });
+    expect(JSON.stringify(preview.body)).not.toContain('Wren');
+  });
+
+  it('leaves a character without a choice in its player’s oldest campaign only', async () => {
+    const { anna, bram } = await table();
+    await db.change(
+      "INSERT INTO campaigns (id, group_id, name, gm_player_id, created) SELECT 2, 1, 'Second', id, 0 FROM players WHERE name = 'Anna'",
+    );
+    await db.change(
+      "INSERT INTO campaign_players (campaign_id, player_id) SELECT 2, id FROM players WHERE name = 'Bram'",
+    );
+    await call('PUT', '/characters/b1', { version: 0, meta: { name: 'Wren' }, data: '' }, bram);
+    await call('PUT', '/characters/b2', { version: 0, meta: { name: 'Moss', campaign: 2 }, data: '' }, bram);
+    const { campaigns } = (await call('GET', '/campaigns', undefined, anna)).body as {
+      campaigns: { characters: unknown }[];
+    };
+    expect(campaigns.map((campaign) => campaign.characters)).toEqual([
+      [{ name: 'Wren', player: 'Bram' }],
+      [{ name: 'Moss', player: 'Bram' }],
+    ]);
   });
 
   it('knows only its own routes', async () => {

@@ -6,7 +6,8 @@
 //   POST   /login                     {code, device} -> {token, player, device}
 //   POST   /invite                    {invite} -> {player, expires, campaigns}: what a link is for; no login
 //   POST   /join                      {invite, device} -> {code, token, player, device, campaigns}; no login
-//   GET    /campaigns                 where the player plays or leads, with each campaign's players
+//   GET    /campaigns                 where the player plays or leads, with each campaign's players; for its game master
+//                                     also the characters: their names and who plays them
 //   GET    /devices                   the player's devices
 //   DELETE /devices/:id               forget a device
 //   GET    /characters                the player's characters, without their data
@@ -35,7 +36,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
 import { adminFont } from './admin-fonts.ts';
 import { forgetOldTries } from './attempts.ts';
-import { campaignFor, campaignParam, campaigns, invitePreview, join } from './campaigns.ts';
+import { campaignFor, campaignParam, campaignsWithCast, invitePreview, join } from './campaigns.ts';
 import { endTurns, myTurns, sendTurn } from './turns.ts';
 import { news } from './news.ts';
 import { answerOffer, decideOffer, listOffers, makeOffer, rollOffer, takeOffer } from './offers.ts';
@@ -164,7 +165,7 @@ async function signedIn(context: Context, device: Device, req: IncomingMessage, 
     if (!Number.isSafeInteger(number)) throw new Refusal(BAD_REQUEST, 'bad id');
     return forgetDevice(context, device, number);
   }
-  if (what === 'campaigns' && id === undefined && method === 'GET') return campaigns(context, device);
+  if (what === 'campaigns' && id === undefined && method === 'GET') return campaignsWithCast(context, device);
   if (what === 'lager' && id === undefined && method === 'GET') {
     const campaign = await campaignFor(context, device, campaignParam(queryOf(req.url, 'campaign')));
     return readLager(context, campaign, sinceOf(req.url));

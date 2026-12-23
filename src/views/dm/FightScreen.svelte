@@ -33,6 +33,7 @@
   import { blockAt, blockOf, blocksIn, phaseAt, withoutPhase, withPhase } from '../../dm/phases.ts';
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import { linesAt, stillComes, type Terrain } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { inUnits } from '../../dm/units.ts';
@@ -127,7 +128,10 @@
     // As the window shows it: a new party name that is a player's name counts, a player who left the campaign doesn't
     // (the service would refuse the whole turn).
     const seated = campaigns?.named(turnCampaign)?.players ?? [];
-    const turn = turnToSend(fight, castFor(players, seated, turnSettings.cast[String(turnCampaign)] ?? {}));
+    const turn = turnToSend(
+      fight,
+      castFor(players, seated, turnSettings.cast[String(turnCampaign)] ?? {}, syncParty.players(turnCampaign)),
+    );
     const store = turns;
     const campaign = turnCampaign;
     void untrack(() => store.send(campaign, turn));

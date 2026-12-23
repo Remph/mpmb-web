@@ -87,6 +87,15 @@ describe('castFor', () => {
     });
   });
 
+  it('gives a character from Sync to its player, unless the game master said otherwise', () => {
+    const known = { Wren: 'Bram', Pip: 'Cora', Moss: 'Eskil' };
+    expect(castFor(['Wren', 'Pip', 'Moss'], ['Bram', 'Cora'], { Pip: '' }, known)).toEqual({
+      Wren: 'Bram',
+      Pip: '',
+      Moss: '',
+    });
+  });
+
   it('drops a saved player who left the campaign, and keeps a saved nobody', () => {
     expect(castFor(['Wren', 'Cora'], ['Bram', 'Cora'], { Wren: 'Eskil', Cora: '' })).toEqual({ Wren: '', Cora: '' });
   });
