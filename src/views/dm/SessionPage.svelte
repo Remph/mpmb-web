@@ -245,10 +245,10 @@
 
       <CampaignFile
         {d}
-        onloaded={(loaded) => {
+        onloaded={(loaded, goOn) => {
           // The file's campaign is open now. The address may still name a session of the one before (`page` is the new
           // campaign's already), and a reload would open that one again.
-          if (loaded.campaign && home && home !== loaded.campaign.id) goTo(undefined);
+          if (loaded.campaign && home && home !== loaded.campaign.id) goOn(hrefOf(undefined, null));
         }}
       />
     </section>

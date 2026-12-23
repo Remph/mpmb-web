@@ -17,15 +17,19 @@
   import { isAbout } from '../../dm/session.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { typing } from '../../typed.svelte.ts';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     d: DmTexts;
-    /** After a file was loaded, with what it held. */
-    onloaded?: (loaded: LoadedFile) => void;
+    /**
+     * After a file was loaded, with what it held and the way to another page: one that goes only if the player is still
+     * on the page where the file was picked (go-on.ts).
+     */
+    onloaded?: (loaded: LoadedFile, goOn: (to: string) => boolean) => void;
     /** The line on what the file holds; the monster list leaves it out, its column has no room to spare. */
     hint?: boolean;
-    /** Offers "From Foundry"; called with the monsters it brought in. */
-    onfoundry?: (monsters: Monster[]) => void;
+    /** Offers "From Foundry"; called with the monsters it brought in, and the way to another page like onloaded. */
+    onfoundry?: (monsters: Monster[], goOn: (to: string) => boolean) => void;
   }
 
   let { d, onloaded, hint = true, onfoundry }: Props = $props();
@@ -51,6 +55,7 @@
   async function load(): Promise<void> {
     const file = input?.files?.[0];
     if (!file) return;
+    const goOn = goOnFrom();
     // A file gone from the disk since (or a drive pulled out) fails here. The input is emptied either way, or picking
     // the same file again would change nothing.
     const source = await file.text().catch(() => null);
@@ -88,13 +93,14 @@
     const skipped = loaded.skipped ? ` ${fill(d.skipped, { count: loaded.skipped })}` : '';
     const done = what.length ? fill(d.loaded, { what: what.join(', ') }) : d.loadedNothing;
     note = kept ? `${done}${skipped}` : d.saveFailed;
-    if (kept) onloaded?.(loaded);
+    if (kept) onloaded?.(loaded, goOn);
   }
 
   /** Monsters from Foundry's "Export Data" files, one actor each (several files at once are fine). */
   async function loadFoundry(): Promise<void> {
     const files = [...(foundryInput?.files ?? [])];
     if (!files.length) return;
+    const goOn = goOnFrom();
     // A file that can't be read (gone from the disk) or trips the reader counts as "not a monster": without the catch
     // the note stayed empty and the same file couldn't be picked again (the input kept its value).
     const read = await Promise.all(
@@ -117,7 +123,7 @@
     const names = monsters.map((m) => m.name).join(', ');
     const extra = skipped ? ` ${fill(d.foundrySkipped, { count: skipped })}` : '';
     note = kept ? `${fill(d.foundryLoaded, { names })}${extra}` : d.saveFailed;
-    if (kept) onfoundry?.(monsters);
+    if (kept) onfoundry?.(monsters, goOn);
   }
 </script>
 
