@@ -32,6 +32,7 @@
   import PictureWindow from './PictureWindow.svelte';
   import PlayerSwitches from './PlayerSwitches.svelte';
   import TerrainPanel from './TerrainPanel.svelte';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     encounter: Encounter;
@@ -152,8 +153,9 @@
     // A tap on a button leaves the cursor in the box on an iPad: saved only once the page goes, what was typed there
     // would bring the encounter back.
     typing.flush();
+    const goOn = goOnFrom();
     await encounters.remove(encounter.id);
-    location.hash = dmHref({ place: 'encounters', id: null });
+    goOn(dmHref({ place: 'encounters', id: null }));
   }
 
   function start() {
@@ -164,8 +166,9 @@
 
   async function begin(fight: Fight) {
     starting = false;
+    const goOn = goOnFrom();
     await encounters.setFight(fight);
-    location.hash = dmHref({ place: 'fight' });
+    goOn(dmHref({ place: 'fight' }));
   }
 </script>
 

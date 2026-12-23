@@ -17,6 +17,7 @@
   import { savesTyped, typing } from '../../typed.svelte.ts';
   import PlannedEncounter from './PlannedEncounter.svelte';
   import SessionNotes from './SessionNotes.svelte';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     /** The id of the session (or the page about the campaign) it is in. */
@@ -113,8 +114,9 @@
     typing.flush();
     choosing = false;
     const encounter = newEncounter(`enc:${crypto.randomUUID()}`, d.untitled, new Date(), campaign);
+    const goOn = goOnFrom();
     await Promise.all([encounters.save(encounter), plan(encounter.id)]);
-    location.hash = dmHref({ place: 'encounters', id: encounter.id });
+    goOn(dmHref({ place: 'encounters', id: encounter.id }));
   }
 
   async function takeOut(id: string) {

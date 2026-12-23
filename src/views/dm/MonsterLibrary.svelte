@@ -20,6 +20,7 @@
   import PictureWindow from './PictureWindow.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     monsters: Monster[];
@@ -81,9 +82,10 @@
 
   async function remove(id: string): Promise<void> {
     deleting = null;
+    const goOn = goOnFrom();
     if (!(await ownMonsters.remove(id))) return;
     void monsterPictures.set({ [id]: null });
-    location.hash = dmHref({ place: 'monsters', id: null });
+    goOn(dmHref({ place: 'monsters', id: null }));
   }
 </script>
 
@@ -155,9 +157,9 @@
       onloaded={(loaded) => {
         if (loaded.monsters.length) source = 'own';
       }}
-      onfoundry={(brought) => {
+      onfoundry={(brought, goOn) => {
         source = 'own';
-        if (brought[0]) location.hash = dmHref({ place: 'monsters', id: brought[0].id });
+        if (brought[0]) goOn(dmHref({ place: 'monsters', id: brought[0].id }));
       }}
     />
   </section>
