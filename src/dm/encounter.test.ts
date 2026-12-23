@@ -27,14 +27,18 @@ import {
   withInitiative,
   withoutCondition,
   withoutOffers,
+  withoutReminder,
   withOffer,
   withSent,
+  withUsed,
   type Combatant,
   type Encounter,
   type Fight,
   type Treasure,
 } from './encounter.ts';
 import type { Monster } from './monster.ts';
+import { newTerrain } from './terrain.ts';
+import { LEGENDARY } from './uses.ts';
 
 const monster = (id: string, name: string, hp: number, dex: number): Monster => ({
   id,
@@ -370,5 +374,116 @@ describe('NPCs and treasure', () => {
     expect(encounterOf(old as Encounter)).toMatchObject({ npcs: [], treasure: [] });
     const { escorted: _e, carried: _c, loot: _l, ...oldFight } = fight();
     expect(fightOf(oldFight as Fight)).toMatchObject({ escorted: [], carried: [], loot: [] });
+  });
+});
+
+describe('limited uses', () => {
+  const GRIST = 'm:own:grist:1';
+  const HOWL = 'actions:howl';
+  /** Ana 15, Grist 13, Sprite 1 and 2 at 7; Pim is escorted. */
+  const fight = (): Fight => {
+    const small: Encounter = {
+      ...withCount(encounter, 'own:sprite', 2),
+      npcs: [{ id: 'pim', monsterId: 'own:sprite', name: 'Old Pim', role: 'escorted' }],
+    };
+    const rolled = rollMonsters(combatantsFor(small, find, ['Ana']), find, false, dice(5, 10));
+    return startFight('fight:1', small, withInitiative(rolled, 'p:Ana', 15), find);
+  };
+  const turns = (count: number, from: Fight): Fight =>
+    Array.from({ length: count }).reduce<Fight>((f) => nextTurn(f), from);
+  const used = (f: Fight, key: string) => combatantIn(f, key)?.used;
+
+  it('belong to one creature, not to its kind; an escorted NPC has its own too', () => {
+    const f = withUsed(withUsed(fight(), 'm:own:sprite:1', HOWL, 1), 'n:pim', HOWL, 2);
+    expect(used(f, 'm:own:sprite:1')).toEqual({ [HOWL]: 1 });
+    expect(used(f, 'm:own:sprite:2')).toEqual({});
+    expect(used(f, 'n:pim')).toEqual({ [HOWL]: 2 });
+  });
+
+  it('give the legendary actions back when the creature’s turn starts, and nothing else', () => {
+    const f = withUsed(withUsed(fight(), GRIST, LEGENDARY, 2), GRIST, HOWL, 1);
+    expect(used(turns(1, f), GRIST)).toEqual({ [HOWL]: 1 });
+    // On the others' turns they stay used.
+    const spent = withUsed(turns(1, f), GRIST, LEGENDARY, 1);
+    expect(used(turns(3, spent), GRIST)).toEqual({ [HOWL]: 1, [LEGENDARY]: 1 });
+    expect(used(turns(4, spent), GRIST)).toEqual({ [HOWL]: 1 });
+  });
+
+  it('give an escorted NPC, who has no turn, the legendary actions back with the round', () => {
+    const f = withUsed(fight(), 'n:pim', LEGENDARY, 1);
+    expect(used(turns(3, f), 'n:pim')).toEqual({ [LEGENDARY]: 1 });
+    expect(used(turns(4, f), 'n:pim')).toEqual({});
+    expect(used(previousTurn(turns(4, f)), 'n:pim')).toEqual({ [LEGENDARY]: 1 });
+  });
+
+  it('"Back" takes only the refill back: what was tapped since stays', () => {
+    const f = nextTurn(withUsed(fight(), GRIST, LEGENDARY, 2));
+    expect(used(previousTurn(f), GRIST)).toEqual({ [LEGENDARY]: 2 });
+    const tapped = withUsed(withUsed(f, GRIST, LEGENDARY, 1), GRIST, HOWL, 1);
+    expect(used(previousTurn(tapped), GRIST)).toEqual({ [LEGENDARY]: 3, [HOWL]: 1 });
+  });
+
+  it('are none in a fight kept before they existed, and "Back" works in it', () => {
+    const now = nextTurn(fight());
+    const without = ({ used: _u, ...c }: Combatant) => c;
+    const { terrain: _t, reminders: _r, ...rest } = now;
+    const old = {
+      ...rest,
+      order: now.order.map(without),
+      escorted: now.escorted.map(without),
+      history: now.history.map(({ refilled: _f, came: _c, ...step }) => step),
+    } as unknown as Fight;
+    expect(fightOf(old)).toEqual(now);
+    expect(previousTurn(fightOf(old))).toEqual(fight());
+  });
+});
+
+describe('terrain in the fight', () => {
+  const water = { ...newTerrain('water', 'Rising water'), at: 13 };
+  const stones = { ...newTerrain('stones', 'Falling stones'), at: 1, when: 'from' as const, round: 2 };
+  const wind = { ...newTerrain('wind', 'Wind'), at: 30, when: 'once' as const };
+  /** Wind 30, Ana 15, Grist 13, water 13, Sprite 1 and 2 at 7, stones 1. */
+  const fight = (): Fight => {
+    const small: Encounter = { ...withCount(encounter, 'own:sprite', 2), terrain: [water, stones, wind] };
+    const rolled = rollMonsters(combatantsFor(small, find, ['Ana']), find, false, dice(5, 10));
+    return startFight('fight:1', small, withInitiative(rolled, 'p:Ana', 15), find);
+  };
+  const turns = (count: number, from: Fight): Fight =>
+    Array.from({ length: count }).reduce<Fight>((f) => nextTurn(f), from);
+
+  it('is up from the start when its count is above everyone', () => {
+    expect(fight().reminders).toEqual(['wind']);
+    expect(encounterOf({ ...encounter, terrain: undefined } as unknown as Encounter).terrain).toEqual([]);
+  });
+
+  it('comes up after everyone with its count and takes no turn', () => {
+    const f = withoutReminder(fight(), 'wind');
+    expect(turns(1, f).reminders).toEqual([]);
+    expect(turns(2, f)).toMatchObject({ turn: 2, round: 1, reminders: ['water'] });
+    expect(turns(4, f)).toMatchObject({ turn: 0, round: 2 });
+  });
+
+  it('stays until it is done, beside the next one, and never twice', () => {
+    const f = turns(8, withoutReminder(fight(), 'wind'));
+    // The end of round 1 is before the stones' first round; the end of round 2 brings them.
+    expect(f).toMatchObject({ turn: 0, round: 3, reminders: ['water', 'stones'] });
+    expect(turns(2, f).reminders).toEqual(['water', 'stones']);
+    expect(withoutReminder(f, 'water').reminders).toEqual(['stones']);
+  });
+
+  it('"Back" takes down what the turn brought up; it comes again with the turn, also what happens once', () => {
+    const once: Fight = { ...fight(), terrain: [{ ...water, when: 'once' }], reminders: [] };
+    const up = turns(2, once);
+    expect(previousTurn(up).reminders).toEqual([]);
+    expect(nextTurn(previousTurn(withoutReminder(up, 'water'))).reminders).toEqual(['water']);
+    expect(turns(4, withoutReminder(up, 'water')).reminders).toEqual([]);
+  });
+
+  it('"Back" leaves one that was up before its count came again, and one that is done', () => {
+    const f = turns(6, withoutReminder(fight(), 'wind'));
+    expect(f).toMatchObject({ round: 2, turn: 2, reminders: ['water'] });
+    expect(previousTurn(f).reminders).toEqual(['water']);
+    const done = withoutReminder(turns(3, withoutReminder(fight(), 'wind')), 'water');
+    expect(previousTurn(done).reminders).toEqual([]);
   });
 });

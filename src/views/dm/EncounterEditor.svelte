@@ -1,8 +1,8 @@
 <!--
   One encounter, prepared: its name, its monsters and how many of each, the party (who of the campaign's characters is
   in it, PlayerSwitches.svelte, and NPCs that fight with them or are escorted), the treasure
-  and who drops it, notes, and "Start the fight", the page's one main action. Every change is kept at once; names
-  and notes a moment after the last key (typed.svelte.ts).
+  and who drops it, the terrain (TerrainPanel.svelte), notes, and "Start the fight", the page's one main action. Every
+  change is kept at once; names and notes a moment after the last key (typed.svelte.ts).
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
@@ -26,6 +26,7 @@
   import InitiativeWindow from './InitiativeWindow.svelte';
   import MonsterPicker from './MonsterPicker.svelte';
   import PlayerSwitches from './PlayerSwitches.svelte';
+  import TerrainPanel from './TerrainPanel.svelte';
 
   interface Props {
     encounter: Encounter;
@@ -78,7 +79,12 @@
   }
   const setNpc = (id: string, change: Partial<Npc>) =>
     save({ npcs: encounter.npcs.map((npc) => (npc.id === id ? { ...npc, ...change } : npc)) });
-  const removeNpc = (id: string) => save({ npcs: encounter.npcs.filter((npc) => npc.id !== id) });
+  // Before a row goes: a tap on its × leaves the cursor in its box on an iPad, and what was typed there, saved only as
+  // the box goes, would bring the row back.
+  function removeNpc(id: string) {
+    typing.flush();
+    save({ npcs: encounter.npcs.filter((npc) => npc.id !== id) });
+  }
 
   function addTreasure() {
     const first = encounter.monsters[0]?.monsterId ?? null;
@@ -87,7 +93,10 @@
   }
   const setTreasure = (id: string, change: Partial<Treasure>) =>
     save({ treasure: encounter.treasure.map((t) => (t.id === id ? { ...t, ...change } : t)) });
-  const removeTreasure = (id: string) => save({ treasure: encounter.treasure.filter((t) => t.id !== id) });
+  function removeTreasure(id: string) {
+    typing.flush();
+    save({ treasure: encounter.treasure.filter((t) => t.id !== id) });
+  }
   /** A whole number of at least 1 from a field, at most what the Lager takes; what isn't one keeps the old count. */
   const countFrom = (text: string, old: number) => {
     const value = Number.parseInt(text, 10);
@@ -102,6 +111,12 @@
     typing.flush();
     await encounters.remove(encounter.id);
     location.hash = dmHref({ place: 'encounters', id: null });
+  }
+
+  function start() {
+    // On an iPad the tap leaves the cursor in the box, and the fight takes the encounter as it is saved.
+    typing.flush();
+    starting = true;
   }
 
   async function begin(fight: Fight) {
@@ -129,7 +144,7 @@
       {#if encounters.fight}
         <p class="warn">{fill(d.fightRunning, { name: encounters.fight.name })}</p>
       {/if}
-      <button type="button" class="primary" disabled={!total} onclick={() => (starting = true)}>{d.startFight}</button>
+      <button type="button" class="primary" disabled={!total} onclick={start}>{d.startFight}</button>
       {#if !total}<p class="hint">{d.addFirst}</p>{/if}
     </div>
   </section>
@@ -294,6 +309,8 @@
       <p class="hint">{d.treasureNone}</p>
     {/if}
   </section>
+
+  <TerrainPanel terrain={encounter.terrain} onchange={(terrain) => save({ terrain })} {d} />
 
   <section class="panel">
     <label class="notes">

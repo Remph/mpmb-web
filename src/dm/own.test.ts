@@ -103,6 +103,10 @@ describe('the campaign file', () => {
       { id: 't1', name: 'Potion of Healing', kind: 'magic', count: 1, from: 'srd:goblin-warrior' },
       { id: 't2', name: 'Gold', kind: 'coins', count: 7, from: null },
     ],
+    terrain: [
+      { id: 'g1', name: 'Rising water', at: 20, when: 'every', round: 1, text: 'DC 13 Strength save.' },
+      { id: 'g2', name: 'Falling stones', at: -1, when: 'from', round: 3, text: '' },
+    ],
     changed: '2026-12-09T20:00:00.000Z',
   };
 
@@ -267,6 +271,30 @@ describe('the campaign file', () => {
     const loaded = readFile(JSON.stringify({ format: 'mpmb-web-dm', version: 2, encounters: [long] }));
     const [read] = typeof loaded === 'string' ? [] : loaded.encounters;
     expect(read?.treasure[0]?.name).toHaveLength(LAGER_LIMITS.itemName);
+  });
+
+  it('reads terrain field by field, and an encounter from before there was any', () => {
+    const file = (terrain: unknown) => {
+      const source = JSON.stringify({ format: 'mpmb-web-dm', version: 5, encounters: [{ ...mill, terrain }] });
+      const loaded = readFile(source);
+      return typeof loaded === 'string' ? loaded : loaded.encounters[0]?.terrain;
+    };
+    const [water] = mill.terrain;
+    expect(file(undefined)).toEqual([]);
+    expect(
+      file([
+        { ...water, when: 'sometimes', round: -4, extra: 1 },
+        water,
+        { ...water, id: 'g3', at: 1e9 },
+        { ...water, id: 'g4', at: '20' },
+        { ...water, id: 'g5', name: ' ' },
+        7,
+      ]),
+    ).toEqual([water]);
+  });
+
+  it('is refused by an app that would drop its terrain without a word', () => {
+    expect(JSON.parse(fileText(CAMPAIGN, [mill], [], []))).toMatchObject({ version: 5 });
   });
 
   it('names the file by the campaign and the local date', () => {
