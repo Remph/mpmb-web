@@ -4,6 +4,7 @@
   page's own notes.
 -->
 <script lang="ts">
+  import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Companion, CompanionAttack } from '../../play/companions.ts';
@@ -86,7 +87,9 @@
             {/if}
           {/if}
         </span>
-        <span class="muted">{[attack.range, attack.description].filter(Boolean).join(', ')}</span>
+        <span class="muted">
+          {[localMeasures(attack.range, t.locale), attack.description].filter(Boolean).join(', ')}
+        </span>
       </div>
     {:else}
       <p class="muted">{t.noAttacks}</p>

@@ -6,6 +6,7 @@
   import { tick } from 'svelte';
   import { bonusOf, modeOf } from '../../dice/dice.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
+  import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { AcShown } from '../../play/ac.ts';
@@ -95,7 +96,7 @@
     shownTiles([
       { label: t.acLabel, short: t.tileAc, value: numbers.armorClass, kind: 'ac' },
       { label: t.initiative, value: numbers.initiative, kind: 'init', initiative: true },
-      { label: t.speed, value: numbers.speed, kind: 'speed' },
+      { label: t.speed, value: localMeasures(numbers.speed, t.locale), kind: 'speed' },
       { label: t.proficiency, short: t.tileProficiency, value: numbers.proficiency, kind: 'prof' },
       ...numbers.spellSaveDcs.map((dc) => ({
         label: t.spellSaveDc,
@@ -120,8 +121,8 @@
   const formLines = $derived(
     form
       ? [
-          { label: t.speed, value: form.speed, kind: 'speed' as StatKind },
-          { label: t.companionSenses, value: form.senses, kind: null },
+          { label: t.speed, value: localMeasures(form.speed, t.locale), kind: 'speed' as StatKind },
+          { label: t.companionSenses, value: localMeasures(form.senses, t.locale), kind: null },
         ].filter((line) => line.value !== '')
       : [],
   );

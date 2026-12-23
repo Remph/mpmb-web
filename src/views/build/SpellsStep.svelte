@@ -35,6 +35,7 @@
   } from '../../build/spells.ts';
   import type { AddFilter, SheetDraft, SpellDraft, SpellListPart } from '../../build/spells.ts';
   import type { SpellInfo, SpellPicks, SpellSheetPicks, SpellSource, SpellsInfo } from '../../engine/spells.ts';
+  import { localMeasures } from '../../decimals.ts';
   import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { spellLevelName } from '../../play/labels.ts';
@@ -169,7 +170,8 @@
     return known ? t[`school_${known}`] : spell.school;
   };
   // MPMB writes "S:9-m rad" for an area around the caster, as on the Spells tab.
-  const range = (spell: SpellInfo): string => word(spell.range, WORDS).replace(/^S:\s*/, `${t.spellSelf}, `);
+  const range = (spell: SpellInfo): string =>
+    localMeasures(word(spell.range, WORDS), t.locale).replace(/^S:\s*/, `${t.spellSelf}, `);
   /** The line under a spell's name: school, casting time, range. */
   const line = (spell: SpellInfo): string =>
     [school(spell), word(spell.time, TIMES), range(spell)].filter(Boolean).join(' · ');

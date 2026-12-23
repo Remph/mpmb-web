@@ -5,6 +5,7 @@
 <script lang="ts">
   import { choicesHref } from '../../build/choose-link.ts';
   import { moreProficiencies, readProficiencies } from '../../build/proficiencies.ts';
+  import { localMeasures } from '../../decimals.ts';
   import type { Texts } from '../../i18n.ts';
   import { readDefenses, readFeatures, textRuns } from '../../play/read.ts';
   import type { FieldViews } from '../../worker/views.ts';
@@ -21,7 +22,7 @@
    */
   const rows = $derived(
     [
-      { label: t.senses, color: 'pp', items: defenses.senses },
+      { label: t.senses, color: 'pp', items: defenses.senses.map((sense) => localMeasures(sense, t.locale)) },
       {
         label: t.profArmour,
         color: 'ac',
