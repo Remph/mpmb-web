@@ -66,12 +66,21 @@ export function inMode(draft: Draft, mode: EditMode): Draft {
     : { ...draft, mode, text: statBlockText(block) };
 }
 
+/** The name a phase's block has for itself; '' when it goes by the monster's, as it is now or was before a rename. */
+function ownName({ follows }: PhaseDraft, block: MonsterData, monsterName: string): string {
+  const name = block.name.trim();
+  return name === monsterName || name === follows ? '' : name;
+}
+
 /** A new phase: a copy of the last block, typed the same way. */
 export function nextPhase(drafts: readonly Draft[]): Draft {
   const last = drafts.at(-1)!;
-  const text = statBlockText(blockIn(last));
-  const phase = { id: newPhaseId(), name: '', hp: 'stay' as const, number: '', follows: blockIn(drafts[0]!).name };
-  return inMode(draftOf(text, phase), last.mode);
+  const monsterName = blockIn(drafts[0]!).name.trim();
+  const block = blockIn(last);
+  // A phase opened before a rename still says the old name: copied as it is, it would look like a name of its own.
+  const name = last.phase ? ownName(last.phase, block, monsterName) || monsterName : block.name;
+  const phase = { id: newPhaseId(), name: '', hp: 'stay' as const, number: '', follows: monsterName };
+  return inMode(draftOf(statBlockText({ ...block, name }), phase), last.mode);
 }
 
 /** The hit points typed for a phase; null when they should be a number and aren't one. */
@@ -88,14 +97,12 @@ export function monsterFrom(drafts: readonly Draft[], id: string): Monster {
   const phases = drafts.flatMap((draft): Phase[] => {
     if (!draft.phase) return [];
     const own = blockIn(draft);
-    const name = own.name.trim();
-    const same = name === block.name || name === draft.phase.follows;
     return [
       {
         id: draft.phase.id,
         name: draft.phase.name.trim(),
         hp: phaseHp(draft.phase) ?? 'stay',
-        block: { ...own, name: same ? '' : name },
+        block: { ...own, name: ownName(draft.phase, own, block.name) },
       },
     ];
   });

@@ -50,6 +50,24 @@ async function makeBoss(page: Page): Promise<void> {
   await expect(page).toHaveURL(OWN_URL);
 }
 
+/** An encounter with the boss and one player, begun; the boss has the first turn. */
+async function beginFight(page: Page): Promise<void> {
+  await page.goto('./#/dm/encounters');
+  await page.getByRole('button', { name: '+ New' }).click();
+  await page.getByRole('button', { name: '+ Add monsters' }).click();
+  const picker = page.getByRole('dialog', { name: 'Add monsters' });
+  await picker.getByLabel('Search').fill('Bellkeeper');
+  await picker.getByRole('button', { name: 'Add The Bellkeeper', exact: true }).click();
+  await picker.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: '+ Type a name' }).click();
+  await page.getByLabel('Names, separated by commas').fill('Ana');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  await page.getByLabel('Initiative of Ana').fill('1');
+  await page.getByLabel('Initiative of The Bellkeeper').fill('20');
+  await page.getByRole('button', { name: 'Begin round 1' }).click();
+}
+
 test('a boss gets a second phase in the editor, and the monster list shows both', async ({ page }) => {
   await makeBoss(page);
   await page.reload();
@@ -87,20 +105,7 @@ test('a boss gets a second phase in the editor, and the monster list shows both'
 
 test('the boss changes its phase in a fight, and goes back when it was too early', async ({ page }) => {
   await makeBoss(page);
-  await page.goto('./#/dm/encounters');
-  await page.getByRole('button', { name: '+ New' }).click();
-  await page.getByRole('button', { name: '+ Add monsters' }).click();
-  const picker = page.getByRole('dialog', { name: 'Add monsters' });
-  await picker.getByLabel('Search').fill('Bellkeeper');
-  await picker.getByRole('button', { name: 'Add The Bellkeeper', exact: true }).click();
-  await picker.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: '+ Type a name' }).click();
-  await page.getByLabel('Names, separated by commas').fill('Ana');
-  await page.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Start the fight' }).click();
-  await page.getByLabel('Initiative of Ana').fill('1');
-  await page.getByLabel('Initiative of The Bellkeeper').fill('20');
-  await page.getByRole('button', { name: 'Begin round 1' }).click();
+  await beginFight(page);
 
   const main = page.locator('.main');
   const start = page.getByRole('button', { name: 'Start phase 2: The Bell Cracks' });
@@ -128,4 +133,23 @@ test('the boss changes its phase in a fight, and goes back when it was too early
   await expect(main.locator('.hp .now')).toContainText('61');
   await expect(main.locator('.tile.ac')).toContainText('15');
   await expect(start).toBeVisible();
+});
+
+test('two quick taps start one phase, not two', async ({ page }) => {
+  await makeBoss(page);
+  await page.getByRole('link', { name: 'Change', exact: true }).click();
+  await page.getByRole('button', { name: '+ Add a phase' }).click();
+  await page.getByRole('button', { name: '+ Add a phase' }).click();
+  await page.getByRole('button', { name: 'Save monster' }).click();
+  await expect(page).toHaveURL(OWN_URL);
+  await beginFight(page);
+
+  await page.getByRole('button', { name: 'Start phase 2: The Bell Cracks' }).click();
+  const bar = page.locator('.main .phase');
+  await expect(bar).toContainText('Phase 2');
+  // Past the pause after that tap. "Start phase 4" then takes the very place of "Start phase 3".
+  await page.waitForTimeout(700);
+  await page.getByRole('button', { name: 'Start phase 3' }).dblclick();
+  await expect(bar).toContainText('Phase 3 since round 1');
+  await expect(page.getByRole('button', { name: 'Start phase 4' })).toBeVisible();
 });

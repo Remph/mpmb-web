@@ -48,6 +48,16 @@ describe('the drafts of a monster', () => {
     expect(monsterFrom([renamed, wraith], 'x').phases![0]!.block.name).toBe('Bell Wraith');
   });
 
+  it('add a phase that follows a rename not saved yet, also as a copy of a phase that still says the old name', () => {
+    const [first, second] = opened();
+    const renamed = [typed(first!, 'Bellkeeper', 'Bell Warden'), second!];
+    const third = nextPhase(renamed);
+    expect(blockIn(third).name).toBe('Bell Warden');
+    expect(monsterFrom([...renamed, third], 'x').phases!.map((phase) => phase.block.name)).toEqual(['', '']);
+    const wraith = [first!, typed(second!, 'Bellkeeper', 'Bell Wraith')];
+    expect(blockIn(nextPhase(wraith)).name).toBe('Bell Wraith');
+  });
+
   it('read the hit points a phase starts with', () => {
     const own = (number: string) => phaseHp({ ...opened()[1]!.phase!, hp: 'own', number });
     expect([own('80'), own(' 80 '), own(''), own('0'), own('-4'), own('lots')]).toEqual([

@@ -46,8 +46,9 @@ function startHp(c: Combatant, { hp, block }: Phase): Pick<Combatant, 'hp' | 'ma
 /** "Bellkeeper 2" as "Bell Wraith 2", when the phase's block has a name of its own. An NPC keeps the name it was given. */
 function renamed(c: Combatant, monster: Monster, { block }: Phase): string {
   const now = blockOf(monster, c).name;
-  if (c.kind !== 'monster' || !block.name || !c.name.startsWith(now)) return c.name;
-  return block.name + c.name.slice(now.length);
+  if (c.kind !== 'monster' || !c.name.startsWith(now)) return c.name;
+  // A block without a name has the monster's again, also after a phase that had another.
+  return (block.name || monster.name) + c.name.slice(now.length);
 }
 
 /**
@@ -55,7 +56,10 @@ function renamed(c: Combatant, monster: Monster, { block }: Phase): string {
  * to someone already or another of its kind lies there, who may have dropped it as well.
  */
 function pickedUp(fight: Fight, c: Combatant): Fight {
-  const fallen = fight.order.filter((other) => other.monsterId === c.monsterId && isDown(other));
+  // An NPC with the same stat block never drops anything.
+  const fallen = fight.order.filter(
+    (other) => other.kind === 'monster' && other.monsterId === c.monsterId && isDown(other),
+  );
   if (c.kind !== 'monster' || !isDown(c) || fallen.length > 1) return fight;
   const back = fight.loot.filter((row) => row.source === c.name && !row.sent && row.offer === undefined);
   return {

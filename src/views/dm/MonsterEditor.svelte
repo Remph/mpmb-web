@@ -73,8 +73,8 @@
   /** The average of the dice typed for hit points, beside the field (a number typed with them stays as typed). */
   const hpAverage = $derived(averageOf(hpFrom(draft.form.hp).hpDice));
   const empty = $derived(!draft.text.trim());
-  /** There is something a phase could be a copy of. */
-  const canAdd = $derived(Boolean(monster.name || monster.groups.length) && drafts.length <= MAX_PHASES);
+  /** A phase is a copy, and a text without a name would read its next line as one. */
+  const canAdd = $derived(Boolean(monster.name) && drafts.length <= MAX_PHASES);
 
   /** The boxes a line can go in: the template's six, then any of the monster's own headings. */
   const boxes = $derived([

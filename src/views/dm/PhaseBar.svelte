@@ -29,8 +29,14 @@
   const label = (plain: string, named: string, index: number, phase: Phase) =>
     fill(phase.name ? named : plain, { number: index + FIRST, name: phase.name });
 
+  /** The buttons change under the finger, so a second tap this soon after the first (ms) was meant for the first. */
+  const PAUSE = 600;
+  let changedAt = -Infinity;
+
   let bar: HTMLElement | undefined = $state();
   async function go(change: () => void) {
+    if (performance.now() - changedAt < PAUSE) return;
+    changedAt = performance.now();
     change();
     // The tapped button is gone or says something else now: the focus goes to the bar, not lost.
     await tick();
@@ -71,11 +77,12 @@
     overflow-wrap: anywhere;
   }
 
+  /* Out of the row, but there: a screen reader reads out only a status it knew before its words came. */
   p:empty {
-    display: none;
+    position: absolute;
   }
 
-  /* On a line of its own under the phase it is in: a second tap in a hurry must not start the one after. */
+  /* On a line of its own under the phase it is in. */
   .next {
     padding-block: 0.375rem;
     border-color: var(--hp);

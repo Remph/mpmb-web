@@ -137,6 +137,16 @@ describe('starting a phase', () => {
     expect(boss(back(f, 'm:own:keeper:2'), 'm:own:keeper:2').name).toBe('Bellkeeper 2');
   });
 
+  it('has the monster’s name again in a later phase without one of its own', () => {
+    const wraith = phase('cracks', { block: block('Bell Wraith', 50) });
+    const last = phase('drowns', { block: block('', 50) });
+    const boss2 = 'm:own:keeper:2';
+    const monster = { ...keeper, phases: [wraith, last] };
+    const f = withPhase(withPhase(fight(2), boss2, monster, wraith), boss2, monster, last);
+    expect(boss(f, boss2).name).toBe('Bellkeeper 2');
+    expect(boss(withoutPhase(f, boss2, monster), boss2).name).toBe('Bell Wraith 2');
+  });
+
   it('gives a slain one that rises its turns and what it dropped back', () => {
     const slain = withHarm(fight(), KEEPER, 200);
     expect(slain.loot.map((row) => row.id)).toEqual(['bell']);
@@ -154,6 +164,9 @@ describe('starting a phase', () => {
     expect(start(withOffer(slain, 'bell', 7), risen).loot).toHaveLength(1);
     const both = withHarm(withHarm(fight(2), KEEPER, 200), 'm:own:keeper:2', 200);
     expect(start(both, risen).loot).toHaveLength(1);
+    // A slain NPC with the same stat block dropped nothing.
+    const npc: Combatant = { ...boss(slain), key: 'n:ida', kind: 'npc', name: 'Ida' };
+    expect(start({ ...slain, order: [...slain.order, npc] }, risen).loot).toEqual([]);
   });
 
   it('works for one without a hit point number', () => {

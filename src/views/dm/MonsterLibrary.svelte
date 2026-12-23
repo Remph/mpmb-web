@@ -31,9 +31,9 @@
   let type = $state('');
   /** Which monsters: all, the SRD's, or the game master's own. */
   let source: '' | 'srd' | 'own' = $state('');
-  /** The own monster asked about before it is deleted. */
   /** The phase looked at, of the monster it was picked for. */
   let looked = $state({ id: '', at: 0 });
+  /** The own monster asked about before it is deleted. */
   let deleting: string | null = $state(null);
 
   const challenges = $derived(
