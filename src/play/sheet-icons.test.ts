@@ -20,6 +20,13 @@ describe('the sheet’s icons', () => {
 });
 
 describe('the app’s icon', () => {
+  // XML forbids "--" inside a comment: a browser then shows nothing at all, also where the file is only a picture.
+  it.each(['tools/app-icon.svg', 'public/favicon.svg'])('%s has no double hyphen in its comments', (file) => {
+    const comments = fs.readFileSync(file, 'utf8').split('<!--').slice(1);
+    expect(comments).not.toHaveLength(0);
+    for (const comment of comments) expect(comment.slice(0, comment.indexOf('-->'))).not.toContain('--');
+  });
+
   it('is the same d20 on the home screen and in the browser’s tab', () => {
     const [home, tab] = ['tools/app-icon.svg', 'public/favicon.svg'].map(
       (file) => D20.exec(fs.readFileSync(file, 'utf8'))?.[1],

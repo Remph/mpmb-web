@@ -191,8 +191,8 @@ export const EMBLEMS_DRAWN = {
 } as const satisfies Record<Emblem, readonly [name: string, artist: string]>;
 
 /**
- * The character sheet's own icons: the phone's tabs, the Drink button and the two empty picture frames. Checks has a d10: the
- * d20 of the set has twenty small numbers, which run together at a tab's size.
+ * The character sheet's own icons: the phone's tabs, the Drink button and the two empty picture frames. Checks has a
+ * d10: the d20 of the set has twenty small numbers, which run together at a tab's size.
  */
 export const SHEET_ICONS_DRAWN = {
   combat: ['broadsword', 'Lorc'],
