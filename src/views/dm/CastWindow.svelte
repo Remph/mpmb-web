@@ -1,11 +1,13 @@
 <!--
   "Who plays whom", for "Your turn" on the players' devices: each party name in the fight goes to one of the campaign's
-  players (or nobody). The fight screen then sends only whose turn it is and who is next; nothing comes back from the
-  sheets. Kept in this browser, per campaign.
+  players (or nobody). A character from Sync is its player's until the game master says otherwise. The fight screen then
+  sends only whose turn it is and who is next. Kept in this browser, per campaign.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { encounters } from '../../dm/encounters.svelte.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
@@ -29,13 +31,21 @@
   const saved = untrack(() => dmSettings.current.turns);
   let on = $state(saved.on || saved.campaign === null);
   const led = $derived((campaigns.list ?? []).filter((campaign) => campaign.leads));
-  let pickedCampaign = $state<number | null>(saved.campaign);
+  /** Before the first pick: the campaign that the open one takes its characters from. */
+  let pickedCampaign = $state<number | null>(untrack(() => saved.campaign ?? encounters.campaign?.sync?.id ?? null));
   const campaign = $derived(led.find((entry) => entry.id === pickedCampaign) ?? led[0] ?? null);
   const players = $derived(campaign?.players ?? []);
   /** The picks made here, by campaign; the rest comes from what was saved (castFor). */
   let picked = $state<Record<string, Record<string, string>>>({});
   const cast = $derived(
-    campaign ? castFor(party, players, { ...saved.cast[String(campaign.id)], ...picked[String(campaign.id)] }) : {},
+    campaign
+      ? castFor(
+          party,
+          players,
+          { ...saved.cast[String(campaign.id)], ...picked[String(campaign.id)] },
+          syncParty.players(campaign.id),
+        )
+      : {},
   );
 
   function pick(name: string, player: string): void {

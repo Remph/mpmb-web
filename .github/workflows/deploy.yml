@@ -23,8 +23,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Everything that runs the dependencies' code (install, tests, browser tests, build) runs here, without the FTP
-  # login: this job has no environment and so no secrets. It hands on only the built dist/.
+  # Everything that runs the dependencies' code (install, tests, build, browser tests) runs in the first two jobs,
+  # `build` and `browser-tests`, side by side and without the FTP login: they have no environment and so no secrets.
+  # `upload` needs both, so one red check or one red part of the browser tests stops it.
+  #
+  # This one runs every check but the browser tests, and hands on the built dist/.
   build:
     runs-on: ubuntu-24.04
     # An empty MariaDB next to the job for the database tests (pnpm test:db), gone when the job ends. Pinned by
@@ -43,19 +46,24 @@ jobs:
           --health-interval=5s --health-timeout=5s --health-retries=24
     # The actions are pinned to commits (what the tag pointed to when it was added), so a moved tag can't change
     # what runs. To update: look up the new tag's commit and change every use.
+    # The first four steps are written once, here; browser-tests repeats them (YAML anchors).
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The pnpm version comes from package.json ("packageManager"); naming one here as well fails when they differ.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &setup-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &setup-node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
 
       # minimumReleaseAge (pnpm-workspace.yaml) keeps versions out that are less than a day old.
-      - name: Install
+      - &install
+        name: Install
         run: pnpm install --frozen-lockfile
 
       # The same checks as before every pull request; a red one stops the upload.
@@ -79,26 +87,6 @@ jobs:
 
       - name: Type check
         run: pnpm check
-
-      # The browser tests (e2e/) are the only ones that run the worker, the page's headers, the pop-ups and
-      # the update of saved characters together. They make a test build of their own (playwright.config.ts),
-      # so they run before the real build below, which replaces it.
-      - name: Install Firefox for the browser tests
-        run: pnpm exec playwright install --with-deps firefox
-
-      - name: Browser tests
-        run: pnpm e2e
-
-      # A red browser test stops the upload. Its error files (what the page showed, for each failed test) say why;
-      # the log alone names only the line that waited. Open them from the run's page on GitHub.
-      - name: Keep the failed browser tests' error files
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-test-results
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 7
 
       # The build names its commit on the start page and links to that source (src/version.ts). The code has no
       # built-in service or policy: this copy's come from here (docs/self-hosting.md).
@@ -128,15 +116,51 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The browser tests (e2e/) are the only ones that run the worker, the page's headers, the pop-ups and the update of
+  # saved characters together. They are shared out over three machines, whole files each: two tests at once on one
+  # machine meet races (playwright.config.ts), one at a time on three machines doesn't. Each part makes the test
+  # build for itself; the build that goes online comes from the job above.
+  browser-tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      # A red part doesn't stop the others: one run shows every failed test.
+      fail-fast: false
+      matrix:
+        # For more parts, only add numbers here: the total below counts them, so no part can be left out.
+        shard: [1, 2, 3]
+    steps:
+      - *checkout
+      - *setup-pnpm
+      - *setup-node
+      - *install
+
+      - name: Install Firefox for the browser tests
+        run: pnpm exec playwright install --with-deps firefox
+
+      - name: Browser tests
+        run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      # The error files (what the page showed, for each failed test) say why a test is red; the log alone names only
+      # the line that waited. Open them from the run's page on GitHub. One name per part: a name can't be used twice.
+      - name: Keep the failed browser tests' error files
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The upload: the only job with the FTP login. It runs no dependency code: a fresh checkout for
-  # scripts/deploy.sh and the header check (plain Node, no packages), and the build from the job above.
+  # scripts/deploy.sh and the header check (plain Node, no packages), and the build from the job `build`.
   #
   # GitHub picks the machine, in one of several clouds, and the FTP server may not answer all of them. A job can't
   # change its machine, so the upload is five times the same job: one whose machine gets no answer uploads nothing and
   # stays green, and only then the next one starts, on another machine. The rest is skipped. The steps are written
   # once, here; the others repeat them (a YAML anchor).
   upload:
-    needs: build
+    # All of it: with a matrix, that means every part.
+    needs: [build, browser-tests]
     runs-on: ubuntu-24.04
     outputs: &upload-outputs
       answers: ${{ steps.server.outputs.answers }}

@@ -17,6 +17,8 @@ export const de = {
     'Regelinhalte aus dem System Reference Document 5.2.1 von Wizards of the Coast LLC, lizenziert unter CC\u2011BY\u20114.0.',
   creditsIcons: 'Symbole für die App, ihre Reiter, Klassen, Monster und Gegenstände von',
   creditsAppIcon: 'Das Symbol der App ist der W20 von Delapouite ohne seine Zahlen.',
+  creditsGear: 'Das Zahnrad auf dem Knopf für die Einstellungen ist von',
+  creditsGearLicence: 'MIT-Lizenz',
   source: 'Quellcode (GPL\u20113.0)',
   privacy: 'Datenschutz',
   version: 'Version {commit} vom {date}',
@@ -71,7 +73,8 @@ export const de = {
   campaignNone: 'Keine',
   campaignSave: 'Speichern',
   campaignNoneLine: 'Kein Lager, nichts Verteiltes',
-  campaignHint: 'Das Lager zeigt das Lager dieser Kampagne, und was die Spielleitung verteilt, kann bei {name} landen.',
+  campaignHint:
+    'Das Lager zeigt das Lager dieser Kampagne, und was die Spielleitung verteilt, kann bei {name} landen. Die Spielleitung sieht den Namen des Charakters.',
   campaignLoading: 'Deine Kampagnen werden geladen …',
   campaignOffline: 'Der Sync hat nicht geantwortet. Prüf die Verbindung und versuch es noch einmal.',
   campaignEmpty: 'Du bist noch in keiner Kampagne: der Admin trägt dich ein.',
