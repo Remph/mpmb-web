@@ -268,6 +268,9 @@
               <small>{[localMeasures(attack.range, t.locale), attack.description].filter(Boolean).join('; ')}</small>
             </span>
           </div>
+        {:else}
+          <!-- No attacks yet: room to write one down. -->
+          <div class="lines"><span></span></div>
         {/each}
       </div>
 
@@ -619,7 +622,7 @@
     margin-right: 0;
   }
 
-  .attacks > div {
+  .attacks > div:not(.lines) {
     display: grid;
     grid-template-columns: 32mm 17mm 1fr;
     gap: 2mm;
