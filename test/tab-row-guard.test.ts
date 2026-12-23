@@ -1,0 +1,63 @@
+// A row of tabs moves when another one opens: its line slides (use:tabInk) and the page it switches fades in
+// (use:tabPage). Both are written by hand at every row, so a new row that forgets them simply changes at once and
+// nothing else fails. These tests find that.
+import fs from 'node:fs';
+import path from 'node:path';
+import { parse } from 'svelte/compiler';
+import { expect, test } from 'vitest';
+
+interface Tag {
+  name: string;
+  classes: string;
+  /** The names of its `use:` actions. */
+  uses: string[];
+}
+
+/** Every element and component in a component's markup, found by walking its syntax tree. */
+function tags(source: string): Tag[] {
+  const found: Tag[] = [];
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    const { type, name, attributes } = node as { type?: string; name?: string; attributes?: unknown[] };
+    if ((type === 'RegularElement' || type === 'Component') && name && attributes) {
+      const own = attributes as { type: string; name: string; start: number; end: number }[];
+      found.push({
+        name,
+        classes: own
+          .filter((one) => one.type === 'Attribute' && one.name === 'class')
+          .map((one) => source.slice(one.start, one.end))
+          .join(' '),
+        uses: own.filter((one) => one.type === 'UseDirective').map((one) => one.name),
+      });
+    }
+    Object.values(node).forEach(walk);
+  };
+  walk(parse(source, { modern: true }).fragment);
+  return found;
+}
+
+const components = fs
+  .readdirSync('src', { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.svelte'))
+  .map((file) => ({ file: path.basename(file), tags: tags(fs.readFileSync(path.join('src', file), 'utf8')) }));
+
+const isRow = (tag: Tag): boolean => tag.classes.includes('line-tabs');
+const rows = components.filter((component) => component.tags.some(isRow));
+
+test('every row of tabs slides its line', () => {
+  expect(rows.map((row) => row.file)).toContain('DmView.svelte');
+  const still = rows.filter((row) => row.tags.some((tag) => isRow(tag) && !tag.uses.includes('tabInk')));
+  expect(still.map((row) => row.file)).toEqual([]);
+});
+
+test('what a row of tabs switches fades in, in the same component or in the one that uses the row', () => {
+  const fades = (component: { tags: Tag[] }): boolean => component.tags.some((tag) => tag.uses.includes('tabPage'));
+  const atOnce = rows
+    .filter((row) => !fades(row))
+    .flatMap((row) => {
+      const users = components.filter((one) => one.tags.some((tag) => `${tag.name}.svelte` === row.file));
+      return users.length ? users.filter((user) => !fades(user)) : [row];
+    });
+  expect(atOnce.map((component) => component.file)).toEqual([]);
+});
