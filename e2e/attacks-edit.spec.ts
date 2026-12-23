@@ -102,6 +102,48 @@ test('attacks: typed to hit and damage, a new order and an own attack, kept afte
   expect(errors).toEqual([]);
 });
 
+/** Page code: the engine's answers wait while `window.__hold` is true, and come in their order once it is false. */
+const HOLD_ANSWERS = `{
+  const real = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
+  const waiting = [];
+  window.__letThrough = () => { window.__hold = false; waiting.splice(0).forEach((answer) => answer()); };
+  Object.defineProperty(Worker.prototype, 'onmessage', { ...real, set(fn) {
+    real.set.call(this, (event) => {
+      if (window.__hold) waiting.push(() => fn.call(this, event));
+      else fn.call(this, event);
+    });
+  } });
+}`;
+
+test('attacks: a late answer from MPMB leaves the number being typed alone', async ({ page }) => {
+  await page.addInitScript(HOLD_ANSWERS);
+  await openPaladin(page);
+  await card(page).getByRole('button', { name: 'Edit attacks' }).click();
+  const halberd = card(page).locator('li.row').first();
+  const hit = halberd.getByLabel('To hit');
+  await page.evaluate('window.__hold = true');
+  await hit.fill('+9');
+  await hit.press('Tab');
+  // Back in the box, showing the +9 just typed, before MPMB's answer to it is there.
+  await hit.fill('lots');
+  await page.evaluate('window.__letThrough()');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(hit).toHaveValue('lots');
+  await hit.press('Tab');
+  await expect(halberd.getByRole('alert')).toHaveText('Type a number, like +7.');
+  await expect(hit).toHaveValue('+9');
+  // A number typed the same way counts.
+  await page.evaluate('window.__hold = true');
+  await hit.fill('+10');
+  await hit.press('Tab');
+  await hit.fill('+12');
+  await page.evaluate('window.__letThrough()');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await hit.press('Tab');
+  await expect(halberd.getByText('your extra: +4 to hit')).toBeVisible();
+  await expect(hit).toHaveValue('+12');
+});
+
 test('attacks Edit mode on a phone: big enough to tap and type, nothing sideways', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openPaladin(page);
