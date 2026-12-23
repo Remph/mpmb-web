@@ -7,6 +7,7 @@ import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
 const LAPTOP = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
 const AC_BONUS = 2;
 
 async function openPaladin(page: Page): Promise<void> {
@@ -102,6 +103,39 @@ test('a condition goes on in the window and comes off with a tap on its tile', a
   await expect(reaction).toContainText('Ready');
 });
 
+test('taking a condition off leaves the page where it is, also when "+ Condition" is above the screen', async ({
+  page,
+}) => {
+  await openPaladin(page);
+  await page.setViewportSize(PHONE);
+  const card = page.locator('section[aria-labelledby=now-title]');
+  const add = card.getByRole('button', { name: 'Add condition' });
+  await add.click();
+  // Two, so the hit point strip above keeps its line of names, and with it its height.
+  const window = page.getByRole('dialog', { name: 'Conditions' });
+  await window.getByRole('button', { name: 'Frightened', exact: true }).click();
+  await window.getByRole('button', { name: 'Poisoned', exact: true }).click();
+  await page.keyboard.press('Escape');
+  const tile = card.getByRole('button', { name: 'Remove Poisoned' });
+  await expect(tile).toBeVisible();
+  await settled(page);
+
+  // Scrolled until the tile is on the screen and the card's head is not. As a string: this file has no page types.
+  await page.evaluate(
+    "window.scrollBy(0, document.querySelector('section[aria-labelledby=now-title] .plus').getBoundingClientRect().bottom + 1)",
+  );
+  await expect(add).not.toBeInViewport();
+  const top = await page.evaluate('window.scrollY');
+  // Straight on the element: Playwright's own click would first scroll the tile from under the hit point strip. With the
+  // focus, as after a real press: closing the window left it on "+ Condition", where a second focus moves nothing.
+  await page.evaluate(
+    `{ const tile = document.querySelector('[aria-label="Remove Poisoned"]'); tile.focus({ preventScroll: true }); tile.click(); }`,
+  );
+  await expect(tile).toHaveCount(0);
+  await expect(add).toBeFocused();
+  expect(await page.evaluate('window.scrollY')).toBe(top);
+});
+
 test("an effect's to hit raises the halberd's attack and takes it back", async ({ page }) => {
   await openPaladin(page);
   const card = page.locator('section[aria-labelledby=now-title]');
@@ -155,6 +189,8 @@ test('a quick change raises the AC at once and is gone once tapped off', async (
 
   await chip.click();
   await expect(chip).toHaveCount(0);
+  // Its tile is gone too: the keyboard goes on from the button that adds one.
+  await expect(card.getByRole('button', { name: '+ Effect' })).toBeFocused();
   await expect(armorClass.locator('.v')).toHaveText(String(ac));
   await settled(page);
   // Not in the window's list either.

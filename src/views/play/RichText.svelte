@@ -1,9 +1,9 @@
 <!--
   MPMB's feature text with its marks (**bold**, #bold#, *italic*), one paragraph per line, its tab tables as
   tables. Like the 2024 sheet, a feature's name stands out in the accent colour, its source is quieter and
-  its uses are bold, with a dot for each one that can be counted; a line that is all bold (a class, a species) is a heading. MPMB's note
-  to use the PDF's "Choose Feature" button becomes a link to the Build screen's Choices step, where the app
-  has it. Empty lines are dropped, except in notes (`gaps`), where a player's empty line becomes a gap.
+  its uses are bold, with a dot for each one that can be counted; a line that is all bold (a class, a species) is a
+  heading. MPMB's note to use the PDF's "Choose Feature" button becomes a link to the Build screen's Choices step,
+  where the app has it. Empty lines are dropped, except in notes (`gaps`), where a player's empty line becomes a gap.
 -->
 <script lang="ts">
   import { pointsToChooseFeature, splitAtChooseButton } from '../../build/choose-link.ts';
@@ -171,8 +171,9 @@
     white-space: nowrap;
   }
 
-  /* The tap area reaches above and below the line to 44 px. */
+  /* The tap area reaches above and below the line to 44 px: a block of its own, so the link never splits over two lines. */
   .choose {
+    display: inline-block;
     position: relative;
     color: var(--accent);
     text-underline-offset: 0.1875rem;

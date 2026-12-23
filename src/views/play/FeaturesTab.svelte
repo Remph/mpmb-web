@@ -1,6 +1,6 @@
 <!--
-  The saving throw notes, the senses and proficiencies (armour, weapons, tools, languages), then MPMB's feature texts: class,
-  species, feats, background.
+  The senses and proficiencies (armour, weapons, tools, languages), the saving throw notes, then MPMB's feature texts:
+  class, species, feats, background.
 -->
 <script lang="ts">
   import { choicesHref } from '../../build/choose-link.ts';

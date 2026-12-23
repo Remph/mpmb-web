@@ -48,6 +48,8 @@
   /** By id, from the list as it is now (see toggle in effects.ts): quick taps each see the one before. */
   function toggleEffect(id: string) {
     const { steps, effects: next, acEdge: edge } = toggle(fields, effects, id, acEdge);
+    // Switched off, a quick change is gone and its tile with it: the keyboard's place moves on, as for a condition.
+    if (!next.some((e) => e.id === id)) effectsButton?.focus({ preventScroll: true });
     if (steps.length) change(steps);
     oneffects(next, edge !== acEdge ? edge : undefined);
   }
@@ -60,9 +62,12 @@
   const quickOn = $derived(effects.some((e) => e.quick));
 
   let addButton: HTMLButtonElement | undefined = $state();
-  /** The tile goes away with the condition: the keyboard's place moves to the button that puts one on. */
+  /**
+   * The tile goes away with the condition: the keyboard's place moves to the button that puts one on. Without scrolling:
+   * on a phone that button may be above the screen, and the page would jump up under the thumb.
+   */
   function removeCondition(c: Condition) {
-    addButton?.focus();
+    addButton?.focus({ preventScroll: true });
     change([{ click: `Condition.${c}` }]);
   }
 </script>
