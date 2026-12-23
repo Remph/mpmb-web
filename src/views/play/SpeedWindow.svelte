@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { localMeasures, sheetMeasures } from '../../decimals.ts';
   import { fill, type Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
@@ -24,8 +25,13 @@
 
   // What the sheet says when the window opens; typing changes only these copies until Apply.
   const before = untrack(() => ({ speed: valueOf(fields, 'Speed'), encumbered: valueOf(fields, 'Speed encumbered') }));
-  let speed = $state(before.speed);
-  let encumbered = $state(before.encumbered);
+  // Shown the player's way ("10,5 m" in German); an untouched box writes nothing, as before.
+  const local = untrack(() => ({
+    speed: localMeasures(before.speed, t.locale),
+    encumbered: localMeasures(before.encumbered, t.locale),
+  }));
+  let speed = $state(local.speed);
+  let encumbered = $state(local.encumbered);
   const sources = $derived(speedSources(fields['Speed']?.userName));
   // MPMB reads the first number as the sheet's unit, whatever unit is typed after it ("30 ft" on a metric
   // sheet becomes 30 m); it counts as metric unless the sheet says imperial, as in SetProf.
@@ -37,7 +43,11 @@
 
   function save() {
     if (blank) return;
-    const steps = speedSteps(before, { speed, encumbered });
+    const stored = (text: string): string => sheetMeasures(text, t.locale, valueOf(fields, 'Decimal Separator'));
+    const steps = speedSteps(before, {
+      speed: speed === local.speed ? before.speed : stored(speed),
+      encumbered: encumbered === local.encumbered ? before.encumbered : stored(encumbered),
+    });
     if (steps.length) change(steps);
     onclose();
   }
@@ -61,7 +71,7 @@
         {#each sources as source (source.mode)}
           {#if sources.length > 1}<p class="mode">{t[`speedMode${source.mode}`]}</p>{/if}
           <ul>
-            {#each source.items as item, i (i)}<li>{item}</li>{/each}
+            {#each source.items as item, i (i)}<li>{localMeasures(item, t.locale)}</li>{/each}
           </ul>
         {/each}
       </div>
