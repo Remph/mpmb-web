@@ -81,6 +81,8 @@ export interface FeatInfo {
   choices: FeatChoice[];
   /** Whether the character already has it and can't take it (or another of its forms) again. */
   taken: boolean;
+  /** Whether MPMB lets a character take it more than once. */
+  repeats: boolean;
 }
 
 export interface OriginsInfo {
@@ -215,7 +217,8 @@ export const ORIGINS_SCRIPT = `(function () {
       description: f.description ? String(f.description) : '', choices: choices,
       full: f.descriptionFull ? String(formatDescriptionFull(f.descriptionFull, true)) : '',
       // Every form taken (Magic Initiate as cleric, druid and wizard) counts as taken too.
-      taken: (CurrentFeats.known.indexOf(fKey) !== -1 && !f.allowDuplicates) || (ch.length > 0 && !choices.length)
+      taken: (CurrentFeats.known.indexOf(fKey) !== -1 && !f.allowDuplicates) || (ch.length > 0 && !choices.length),
+      repeats: !!f.allowDuplicates
     });
   }
   out.feats.sort(byName);
