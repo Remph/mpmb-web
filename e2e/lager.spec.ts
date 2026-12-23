@@ -9,6 +9,7 @@ import { NO_GUIDE } from './no-guide.ts';
 import { applyOps, type LagerFile } from '../src/lager/lager.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
+import { openInventory } from './inventory.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -46,10 +47,9 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
     .getByRole('button', { name: 'Apply' })
     .click({ timeout: STARTUP });
   await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
-  await page.getByRole('tab', { name: 'Inventory' }).click();
 
   // The line at the end of the tab, and the panel.
-  const line = page.getByRole('region', { name: 'Lager' });
+  const line = await openInventory(page);
   await expect(line).toContainText('shared by everyone who plays in it');
   await line.getByRole('button', { name: 'Open the Lager' }).click();
   const panel = page.getByRole('dialog', { name: 'Lager' });
