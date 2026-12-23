@@ -666,7 +666,7 @@ const head = (lang: Lang, t: Texts) => `<!doctype html><html lang="${lang}"><hea
     <title>${t.title}</title><style>${ADMIN_FONT_FACES}${STYLE}</style></head>`;
 
 /** Free seats drawn along the table's sides: enough for a high window, a lower one cuts them off. */
-const FREE_SEATS = 24;
+const FREE_SEATS = 48;
 
 /** Before the password: the table waits, and the admin sits down at its head. */
 function signIn(lang: Lang, view: AdminView, build: BuildInfo, t: Texts): string {
