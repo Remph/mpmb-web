@@ -154,7 +154,10 @@
     go: () => void;
   }
 
+  /** The sheet is still being read: its values aren't known yet, and the blank sheet's would be wrong. */
+  const unread = $derived(open.status === 'opening');
   const levelLine = $derived.by(() => {
+    if (unread) return '…';
     if (level === 0) return t.menuLevelNone;
     return level >= MAX_LEVEL ? t.menuLevelMax : fill(t.menuLevelStep, { from: level, to: level + 1 });
   });
@@ -208,8 +211,8 @@
     },
     {
       name: t.sheetColorTitle,
-      line: sheetColorName(t, color),
-      dot: `var(--sheet-${color})`,
+      line: unread ? '…' : sheetColorName(t, color),
+      dot: unread ? undefined : `var(--sheet-${color})`,
       off: busy,
       go: () => (colors = true),
     },
@@ -274,13 +277,18 @@
           <span class="seg" role="group" aria-labelledby="units-label">
             <button
               type="button"
-              aria-pressed={units === 'imperial'}
+              aria-pressed={!unread && units === 'imperial'}
               disabled={busy}
               onclick={() => setUnits('imperial')}
             >
               {t.menuImperial}
             </button>
-            <button type="button" aria-pressed={units === 'metric'} disabled={busy} onclick={() => setUnits('metric')}>
+            <button
+              type="button"
+              aria-pressed={!unread && units === 'metric'}
+              disabled={busy}
+              onclick={() => setUnits('metric')}
+            >
               {t.menuMetric}
             </button>
           </span>
