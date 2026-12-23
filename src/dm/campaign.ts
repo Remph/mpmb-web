@@ -2,6 +2,7 @@
 // like any other. Not the sync service's campaigns (src/sync/campaigns.svelte.ts), which have accounts, a Lager and
 // numbers for ids: those say who gets hand-outs and "Your turn", these say what the game master prepares.
 import { partyFrom, type Encounter } from './encounter.ts';
+import type { DmSession } from './session.ts';
 
 /** A new encounter starts with the whole party in it, or with nobody. */
 export type PartyStart = 'all' | 'none';
@@ -69,8 +70,12 @@ export const withoutName = (campaign: DmCampaign, name: string): DmCampaign => (
 });
 
 /** A campaign as it is made for a first visit, with nothing put into it. */
-export const isUntouched = (campaign: DmCampaign, encounters: readonly Encounter[]): boolean =>
+export const isUntouched = (
+  campaign: DmCampaign,
+  encounters: readonly Encounter[],
+  sessions: readonly DmSession[],
+): boolean =>
   !campaign.name &&
   !campaign.party.length &&
   campaign.start === 'all' &&
-  !encounters.some((encounter) => encounter.campaignId === campaign.id);
+  ![...encounters, ...sessions].some((item) => item.campaignId === campaign.id);

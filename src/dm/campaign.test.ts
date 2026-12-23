@@ -11,6 +11,7 @@ import {
   withPlayers,
 } from './campaign.ts';
 import { newEncounter } from './encounter.ts';
+import { newSession } from './session.ts';
 
 const NOW = new Date('2026-12-22T20:00:00Z');
 const PARTY = ['Mira', 'Besk', 'Tolan'];
@@ -59,11 +60,12 @@ describe('a campaign', () => {
 
   it('is untouched only without a name, a party, a setting and encounters', () => {
     const campaign = newCampaign('', NOW);
-    expect(isUntouched(campaign, [])).toBe(true);
-    expect(isUntouched(campaign, [newEncounter('enc:1', 'Mill', NOW, { id: 'camp:x', start: 'all' })])).toBe(true);
-    expect(isUntouched(campaign, [newEncounter('enc:1', 'Mill', NOW, campaign)])).toBe(false);
-    expect(isUntouched({ ...campaign, name: 'Bell' }, [])).toBe(false);
-    expect(isUntouched({ ...campaign, party: ['Mira'] }, [])).toBe(false);
-    expect(isUntouched({ ...campaign, start: 'none' }, [])).toBe(false);
+    expect(isUntouched(campaign, [], [])).toBe(true);
+    expect(isUntouched(campaign, [newEncounter('enc:1', 'Mill', NOW, { id: 'camp:x', start: 'all' })], [])).toBe(true);
+    expect(isUntouched(campaign, [newEncounter('enc:1', 'Mill', NOW, campaign)], [])).toBe(false);
+    expect(isUntouched(campaign, [], [newSession('One', 'Notes', NOW, campaign.id)])).toBe(false);
+    expect(isUntouched({ ...campaign, name: 'Bell' }, [], [])).toBe(false);
+    expect(isUntouched({ ...campaign, party: ['Mira'] }, [], [])).toBe(false);
+    expect(isUntouched({ ...campaign, start: 'none' }, [], [])).toBe(false);
   });
 });

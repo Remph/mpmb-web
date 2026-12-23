@@ -1,10 +1,11 @@
-// The campaigns, their encounters and the running fight as the area's state, kept in step with the database (store.ts)
-// on every change. One state for all three: a campaign and its encounters are written together. Like the own monsters
+// The campaigns, their encounters and sessions and the running fight as the area's state, kept in step with the database
+// (store.ts) on every change. One state for all of them: a campaign and what belongs to it are written together. Like the own monsters
 // (own.svelte.ts): read when the area opens, a failure remembered and shown, the database opened afresh on the next
 // try.
 import { isUntouched, newCampaign, withNames, type DmCampaign } from './campaign.ts';
 import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts';
 import type { LoadedFile } from './file.ts';
+import { aboutId, aboutPage, isAbout, newestFirst, newSession, type DmSession } from './session.ts';
 import { dmSettings } from './settings.svelte.ts';
 import { DmStore, type CampaignChange } from './store.ts';
 import { typing } from '../typed.svelte.ts';
@@ -18,6 +19,8 @@ class EncountersState {
   );
   /** The encounters of every campaign, the newest changed first. */
   list: Encounter[] = $state([]);
+  /** The sessions of every campaign and the pages about them, in no order (sessionsOf, about). */
+  sessions: DmSession[] = $state([]);
   fight: Fight | null = $state(null);
   /** False until the first read is done, so nothing flashes "no fight running" on a reload. */
   ready = $state(false);
@@ -97,6 +100,7 @@ class EncountersState {
       let seen: number;
       let campaigns: DmCampaign[];
       let list: Encounter[];
+      let sessions: DmSession[];
       let fight: Fight | null;
       do {
         seen = this.changes;
@@ -104,10 +108,12 @@ class EncountersState {
         await this.settle(store);
         campaigns = await store.campaigns();
         list = (await store.encounters()).map(encounterOf);
+        sessions = await store.sessions();
         fight = await store.fight();
       } while (seen !== this.changes);
       this.campaigns = campaigns;
       this.list = list;
+      this.sessions = sessions;
       this.fight = fight && fightOf(fight);
     });
     // Without a database the area still works until the page is closed.
@@ -130,6 +136,16 @@ class EncountersState {
   /** The encounters of one campaign, the newest changed first. */
   of(campaignId: string): Encounter[] {
     return this.list.filter((e) => e.campaignId === campaignId);
+  }
+
+  /** The sessions of one campaign, the newest first; without the page about it. */
+  sessionsOf(campaignId: string): DmSession[] {
+    return newestFirst(this.sessions.filter((s) => s.campaignId === campaignId && !isAbout(s)));
+  }
+
+  /** The page about a campaign, empty until something is written on it. */
+  about(campaignId: string): DmSession {
+    return this.sessions.find((s) => s.id === aboutId(campaignId)) ?? aboutPage(campaignId);
   }
 
   /** Opens a campaign: the Session and Encounters places show it from now on. */
@@ -157,23 +173,52 @@ class EncountersState {
     return this.write({ campaigns: [changed] });
   }
 
-  /** Deletes a campaign and its encounters; a new, empty one takes the place of the last. */
+  /** A new session in the open campaign, with its first part. */
+  addSession(title: string, partTitle: string): DmSession {
+    const session = newSession(title, partTitle, new Date(), this.campaign!.id);
+    this.sessions = [...this.sessions, session];
+    void this.write({ sessions: [session] });
+    return session;
+  }
+
+  /**
+   * Changes a session, or the page about a campaign, found by its id like a campaign (changeCampaign). The page about a
+   * campaign is stored with the first change to it.
+   */
+  async changeSession(id: string, change: (session: DmSession) => DmSession): Promise<boolean> {
+    const campaign = this.campaigns.find((c) => aboutId(c.id) === id);
+    const now = this.sessions.find((s) => s.id === id) ?? (campaign && aboutPage(campaign.id));
+    if (!now) return true;
+    const changed = change($state.snapshot(now) as DmSession);
+    this.sessions = [...this.sessions.filter((s) => s.id !== id), changed];
+    return this.write({ sessions: [changed] });
+  }
+
+  /** Deletes a session; the encounters planned in it stay. */
+  removeSession(id: string): Promise<boolean> {
+    this.sessions = this.sessions.filter((s) => s.id !== id);
+    return this.write({ gone: { sessions: [id] } });
+  }
+
+  /** Deletes a campaign, its encounters and its sessions; a new, empty one takes the place of the last. */
   removeCampaign(id: string): Promise<boolean> {
     const encounters = this.of(id).map((e) => e.id);
+    const sessions = this.sessions.filter((s) => s.campaignId === id).map((s) => s.id);
     const rest = this.campaigns.filter((c) => c.id !== id);
     const fresh = rest.length ? [] : [newCampaign('', new Date())];
     this.campaigns = [...rest, ...fresh];
     this.list = this.list.filter((e) => e.campaignId !== id);
-    return this.write({ campaigns: fresh, gone: { campaigns: [id], encounters } });
+    this.sessions = this.sessions.filter((s) => s.campaignId !== id);
+    return this.write({ campaigns: fresh, gone: { campaigns: [id], encounters, sessions } });
   }
 
   /**
    * What a campaign file holds, added to what is here, keeping when each encounter was last changed. A file with its
    * campaign adds or replaces that one and opens it; the empty campaign of a first visit makes room for it. An older
    * file has no campaign: its encounters and names go into the open one, but an encounter that is here already stays
-   * in its campaign, with who is in it.
+   * in its campaign, with who is in it. So do the sessions of a file whose campaign can't be read.
    */
-  async addFile(file: Pick<LoadedFile, 'campaign' | 'encounters' | 'party'>): Promise<boolean> {
+  async addFile(file: Pick<LoadedFile, 'campaign' | 'encounters' | 'sessions' | 'party'>): Promise<boolean> {
     if (!this.ready) await this.load();
     // The fields are drawn afresh for the file. A text typed while it was read, saved only as its box goes away, would
     // write the list from before the file back.
@@ -181,22 +226,28 @@ class EncountersState {
     const open = this.campaign!;
     const names = file.party ?? [];
     const campaign = file.campaign ?? withNames($state.snapshot(open) as DmCampaign, names.join(','));
-    const room = file.campaign && open.id !== campaign.id && isUntouched(open, this.list) ? [open.id] : [];
+    const room =
+      file.campaign && open.id !== campaign.id && isUntouched(open, this.list, this.sessions) ? [open.id] : [];
     const encounters = file.encounters.map((encounter): Encounter => {
       if (file.campaign) return { ...encounter, campaignId: campaign.id };
       const here = $state.snapshot(this.list.find((e) => e.id === encounter.id)) as Encounter | undefined;
       return { ...encounter, campaignId: here?.campaignId ?? campaign.id, party: here?.party ?? encounter.party };
     });
-    const ids = new Set(encounters.map((e) => e.id));
+    const sessions = file.sessions.map((session): DmSession => {
+      const here = file.campaign ? undefined : this.sessions.find((s) => s.id === session.id);
+      return { ...session, campaignId: here?.campaignId ?? campaign.id };
+    });
+    const ids = new Set([...encounters, ...sessions].map((item) => item.id));
     this.campaigns = [...this.campaigns.filter((c) => c.id !== campaign.id && !room.includes(c.id)), campaign].sort(
       (a, b) => a.created.localeCompare(b.created),
     );
     this.list = [...encounters, ...this.list.filter((e) => !ids.has(e.id))].sort((a, b) =>
       b.changed.localeCompare(a.changed),
     );
+    this.sessions = [...sessions, ...this.sessions.filter((s) => !ids.has(s.id))];
     this.open(campaign.id);
     this.loads += 1;
-    return this.write({ campaigns: [campaign], encounters, gone: { campaigns: room } });
+    return this.write({ campaigns: [campaign], encounters, sessions, gone: { campaigns: room } });
   }
 
   /**

@@ -1,168 +1,377 @@
 <!--
-  The Session place: which campaign is open (switch, add, load from a file) on the left, and what it is about on the
-  right: its name, its party and how a new encounter starts. Every change is kept at once, the name a moment after the
-  last key (typed.svelte.ts).
+  The Session place: which campaign is open (switch, add, load from a file) and its sessions on the left. On the right
+  the page picked there: one about the campaign (its name, its party and notes) or a session, each cut into parts shown
+  as tabs, one open at a time. The address names the page and the part. Every change is kept at once, a text a moment
+  after the last key (typed.svelte.ts).
 -->
 <script lang="ts">
-  import { tick } from 'svelte';
-  import { counted, fill } from '../../i18n.ts';
-  import { campaignName, withNames, withoutName, type DmCampaign, type PartyStart } from '../../dm/campaign.ts';
+  import { tick, untrack } from 'svelte';
+  import { counted, fill, type Lang } from '../../i18n.ts';
+  import { campaignName, type DmCampaign } from '../../dm/campaign.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import type { Monster } from '../../dm/monster.ts';
+  import { ABOUT, dmHref } from '../../dm/route.ts';
+  import { dayText, isAbout, movedPart, newPart, plannedCount, withoutPart, type DmSession } from '../../dm/session.ts';
+  import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { localDay } from '../../local-day.ts';
   import { savesTyped, typing } from '../../typed.svelte.ts';
-  import RadioList from '../RadioList.svelte';
   import CampaignFile from './CampaignFile.svelte';
-  import TypeNames from './TypeNames.svelte';
+  import PartyPart from './PartyPart.svelte';
+  import SessionPart from './SessionPart.svelte';
 
   interface Props {
+    /** The session in the address, ABOUT or null for the page about the campaign, and the part. */
+    session: string | null;
+    part: string | null;
+    find: (id: string) => Monster | undefined;
     d: DmTexts;
+    lang: Lang;
   }
 
-  let { d }: Props = $props();
+  let { session: sessionId, part: partId, find, d, lang }: Props = $props();
+
+  /** So many sessions are listed before "Show all": on an upright iPad the list stands over the page. */
+  const LISTED = 5;
+
+  /** An address can name a session of another campaign (Back after a switch, a bookmark): that one opens with it. */
+  const home = $derived(encounters.sessions.find((s) => s.id === sessionId)?.campaignId);
+  $effect(() => {
+    const id = home;
+    if (id) untrack(() => encounters.campaign?.id !== id && encounters.open(id));
+  });
 
   const campaign = $derived(encounters.campaign);
-  /** The campaign asked about before it is deleted. */
-  let deleting: string | null = $state(null);
-  let nameBox: HTMLInputElement | undefined = $state();
-  let party: HTMLElement | undefined = $state();
+  const sessions = $derived(campaign ? encounters.sessionsOf(campaign.id) : []);
+  /** The page shown; an address whose session is gone shows the one about the campaign. */
+  const page = $derived(sessions.find((s) => s.id === sessionId) ?? (campaign && encounters.about(campaign.id)));
+  const onAbout = $derived(!page || isAbout(page));
+  /** The part shown: the one in the address, else a session's first. The page about the campaign has the party first. */
+  const part = $derived(page?.parts.find((p) => p.id === partId) ?? (onAbout ? undefined : page?.parts[0]));
 
-  const starts: { value: PartyStart; title: string; line: string }[] = $derived([
-    { value: 'all', title: d.startAll, line: d.startAllLine },
-    { value: 'none', title: d.startNone, line: d.startNoneLine },
-  ]);
+  const pageRef = (of: DmSession | undefined) => (of && !isAbout(of) ? of.id : null);
+  const hrefOf = (of: DmSession | undefined, partOf: string | null = null) =>
+    dmHref({ place: 'session', session: pageRef(of) ?? (partOf ? ABOUT : null), part: partOf });
+
+  // The Session tab leads back here (DmView.svelte).
+  const here = $derived(encounters.ready ? hrefOf(page, part?.id ?? null) : null);
+  $effect(() => {
+    const href = here;
+    if (href) untrack(() => dmSettings.current.openPage !== href && dmSettings.set({ openPage: href }));
+  });
+
+  /** The campaign or session asked about before it is deleted. */
+  let deleting: string | null = $state(null);
+  /** The session whose title and day are being changed. */
+  let changing: string | null = $state(null);
+  /** The part whose text box is open, and the one just added. */
+  let editing: string | null = $state(null);
+  let fresh: string | null = $state(null);
+  // Another page or part opens to be read, also the one that was being written when it was left.
+  const at = $derived(`${page?.id} ${part?.id}`);
+  $effect(() => {
+    void at;
+    untrack(() => {
+      if (editing !== part?.id) editing = null;
+      if (changing !== page?.id) changing = null;
+    });
+  });
+  let all = $state(false);
+  let nameBox: HTMLInputElement | undefined = $state();
+  let titleBox: HTMLInputElement | undefined = $state();
+  let changeButton: HTMLButtonElement | undefined = $state();
+
+  const today = localDay();
+  const listed = $derived(
+    all || sessions.findIndex((s) => s.id === page?.id) >= LISTED ? sessions : sessions.slice(0, LISTED),
+  );
+  const encounterCount = (of: DmSession) => plannedCount(of, encounters.of(of.campaignId));
+  const lineOf = (of: DmSession, one: string, many: string) => {
+    const count = encounterCount(of);
+    return [dayText(of.date, lang, d, today), count ? counted(one, many, count) : ''].filter(Boolean).join(' · ');
+  };
+  const aboutLine = $derived(
+    [d.partyTab, ...(campaign ? encounters.about(campaign.id).parts.map((p) => p.title) : [])].join(', '),
+  );
 
   /*
-   * A tap on a button or the select leaves the cursor in the box on an iPad. A name still waiting there is saved before
-   * the campaigns change: saved as its box goes away, it would write the list from before the change back.
+   * A tap on a button or the select leaves the cursor in the box on an iPad. A text still waiting there is saved before
+   * anything else changes: saved as its box goes away, it would write the list from before the change back.
    */
-  function show(id: string) {
+  function settle() {
     typing.flush();
     deleting = null;
+  }
+
+  function goTo(of: DmSession | undefined, partOf: string | null = null) {
+    location.hash = hrefOf(of, partOf);
+  }
+
+  function show(id: string) {
+    settle();
     encounters.open(id);
+    goTo(undefined);
   }
 
   /** A new campaign opens with its name ready to be typed over. */
-  async function create() {
-    typing.flush();
-    deleting = null;
+  async function createCampaign() {
+    settle();
     void encounters.addCampaign(d.newCampaign);
+    goTo(undefined);
+    // The page about the campaign may only be drawn once the new address is read.
     await tick();
-    nameBox?.focus();
-    nameBox?.select();
+    pending = 'name';
+  }
+  /** Which box takes the focus once it is drawn. */
+  let pending: 'name' | 'title' | null = $state(null);
+  $effect(() => {
+    const box = pending === 'name' ? nameBox : pending === 'title' ? titleBox : undefined;
+    if (!box) return;
+    const typedOver = pending === 'name';
+    pending = null;
+    // Once the box has its text (savesTyped): written after the selection, it would drop it.
+    void tick().then(() => {
+      box.focus();
+      // A session's title goes on ("Session 4: …"), a campaign's is typed over.
+      box.setSelectionRange(typedOver ? 0 : box.value.length, box.value.length);
+    });
+  });
+
+  function createSession() {
+    settle();
+    const made = encounters.addSession(fill(d.newSession, { number: sessions.length + 1 }), d.notes);
+    changing = made.id;
+    goTo(made);
+    pending = 'title';
   }
 
-  /** The row goes with the name: the focus moves to the next name's ×, or to "+ Type a name" after the last. */
-  async function takeOut(id: string, name: string, at: number) {
-    void encounters.changeCampaign(id, (now) => withoutName(now, name));
+  function createPart() {
+    if (!page) return;
+    settle();
+    const made = newPart(d.newPart);
+    void encounters.changeSession(page.id, (now) => ({ ...now, parts: [...now.parts, made] }));
+    editing = made.id;
+    fresh = made.id;
+    goTo(page, made.id);
+  }
+
+  /** The part beside the deleted one opens. */
+  function removePart(id: string) {
+    if (!page) return;
+    settle();
+    const at = page.parts.findIndex((p) => p.id === id);
+    const next = page.parts[at + 1] ?? page.parts[at - 1];
+    editing = null;
+    void encounters.changeSession(page.id, (now) => withoutPart(now, id));
+    goTo(page, next?.id ?? null);
+  }
+
+  async function finishTitle() {
+    settle();
+    changing = null;
     await tick();
-    const left = [...(party?.querySelectorAll<HTMLElement>('.out') ?? [])];
-    (left[at] ?? left.at(-1) ?? party?.querySelector<HTMLElement>('button'))?.focus();
+    changeButton?.focus();
+  }
+
+  function removeSession(id: string) {
+    settle();
+    changing = null;
+    void encounters.removeSession(id);
+    goTo(undefined);
   }
 
   /** What goes with a campaign; nothing to name for an empty one. */
   function askFor(asked: DmCampaign): string {
     const name = campaignName(asked, d);
     const count = encounters.of(asked.id).length;
+    const written = encounters.sessionsOf(asked.id).length;
     const what = [
       ...(asked.party.length ? [fill(d.loadedParty, { names: asked.party.join(', ') })] : []),
+      ...(encounters.about(asked.id).parts.length ? [d.aboutNotes] : []),
+      ...(written ? [counted(d.sessionOne, d.sessionMany, written)] : []),
       ...(count ? [counted(d.loadedEncounterOne, d.loadedEncounterMany, count)] : []),
     ];
     return what.length ? fill(d.deleteCampaignAsk, { name, what: what.join(', ') }) : fill(d.deleteAsk, { name });
   }
 
-  function remove(id: string) {
-    typing.flush();
-    deleting = null;
+  function removeCampaign(id: string) {
+    settle();
     void encounters.removeCampaign(id);
   }
 </script>
 
-{#if campaign}
+{#snippet pageLink(of: DmSession | undefined, title: string, line: string)}
+  <li>
+    <a href={hrefOf(of)} aria-current={(of ? of.id === page?.id : onAbout) ? 'page' : undefined}>
+      <b>{title}</b>
+      {#if line}<small>{line}</small>{/if}
+    </a>
+  </li>
+{/snippet}
+
+{#if campaign && page}
   <div class="session">
     <section class="panel">
       <div class="head">
         <label for="dm-campaign">{d.campaign}</label>
-        <button type="button" class="add" onclick={create}>{d.addCampaign}</button>
+        <button type="button" class="add" onclick={createCampaign}>{d.addCampaign}</button>
       </div>
       <select id="dm-campaign" value={campaign.id} onchange={(event) => show(event.currentTarget.value)}>
         {#each encounters.campaigns as one (one.id)}
           <option value={one.id}>{campaignName(one, d)}</option>
         {/each}
       </select>
-      <CampaignFile {d} />
+
+      <div class="head sessions">
+        <h2 id="dm-sessions">{d.sessions}</h2>
+        <button type="button" class="add" onclick={createSession}>{d.addSession}</button>
+      </div>
+      <ul class="list" aria-labelledby="dm-sessions">
+        {@render pageLink(undefined, d.aboutCampaign, aboutLine)}
+        {#each listed as one (one.id)}
+          {@render pageLink(
+            one,
+            one.title || d.unnamedSession,
+            lineOf(one, d.loadedEncounterOne, d.loadedEncounterMany),
+          )}
+        {/each}
+      </ul>
+      {#if listed.length < sessions.length}
+        <button type="button" class="add" onclick={() => (all = true)}>
+          {fill(d.allSessions, { count: sessions.length })}
+        </button>
+      {/if}
+
+      <CampaignFile
+        {d}
+        onloaded={(loaded) => {
+          // The file's campaign is open now: a session of another one doesn't belong beside its list.
+          if (loaded.campaign && page && page.campaignId !== loaded.campaign.id) goTo(undefined);
+        }}
+      />
     </section>
 
-    <!-- Drawn afresh for another campaign and after a file: a name half typed belongs to the campaign it was typed in. -->
-    {#key `${campaign.id}:${encounters.loads}`}
-      {@const id = campaign.id}
+    <!-- Drawn afresh for another page and after a file: a text half typed belongs to the page it was typed in. -->
+    {#key `${page.id}:${encounters.loads}`}
+      {@const id = page.id}
+      {@const campaignId = campaign.id}
       <div class="main">
         <section class="panel title">
-          <h2>{d.aboutCampaign}</h2>
-          <label>
-            <span>{d.name}</span>
-            <input
-              bind:this={nameBox}
-              autocomplete="off"
-              spellcheck="false"
-              placeholder={d.unnamedCampaign}
-              {@attach savesTyped(
-                () => encounters.campaigns.find((c) => c.id === id)?.name ?? '',
-                (text) => void encounters.changeCampaign(id, (now) => ({ ...now, name: text.trim() })),
-              )}
-            />
-          </label>
-        </section>
-
-        <section class="panel party" aria-labelledby="dm-party">
-          <div class="who" bind:this={party}>
-            <TypeNames
-              title={d.characters}
-              titleId="dm-party"
-              {d}
-              onadd={(typed) => encounters.changeCampaign(id, (now) => withNames(now, typed))}
-            />
-            {#if campaign.party.length}
-              <ul>
-                {#each campaign.party as name, at (name)}
-                  <li>
-                    <b>{name}</b>
-                    <button
-                      type="button"
-                      class="out"
-                      aria-label={fill(d.removeNamed, { name })}
-                      onclick={() => takeOut(id, name, at)}
-                    >
-                      ×
-                    </button>
-                  </li>
-                {/each}
-              </ul>
-            {:else}
-              <p class="hint">{d.partyNone}</p>
-            {/if}
-            <p class="hint">{d.partyHint}</p>
-          </div>
-          <div>
-            <RadioList
-              legend={d.startsWith}
-              name="dm-party-start"
-              options={starts}
-              value={campaign.start}
-              onpick={(start) => encounters.changeCampaign(id, (now) => ({ ...now, start }))}
-            />
-            <p class="hint">{d.startHint}</p>
-          </div>
-        </section>
-
-        <div class="foot">
-          {#if deleting === id}
-            <p role="alert">{askFor(campaign)}</p>
-            <button type="button" class="danger" onclick={() => remove(id)}>{d.delete}</button>
-            <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
+          {#if onAbout}
+            <h2>{d.aboutCampaign}</h2>
+            <label>
+              <span>{d.name}</span>
+              <input
+                class="big"
+                bind:this={nameBox}
+                autocomplete="off"
+                spellcheck="false"
+                placeholder={d.unnamedCampaign}
+                {@attach savesTyped(
+                  () => encounters.campaigns.find((c) => c.id === campaignId)?.name ?? '',
+                  (text) => void encounters.changeCampaign(campaignId, (now) => ({ ...now, name: text.trim() })),
+                )}
+              />
+            </label>
+          {:else if changing === id}
+            <div class="fields">
+              <label class="grow">
+                <span>{d.sessionTitle}</span>
+                <input
+                  class="big"
+                  bind:this={titleBox}
+                  autocomplete="off"
+                  {@attach savesTyped(
+                    () => encounters.sessions.find((s) => s.id === id)?.title ?? '',
+                    (text) => void encounters.changeSession(id, (now) => ({ ...now, title: text.trim() })),
+                  )}
+                />
+              </label>
+              <label>
+                <span>{d.sessionDate}</span>
+                <input
+                  type="date"
+                  value={page.date}
+                  onchange={(event) => {
+                    const date = event.currentTarget.value;
+                    void encounters.changeSession(id, (now) => ({ ...now, date }));
+                  }}
+                />
+              </label>
+              <button type="button" class="primary" onclick={finishTitle}>{d.done}</button>
+            </div>
+            <div class="foot">
+              {#if deleting === id}
+                <p role="alert">
+                  {fill(encounterCount(page) ? d.deletePageKeeps : d.deletePageAsk, {
+                    name: page.title || d.unnamedSession,
+                  })}
+                </p>
+                <button type="button" class="danger" onclick={() => removeSession(id)}>{d.delete}</button>
+                <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
+              {:else}
+                <button type="button" class="quiet" onclick={() => (deleting = id)}>{d.deleteSession}</button>
+              {/if}
+            </div>
           {:else}
-            <button type="button" class="quiet" onclick={() => (deleting = id)}>{d.deleteCampaign}</button>
+            {@const line = lineOf(page, d.plannedOne, d.plannedMany)}
+            <div class="head">
+              <div class="named">
+                <h2 class="big">{page.title || d.unnamedSession}</h2>
+                {#if line}<p>{line}</p>{/if}
+              </div>
+              <button type="button" bind:this={changeButton} onclick={() => ((changing = id), (pending = 'title'))}>
+                {d.changeSession}
+              </button>
+            </div>
           {/if}
-        </div>
+        </section>
+
+        <nav class="parts" aria-label={d.parts}>
+          {#if onAbout}<a href={hrefOf(page)} aria-current={part ? undefined : 'page'}>{d.partyTab}</a>{/if}
+          {#each page.parts as one (one.id)}
+            <a href={hrefOf(page, one.id)} aria-current={part?.id === one.id ? 'page' : undefined}>
+              {one.title || d.newPart}
+            </a>
+          {/each}
+          <button type="button" onclick={createPart}>{d.addPart}</button>
+        </nav>
+
+        {#if part}
+          {#key part.id}
+            {@const shown = part.id}
+            <SessionPart
+              pageId={id}
+              {part}
+              first={page.parts[0]?.id === shown}
+              last={page.parts.at(-1)?.id === shown}
+              {campaign}
+              editing={editing === shown}
+              fresh={fresh === shown}
+              {find}
+              {d}
+              onedit={(on) => {
+                editing = on ? shown : null;
+                fresh = null;
+              }}
+              onmove={(by) => void encounters.changeSession(id, (now) => movedPart(now, shown, by))}
+              ondelete={() => removePart(shown)}
+            />
+          {/key}
+        {:else if onAbout}
+          <PartyPart {campaign} {d} />
+          <div class="foot">
+            {#if deleting === campaignId}
+              <p role="alert">{askFor(campaign)}</p>
+              <button type="button" class="danger" onclick={() => removeCampaign(campaignId)}>{d.delete}</button>
+              <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
+            {:else}
+              <button type="button" class="quiet" onclick={() => (deleting = campaignId)}>{d.deleteCampaign}</button>
+            {/if}
+          </div>
+        {:else}
+          <p class="panel hint">{d.noParts}</p>
+        {/if}
       </div>
     {/key}
   </div>
@@ -182,30 +391,9 @@
     min-width: 0;
   }
 
-  .panel,
-  .who {
+  .panel {
     min-width: 0;
     margin: 0;
-  }
-
-  .party {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 1rem 2rem;
-    align-items: start;
-  }
-
-  /* Upright iPads: the campaign over what it is about, not beside it. */
-  @media (width < 1000px) {
-    .session {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  @media (width < 700px) {
-    .party {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   .head {
@@ -215,14 +403,42 @@
     gap: 0.5rem;
   }
 
+  .sessions {
+    margin-top: 0.75rem;
+  }
+
   h2 {
-    margin: 0 0 0.375rem;
+    margin: 0;
     font-size: 1rem;
     font-weight: 800;
   }
 
+  .title > h2 {
+    margin-bottom: 0.375rem;
+  }
+
+  .big {
+    font-size: 1.375rem;
+    font-weight: 800;
+  }
+
+  h2.big {
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .named {
+    min-width: 0;
+  }
+
+  .named p {
+    margin: 0.125rem 0 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
   .head label,
-  .title span {
+  .title label span {
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
@@ -231,9 +447,22 @@
   .title label {
     display: grid;
     gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.5rem;
+  }
+
+  .grow {
+    flex: 1 1 16rem;
   }
 
   .add {
+    padding: 0 0.5rem;
     border-color: transparent;
     background: none;
     color: var(--accent);
@@ -254,43 +483,86 @@
     font-size: 1rem;
   }
 
-  .title input {
+  input.big {
     font-size: 1.375rem;
     font-weight: 800;
   }
 
-  ul {
-    margin: 0;
+  .list {
+    margin: 0.25rem 0 0;
     padding: 0;
     list-style: none;
   }
 
-  li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    min-height: 3rem;
-    border-top: 1px solid var(--line);
+  .list li {
+    min-width: 0;
   }
 
-  li b {
-    min-width: 0;
+  .list a {
+    display: grid;
+    min-height: 3.25rem;
+    align-content: center;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    color: inherit;
+    line-height: 1.3;
+    text-decoration: none;
     overflow-wrap: anywhere;
   }
 
-  .out {
-    flex: none;
-    border-color: transparent;
-    background: none;
+  .list a:hover {
+    background: var(--hover);
+  }
+
+  .list a[aria-current] {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  .list small {
     color: var(--ink-muted);
-    font-size: 1.25rem;
+    font-size: 0.875rem;
+  }
+
+  .parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .parts :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: var(--tap);
+    padding: 0.25rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 1.375rem;
+    background: var(--surface);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .parts a:hover {
+    background: var(--hover);
+  }
+
+  .parts a[aria-current] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .parts button {
+    border-style: dashed;
+    color: var(--accent);
+    font-weight: 700;
   }
 
   .hint {
-    margin: 0.5rem 0 0;
     color: var(--ink-muted);
-    font-size: 0.875rem;
   }
 
   .foot {
@@ -300,9 +572,31 @@
     gap: 0.5rem;
   }
 
+  .title .foot {
+    margin-top: 0.375rem;
+  }
+
   .foot p {
     margin: 0;
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+
+  /* Upright iPads: the campaign and its sessions over the page, two sessions in a row. */
+  @media (width < 1000px) {
+    .session {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width < 600px) {
+    .list {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

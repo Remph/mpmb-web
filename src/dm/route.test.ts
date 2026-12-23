@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dmHref, dmPlace } from './route.ts';
+import { ABOUT, dmHref, dmPlace } from './route.ts';
 
 describe('the area in the address', () => {
   it('opens the monster list, with or without a monster', () => {
@@ -25,9 +25,15 @@ describe('the area in the address', () => {
   });
 
   it('opens the session', () => {
-    expect(dmPlace('#/dm/session')).toEqual({ place: 'session' });
+    expect(dmPlace('#/dm/session')).toEqual({ place: 'session', session: null, part: null });
+    const session = { place: 'session' as const, session: 'sess:1', part: null };
+    expect(dmPlace('#/dm/session/sess%3A1')).toEqual(session);
+    expect(dmPlace(dmHref(session))).toEqual(session);
+    expect(dmPlace(dmHref({ ...session, part: 'a b' }))).toEqual({ ...session, part: 'a b' });
+    expect(dmHref({ ...session, session: ABOUT, part: 'x' })).toBe('#/dm/session/about/x');
+    expect(dmPlace('#/dm/session/a/b/c')).toBeNull();
     expect(dmPlace('#/dm/sessions')).toBeNull();
-    expect(dmHref({ place: 'session' })).toBe('#/dm/session');
+    expect(dmHref({ place: 'session', session: null, part: null })).toBe('#/dm/session');
   });
 
   it('reads a broken escape as it stands instead of failing', () => {

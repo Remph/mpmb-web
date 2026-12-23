@@ -1,0 +1,111 @@
+// The buttons over a part's notes: what each types for the game master. Plain text in, a replacement out, so the marks
+// have tests (note-marks.test.ts) and the text box does the typing itself, with its own undo.
+
+export type NoteMark = 'bold' | 'italic' | 'heading' | 'aloud' | 'speaks';
+
+/** Replaces the text from `from` to `to` by `insert`, then selects from `start` to `end`. */
+export interface NoteEdit {
+  from: number;
+  to: number;
+  insert: string;
+  start: number;
+  end: number;
+}
+
+/** What "Someone speaks" types in the language on screen: a name to type over, and the quotation marks. */
+export interface SpeechWords {
+  name: string;
+  open: string;
+  close: string;
+}
+
+/**
+ * A line's text apart from what marks stay outside of: ">" and the spaces around it. Groups: before, text, after.
+ * Try it: https://regex101.com/?regex=%5E(%5Cs*(%3F%3A%3E%5Cs*)%3F)(.*%3F)(%5Cs*)%24&testString=%3E%20Fog%20lies%20on%20the%20water.%20
+ */
+const LINE = /^(\s*(?:>\s*)?)(.*?)(\s*)$/;
+const partsOf = (line: string): [before: string, text: string, after: string] => {
+  const [, before = '', text = '', after = ''] = LINE.exec(line) ?? [];
+  return [before, text, after];
+};
+
+const isAloud = (line: string): boolean => line.trimStart().startsWith('>');
+const isWrapped = (text: string, mark: string): boolean =>
+  text.length > 2 * mark.length && text.startsWith(mark) && text.endsWith(mark);
+
+/** Bold or italic around the selection, line by line (a mark ends with its line), or taken off again. */
+function around(text: string, start: number, end: number, mark: string): NoteEdit {
+  if (start === end) return { from: start, to: end, insert: mark + mark, start: start + 1, end: start + 1 };
+  // The marks just outside the selection: it was made bold a moment ago, or picked without them.
+  if (text[start - 1] === mark && text[end] === mark) {
+    const insert = text.slice(start, end);
+    return { from: start - 1, to: end + 1, insert, start: start - 1, end: end - 1 };
+  }
+  const lines = text.slice(start, end).split('\n');
+  const written = lines.map((line) => partsOf(line)[1]).filter(Boolean);
+  const off = written.length > 0 && written.every((line) => isWrapped(line, mark));
+  const insert = lines
+    .map((line) => {
+      const [before, inner, after] = partsOf(line);
+      if (!inner) return line;
+      return `${before}${off ? inner.slice(1, -1) : `${mark}${inner}${mark}`}${after}`;
+    })
+    .join('\n');
+  return { from: start, to: end, insert, start, end: start + insert.length };
+}
+
+/** The whole lines the selection touches. */
+function linesAt(text: string, start: number, end: number): { from: number; to: number; lines: string[] } {
+  const from = start ? text.lastIndexOf('\n', start - 1) + 1 : 0;
+  // A selection of whole lines ends at the start of the next one, which isn't meant.
+  const last = end > start && text[end - 1] === '\n' ? end - 1 : end;
+  const next = text.indexOf('\n', last);
+  const to = next === -1 ? text.length : next;
+  return { from, to, lines: text.slice(from, to).split('\n') };
+}
+
+/** A heading is a line that is all bold. */
+function heading(line: string): string {
+  const inner = partsOf(line)[1];
+  return isWrapped(inner, '#') ? inner.slice(1, -1) : `#${inner.replaceAll('#', '')}#`;
+}
+
+export function noteEdit(
+  mark: NoteMark,
+  text: string,
+  start: number,
+  end: number,
+  { name, open, close }: SpeechWords,
+): NoteEdit {
+  if (mark === 'bold') return around(text, start, end, '#');
+  if (mark === 'italic') return around(text, start, end, '*');
+
+  const { from, to, lines } = linesAt(text, start, end);
+  const empty = lines.every((line) => !partsOf(line)[1]);
+  const replace = (insert: string, at: number, until = at): NoteEdit => ({
+    from,
+    to,
+    insert,
+    start: from + at,
+    end: from + until,
+  });
+  const each = (change: (line: string) => string): string =>
+    lines.map((line) => (partsOf(line)[1] ? change(line) : line)).join('\n');
+
+  if (mark === 'heading') {
+    if (empty) return replace('##', 1);
+    const insert = each(heading);
+    return replace(insert, insert.length);
+  }
+  if (mark === 'aloud') {
+    if (empty) return isAloud(lines[0] ?? '') ? replace('', 0) : replace('> ', 2);
+    const off = lines.every((line) => !partsOf(line)[1] || isAloud(line));
+    const insert = each((line) => `${off ? '' : '> '}${partsOf(line)[1]}`);
+    return replace(insert, insert.length);
+  }
+  const speech = (line: string): string => `> ${name}: ${open}${partsOf(line)[1]}${close}`;
+  const insert = empty ? speech('') : each(speech);
+  // The name is selected, to be typed over.
+  const at = insert.indexOf(name);
+  return replace(insert, at, at + name.length);
+}

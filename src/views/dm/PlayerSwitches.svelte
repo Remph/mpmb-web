@@ -45,7 +45,7 @@
 {/if}
 <p class="hint">
   {encounter.party.start === 'all' ? d.inFromStart : d.outFromStart}
-  <a href={dmHref({ place: 'session' })}>{d.changeStart}</a>
+  <a href={dmHref({ place: 'session', session: null, part: null })}>{d.changeStart}</a>
 </p>
 
 <style>

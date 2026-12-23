@@ -1,7 +1,7 @@
 // The campaign file: one of the game master's campaigns (name, party, setting) with its encounters (with their NPCs
-// and treasure), and all the own monsters, which every campaign shares. A copy to keep (the browser's storage can be
+// and treasure) and its sessions, and all the own monsters, which every campaign shares. A copy to keep (the browser's storage can be
 // cleared) and the way to bring a campaign to another device. JSON with a name and a version: version 1 held the own
-// monsters only, version 2 the encounters and one party without a campaign; both still load. A loaded file is read
+// monsters only, version 2 the encounters and one party without a campaign, version 3 no sessions; all still load. A loaded file is read
 // field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is counted, not stored.
 // The running fight stays out: it belongs to the device it runs on.
 import { isUntouched, partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
@@ -9,11 +9,12 @@ import { partyFrom, TREASURE_KINDS } from './encounter.ts';
 import type { Encounter, EncounterMonster, Npc, Treasure } from './encounter.ts';
 import { LAGER_LIMITS } from '../lager/lager.ts';
 import { localDay } from '../local-day.ts';
+import { aboutId, MAX_NOTES, type DmSession, type SessionPart } from './session.ts';
 import { ABILITIES, DEFENCES, GROUP_KINDS } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 
 const FILE_FORMAT = 'mpmb-web-dm';
-const FILE_VERSION = 3;
+const FILE_VERSION = 4;
 
 interface DmFile {
   format: typeof FILE_FORMAT;
@@ -22,6 +23,7 @@ interface DmFile {
   campaign: DmCampaign;
   monsters: Monster[];
   encounters: Encounter[];
+  sessions: DmSession[];
 }
 
 export interface LoadedFile {
@@ -32,9 +34,11 @@ export interface LoadedFile {
   campaign: DmCampaign | null;
   monsters: Monster[];
   encounters: Encounter[];
+  /** The sessions and the page about the campaign; none in a file from before version 4: those here stay. */
+  sessions: DmSession[];
   /** A version 2 file's party, or null when the file has none: the names here stay. */
   party: string[] | null;
-  /** Monsters and encounters in the file (or its campaign) that couldn't be read. */
+  /** Monsters, encounters and sessions in the file (or its campaign) that couldn't be read. */
   skipped: number;
 }
 
@@ -46,12 +50,13 @@ const MAX_TEXT = 20_000;
 const MAX_ITEMS = 200;
 
 /**
- * The file's text, ready to download: a campaign with its encounters, and the own monsters (never the SRD's, they come
+ * The file's text, ready to download: a campaign with its encounters and sessions, and the own monsters (never the SRD's, they come
  * with the app).
  */
 export function fileText(
   campaign: DmCampaign,
   encounters: readonly Encounter[],
+  sessions: readonly DmSession[],
   monsters: readonly Monster[],
   now = new Date(),
 ): string {
@@ -62,6 +67,7 @@ export function fileText(
     campaign,
     monsters: monsters.filter((m) => m.source === 'own'),
     encounters: encounters.filter((e) => e.campaignId === campaign.id),
+    sessions: sessions.filter((s) => s.campaignId === campaign.id),
   };
   return JSON.stringify(file, null, 1);
 }
@@ -243,7 +249,45 @@ function encounterIn(value: unknown, campaignId: string): Encounter | null {
   };
 }
 
-/** Reads a file's text: its campaign (or a party), monsters and encounters, or why it can't be loaded. */
+/**
+ * A day as the date field writes it, or ''.
+ * Matches "2027-01-09"; doesn't match "9.1.2027".
+ * Try it: https://regex101.com/?regex=%5E%5Cd%7B4%7D-%5Cd%7B2%7D-%5Cd%7B2%7D%24&testString=2027-01-09
+ */
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const dayOf = (value: unknown): string => {
+  const day = text(value);
+  return DAY.test(day) && !Number.isNaN(Date.parse(day)) ? day : '';
+};
+
+function partIn(value: unknown): SessionPart | null {
+  if (!isObj(value)) return null;
+  const id = text(value.id);
+  if (!id) return null;
+  return {
+    id,
+    title: text(value.title).trim(),
+    text: typeof value.text === 'string' ? value.text.slice(0, MAX_NOTES) : '',
+    encounters: [...new Set(list(value.encounters).map(text).filter(Boolean))],
+  };
+}
+
+/** One session from a file, or the page about its campaign; null when it is neither. */
+function sessionIn(value: unknown, campaignId: string): DmSession | null {
+  if (!isObj(value)) return null;
+  const id = text(value.id);
+  if (!id.startsWith('sess:') && !(campaignId && id === aboutId(campaignId))) return null;
+  return {
+    id,
+    campaignId,
+    title: text(value.title).trim(),
+    date: dayOf(value.date),
+    parts: unique(list(value.parts).map(partIn), (part) => part.id),
+    created: dateOf(value.created),
+  };
+}
+
+/** Reads a file's text: its campaign (or a party), monsters, encounters and sessions, or why it can't be loaded. */
 export function readFile(source: string): LoadedFile | FileProblem {
   const parsed = ((): unknown => {
     try {
@@ -260,14 +304,20 @@ export function readFile(source: string): LoadedFile | FileProblem {
   const readMonsters = all.map(monsterOf);
   const allEncounters = Array.isArray(parsed.encounters) ? parsed.encounters : [];
   const readEncounters = allEncounters.map((value) => encounterIn(value, readCampaign?.id ?? ''));
+  const allSessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+  const readSessions = allSessions.map((value) => sessionIn(value, readCampaign?.id ?? ''));
   // Only what couldn't be read counts as skipped; a second copy of an id is dropped without a word.
   const broken = parsed.campaign !== undefined && !readCampaign ? [null] : [];
-  const unread = [...readMonsters, ...readEncounters, ...broken].filter((item) => item === null).length;
+  const unread = [...readMonsters, ...readEncounters, ...readSessions, ...broken].filter(
+    (item) => item === null,
+  ).length;
   const encounters = unique(readEncounters, (e) => e.id);
+  const sessions = unique(readSessions, (s) => s.id);
   return {
-    campaign: readCampaign && !isUntouched(readCampaign, encounters) ? readCampaign : null,
+    campaign: readCampaign && !isUntouched(readCampaign, encounters, sessions) ? readCampaign : null,
     monsters: unique(readMonsters, (m) => m.id),
     encounters,
+    sessions,
     party: Array.isArray(parsed.party) ? namesOf(parsed.party) : null,
     skipped: unread,
   };
