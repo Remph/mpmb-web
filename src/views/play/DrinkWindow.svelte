@@ -94,12 +94,12 @@
         .join(' · ')}
     </p>
     <div class="choices">
-      <button type="button" class="choice main" {disabled} onclick={() => drink('action')}>
+      <button type="button" class="boxed choice main" {disabled} onclick={() => drink('action')}>
         <span class="k">{fullValue(potion.formula)}</span>
         <b>{t.potionAction}</b>
         <small>{fill(t.potionActionLine, { value: fullValue(potion.formula) })}</small>
       </button>
-      <button type="button" class="choice" {disabled} onclick={() => drink('bonus')}>
+      <button type="button" class="boxed choice" {disabled} onclick={() => drink('bonus')}>
         <span class="k">{formula}</span>
         <b>{t.potionBonus}</b>
         <small>

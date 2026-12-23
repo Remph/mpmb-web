@@ -38,7 +38,7 @@
 <section class="panel" aria-labelledby="enc-terrain">
   <div class="head">
     <h2 id="enc-terrain">{d.terrain}</h2>
-    <button type="button" class="add" onclick={add}>{d.addTerrain}</button>
+    <button type="button" class="plus" onclick={add}>{d.addTerrain}</button>
   </div>
   {#if terrain.length}
     <ul>
@@ -56,7 +56,7 @@
           </label>
           <button
             type="button"
-            class="x"
+            class="boxed x"
             aria-label={fill(d.removeNamed, { name: row.name })}
             onclick={() => remove(row.id)}
           >
@@ -131,13 +131,6 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 800;
-  }
-
-  .add {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   ul {

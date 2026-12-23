@@ -79,7 +79,7 @@
   <div class="row">
     <button
       type="button"
-      class="now"
+      class="boxed now"
       aria-label={fill(t.ultTypeLabel, { charges: ult.charges, max: ult.max })}
       {disabled}
       onclick={() => (typing = true)}
@@ -89,6 +89,7 @@
     <span class="buttons">
       <button
         type="button"
+        class="boxed"
         aria-label={t.ultLess}
         disabled={disabled || ult.charges <= 0}
         onclick={() => onchange(withCharges(ult, ult.charges - 1))}
@@ -212,11 +213,6 @@
     margin-left: auto;
     margin-block: -0.375rem;
     margin-right: -0.5rem;
-    padding: 0 0.5rem;
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .row {
@@ -254,7 +250,7 @@
   .ready {
     flex: none;
     padding: 0.125rem 0.625rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--accent);
     color: var(--on-accent);
     font-size: 0.875rem;
@@ -321,7 +317,7 @@
     font-weight: 600;
   }
 
-  /* Four even buttons, two by two (four across would squeeze "Bonusaktion"); the picked one filled. */
+  /* Four even buttons, two by two (four across would squeeze "Bonusaktion"); the picked one on the accent's ground. */
   .kinds {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -331,12 +327,6 @@
   .kinds button {
     padding: 0 0.5rem;
     font-weight: 600;
-  }
-
-  .kinds button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
   }
 
   .text {

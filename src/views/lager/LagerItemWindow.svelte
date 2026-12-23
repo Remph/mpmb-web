@@ -285,7 +285,7 @@
     justify-content: space-between;
     gap: 0.5rem 0.75rem;
     padding: 0.625rem 0.75rem;
-    border: 1px dashed var(--line);
+    border: 1px solid var(--line);
     border-radius: 0.625rem;
   }
 
@@ -300,8 +300,6 @@
   .mpmb button {
     min-width: auto;
     padding: 0 1rem;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   /* Remove sits apart from Save, on the left. */

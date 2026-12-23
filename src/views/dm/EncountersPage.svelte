@@ -7,11 +7,13 @@
   import { fill } from '../../i18n.ts';
   import { newEncounter } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { dmSettings } from '../../dm/settings.svelte.ts';
   import CampaignFile from './CampaignFile.svelte';
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import EncounterEditor from './EncounterEditor.svelte';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     monsters: Monster[];
@@ -23,14 +25,22 @@
 
   let { monsters, find, picked, d, locale }: Props = $props();
 
-  const open = $derived(picked ? encounters.list.find((e) => e.id === picked) : undefined);
+  const named = $derived(picked ? encounters.list.find((e) => e.id === picked) : undefined);
   const shown = $derived(encounters.campaign ? encounters.of(encounters.campaign.id) : []);
+  /** The one in the address; without one the campaign's last looked at, else its first. */
+  const open = $derived(
+    named ?? (picked ? undefined : (shown.find((e) => e.id === dmSettings.current.openEncounter) ?? shown[0])),
+  );
+  $effect(() => {
+    if (named && untrack(() => dmSettings.current.openEncounter) !== named.id)
+      dmSettings.set({ openEncounter: named.id });
+  });
 
   /**
    * An address can name an encounter of another campaign (Back after a switch, a bookmark): that campaign opens with
    * it. Only the encounter decides that, not the campaign that is open: a campaign file loaded here opens its own.
    */
-  const home = $derived(open?.campaignId);
+  const home = $derived(named?.campaignId);
   $effect(() => {
     const id = home;
     if (id) untrack(() => encounters.campaign?.id !== id && encounters.open(id));
@@ -41,8 +51,9 @@
   async function create() {
     if (!encounters.campaign) return;
     const encounter = newEncounter(`enc:${crypto.randomUUID()}`, d.untitled, new Date(), encounters.campaign);
+    const goOn = goOnFrom();
     await encounters.save(encounter);
-    location.hash = dmHref({ place: 'encounters', id: encounter.id });
+    goOn(dmHref({ place: 'encounters', id: encounter.id }));
   }
 </script>
 
@@ -50,7 +61,9 @@
   <section class="panel list-panel" aria-labelledby="encounters-title">
     <div class="list-head">
       <h2 id="encounters-title">{d.encounters}</h2>
-      <button type="button" class="add" disabled={!encounters.campaign} onclick={create}>{d.newEncounterButton}</button>
+      <button type="button" class="plus" disabled={!encounters.campaign} onclick={create}>
+        {d.newEncounterButton}
+      </button>
     </div>
     {#if encounters.ready && !shown.length}
       <p class="hint">{d.noEncounters}</p>
@@ -61,7 +74,7 @@
         <li>
           <a
             href={dmHref({ place: 'encounters', id: encounter.id })}
-            aria-current={encounter.id === picked ? 'page' : undefined}
+            aria-current={encounter.id === open?.id ? 'page' : undefined}
           >
             <span class="name">{encounter.name}</span>
             <span class="sub">{count(total)}</span>
@@ -69,15 +82,7 @@
         </li>
       {/each}
     </ul>
-    <CampaignFile
-      {d}
-      onloaded={(loaded) => {
-        // The file's campaign is open now: an encounter of another one doesn't belong beside its list.
-        if (loaded.campaign && open && open.campaignId !== loaded.campaign.id) {
-          location.hash = dmHref({ place: 'encounters', id: null });
-        }
-      }}
-    />
+    <CampaignFile {d} />
   </section>
 
   {#if open}
@@ -92,8 +97,8 @@
         {locale}
       />
     {/key}
-  {:else if encounters.ready}
-    <p class="panel hint">{picked ? d.noneFound : d.pickEncounter}</p>
+  {:else if encounters.ready && picked}
+    <p class="panel hint">{d.noneFound}</p>
   {/if}
 </div>
 
@@ -130,13 +135,6 @@
     font-weight: 800;
   }
 
-  .add {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .hint {
     color: var(--ink-muted);
   }
@@ -168,7 +166,7 @@
   .list a[aria-current] {
     border-radius: 0.5rem;
     background: var(--accent-soft);
-    box-shadow: inset 0 0 0 2px var(--accent);
+    color: var(--accent);
   }
 
   .list li:has(a[aria-current]) + li a {

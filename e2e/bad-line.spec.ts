@@ -6,6 +6,7 @@ import { NO_GUIDE } from './no-guide.ts';
 import { applyOps, EMPTY_LAGER, IN_LAGER } from '../src/lager/lager.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
+import { openInventory } from './inventory.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -57,8 +58,7 @@ const unpacked = (data: string): string => gunzipSync(Buffer.from(data.replace(/
 const iron = (service: FakeSync): number | undefined => service.lager.items.find((item) => item.id === 'iron')?.count;
 
 async function openLager(page: Page) {
-  await page.getByRole('tab', { name: 'Inventory' }).click({ timeout: STARTUP });
-  await page.getByRole('region', { name: 'Lager' }).getByRole('button', { name: 'Open the Lager' }).click();
+  await (await openInventory(page, STARTUP)).getByRole('button', { name: 'Open the Lager' }).click();
   return page.getByRole('dialog', { name: 'Lager' });
 }
 
@@ -67,7 +67,7 @@ test('a character opens from this device when the sync gives no answer, and sync
 }) => {
   const { service, context, page, errors } = await table(browser);
   await page.getByRole('link', { name: /Characters/ }).click();
-  const card = page.locator('.characters li').first();
+  const card = page.locator('.characters .slab').first();
   await expect(card).toBeVisible();
 
   service.silent = true;

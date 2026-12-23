@@ -126,9 +126,9 @@ test("a character's campaign: chosen in the Sheet menu, its Lager in the Invento
   // Unset, the Lager is the first campaign's, as the service picks it.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
   let menu = page.getByRole('dialog', { name: 'Sheet menu' });
-  const row = menu.locator('.setting', { hasText: 'Campaign' });
+  const row = menu.getByRole('button', { name: /^Campaign/ });
   await expect(row).toContainText('Not chosen: your first campaign');
-  await row.getByRole('button', { name: 'Change' }).click();
+  await row.click();
   let window = page.getByRole('dialog', { name: /^Campaign for / });
   await expect(window.getByRole('radio', { name: /Ashfall/ })).toBeChecked();
   await expect(window).toContainText('Game master Mara · Thursday group');
@@ -166,8 +166,8 @@ test("a character's campaign: chosen in the Sheet menu, its Lager in the Invento
   // None: no Lager at all, and the line says where to change it.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
   menu = page.getByRole('dialog', { name: 'Sheet menu' });
-  await expect(menu.locator('.setting', { hasText: 'Campaign' })).toContainText('The Salt Road');
-  await menu.locator('.setting', { hasText: 'Campaign' }).getByRole('button', { name: 'Change' }).click();
+  await expect(menu.getByRole('button', { name: /^Campaign/ })).toContainText('The Salt Road');
+  await menu.getByRole('button', { name: /^Campaign/ }).click();
   window = page.getByRole('dialog', { name: /^Campaign for / });
   await window.getByRole('radio', { name: /None/ }).check();
   await window.getByRole('button', { name: 'Save' }).click();

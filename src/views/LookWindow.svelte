@@ -1,5 +1,6 @@
 <!--
-  The Look window: the theme, light or dark, and whether characters show their sheet colour. Like the
+  The Look window: the theme, light or dark, whether characters show their sheet colour, and whether the start
+  page shows the one played last bigger. Like the
   language, it counts for this browser and acts at once, nothing to save. Opened from the start page and the
   sheet menu.
 -->
@@ -96,6 +97,15 @@
           </div>
         {/if}
       </div>
+      <div class="setting">
+        <span id="look-last">{t.lookLast}<small>{t.lookLastLine}</small></span>
+        <OnOffSwitch
+          on={look.current.lastPlayedBig}
+          labelledby="look-last"
+          onchange={(on) => look.set({ lastPlayedBig: on })}
+          {t}
+        />
+      </div>
     </div>
 
     {#snippet actions()}
@@ -108,9 +118,8 @@
   h3 {
     margin: 1rem 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 0.875rem;
   }
 
   h3:first-child {
@@ -130,18 +139,26 @@
     gap: 0.75rem;
     min-height: 72px;
     padding: 0.5rem 0.75rem;
-    border-radius: 0.75rem;
+    border-color: transparent;
     text-align: left;
   }
 
-  /* The chosen one: in the accent, with a heavier border, so it doesn't rely on colour alone. */
-  .theme[aria-pressed='true'] {
-    border: 2px solid var(--accent);
-    background: var(--accent-soft);
+  /* The bold words are the names: the lines under them stay as light as on the others. */
+  .theme small {
+    font-weight: 400;
   }
 
-  .theme[aria-pressed='true'] b {
-    color: var(--accent);
+  /* Under each other they are rows of a list, with a line between them. */
+  @media (max-width: 599px) {
+    .themes {
+      gap: 0;
+    }
+
+    .theme:not([aria-pressed='true']) {
+      border-bottom-color: var(--line);
+      border-radius: 0;
+      background: none;
+    }
   }
 
   .text {
@@ -222,10 +239,7 @@
   }
 
   .settings {
-    margin-top: 1rem;
-    padding: 0.25rem 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    margin-top: 0.75rem;
   }
 
   .setting {

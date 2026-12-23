@@ -82,7 +82,7 @@
             <li>
               <button
                 type="button"
-                class:on={isCurrent(option.name)}
+                class="option-row"
                 aria-pressed={isCurrent(option.name)}
                 onclick={() => ontake(option.name, option.magic ? bonus : 0)}
               >
@@ -179,21 +179,22 @@
 
   .group {
     break-inside: avoid;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  /* A browser drops this margin at the first column's top only: the two first titles would stand uneven. */
+  .group h3 {
+    margin-top: 0;
   }
 
   h3 {
     margin: 0.5rem 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   ul {
-    display: grid;
-    gap: 0.375rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -201,17 +202,8 @@
 
   li button {
     display: grid;
-    width: 100%;
-    min-height: 52px;
-    padding: 0.375rem 0.75rem;
-    border-radius: 0.625rem;
-    text-align: left;
+    align-content: center;
     line-height: 1.25;
-  }
-
-  li button.on {
-    border-color: var(--accent);
-    background: var(--accent-soft);
   }
 
   b {

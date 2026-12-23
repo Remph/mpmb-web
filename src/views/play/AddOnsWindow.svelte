@@ -255,7 +255,7 @@
 
     <div class="add">
       <!-- In its label, so a tap opens the picker straight from the player's tap (Safari needs that). -->
-      <label class="button main">
+      <label class="button">
         <input type="file" multiple disabled={busy} onchange={addFiles} />
         {t.addOnsAddFile}
       </label>
@@ -320,9 +320,8 @@
   h3 {
     margin: 1.25rem 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 0.875rem;
   }
 
   .files {
@@ -443,33 +442,12 @@
 
   /* A file picker that looks and sizes like the app's buttons. */
   .button {
-    display: inline-flex;
     position: relative;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tap);
-    padding: 0 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    cursor: pointer;
-  }
-
-  .button:not(:has(input:disabled)):hover {
-    background: var(--hover);
   }
 
   .button:focus-within {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
-  }
-
-  .button.main {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .button:has(input:disabled) {

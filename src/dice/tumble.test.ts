@@ -37,6 +37,15 @@ describe('tumbleFrames', () => {
     for (const n of tumbleFrames(1, 30)) expect(n).toBeGreaterThanOrEqual(1);
   });
 
+  it('keeps to the sides of a single die, 1 and 20 included', () => {
+    const frames = Array.from({ length: 50 }, () => tumbleFrames(17, 8, Math.random, 20)).flat();
+    expect(Math.min(...frames)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...frames)).toBeLessThanOrEqual(20);
+    expect(frames).not.toContain(17);
+    expect(tumbleFrames(17, 1, seq(0.999), 20)).toEqual([20]);
+    expect(tumbleFrames(17, 1, seq(0), 20)).toEqual([1]);
+  });
+
   it('handles a 0 total and a negative one (a big penalty) without stalling', () => {
     expect(tumbleFrames(0, 8).every((n) => n >= 1)).toBe(true);
     expect(tumbleFrames(-3, 8)).toHaveLength(8);

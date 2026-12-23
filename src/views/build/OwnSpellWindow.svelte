@@ -101,7 +101,7 @@
     {#if deleting}
       <button type="button" class="danger" disabled={busy} onclick={ondelete}>{t.ownSpellDeleteSure}</button>
     {:else}
-      <button type="button" class="quiet delete" disabled={busy} onclick={() => (deleting = true)}>
+      <button type="button" class="danger delete" disabled={busy} onclick={() => (deleting = true)}>
         {t.ownSpellDelete}
       </button>
     {/if}
@@ -270,7 +270,7 @@
       />
       <span class="note" id="own-line-hint">{t.ownSpellLineHint}</span>
       {#if ownLine !== null}
-        <button type="button" class="quiet again" disabled={busy} onclick={() => (ownLine = null)}>
+        <button type="button" class="again flush" disabled={busy} onclick={() => (ownLine = null)}>
           {t.ownSpellLineAgain}
         </button>
       {/if}
@@ -333,14 +333,7 @@
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0 0.625rem;
-    border-radius: 22px;
-  }
-
-  .choice[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
+    border-radius: 0.5rem;
   }
 
   input[type='text'],
@@ -411,20 +404,17 @@
 
   .again {
     justify-self: start;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .where {
     display: grid;
     gap: 0.25rem;
     padding: 0.625rem 0.75rem;
-    border: 1px dashed var(--line);
+    border: 1px solid var(--line);
     border-radius: 0.75rem;
   }
 
   .delete {
     margin-right: auto;
-    color: var(--danger);
   }
 </style>

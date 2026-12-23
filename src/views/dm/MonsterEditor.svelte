@@ -31,11 +31,13 @@
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { leave } from '../../leave.svelte.ts';
+  import { goOnFrom } from './go-on.ts';
   import Modal from '../../popups/Modal.svelte';
   import PhaseTabs from './PhaseTabs.svelte';
   import Picture from './Picture.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
+  import UnitsChoice from './UnitsChoice.svelte';
 
   interface Props {
     /** The monster changed, or null for a new one. */
@@ -144,6 +146,7 @@
       return;
     }
     saving = true;
+    const goOn = goOnFrom();
     const written = monsterFrom($state.snapshot(drafts), id ?? newId());
     const kept = await ownMonsters.save(written);
     const picture = monsterPictures.of(pictureOf);
@@ -154,7 +157,7 @@
     if (!kept) return;
     // A tap that led away while the save ran was held up by the question; now there is nothing to ask any more.
     if (leave.asked !== null) leave.go();
-    else location.hash = dmHref({ place: 'monsters', id: written.id });
+    else goOn(dmHref({ place: 'monsters', id: written.id }));
   }
 
   const modes: { value: EditMode; label: 'modePaste' | 'modeForm' }[] = [
@@ -164,7 +167,7 @@
 </script>
 
 {#snippet add()}
-  <button type="button" class="add" onclick={addPhase}>{d.addPhase}</button>
+  <button type="button" class="plus" onclick={addPhase}>{d.addPhase}</button>
 {/snippet}
 
 <div class="editor" bind:this={editor}>
@@ -333,7 +336,7 @@
           </div>
         {/each}
         <div class="adds">
-          <button type="button" onclick={addLine}>{d.addLine}</button>
+          <button type="button" class="plus" onclick={addLine}>{d.addLine}</button>
           {#if hasLegendary}
             <label class="field uses">
               <span>{d.usesField}</span>
@@ -361,7 +364,7 @@
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     <div class="actions">
       <button type="submit" class="primary" disabled={saving}>{d.save}</button>
-      <a class="cancel" href={back}>{d.cancel}</a>
+      <a class="button" href={back}>{d.cancel}</a>
       <p class="stored">{d.storedHere}</p>
     </div>
   </form>
@@ -374,6 +377,7 @@
           <Picture picture={monsterPictures.of(pictureOf)} icon={monsterIcon(monster.name, monster.kind)} />
         {/snippet}
         {#snippet head()}
+          <UnitsChoice {d} />
           <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
         {/snippet}
       </StatBlock>
@@ -414,13 +418,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem 0.75rem;
-  }
-
-  .add {
-    border-style: dashed;
-    border-radius: 999px;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   /* A phase's choice of hit points, with the number beside it when one is typed. */
@@ -547,9 +544,6 @@
   /* A button inside a sentence: the look of a link, still a 44 px target. */
   .inline {
     padding: 0 0.5rem;
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 600;
   }
 
   fieldset {
@@ -565,10 +559,8 @@
   legend {
     padding: 0 0.375rem 0 0;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .grid {
@@ -642,15 +634,6 @@
     border-top: 1px solid var(--line);
   }
 
-  .cancel {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 0.5rem;
-    color: var(--accent);
-    font-weight: 600;
-  }
-
   /* The block stays in view while the text beside it is long. */
   .preview {
     position: sticky;
@@ -661,10 +644,8 @@
   .eyebrow {
     margin: 0 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   /* An upright iPad and narrower: the editor, then the block under it. */

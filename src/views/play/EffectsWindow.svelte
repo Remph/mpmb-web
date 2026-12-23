@@ -260,7 +260,7 @@
         <!-- Last, after what it removes: on a phone a new effect's first button was Remove. -->
         <button
           type="button"
-          class="remove"
+          class="danger remove"
           aria-label={fill(t.effectRemoveLabel, { name: effect.name || t.addEffect })}
           onclick={() => list.splice(i, 1)}
         >
@@ -269,7 +269,7 @@
       </fieldset>
     {/each}
     {#if list.length < MAX_EFFECTS}
-      <button type="button" class="add" onclick={add}>+ {t.addEffectLong}</button>
+      <button type="button" class="add plus flush" onclick={add}>+ {t.addEffectLong}</button>
     {/if}
     <p class="hint">{t.effectsHint}</p>
   </form>
@@ -290,9 +290,9 @@
     gap: 0.625rem;
     min-width: 0;
     margin: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
+    padding: 0.75rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
   }
 
   .sr {
@@ -327,11 +327,6 @@
   /* Quiet and at the block's end, on its own line on the right: not the main action of the window. */
   .remove {
     justify-self: end;
-    min-height: var(--tap);
-    border-color: transparent;
-    background: none;
-    color: var(--danger);
-    font-weight: 600;
   }
 
   .part {
@@ -360,36 +355,17 @@
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0 0.625rem;
-    border-radius: 22px;
-  }
-
-  .choice[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
+    border-radius: 0.5rem;
   }
 
   .add {
     justify-self: start;
     min-height: var(--tap);
-    border-style: dashed;
-    border-radius: 22px;
   }
 
-  /* The "More changes" fold in each effect, and the quick change's outlined box at the top. */
+  /* The "More changes" fold in each effect, and the quick change at the top. */
   .fold {
     border-top: 1px solid var(--line);
-  }
-
-  .fold.quick {
-    padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-  }
-
-  .fold.quick[open] {
-    padding-bottom: 0.75rem;
   }
 
   summary {
@@ -444,10 +420,6 @@
     color: var(--ok);
   }
 
-  .mark[aria-pressed='true'] {
-    border-color: currentColor;
-  }
-
   .mark.adv[aria-pressed='true'],
   .against .mark.dis[aria-pressed='true'] {
     background: color-mix(in srgb, var(--ok) 14%, var(--surface));
@@ -461,9 +433,6 @@
   /* Outlined: Apply stays the window's one main button. */
   .quick-on {
     justify-self: start;
-    min-height: var(--tap);
-    border-radius: 22px;
-    font-weight: 700;
   }
 
   .note,

@@ -123,7 +123,9 @@
         {/each}
       </ul>
     {/if}
-    <button type="button" class="file" disabled={busy} onclick={() => fileInput?.click()}>{t.guideBooksAddFile}</button>
+    <button type="button" class="file plus flush" disabled={busy} onclick={() => fileInput?.click()}>
+      {t.guideBooksAddFile}
+    </button>
     <input bind:this={fileInput} type="file" multiple hidden onchange={(e) => void picked(e.currentTarget)} />
     {#if unreadable.length}<p class="note error">
         {unreadable.map((name) => fill(t.addOnsUnreadable, { name })).join(' ')}
@@ -141,7 +143,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
     line-height: 1.25;
   }
@@ -177,13 +179,6 @@
   .choice small {
     color: var(--ink-muted);
     font-size: 0.9375rem;
-  }
-
-  /* The picked answer: a thicker accent border (padding one pixel less, so nothing moves) and a tick. */
-  .choice[aria-pressed='true'] {
-    padding: calc(0.875rem - 1px) calc(1rem - 1px);
-    border: 2px solid var(--accent);
-    background: var(--accent-soft);
   }
 
   .choice[aria-pressed='true'] b::before {
@@ -234,9 +229,6 @@
 
   .file {
     margin-top: 0.75rem;
-    border-style: dashed;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .note {

@@ -48,7 +48,8 @@
   <p class="icons">
     {t.creditsIcons}
     <a href={ICON_SOURCE} target="_blank" rel="noopener">game-icons.net</a>: {ICON_ARTISTS.join(', ')}.
-    <a href={ICON_LICENCE} target="_blank" rel="noopener">CC BY 3.0</a>
+    <a href={ICON_LICENCE} target="_blank" rel="noopener">CC BY 3.0</a>.
+    {t.creditsAppIcon}
   </p>
 
   <ul class="links">
@@ -79,9 +80,8 @@
   h3 {
     margin: 1rem 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 0.875rem;
   }
 
   /* The one warm part of the window: the thanks sit in a soft box of their own. */

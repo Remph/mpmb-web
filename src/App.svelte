@@ -39,10 +39,14 @@
   /**
    * With "Sheet colours" on, the open character's colour from its MPMB sheet replaces the accent (app.css,
    * #app[data-sheet]); on #app so popups and windows take it too. The start page keeps the theme's own.
+   * Until the sheet is read, the list's note of the colour stands in, so the top bar doesn't change from plain to coloured.
    */
-  const accent = $derived(
-    look.current.sheetColors && session.current ? sheetColor(session.current.fields['Color.Theme']?.value) : null,
-  );
+  const accent = $derived.by(() => {
+    const open = session.current;
+    if (!open || !look.current.sheetColors) return null;
+    const field = open.fields['Color.Theme'];
+    return field ? sheetColor(field.value) : (open.meta.color ?? null);
+  });
   $effect(() => {
     const app = document.getElementById('app');
     if (!app) return;
@@ -91,7 +95,7 @@
   let looks = $state(false);
   /** Phones: the one Settings window instead of the three buttons. */
   let settings = $state(false);
-  /** The Settings button's gear (Feather's "settings" icon, MIT licence), drawn as a line like the tab bar's icons. */
+  /** The Settings button's gear (Feather's "settings" icon, MIT licence), drawn as a line. */
   const GEAR =
     'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z';
   /** The About window: thanks, credits and the source. */
@@ -288,9 +292,7 @@
     {#if missing}
       <p class="missing">{t.notFound}</p>
     {/if}
-    <!-- MPMB's condition for this site: say plainly, at the top, that it is not MPMB's. -->
-    <p class="notice">{t.notAffiliated}</p>
-    <CharacterList {session} {t} {lang} />
+    <CharacterList {session} {t} />
 
     <section class="about" aria-labelledby="credits-title">
       <p class="status">{t.lead} {t.status}</p>
@@ -339,6 +341,7 @@
     /* A theme may paint the bar (Campfire's sky); Purple leaves it on the page. */
     background: var(--bar, none);
     color: var(--on-bar, inherit);
+    --button-ink: var(--on-bar, var(--ink));
   }
 
   .end {
@@ -352,7 +355,6 @@
     display: none;
     align-items: center;
     gap: 0.5rem;
-    font-weight: 600;
   }
 
   .settings svg {
@@ -386,39 +388,37 @@
     text-decoration: none;
   }
 
+  /* The start page's slabs go to the edges of the window; its other parts keep their own distance from them. */
   main {
-    max-width: 64rem;
-    margin: 0 auto;
-    padding: clamp(1.25rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem) 3rem;
+    padding: clamp(1.25rem, 4vw, 2.5rem) 0 3rem;
   }
 
-  /* A plain box all round, no coloured stripe down one side. */
-  .notice {
-    margin: 0 0 1.5rem;
-    padding: 0.625rem 0.875rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-    border-radius: 0.75rem;
-    background: var(--accent-soft);
-    font-size: 0.9375rem;
+  .missing,
+  .about {
+    max-width: 74rem;
+    margin: 0 auto;
+    padding-inline: clamp(1rem, 4vw, 2rem);
   }
 
   .missing {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--danger);
-    border-radius: 0.5rem;
+    margin-bottom: 1.25rem;
+    color: var(--danger);
+    font-weight: 700;
   }
 
   .about {
     margin-top: 3rem;
-    max-width: 42rem;
     color: var(--ink-muted);
     font-size: 0.9375rem;
   }
 
+  .about > * {
+    max-width: 42rem;
+  }
+
   .about h2 {
+    font-weight: 700;
     font-size: 0.875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     margin: 1.5rem 0 0.5rem;
   }
 

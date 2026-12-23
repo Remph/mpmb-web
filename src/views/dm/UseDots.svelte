@@ -77,9 +77,7 @@
   }
 
   .roll {
-    color: var(--accent);
     font-size: 0.875rem;
-    font-weight: 700;
     white-space: nowrap;
   }
 </style>

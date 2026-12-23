@@ -107,7 +107,7 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
     .click();
   await picker.getByRole('button', { name: /of 10/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Steps' });
-  await expect(sheet.getByRole('button', { name: /^1 Class & level/ })).toContainText('Wizard 1');
+  await expect(sheet.getByRole('button', { name: /^Class & level/ })).toContainText('Wizard 1');
   await checkPhoneView(page, 'Steps sheet');
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
@@ -161,7 +161,10 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
   // (a tap aimed before that focused the link without following it, so the play view never came).
   await expect(page.locator('li.weapon').filter({ hasText: 'Dagger' }).locator('.hit')).toHaveText(/^[+-]\d+$/);
 
-  await page.getByRole('link', { name: 'To the play view' }).click();
+  // A link that acts as a button looks like one: bold words without the browser's underline.
+  const toPlay = page.getByRole('link', { name: 'To the play view' });
+  await expect(toPlay).toHaveCSS('text-decoration-line', 'none');
+  await toPlay.click();
   // The phone layout: the places sit in a bar at the bottom; More opens the rarer ones and the rests.
   const places = page.getByRole('navigation', { name: 'Parts of the sheet' });
   const more = places.getByRole('button', { name: 'More' });

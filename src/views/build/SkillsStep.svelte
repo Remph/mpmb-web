@@ -204,7 +204,6 @@
             {#if row.open}
               <button
                 type="button"
-                class="quiet pick"
                 aria-label={pickLabel(row, kind)}
                 {disabled}
                 onclick={() => (picking = { kind, row: row.field })}
@@ -240,7 +239,7 @@
         <li>
           <button
             type="button"
-            class="add"
+            class="plus"
             disabled={disabled || freeLangToolRow(fields, kind) === null}
             onclick={() => (picking = { kind, row: null })}
           >
@@ -325,7 +324,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -409,7 +408,7 @@
   .skills {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.375rem;
+    gap: 0 1.25rem;
   }
 
   .skill {
@@ -417,14 +416,12 @@
     align-items: center;
     gap: 0.5rem;
     min-height: 52px;
-    padding: 0.25rem 0.625rem;
-    border-radius: 0.625rem;
+    padding: 0.25rem 0.375rem;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
     text-align: left;
-  }
-
-  .skill.can {
-    border-style: dashed;
-    border-color: var(--accent);
   }
 
   .dot {
@@ -435,7 +432,14 @@
     border-radius: 50%;
   }
 
+  /* One the class can still pick: its dot is dashed in the accent, and the line under the name says who picks. */
+  .skill.can .dot {
+    border-style: dashed;
+    border-color: var(--accent);
+  }
+
   .skill.on .dot {
+    border-style: solid;
     border-color: var(--accent);
     background: var(--accent);
   }
@@ -464,12 +468,18 @@
   }
 
   .name small {
+    font-weight: 400;
     color: var(--ink-muted);
     font-size: 0.8125rem;
   }
 
-  .skill.on small {
+  .skill:is(.on, .can) small,
+  .skill.on b {
     color: var(--accent);
+  }
+
+  .skill.can small {
+    font-weight: 700;
   }
 
   .sr {
@@ -502,7 +512,7 @@
     min-height: 48px;
     padding: 0 0.75rem;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 0.5rem;
     background: var(--paper);
   }
 
@@ -515,14 +525,6 @@
     border: 1px dashed var(--accent);
   }
 
-  .pick {
-    min-height: var(--tap);
-    padding: 0 0.75rem;
-    border-radius: 999px;
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .pill small {
     color: var(--ink-muted);
     font-size: 0.8125rem;
@@ -532,14 +534,7 @@
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0;
-    border-radius: 999px;
-  }
-
-  .add {
-    min-height: var(--tap);
-    border-style: dashed;
-    border-radius: 999px;
-    color: var(--accent);
+    border-radius: 0.5rem;
   }
 
   .note {
@@ -575,7 +570,6 @@
   }
 
   .chip[aria-pressed='true'] {
-    border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
   }

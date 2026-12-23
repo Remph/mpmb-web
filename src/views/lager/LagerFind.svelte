@@ -109,7 +109,7 @@
     {#if query}
       <button
         type="button"
-        class="clear"
+        class="boxed clear"
         aria-label={t.lagerSearchClear}
         onclick={() => {
           query = '';
@@ -128,7 +128,6 @@
           bind:this={filterButton}
           type="button"
           class="filter-button"
-          class:on={filtering}
           aria-expanded={filterOpen}
           aria-controls="lager-filter"
           onclick={() => (filterOpen = !filterOpen)}
@@ -220,6 +219,7 @@
     {#each onChips as chip (chip.key)}
       <button
         type="button"
+        class="boxed"
         aria-label={fill(t.lagerFilterRemove, { name: chip.text })}
         onclick={() => void focusAfter(chip.off, () => filterButton)}
       >
@@ -328,15 +328,8 @@
   .chips button {
     max-width: 100%;
     padding: 0 0.75rem;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     overflow-wrap: anywhere;
-  }
-
-  .chips button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
   }
 
   /* A rarity's chip in its colour, so the list's tags and the choices match. */
@@ -346,7 +339,7 @@
   }
 
   .chips button.rarity:not(.none)[aria-pressed='true'] {
-    border-color: var(--rarity);
+    border-color: transparent;
     background: var(--rarity-soft);
   }
 
@@ -375,8 +368,7 @@
     gap: 0.25rem;
     max-width: 100%;
     padding: 0 0.5rem 0 0.75rem;
-    border-color: var(--accent);
-    border-radius: 999px;
+    border-radius: 0.5rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;
@@ -399,12 +391,6 @@
     align-items: center;
     gap: 0.375rem;
     padding: 0 0.875rem;
-    font-weight: 600;
-  }
-
-  .filter-button.on {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .badge {
@@ -453,7 +439,6 @@
   .several {
     flex: none;
     padding: 0 0.875rem;
-    font-weight: 600;
   }
 
   .several-hint {

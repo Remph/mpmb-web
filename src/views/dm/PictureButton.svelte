@@ -17,7 +17,13 @@
   let { name, picture, icon, onopen, d }: Props = $props();
 </script>
 
-<button type="button" aria-label={fill(d.changePictureOf, { name })} title={d.changePicture} onclick={onopen}>
+<button
+  type="button"
+  class="boxed"
+  aria-label={fill(d.changePictureOf, { name })}
+  title={d.changePicture}
+  onclick={onopen}
+>
   <Picture {picture} {icon} />
 </button>
 

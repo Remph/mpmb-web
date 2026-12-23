@@ -113,7 +113,7 @@
       <div class="arrows">
         <button
           type="button"
-          class="up"
+          class="boxed up"
           aria-label={fill(t.attackEditUp, { name: attack.name })}
           title={fill(t.attackEditUp, { name: attack.name })}
           disabled={disabled || moving || i === 0}
@@ -123,7 +123,7 @@
         </button>
         <button
           type="button"
-          class="down"
+          class="boxed down"
           aria-label={fill(t.attackEditDown, { name: attack.name })}
           title={fill(t.attackEditDown, { name: attack.name })}
           disabled={disabled || moving || i === attacks.length - 1}
@@ -171,7 +171,7 @@
 </ol>
 <div class="foot">
   {#if emptyRow !== null}
-    <button type="button" class="own" {disabled} onclick={() => void addOwn()}>{t.attackEditOwn}</button>
+    <button type="button" class="own plus flush" {disabled} onclick={() => void addOwn()}>{t.attackEditOwn}</button>
   {/if}
   <button type="button" class="primary done" onclick={done}>{t.attackEditDone}</button>
 </div>

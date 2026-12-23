@@ -1,7 +1,7 @@
 <!--
   The guide's way on at the end of a step: what MPMB filled in (its Changes reminder, which the guide doesn't pop
   up), Back, how far the step is, and Next. Next is filled once the step is done; while the step's own button still
-  waits ("Choose a class", "Update spell sheet"), it is outlined, so there is one main action at a time.
+  waits ("Choose a class", "Update spell sheet"), it is words alone, so there is one main action at a time.
 -->
 <script lang="ts">
   import type { Texts } from '../../../i18n.ts';
@@ -25,10 +25,10 @@
 <div class="way">
   {#if filled}<p class="filled" role="status">{filled}</p>{/if}
   {#if onback}
-    <button type="button" class="back" onclick={onback}><span aria-hidden="true">‹</span> {t.guideBack}</button>
+    <button type="button" onclick={onback}><span aria-hidden="true">‹</span> {t.guideBack}</button>
   {/if}
   <span class="state">{state}</span>
-  <button type="button" class="next" class:primary={done} class:outlined={!done} onclick={onnext}>
+  <button type="button" class="next" class:primary={done} onclick={onnext}>
     {next} <span aria-hidden="true">›</span>
   </button>
 </div>
@@ -51,13 +51,6 @@
     line-height: 1.4;
   }
 
-  .back {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 600;
-  }
-
   .state {
     flex: 1 1 12rem;
     color: var(--ink-muted);
@@ -66,13 +59,6 @@
 
   .next {
     min-width: 14rem;
-    font-weight: 700;
-  }
-
-  .next.outlined {
-    border-color: var(--accent);
-    background: var(--surface);
-    color: var(--accent);
   }
 
   /* Phones: Next a full thumb wide on a line of its own. */

@@ -1,13 +1,14 @@
 <!--
-  The sheet menu: what isn't needed at the table, grouped by what the player wants to do. Building the character first,
-  then this character's settings with their state, then what belongs to this browser. MPMB's own full menu stays at the
-  bottom, folded, for anything else. Opened from the top bar of the play view and the Build screen.
+  The sheet menu: what isn't needed at the table. What the player does stands in large words on the left, what this sheet
+  is set to on the right with its value, and what counts for every sheet in a line below. Nothing hides behind a second
+  tap: each entry says what it does or how it is set. MPMB's own full menu stays at the bottom, folded, for anything
+  else. Opened from the top bar of the play view and the Build screen.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import { MAX_LEVEL } from '../../build/classes.ts';
   import type { UnitSystem } from '../../engine/builder.ts';
-  import { counted, fill } from '../../i18n.ts';
+  import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { valueOf } from '../../play/read.ts';
   import type { OpenCharacter, Session } from '../../session.svelte.ts';
@@ -90,14 +91,10 @@
       () => (points = []),
     );
   });
-  const pointsLine = $derived(
-    points?.[0]
-      ? fill(t.menuRollbackLine, {
-          points: counted(t.rollbackCountOne, t.rollbackCount, points.length),
-          when: pointWhen(points[0].at, new Date(), t.locale, t.pointTodayInline),
-        })
-      : t.menuRollbackNone,
-  );
+  const newestPoint = $derived.by(() => {
+    if (points === null) return '…';
+    return points[0] ? pointWhen(points[0].at, new Date(), t.locale, t.pointTodayInline) : t.menuRollbackNone;
+  });
   /** The Look window, in this window's place as well. */
   let looks = $state(false);
   /** The sheet colour chooser, the same. */
@@ -144,6 +141,137 @@
     onclose();
     void session.setUnits(system);
   }
+
+  /** An entry: what it is called, and what it does (a hint) or how it is set (a value). */
+  interface Entry {
+    /** Stays the same in every language, so a switch keeps the buttons, and the focus on the one just pressed. */
+    id: string;
+    name: string;
+    line: string;
+    /** `line` says what the entry does; the app can't show its value, or it has none. */
+    hint?: boolean;
+    /** The sheet colour's dot before the value. */
+    dot?: string;
+    danger?: boolean;
+    off?: boolean;
+    go: () => void;
+  }
+
+  /** The sheet is still being read: its values aren't known yet, and the blank sheet's would be wrong. */
+  const unread = $derived(open.status === 'opening');
+  const levelLine = $derived.by(() => {
+    if (unread) return '…';
+    if (level === 0) return t.menuLevelNone;
+    return level >= MAX_LEVEL ? t.menuLevelMax : fill(t.menuLevelStep, { from: level, to: level + 1 });
+  });
+  /** After an undo the sheet's update waits here too; the line under the top bar can be closed. */
+  const update = $derived(open.meta.sheetUpdate?.undone ? open.meta.sheetUpdate : null);
+
+  /** What the player does. */
+  const actions = $derived<Entry[]>([
+    { id: 'build', name: t.menuBuild, line: t.menuBuildLine, go: () => build(false) },
+    {
+      id: 'level',
+      name: t.levelUp,
+      line: levelLine,
+      off: busy || level === 0 || level >= MAX_LEVEL,
+      go: () => build(true),
+    },
+    ...(oncompanion
+      ? [{ id: 'companion', name: t.menuCompanion, line: t.menuCompanionLine, off: busy, go: oncompanion }]
+      : []),
+    ...(onprint ? [{ id: 'print', name: t.printTitle, line: t.menuPrintLine, off: busy, go: onprint }] : []),
+    ...(onfillpdf ? [{ id: 'pdf', name: t.fillPdfTitle, line: t.menuFillPdfLine, off: busy, go: onfillpdf }] : []),
+    { id: 'backup', name: t.backUp, line: t.menuBackUpLine, go: () => void session.backUp([open.meta.id]) },
+    ...(update
+      ? [
+          {
+            id: 'update',
+            name: fill(t.menuUpdateSheet, { to: update.to }),
+            line: fill(t.menuUpdateSheetLine, { from: update.from }),
+            off: busy,
+            go: updateSheet,
+          },
+        ]
+      : []),
+  ]);
+
+  /** What this sheet is set to, before and after the Units switch. */
+  const books = $derived<Entry[]>([
+    {
+      id: 'sources',
+      name: t.menuSources,
+      line: t.menuSourcesLine,
+      hint: true,
+      off: busy,
+      go: () => run([MENU_ROOT, 'Source Material']),
+    },
+    {
+      id: 'scripts',
+      name: t.addOnsTitle,
+      line: addOnNames.length ? fill(t.menuAddOnsLoaded, { count: addOnNames.length }) : t.menuAddOnsNone,
+      off: busy,
+      go: () => (scripts = true),
+    },
+  ]);
+  const settings = $derived<Entry[]>([
+    {
+      id: 'weight',
+      name: t.menuWeight,
+      line: t.menuWeightLine,
+      hint: true,
+      off: busy,
+      go: () => run([MENU_ROOT, 'Weight']),
+    },
+    {
+      id: 'spells',
+      name: t.menuSpells,
+      line: t.menuSpellsLine,
+      hint: true,
+      off: busy,
+      go: () => run([MENU_ROOT, 'Spells Options'], t.menuSpells),
+    },
+    {
+      id: 'colour',
+      name: t.sheetColorTitle,
+      line: unread ? '…' : sheetColorName(t, color),
+      dot: unread ? undefined : `var(--sheet-${color})`,
+      off: busy,
+      go: () => (colors = true),
+    },
+    ...(synced
+      ? [{ id: 'campaign', name: t.campaignSetting, line: campaignNow, off: busy, go: () => (campaign = true) }]
+      : []),
+    {
+      id: 'earlier',
+      name: t.menuEarlier,
+      line: newestPoint,
+      off: busy || points === null,
+      go: () => (rollback = true),
+    },
+    {
+      id: 'reset',
+      name: t.menuReset,
+      line: t.menuResetLine,
+      hint: true,
+      danger: true,
+      off: busy,
+      go: () => run([MENU_ROOT, 'Reset']),
+    },
+  ]);
+
+  /** What counts for every sheet in this browser. */
+  const everySheet = $derived<Entry[]>([
+    { id: 'look', name: t.lookTitle, line: lookShown, go: () => (looks = true) },
+    { id: 'language', name: t.menuLanguage, line: t.menuLanguageNow, go: toggleLanguage },
+    {
+      id: 'homebrew',
+      name: t.homebrewTitle,
+      line: rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.menuHomebrewNone,
+      go: () => (rules = true),
+    },
+    { id: 'about', name: t.aboutTitle, line: t.aboutMenuLine, hint: true, go: () => (about = true) },
+  ]);
 </script>
 
 {#if rollback && points}
@@ -161,138 +289,56 @@
 {:else if about}
   <AboutWindow {onclose} {t} />
 {:else}
-  <Modal title={t.sheetMenu} onescape={onclose} closeLabel={t.close} wide>
+  <Modal title={open.meta.name || t.unnamed} spoken={t.sheetMenu} onescape={onclose} closeLabel={t.close} wide glow>
     {#if !session.client.answersPopUps}
       <p class="warning">{t.notIsolated}</p>
     {/if}
 
-    <h3>{t.menuCharacter}</h3>
-    <div class="tiles">
-      <button type="button" class="tile main" onclick={() => build(false)}>
-        <b>{t.menuBuild}</b><small>{t.menuBuildLine}</small>
-      </button>
-      <button
-        type="button"
-        class="tile"
-        disabled={busy || level === 0 || level >= MAX_LEVEL}
-        onclick={() => build(true)}
-      >
-        <b>{t.levelUp}</b><small>
-          {level >= MAX_LEVEL ? t.menuLevelMax : level ? fill(t.menuLevelNow, { level }) : t.menuLevelNone}
-        </small>
-      </button>
-      <button type="button" class="tile" disabled={busy} onclick={() => (scripts = true)}>
-        <b>{t.addOnsTitle}</b>
-        <small class="names">
-          {addOnNames.length
-            ? `${counted(t.addOnCountOne, t.addOnCount, addOnNames.length)}: ${addOnNames.join(', ')}`
-            : t.menuAddOnsNone}
-        </small>
-      </button>
-      <button type="button" class="tile" disabled={busy} onclick={() => run([MENU_ROOT, 'Source Material'])}>
-        <b>{t.menuSources}</b><small>{t.menuSourcesLine}</small>
-      </button>
-      {#if oncompanion}
-        <button type="button" class="tile" disabled={busy} onclick={oncompanion}>
-          <b>{t.menuCompanion}</b><small>{t.menuCompanionLine}</small>
-        </button>
-      {/if}
-      {#if onprint}
-        <button type="button" class="tile" disabled={busy} onclick={onprint}>
-          <b>{t.printTitle}</b><small>{t.menuPrintLine}</small>
-        </button>
-      {/if}
-      {#if onfillpdf}
-        <button type="button" class="tile" disabled={busy} onclick={onfillpdf}>
-          <b>{t.fillPdfTitle}</b><small>{t.menuFillPdfLine}</small>
-        </button>
-      {/if}
-      {#if open.meta.sheetUpdate?.undone}
-        <!-- After an undo the update waits here too; the line under the top bar can be closed. -->
-        {@const update = open.meta.sheetUpdate}
-        <button type="button" class="tile" disabled={busy} onclick={updateSheet}>
-          <b>{fill(t.menuUpdateSheet, { to: update.to })}</b><small>
-            {fill(t.menuUpdateSheetLine, { from: update.from })}
-          </small>
-        </button>
-      {/if}
-    </div>
+    <div class="page">
+      <div class="actions" role="group" aria-label={t.menuCharacter}>
+        {#each actions as entry (entry.id)}
+          <button type="button" class="boxed" disabled={entry.off} onclick={entry.go}>
+            <b>{entry.name}</b><small>{entry.line}</small>
+          </button>
+        {/each}
+      </div>
 
-    <h3>{t.menuSettings}</h3>
-    <div class="settings">
-      <div class="setting">
-        <span id="units-label">{t.menuUnits}<small>{t.menuUnitsLine}</small></span>
-        <span class="seg" role="group" aria-labelledby="units-label">
-          <button
-            type="button"
-            aria-pressed={units === 'imperial'}
-            disabled={busy}
-            onclick={() => setUnits('imperial')}
-          >
-            {t.menuImperial}
-          </button>
-          <button type="button" aria-pressed={units === 'metric'} disabled={busy} onclick={() => setUnits('metric')}>
-            {t.menuMetric}
-          </button>
-        </span>
-      </div>
-      <div class="setting">
-        <span>{t.menuWeight}<small>{t.menuWeightLine}</small></span>
-        <button type="button" disabled={busy} onclick={() => run([MENU_ROOT, 'Weight'])}>{t.buildChange}</button>
-      </div>
-      <div class="setting">
-        <span>{t.menuSpells}<small>{t.menuSpellsLine}</small></span>
-        <button type="button" disabled={busy} onclick={() => run([MENU_ROOT, 'Spells Options'], t.menuSpells)}>
-          {t.buildChange}
-        </button>
-      </div>
-      <div class="setting">
-        <span id="sheet-color-label">
-          {t.sheetColorTitle}<small>{t.sheetColorLine}</small>
-          <small class="now">
-            <span class="dot" style:--dot={`var(--sheet-${color})`} aria-hidden="true"></span>{sheetColorName(t, color)}
-          </small>
-        </span>
-        <button type="button" aria-describedby="sheet-color-label" disabled={busy} onclick={() => (colors = true)}>
-          {t.buildChange}
-        </button>
-      </div>
-      {#if synced}
-        <div class="setting">
-          <span id="campaign-label">
-            {t.campaignSetting}<small>{t.campaignSettingLine}</small>
-            <small class="now">{campaignNow}</small>
+      <div class="settings" role="group" aria-label={t.menuSettings}>
+        {@render rows(books)}
+        <div class="row">
+          <span class="name" id="units-label">{t.menuUnits}</span>
+          <span class="seg" role="group" aria-labelledby="units-label">
+            <button
+              type="button"
+              aria-pressed={!unread && units === 'imperial'}
+              disabled={busy}
+              onclick={() => setUnits('imperial')}
+            >
+              {t.menuImperial}
+            </button>
+            <button
+              type="button"
+              aria-pressed={!unread && units === 'metric'}
+              disabled={busy}
+              onclick={() => setUnits('metric')}
+            >
+              {t.menuMetric}
+            </button>
           </span>
-          <button type="button" aria-describedby="campaign-label" disabled={busy} onclick={() => (campaign = true)}>
-            {t.buildChange}
-          </button>
         </div>
-      {/if}
-    </div>
+        {@render rows(settings)}
+      </div>
 
-    <h3>{t.menuBrowser}</h3>
-    <div class="tiles">
-      <button type="button" class="tile" onclick={() => session.backUp([open.meta.id])}>
-        <b>{t.backUp}</b><small>{t.menuBackUpLine}</small>
-      </button>
-      <button type="button" class="tile" disabled={busy || points === null} onclick={() => (rollback = true)}>
-        <b>{t.menuRollback}</b><small>{pointsLine}</small>
-      </button>
-      <button type="button" class="tile" onclick={() => (rules = true)}>
-        <b>{t.homebrewTitle}</b><small>{rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.homebrewLine}</small>
-      </button>
-      <button type="button" class="tile" onclick={() => (looks = true)}>
-        <b>{t.lookTitle}</b><small>{lookShown}</small>
-      </button>
-      <button type="button" class="tile" onclick={toggleLanguage}>
-        <b lang={t.switchLanguage === 'English' ? 'en' : 'de'}>{t.switchLanguage}</b><small>{t.menuLanguageLine}</small>
-      </button>
-      <button type="button" class="tile" onclick={() => (about = true)}>
-        <b>{t.aboutTitle}</b><small>{t.aboutMenuLine}</small>
-      </button>
-      <button type="button" class="tile warn" disabled={busy} onclick={() => run([MENU_ROOT, 'Reset'])}>
-        <b>{t.menuReset}</b><small>{t.menuResetLine}</small>
-      </button>
+      <section class="every" aria-labelledby="every-title">
+        <h3 id="every-title">{t.menuEverySheet}</h3>
+        <div>
+          {#each everySheet as entry (entry.id)}
+            <button type="button" onclick={entry.go}>
+              <span class="name">{entry.name}</span><span class="value" class:hint={entry.hint}>{entry.line}</span>
+            </button>
+          {/each}
+        </div>
+      </section>
     </div>
 
     <details class="full">
@@ -304,19 +350,18 @@
   </Modal>
 {/if}
 
+{#snippet rows(entries: Entry[])}
+  {#each entries as entry (entry.id)}
+    <button type="button" class="boxed row" disabled={entry.off} onclick={entry.go}>
+      <span class="name" class:danger={entry.danger}>{entry.name}</span>
+      <span class="value" class:hint={entry.hint}>
+        {#if entry.dot}<span class="dot" style:--dot={entry.dot} aria-hidden="true"></span>{/if}{entry.line}
+      </span>
+    </button>
+  {/each}
+{/snippet}
+
 <style>
-  h3 {
-    margin: 1rem 0 0.375rem;
-    color: var(--ink-muted);
-    font-size: 0.8125rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-
-  h3:first-of-type {
-    margin-top: 0.25rem;
-  }
-
   .warning {
     margin: 0 0 0.75rem;
     padding: 0.5rem 0.75rem;
@@ -324,92 +369,106 @@
     border-radius: 0.5rem;
   }
 
-  .tiles {
+  .page {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-    gap: 0.5rem;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 0.5rem 2.5rem;
   }
 
-  .tile {
-    display: grid;
-    align-content: center;
-    gap: 0.125rem;
-    min-height: 64px;
-    padding: 0.5rem 0.875rem;
-    border-radius: 0.75rem;
+  .page button:not(.seg *) {
+    border: 0 solid var(--line);
+    border-radius: 0.5rem;
+    background: none;
+    line-height: 1.25;
     text-align: left;
   }
 
-  .tile b {
+  .page button:not(.seg *):hover:enabled {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  /* The words line up with the title: the room around them for the hover and the finger hangs over. */
+  .actions {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    margin: 0 -0.75rem;
+  }
+
+  .actions button {
+    display: grid;
+    align-content: start;
+    gap: 0.125rem;
+    min-height: 56px;
+    padding: 0.375rem 0.75rem;
+  }
+
+  .actions b {
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 1.5rem;
+    font-family: var(--font-display, var(--font));
+    line-height: 1.15;
+  }
+
+  /* Darker than the usual small text: it stands on the glow. */
+  .actions small {
+    color: color-mix(in srgb, var(--ink) 50%, var(--ink-muted));
+    font-size: 0.9375rem;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    min-height: var(--tap);
+    padding: 0.125rem 0.5rem;
+  }
+
+  .settings > .row + .row {
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .name {
+    flex: none;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .name.danger {
+    color: var(--danger);
     font-weight: 700;
   }
 
-  .tile small,
-  .setting small {
+  .value {
+    min-width: 0;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .value.hint {
     color: var(--ink-muted);
-    font-size: 0.875rem;
+    font-weight: 400;
   }
 
-  .tile.main {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  .tile.main b {
-    color: var(--accent);
-  }
-
-  .tile.warn b {
-    color: var(--danger);
-  }
-
-  /* Add-on file names can be long: two lines at most. */
-  .names {
-    display: -webkit-box;
-    overflow: hidden;
+  /* A long value (a campaign's name) wraps under itself, at the right edge, clear of the lines between the rows. */
+  .row .value {
+    padding: 0.125rem 0;
     overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-
-  .settings {
-    padding: 0.25rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-  }
-
-  .setting {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 52px;
-    padding: 0.25rem 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .setting:first-child {
-    border-top: 0;
-  }
-
-  .setting small {
-    display: block;
-  }
-
-  .setting .now {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    margin-top: 0.125rem;
+    text-align: right;
   }
 
   .dot {
-    flex: none;
+    display: inline-block;
     width: 0.875rem;
     height: 0.875rem;
+    margin-right: 0.375rem;
     border-radius: 50%;
     background: var(--dot);
+    vertical-align: -0.0625rem;
   }
 
   .seg {
@@ -417,6 +476,7 @@
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
+    background: var(--surface);
   }
 
   .seg button {
@@ -424,23 +484,6 @@
     border-radius: 0;
     color: var(--ink-muted);
     font-weight: 600;
-  }
-
-  /*
-   * Narrow windows: the Units switch goes under its name, the two parts sharing the
-   * width, instead of squeezing "Lengths and weights" onto three lines.
-   */
-  @media (max-width: 499px) {
-    .setting:has(.seg) {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.375rem;
-      padding: 0.5rem 0;
-    }
-
-    .seg {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
   }
 
   .seg button + button {
@@ -452,23 +495,84 @@
     color: var(--accent);
   }
 
-  .full {
-    margin-top: 1rem;
-    padding: 0 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
+  .every {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 1.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-family: var(--font-display, var(--font));
+  }
+
+  .every > div {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+  }
+
+  .every button {
+    display: grid;
+    align-content: center;
+    min-height: 52px;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .every .name {
+    font-size: 0.875rem;
+  }
+
+  /* Phones: one column, the large words two by two, so the settings start on the first screen. */
+  @media (max-width: 599px) {
+    .page,
+    .every {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .actions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin: 0 -0.5rem;
+    }
+
+    .actions button {
+      padding: 0.375rem 0.5rem;
+    }
+
+    /* Not under 19 px: bold letters of that size may stand on the glow in the accent. */
+    .actions b {
+      font-size: clamp(1.1875rem, 5vw, 1.375rem);
+      /* Only a word too long for the narrowest phones breaks (Stufenaufstieg), not one that fits on the next line. */
+      hyphens: auto;
+      hyphenate-limit-chars: 12;
+    }
+
+    .every > div {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      justify-content: stretch;
+      margin: 0 -0.5rem;
+    }
   }
 
   .full summary {
     display: flex;
     align-items: center;
     min-height: 48px;
-    color: var(--accent);
-    font-weight: 600;
+    color: var(--ink-muted);
     cursor: pointer;
   }
 
-  .menu {
-    padding: 0 0 0.5rem;
+  .full summary::before {
+    content: '▸';
+    width: 1.25rem;
+  }
+
+  .full[open] > summary::before {
+    content: '▾';
   }
 </style>

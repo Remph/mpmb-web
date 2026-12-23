@@ -323,7 +323,7 @@
   </div>
   <div class="how">
     <p class="hint">{t.spellsHowTo}</p>
-    <a class="change" href={spellsHref(characterId)}>{t.spellsChoose}</a>
+    <a class="button change" href={spellsHref(characterId)}>{t.spellsChoose}</a>
   </div>
 </section>
 
@@ -351,7 +351,7 @@
         {@const spell = entry.spell}
         <li class:off={spell.mark.prepared === false}>
           {@render mark(spell)}
-          <button type="button" class="spell" aria-haspopup="dialog" onclick={() => (details = entry)}>
+          <button type="button" class="boxed spell" aria-haspopup="dialog" onclick={() => (details = entry)}>
             <span class="top">
               <span class="title">
                 <span class="name">{spell.name}</span>
@@ -374,7 +374,7 @@
       {@const addRow = block.addRow}
       <button
         type="button"
-        class="add-row"
+        class="add-row plus"
         aria-haspopup="menu"
         aria-label={fill(t.spellsAddRowLabel, { level: levelName(block.level) })}
         {disabled}
@@ -515,7 +515,6 @@
 
   .seg button[aria-pressed='true'] {
     position: relative;
-    border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -552,20 +551,7 @@
   }
 
   .change {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
     margin-left: auto;
-    padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .change:hover {
-    background: var(--accent-soft);
   }
 
   /* More prepared than the class allows: MPMB lets it happen, the player should see it. */
@@ -754,26 +740,28 @@
     flex: none;
     align-self: center;
     padding: 0 0.625rem;
-    border-color: var(--accent);
+    border-color: transparent;
+    background: none;
     color: var(--accent);
     font-size: 0.875rem;
     font-weight: 700;
   }
 
+  /* Spent: pressed for a screen reader, but without the ground of something chosen. */
   .free.used {
-    border-color: var(--line);
     color: var(--ink-muted);
     text-decoration: line-through;
+  }
+
+  .free.used:not(:disabled):hover {
+    background: var(--hover);
   }
 
   /* Quiet, under the level's list: the spells are the point of the block, not adding rows. */
   .add-row {
     display: block;
     margin: 0.25rem 0 0 auto;
-    padding: 0 0.75rem;
-    color: var(--accent);
     font-size: 0.875rem;
-    font-weight: 600;
   }
 
   .rows {

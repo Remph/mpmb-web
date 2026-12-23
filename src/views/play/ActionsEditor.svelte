@@ -115,7 +115,9 @@
       </ul>
       {#if empty}
         {@const field = empty}
-        <button type="button" class="own" {disabled} onclick={() => void addOwn(field)}>{OWN_LABEL[kind]}</button>
+        <button type="button" class="own plus flush" {disabled} onclick={() => void addOwn(field)}>
+          {OWN_LABEL[kind]}
+        </button>
       {/if}
     </section>
   {/each}
@@ -149,10 +151,8 @@
   h3 {
     margin: 0.25rem 0;
     color: var(--k);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .none {
@@ -219,7 +219,6 @@
   }
 
   .own {
-    min-height: var(--tap);
     margin-top: 0.25rem;
   }
 

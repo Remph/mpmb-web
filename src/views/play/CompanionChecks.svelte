@@ -43,7 +43,7 @@
               {@const title = fill(t.saveTitle, { ability: t[`ability${a.key}`] })}
               <button
                 type="button"
-                class="roll"
+                class="boxed roll"
                 aria-label={fill(t.diceRollLabel, { title, bonus: a.save })}
                 onclick={(ev) => roll(title, a.save, ev.currentTarget)}
               >
@@ -66,7 +66,7 @@
       <li>
         <button
           type="button"
-          class="roll skill"
+          class="boxed roll skill"
           aria-label={fill(t.diceRollLabel, { title: name, bonus: s.bonus })}
           disabled={bonusOf(s.bonus) === null}
           onclick={(ev) => roll(name, s.bonus, ev.currentTarget)}

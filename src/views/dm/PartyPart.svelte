@@ -58,7 +58,7 @@
   async function takeOut(name: string, at: number) {
     void encounters.changeCampaign(campaign.id, (now) => withoutName(now, name));
     await tick();
-    const left = [...(party?.querySelectorAll<HTMLElement>('.out') ?? [])];
+    const left = [...(party?.querySelectorAll<HTMLElement>('li button') ?? [])];
     (left[at] ?? left.at(-1) ?? party?.querySelector<HTMLElement>('button'))?.focus();
   }
 </script>
@@ -93,7 +93,7 @@
             {#if player === null}
               <button
                 type="button"
-                class="out"
+                class="boxed out"
                 aria-label={fill(d.removeNamed, { name })}
                 onclick={() => takeOut(name, at)}
               >
@@ -103,8 +103,7 @@
               <!-- The row stays: Sync would bring the name back anyway, and here it can be let in again. -->
               <button
                 type="button"
-                class="out"
-                class:back={out}
+                class={out ? 'back' : 'boxed out'}
                 aria-label={fill(out ? d.backInNamed : d.removeNamed, { name })}
                 onclick={() => setOut(name, !out)}
               >
@@ -219,9 +218,7 @@
   }
 
   .back {
-    color: var(--accent);
-    font-size: 1rem;
-    font-weight: 700;
+    flex: none;
   }
 
   .hint {

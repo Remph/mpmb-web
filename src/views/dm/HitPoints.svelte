@@ -67,8 +67,8 @@
     </form>
   {:else}
     <div class="buttons">
-      <button type="button" onclick={() => (mode = 'damage')}>{d.damage}</button>
-      <button type="button" onclick={() => (mode = 'heal')}>{d.heal}</button>
+      <button type="button" class="hurt" onclick={() => (mode = 'damage')}>{d.damage}</button>
+      <button type="button" class="heal" onclick={() => (mode = 'heal')}>{d.heal}</button>
     </div>
   {/if}
 </div>
@@ -91,6 +91,7 @@
   }
 
   .now {
+    white-space: nowrap;
     grid-area: now;
     margin: 0;
     color: var(--hp);
@@ -156,8 +157,11 @@
     gap: 0.375rem;
   }
 
-  .buttons button {
-    font-weight: 700;
+  /* Three digits of three have to fit beside them on a phone. */
+  @media (width < 700px) {
+    .buttons button {
+      padding: 0 0.625rem;
+    }
   }
 
   .amount label {

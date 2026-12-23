@@ -1,7 +1,7 @@
 <!--
   The fight: the round, the turn and "Next turn: <name>" with the order under it on the left; the stat block of
   whoever has the turn beside it. A tap on anyone in the order shows their block without moving the turn. On a player's
-  turn the block is the next monster to act. "All" (top bar) shows one block per kind of monster side by side. The
+  turn the block is the next monster to act. "All" (under the loot) shows one block per kind of monster side by side. The
   right column: the party with its NPCs (one that fights is in the order too; an escorted one only here) and the loot
   pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
 -->
@@ -43,6 +43,7 @@
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
   import { castFor, turnToSend } from '../../turns/turns.ts';
+  import Choice from './Choice.svelte';
   import CastWindow from './CastWindow.svelte';
   import Conditions from './Conditions.svelte';
   import HitPoints from './HitPoints.svelte';
@@ -209,6 +210,15 @@
     (left ?? screen?.querySelector<HTMLElement>('.turn .primary'))?.focus({ preventScroll: true });
   }
 
+  let ending = $state(false);
+  async function endFight() {
+    ending = false;
+    // The players' bars go with the fight.
+    const { on, campaign } = turnSettings;
+    if (turns && on && campaign !== null) void turns.end(campaign);
+    await encounters.endFight();
+  }
+
   const PERCENT = 100;
   const filled = (c: Combatant) => (c.hp !== null && c.maxHp ? Math.round((c.hp / c.maxHp) * PERCENT) : 0);
 </script>
@@ -319,7 +329,7 @@
         <div class="eyebrow">
           <p>{eyebrow}</p>
           {#if looking && shown.key !== current.key}
-            <button type="button" class="link" onclick={() => (looking = null)}>
+            <button type="button" onclick={() => (looking = null)}>
               {fill(d.backTo, { name: current.name })}
             </button>
           {/if}
@@ -418,7 +428,7 @@
         {#if turns && campaigns && turns.player() !== null}
           <div class="turns">
             <p class:problem={turnProblem !== null}>{turnLine}</p>
-            <button type="button" onclick={() => (casting = true)}>{d.castButton}</button>
+            <button type="button" class="flush" onclick={() => (casting = true)}>{d.castButton}</button>
           </div>
         {/if}
         {#if npcs.length}
@@ -453,6 +463,27 @@
         {/if}
       </section>
       <LootPile {fight} {lager} {offers} {campaigns} {d} />
+      <!-- What is set once an evening or tapped once a fight: out of the way of the turns. -->
+      <div class="settings">
+        <Choice
+          label={d.blocks}
+          options={[
+            { value: 'one', label: d.blocksOne },
+            { value: 'all', label: d.blocksAll },
+          ]}
+          value={dmSettings.current.blocks}
+          onpick={(blocks) => dmSettings.set({ blocks })}
+        />
+        {#if ending}
+          <div class="ask" role="alert">
+            <p>{d.endAsk}</p>
+            <button type="button" class="danger" onclick={endFight}>{d.endYes}</button>
+            <button type="button" onclick={() => (ending = false)}>{d.keep}</button>
+          </div>
+        {:else}
+          <button type="button" class="quiet" onclick={() => (ending = true)}>{d.endFight}</button>
+        {/if}
+      </div>
     </aside>
   </div>
   {#if casting && campaigns}
@@ -533,10 +564,8 @@
 
   .numbers span {
     color: var(--ink-muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .round b {
@@ -589,17 +618,24 @@
     border: 0;
     border-radius: 0.5rem;
     background: none;
+    color: var(--ink);
+    /* Only names and numbers are bold, on the picked row too. */
+    font-weight: 400;
     text-align: left;
   }
 
-  /* Whoever has the turn: ringed in the accent. The one looked at: tinted only. */
+  /* Whoever has the turn: the chosen one's ground and colour. The one looked at: a grey ground only. */
   .row.now {
     background: var(--accent-soft);
-    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  .row.now .name {
+    color: var(--accent);
+    font-weight: 800;
   }
 
   .row.shown {
-    background: var(--hover);
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
   }
 
   /* Terrain between two turns: a thin line, never as strong as someone's turn. */
@@ -734,17 +770,8 @@
   .eyebrow p {
     margin: 0;
     color: var(--accent);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .link {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .main :global(.face) {
@@ -761,6 +788,28 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 800;
+  }
+
+  .settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    padding: 0 0.25rem;
+  }
+
+  .ask {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    width: 100%;
+  }
+
+  .ask p {
+    width: 100%;
+    margin: 0.25rem 0 0;
+    font-weight: 600;
   }
 
   .turns {
@@ -791,10 +840,8 @@
   .party h3 {
     margin: 0.5rem 0 0;
     color: var(--ink-muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .players {
