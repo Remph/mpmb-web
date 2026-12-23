@@ -444,7 +444,7 @@
       {#each others as other (other.name)}
         <button
           type="button"
-          class="chip-add"
+          class="plus"
           aria-label={fill(t.ownSpellReuseLabel, { name: other.name })}
           disabled={disabled || busy}
           onclick={() => toggleOwn(ownSpellKey(other.name))}
@@ -454,7 +454,7 @@
       {/each}
     </p>
   {/if}
-  <button type="button" class="more own-add" disabled={disabled || busy} onclick={() => (editing = { spell: null })}>
+  <button type="button" class="plus" disabled={disabled || busy} onclick={() => (editing = { spell: null })}>
     {t.ownSpellAdd}
   </button>
 {/snippet}
@@ -786,7 +786,7 @@
       {#if !phone.current}{@render status()}{/if}
       <div class="acts">
         {#if !wide.current && addable}
-          <button type="button" class="add" disabled={disabled || busy} onclick={() => (adding = { start: null })}>
+          <button type="button" class="add plus" disabled={disabled || busy} onclick={() => (adding = { start: null })}>
             {t.spellsAddOpen}
           </button>
         {/if}
@@ -970,10 +970,8 @@
   }
 
   .badge small {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   .sources {
@@ -1099,14 +1097,13 @@
     padding-bottom: 0.25rem;
     border-bottom: 1px solid var(--line);
     color: var(--ink-muted);
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 0.8125rem;
   }
 
   .chip {
     padding: 0 0.5rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-size: 0.8125rem;
@@ -1174,26 +1171,12 @@
     color: var(--stat-speed);
   }
 
-  .more.own-add {
-    color: var(--accent);
-    font-weight: 700;
-    text-align: center;
-  }
-
   .reuse {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
     margin: 0.5rem 0 0;
-  }
-
-  .chip-add {
-    min-height: var(--tap);
-    padding: 0 0.75rem;
-    border-radius: 22px;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .icon {
@@ -1209,7 +1192,7 @@
     min-height: 48px;
     margin: 0.5rem 0 0;
     padding: 0.5rem 0.75rem;
-    border: 1px dashed var(--line);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
     background: none;
     color: var(--ink-muted);
@@ -1272,12 +1255,6 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-left: auto;
-  }
-
-  .bar .add {
-    border-style: dashed;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   dl {

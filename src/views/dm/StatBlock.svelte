@@ -350,8 +350,6 @@
   .saveslabel b {
     color: var(--ink);
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .saves ul {
@@ -440,10 +438,8 @@
     margin: 0;
     color: var(--ink-muted);
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .actions h3 {

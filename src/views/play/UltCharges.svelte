@@ -254,7 +254,7 @@
   .ready {
     flex: none;
     padding: 0.125rem 0.625rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--accent);
     color: var(--on-accent);
     font-size: 0.875rem;

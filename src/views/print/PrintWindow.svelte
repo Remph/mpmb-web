@@ -79,9 +79,8 @@
   legend {
     margin-bottom: 0.25rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 0.875rem;
   }
 
   .row {

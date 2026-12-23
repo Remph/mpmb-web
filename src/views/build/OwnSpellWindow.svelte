@@ -333,7 +333,7 @@
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0 0.625rem;
-    border-radius: 22px;
+    border-radius: 0.5rem;
   }
 
   .choice[aria-pressed='true'] {
@@ -419,7 +419,7 @@
     display: grid;
     gap: 0.25rem;
     padding: 0.625rem 0.75rem;
-    border: 1px dashed var(--line);
+    border: 1px solid var(--line);
     border-radius: 0.75rem;
   }
 

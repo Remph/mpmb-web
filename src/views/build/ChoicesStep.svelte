@@ -272,10 +272,8 @@
     padding-bottom: 0.375rem;
     border-bottom: 1px solid var(--line);
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
   .choice {

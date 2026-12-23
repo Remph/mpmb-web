@@ -597,6 +597,51 @@ button.primary:not(:disabled):hover {
   filter: brightness(1.1);
 }
 
+/*
+ * Pages of one thing (notes, session parts, a boss's phases): a line under the open one, like the sheet's own tabs.
+ * Every tab carries the line, see-through until it is open, so opening another one moves no text.
+ */
+.line-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.line-tabs :is(a, button:not(.plus)) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: 0.1875rem 0.75rem 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.line-tabs :is(a, button:not(.plus)):hover {
+  background: var(--hover);
+}
+
+.line-tabs :is(a[aria-current], button[aria-pressed='true']:not(.plus)) {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+/* "+ Add …": the accent's words alone. It adds to a list, so it stands below the list's own boxes, not as another one. */
+button.plus {
+  padding: 0 0.5rem;
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
 button.danger {
   border-color: var(--danger);
   color: var(--danger);

@@ -164,7 +164,7 @@
 </script>
 
 {#snippet add()}
-  <button type="button" class="add" onclick={addPhase}>{d.addPhase}</button>
+  <button type="button" class="plus" onclick={addPhase}>{d.addPhase}</button>
 {/snippet}
 
 <div class="editor" bind:this={editor}>
@@ -333,7 +333,7 @@
           </div>
         {/each}
         <div class="adds">
-          <button type="button" onclick={addLine}>{d.addLine}</button>
+          <button type="button" class="plus" onclick={addLine}>{d.addLine}</button>
           {#if hasLegendary}
             <label class="field uses">
               <span>{d.usesField}</span>
@@ -414,13 +414,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem 0.75rem;
-  }
-
-  .add {
-    border-style: dashed;
-    border-radius: 999px;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   /* A phase's choice of hit points, with the number beside it when one is typed. */
@@ -565,10 +558,8 @@
   legend {
     padding: 0 0.375rem 0 0;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .grid {
@@ -661,10 +652,8 @@
   .eyebrow {
     margin: 0 0 0.375rem;
     color: var(--ink-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   /* An upright iPad and narrower: the editor, then the block under it. */

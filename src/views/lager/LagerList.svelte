@@ -193,7 +193,6 @@
 
   .quick {
     margin-top: 0.25rem;
-    border-style: dashed !important;
   }
 
   /*
@@ -353,7 +352,7 @@
     flex: none;
     max-width: 11rem;
     padding: 0 0.875rem;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;

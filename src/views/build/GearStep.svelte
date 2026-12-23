@@ -57,6 +57,11 @@
   const armourEntry = $derived(armour ? armourNamed(gear, armour) : null);
   const shield = $derived(readShield(fields));
   const rows = $derived(weaponRows(fields));
+  /** The filled rows and the first empty one: one way to add a weapon is enough. */
+  const shownRows = $derived.by(() => {
+    const free = rows.find((row) => !attackOf(row).name);
+    return rows.filter((row) => row === free || attackOf(row).name);
+  });
 
   const ARMOUR_GROUPS: ArmourGroup[] = ['own', 'none', 'light', 'medium', 'heavy', 'other'];
   const WEAPON_GROUPS: WeaponGroup[] = [
@@ -243,7 +248,7 @@
     </div>
   </header>
   <ol class="weapons">
-    {#each rows as row (row)}
+    {#each shownRows as row (row)}
       {@const attack = attackOf(row)}
       <li class="weapon" class:empty={!attack.name}>
         <span class="n" aria-hidden="true">{row}</span>
@@ -280,7 +285,7 @@
             </button>
           </span>
         {:else}
-          <button type="button" class="add" {disabled} onclick={() => (picking = { kind: 'weapon', row })}>
+          <button type="button" class="add plus" {disabled} onclick={() => (picking = { kind: 'weapon', row })}>
             + {t.gearAddWeapon}
           </button>
         {/if}
@@ -449,7 +454,7 @@
 
   .weapon.empty {
     grid-template-columns: 1.75rem minmax(0, 1fr);
-    border-style: dashed;
+    border-color: transparent;
   }
 
   .n {
@@ -509,8 +514,6 @@
   .add {
     justify-self: start;
     min-height: var(--tap);
-    border-style: dashed;
-    color: var(--accent);
   }
 
   /* The iPad upright: the numbers go under the name. */

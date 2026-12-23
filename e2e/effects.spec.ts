@@ -51,7 +51,7 @@ test('quick taps on an effect switch add its AC bonus once', async ({ page }) =>
    */
   const taps = (n: number): Promise<void> =>
     page.evaluate(
-      `{ const b = document.querySelector('section[aria-labelledby=now-title] .chip.switch');
+      `{ const b = document.querySelector('section[aria-labelledby=now-title] .now-tile.good');
          for (let i = 0; i < ${n}; i++) b.click(); }`,
     );
   // An odd number ends on, an even number where it started.

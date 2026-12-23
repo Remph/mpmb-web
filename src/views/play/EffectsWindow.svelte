@@ -269,7 +269,7 @@
       </fieldset>
     {/each}
     {#if list.length < MAX_EFFECTS}
-      <button type="button" class="add" onclick={add}>+ {t.addEffectLong}</button>
+      <button type="button" class="add plus" onclick={add}>+ {t.addEffectLong}</button>
     {/if}
     <p class="hint">{t.effectsHint}</p>
   </form>
@@ -360,7 +360,7 @@
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0 0.625rem;
-    border-radius: 22px;
+    border-radius: 0.5rem;
   }
 
   .choice[aria-pressed='true'] {
@@ -373,8 +373,6 @@
   .add {
     justify-self: start;
     min-height: var(--tap);
-    border-style: dashed;
-    border-radius: 22px;
   }
 
   /* The "More changes" fold in each effect, and the quick change's outlined box at the top. */
@@ -462,7 +460,7 @@
   .quick-on {
     justify-self: start;
     min-height: var(--tap);
-    border-radius: 22px;
+    border-radius: 0.5rem;
     font-weight: 700;
   }
 

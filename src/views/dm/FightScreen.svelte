@@ -529,10 +529,8 @@
 
   .numbers span {
     color: var(--ink-muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .round b {
@@ -730,10 +728,8 @@
   .eyebrow p {
     margin: 0;
     color: var(--accent);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .link {
@@ -787,10 +783,8 @@
   .party h3 {
     margin: 0.5rem 0 0;
     color: var(--ink-muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .players {

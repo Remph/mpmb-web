@@ -108,6 +108,8 @@ test('the paper keeps its own colours, whatever theme the screen shows', async (
   const purple = 'rgb(61, 50, 144)';
   await expect(features.locator('h3').first()).toHaveCSS('border-bottom-color', purple);
   await expect(features.locator('.usage').first()).toHaveCSS('color', purple);
+  // An outlined box on paper: as inline text, a line's end would cut it in two.
+  await expect(features.locator('.usage').first()).toHaveCSS('display', 'inline-block');
 });
 
 test('the paper size is left to the print dialog', async ({ page }) => {

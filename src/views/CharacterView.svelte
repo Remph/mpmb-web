@@ -990,7 +990,7 @@
   .switcher span {
     display: inline-block;
     padding: 0.125rem 0.5rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     background: var(--accent-soft);
     color: var(--accent);
     font-size: 0.875rem;
