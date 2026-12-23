@@ -73,7 +73,13 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await add.getByRole('combobox', { name: 'Group' }).selectOption({ label: 'New group …' });
   await add.getByRole('textbox', { name: 'The new group’s name' }).fill('Materials');
   await add.getByRole('radio', { name: 'a count' }).check();
-  await add.getByRole('textbox', { name: 'How many' }).fill('3');
+  // No whole number from 1: the window stays, with a hint at the box.
+  const howMany = add.getByRole('textbox', { name: 'How many' });
+  await howMany.fill('0');
+  await add.getByRole('button', { name: 'Add to the Lager' }).click();
+  await expect(howMany).toBeFocused();
+  await expect(howMany).toHaveJSProperty('validationMessage', 'Type a whole number from 1 to 1000000.');
+  await howMany.fill('3');
   await add.getByRole('button', { name: 'Add to the Lager' }).click();
   await panel.getByRole('button', { name: '+ Add' }).click();
   add = page.getByRole('dialog', { name: 'Add to the Lager' });
