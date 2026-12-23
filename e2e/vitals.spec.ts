@@ -3,10 +3,15 @@
 // German too (its long words once widened a column and wrapped "Passive Wahrnehmung").
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { kept } from './kept.ts';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
+/** The sheet again after a reload: long enough for a busy machine, short enough for a lost mark to show soon. */
+const AFTER_RELOAD = 30_000;
+/** How many times slower than this machine Chrome plays the slow device. */
+const SLOW_DEVICE = 20;
 /** Paladin, Warlock and the added third kind. */
 const HIT_DICE_KINDS = 3;
 /** AC, initiative, speed, proficiency, spell save DC and passive perception. */
@@ -118,10 +123,52 @@ test('hit dice line up and the stat tiles are equal with one-line labels, in Eng
 
   // German, with the mark still on (the app keeps it): then back to normal for the one-line check.
   await page.evaluate(() => localStorage.setItem('mpmb-web.lang', 'de'));
+  await kept(page, '"acEdge":"dis"');
   await page.reload();
   await expect(page.locator('.tiles .k small.against')).toHaveText('Gegner: Nachteil', { timeout: STARTUP });
   expect(await page.evaluate(MARK)).toEqual({ text: 'Gegner: Nachteil', cut: false });
   await markAc(page, /^Normal$/);
   await checkLayout(page, 'de');
   await expect(page.locator('.tiles button.tile').first().locator('.k')).toHaveText('RK');
+});
+
+test('a mark set right before a reload is kept, on a slow device too', async ({ page, browserName }) => {
+  const day = '2026-11-14T00:00:00.000Z';
+  const character = {
+    meta: {
+      id: 'quick-reload',
+      name: 'Test Quick Reload',
+      classes: 'Paladin 8, Warlock 2',
+      species: '',
+      addOns: { files: [], manual: false },
+      created: day,
+      updated: day,
+    },
+    data: currentCharacter('paladin8-warlock2'),
+  };
+  const backup = { format: 'mpmb-web-backup', version: 1, created: day, sheet: CURRENT_SHEET, characters: [character] };
+  await page.goto('./');
+  await page
+    .locator('input[accept=".json,application/json"]')
+    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+  await page.getByRole('link', { name: /Test Quick Reload/ }).click();
+  const tile = page.locator('.tiles button.tile').first();
+  await expect(tile).toBeEnabled({ timeout: STARTUP });
+  await tile.click();
+  const disadvantage = page.getByRole('dialog').getByRole('button', { name: /Disadvantage/ });
+  await expect(disadvantage).toBeVisible();
+
+  // Slowed down, Chrome loads the page anew before the old one has heard from its storage, and drops a change that
+  // isn't committed yet. Firefox has no such switch; it runs the same steps at its own speed.
+  const chrome = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+  await chrome?.send('Emulation.setCPUThrottlingRate', { rate: SLOW_DEVICE });
+  const loaded = page.waitForEvent('load');
+  await disadvantage.evaluate((button: { click: () => void }) => {
+    button.click();
+    (globalThis as unknown as { location: { reload: () => void } }).location.reload();
+  });
+  await loaded;
+  await chrome?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await expect(page.locator('.tiles .k small.against')).toHaveText('Foes: disadvantage', { timeout: AFTER_RELOAD });
 });

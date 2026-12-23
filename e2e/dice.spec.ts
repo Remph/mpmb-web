@@ -95,6 +95,8 @@ const UNDER_CARD = `(() => {
   const end = play.getBoundingClientRect().bottom - parseFloat(getComputedStyle(play).paddingBottom);
   return Math.round(end - document.querySelector('section.card').getBoundingClientRect().top);
 })()`;
+/** Polled: the browser tells the page the card's new height only after it has drawn the taller card once. */
+const nothingUnderCard = (page: Page) => expect.poll(() => page.evaluate(UNDER_CARD)).toBeLessThanOrEqual(0);
 
 test('a tap on the to-hit rolls it, the card rolls the damage, a marked skill rolls two dice', async ({ page }) => {
   await page.setViewportSize(LAPTOP);
@@ -228,10 +230,27 @@ test('a spell attack rolls, and its damage grows with the slot level on the card
   expect(damage.dice).toHaveLength(crit ? GUIDING_BOLT_CRIT_AT_2 : GUIDING_BOLT_AT_2);
   expect(damage.line).toContain('level 2 slot');
   expect(await page.evaluate(CARD_PROBLEMS)).toEqual([]);
-  expect(await page.evaluate(UNDER_CARD)).toBeLessThanOrEqual(0);
+  await nothingUnderCard(page);
 
   // A save spell has no attack, only its damage: Hellish Rebuke, "2d10+1d10/SL Fire dmg".
   await page.getByRole('button', { name: 'Roll Hellish Rebuke damage 2d10 Fire' }).click();
   await expect(card.getByRole('heading', { name: 'Hellish Rebuke damage' })).toBeVisible();
   expect((await readCard(page)).dice).toHaveLength(TWO_DICE);
+});
+
+// Ten dice take two rows and make the card taller, which only a natural 20 brings.
+test('after a natural 20 the page makes room for the taller card', async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await openPaladin(page);
+  await page.getByRole('tab', { name: 'Spells' }).click();
+  // Every d20 rolls a 20 from here on: a die is the drawn number's remainder, plus one (src/dice/dice.ts).
+  await page.evaluate('crypto.getRandomValues = (array) => array.fill(19)');
+  await page.getByRole('button', { name: 'Roll Guiding Bolt spell attack +8', exact: true }).click();
+  const card = page.getByRole('region', { name: 'Dice roll' });
+  const before = (await card.boundingBox())?.height ?? 0;
+  await card.getByRole('button', { name: 'Slot level: More' }).click();
+  await card.getByRole('button', { name: 'Critical damage 10d6' }).click();
+  await expect(card.locator('.die')).toHaveCount(GUIDING_BOLT_CRIT_AT_2);
+  expect((await card.boundingBox())?.height).toBeGreaterThan(before);
+  await nothingUnderCard(page);
 });
