@@ -45,8 +45,8 @@
     <h2 id="profs-title">{t.proficiencies}</h2>
     {#each rows as row (row.label)}
       <div class="prof" style:--kind="var(--stat-{row.color})">
-        <span class="label">{row.label}</span>
-        <ul>
+        <span class="label" aria-hidden="true">{row.label}</span>
+        <ul aria-label={row.label}>
           {#each row.items as item, j (j)}<li>{item}</li>{/each}
         </ul>
       </div>

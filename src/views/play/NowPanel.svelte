@@ -101,7 +101,7 @@
         </button>
       </div>
     </div>
-    <div class="tiles">
+    <div class="now-tiles">
       <NowTile
         tone="gold"
         name={t.inspirationShort}
@@ -177,7 +177,7 @@
 
 {#if picking}
   <Modal title={t.conditions} onescape={() => (picking = false)} closeLabel={t.close}>
-    <div class="tiles all">
+    <div class="now-tiles all">
       {#each CONDITIONS as c (c)}
         <NowTile
           tone="bad"
@@ -236,13 +236,13 @@
   }
 
   /* Two beside each other in the laptop's left column, three on a phone. */
-  .tiles {
+  .now-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr));
     gap: 0.375rem;
   }
 
-  .tiles.all {
+  .now-tiles.all {
     grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
   }
 

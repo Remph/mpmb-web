@@ -118,6 +118,11 @@
     overflow-wrap: break-word;
   }
 
+  /* An effect's name is typed, often in English: the page's German hyphens would cut "Wea-pon". */
+  .good .name {
+    hyphens: manual;
+  }
+
   small {
     font-size: 0.75rem;
     overflow-wrap: break-word;

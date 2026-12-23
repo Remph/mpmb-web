@@ -12,9 +12,9 @@ describe('effectChanges', () => {
   it('writes a negative change with the real minus sign, like every other number in the app', () => {
     const bane = { ...newEffect('a', 'Bane'), hit: -1, damage: -2, acAbility: 'Int' as const, acNumber: -1, speed: -1 };
     expect(effectChanges(bane, METRIC, ui.en)).toBe(
-      `to hit ${MINUS}1, damage ${MINUS}2, AC +INT${MINUS}1, speed ${MINUS}1.5 m`,
+      `to hit ${MINUS}1, damage ${MINUS}2, AC +INT${MINUS}1, speed ${MINUS}1.5\u00a0m`,
     );
-    expect(effectChanges(bane, METRIC, ui.de)).toContain(`Bewegungsrate ${MINUS}1,5 m`);
+    expect(effectChanges(bane, METRIC, ui.de)).toContain(`Bewegungsrate ${MINUS}1,5\u00a0m`);
   });
 
   it('writes a plus before a bonus', () => {

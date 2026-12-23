@@ -25,7 +25,9 @@ export function effectChanges(effect: Effect, fields: FieldViews, t: Texts): str
     bonus ? fill(t.effectAcPart, { bonus }) : '',
     effect.weaponAbility ? fill(t.effectWeaponPart, { ability: t[`short${effect.weaponAbility}`] }) : '',
     effect.speed
-      ? fill(t.effectSpeedPart, { speed: `${signed(speedChange(effect.speed, unit), { locale: t.locale })} ${unit}` })
+      ? fill(t.effectSpeedPart, {
+          speed: `${signed(speedChange(effect.speed, unit), { locale: t.locale })}\u00a0${unit}`,
+        })
       : '',
     effect.skill ? fill(t.effectSkillPart, { skill: t[`skill${effect.skill}`] }) : '',
     effect.against ? fill(t.effectAgainstPart, { edge: mark(effect.against) }) : '',

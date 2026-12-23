@@ -468,8 +468,11 @@
   }
 
   .add {
-    width: 100%;
     margin-top: 0.5rem;
+  }
+
+  .add.primary {
+    width: 100%;
   }
 
   .pair {

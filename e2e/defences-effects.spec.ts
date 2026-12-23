@@ -60,9 +60,46 @@ test('the defences sit under the tiles, and only there', async ({ page }) => {
   expect((cardBox?.y ?? 0) < (nowBox?.y ?? 0)).toBe(true);
 
   await page.getByRole('tab', { name: 'Features', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Senses' })).toBeVisible();
+  // Senses and proficiencies share one card, a row for each kind.
+  const known = page.getByRole('region', { name: 'Proficiencies' });
+  await expect(known.getByRole('list', { name: 'Senses' })).toHaveText(/^Darkvision/);
+  await expect(known.getByRole('list', { name: 'Armour' }).getByRole('listitem')).toHaveText([
+    'Light',
+    'Medium',
+    'Heavy',
+    'Shields',
+  ]);
   await expect(page.getByRole('heading', { name: 'Resistances' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Immunities' })).toHaveCount(0);
+});
+
+test('a condition goes on in the window and comes off with a tap on its tile', async ({ page }) => {
+  await openPaladin(page);
+  const card = page.locator('section[aria-labelledby=now-title]');
+  const add = card.getByRole('button', { name: 'Add condition' });
+  await add.click();
+  const window = page.getByRole('dialog', { name: 'Conditions' });
+  const poisoned = window.getByRole('button', { name: 'Poisoned', exact: true });
+  await expect(poisoned).toHaveAttribute('aria-pressed', 'false');
+  await poisoned.click();
+  await expect(poisoned).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+
+  const tile = card.getByRole('button', { name: 'Remove Poisoned' });
+  await tile.focus();
+  await page.keyboard.press('Enter');
+  await expect(tile).toHaveCount(0);
+  // The tile is gone: the keyboard goes on from the button beside the title, not from the top of the page.
+  await expect(add).toBeFocused();
+
+  // The reaction: ready until it is used, and a tap gives it back.
+  const reaction = card.getByRole('button', { name: 'Reaction used' });
+  await expect(reaction).toContainText('Ready');
+  await reaction.click();
+  await expect(reaction).toHaveAttribute('aria-pressed', 'true');
+  await expect(reaction).toContainText('Used');
+  await reaction.click();
+  await expect(reaction).toContainText('Ready');
 });
 
 test("an effect's to hit raises the halberd's attack and takes it back", async ({ page }) => {
@@ -82,7 +119,7 @@ test("an effect's to hit raises the halberd's attack and takes it back", async (
   await song.click();
   await expect(song).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: '+2 Halberd attack roll +10', exact: true })).toBeVisible();
-  await expect(card.getByText('Made-up Song: to hit +2')).toBeVisible();
+  await expect(song).toContainText('to hit +2');
   await settled(page);
   await song.click();
   await expect(song).toHaveAttribute('aria-pressed', 'false');
@@ -106,7 +143,7 @@ test('a quick change raises the AC at once and is gone once tapped off', async (
 
   const chip = card.getByRole('button', { name: 'Quick change' });
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  await expect(card.getByText('Quick change: AC +2')).toBeVisible();
+  await expect(chip).toContainText('AC +2');
   await expect(armorClass.locator('.v')).toContainText(String(ac + AC_BONUS));
   // One at a time: the window says so while this one is on.
   await card.getByRole('button', { name: 'Change effects' }).click();
@@ -119,7 +156,6 @@ test('a quick change raises the AC at once and is gone once tapped off', async (
   await chip.click();
   await expect(chip).toHaveCount(0);
   await expect(armorClass.locator('.v')).toHaveText(String(ac));
-  await expect(card.getByText('Quick change: AC +2')).toHaveCount(0);
   await settled(page);
   // Not in the window's list either.
   await card.getByRole('button', { name: '+ Effect' }).click();
