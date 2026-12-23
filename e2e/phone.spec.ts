@@ -161,7 +161,10 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
   // (a tap aimed before that focused the link without following it, so the play view never came).
   await expect(page.locator('li.weapon').filter({ hasText: 'Dagger' }).locator('.hit')).toHaveText(/^[+-]\d+$/);
 
-  await page.getByRole('link', { name: 'To the play view' }).click();
+  // A link that acts as a button looks like one: bold words without the browser's underline.
+  const toPlay = page.getByRole('link', { name: 'To the play view' });
+  await expect(toPlay).toHaveCSS('text-decoration-line', 'none');
+  await toPlay.click();
   // The phone layout: the places sit in a bar at the bottom; More opens the rarer ones and the rests.
   const places = page.getByRole('navigation', { name: 'Parts of the sheet' });
   const more = places.getByRole('button', { name: 'More' });

@@ -144,6 +144,8 @@
    * through closerLabel, which decodes it: `label` is decoded already, and decoding "&&" twice drops its "&".
    */
   const CLOSING_IDS = ['ok', 'cancel', 'other'];
+  /** A sign without a word (Source Selection's >> and <) reads as a button only in a box. */
+  const sign = $derived(type === 'button' && label !== '' && !/\p{L}/u.test(label));
 </script>
 
 {#if !hidden && element !== skip}
@@ -211,7 +213,13 @@
       <span>{label}</span>
     </label>
   {:else if type === 'button'}
-    <button type="button" class:fill {disabled} onclick={() => (CLOSING_IDS.includes(id) ? onclose(id) : onevent(id))}>
+    <button
+      type="button"
+      class:boxed={sign}
+      class:fill
+      {disabled}
+      onclick={() => (CLOSING_IDS.includes(id) ? onclose(id) : onevent(id))}
+    >
       {CLOSING_IDS.includes(id) && label ? closerLabel(String(element.name), t) : label || id}
     </button>
   {:else if type === 'popup' || type === 'list_box'}

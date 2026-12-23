@@ -334,9 +334,7 @@
         <div>
           {#each everySheet as entry (entry.id)}
             <button type="button" onclick={entry.go}>
-              <span class="boxed name">{entry.name}</span><span class="value" class:hint={entry.hint}>
-                {entry.line}
-              </span>
+              <span class="name">{entry.name}</span><span class="value" class:hint={entry.hint}>{entry.line}</span>
             </button>
           {/each}
         </div>

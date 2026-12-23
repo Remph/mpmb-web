@@ -88,6 +88,8 @@ test('everyone has an icon until the game master gives them a picture', async ({
   // In the fight: the player's letter, the pictures in the order, on the stat block and in the loot; after a reload too.
   await page.getByRole('button', { name: 'Start the fight' }).click();
   await page.getByRole('button', { name: 'Begin round 1' }).click();
+  // The fight screen opens only once the fight is stored: a reload before that comes back to the encounter.
+  await expect(page).toHaveURL(/#\/dm\/fight$/);
   await page.reload();
   const row = (name: string) => page.locator('.order .row').filter({ hasText: name });
   await expect(row('Ana').locator('.letter')).toHaveText('A');

@@ -121,7 +121,7 @@
   <div class="head">
     <h2 id="loot-title">{d.lootPile}</h2>
     {#if open.length > 1}
-      <button type="button" class="link" disabled={!ready || sending} onclick={() => send(open)}>{d.allToLager}</button>
+      <button type="button" disabled={!ready || sending} onclick={() => send(open)}>{d.allToLager}</button>
     {/if}
   </div>
   {#if fight.loot.length}
@@ -145,7 +145,9 @@
               <span class="sent">{handedText(offer)}</span>
               {#if offer !== 'gone' && offers}
                 {@const store = offers}
-                <button type="button" class="link" onclick={() => (store.opened = offer.id)}>{d.handOutAnswers}</button>
+                <button type="button" class="flush" onclick={() => (store.opened = offer.id)}>
+                  {d.handOutAnswers}
+                </button>
               {/if}
             {/if}
           {:else}

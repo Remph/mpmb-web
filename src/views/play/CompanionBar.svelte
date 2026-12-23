@@ -145,7 +145,7 @@
         {nameOf(c)}<small>{hpText(c) || c.kind}</small>
       </button>
     {/each}
-    <button type="button" class="boxed pick add" {disabled} onclick={then(onadd)}>+ {t.companionAdd}</button>
+    <button type="button" class="pick" {disabled} onclick={then(onadd)}>+ {t.companionAdd}</button>
   </div>
   {#if wildShape}
     <div class="list forms" role="group" aria-labelledby="forms-title">
@@ -164,7 +164,7 @@
           {f.name}<small>{formLine(f)}</small>
         </button>
       {/each}
-      <button type="button" class="boxed pick add" {disabled} onclick={then(onaddform)}>+ {t.formAdd}</button>
+      <button type="button" class="pick" {disabled} onclick={then(onaddform)}>+ {t.formAdd}</button>
     </div>
   {/if}
 {/snippet}
@@ -223,6 +223,8 @@
   .bar {
     border-bottom: 1px solid var(--line);
     background: var(--accent-soft);
+    /* The accent is too weak on the stronger tint of a form (red and pink sheets). */
+    --button-ink: var(--ink);
   }
 
   .inner {
@@ -251,9 +253,6 @@
   .toggle {
     background: var(--surface);
     font-weight: 700;
-  }
-
-  .toggle {
     margin-left: auto;
   }
 
@@ -292,13 +291,6 @@
   .pick.gone:not([aria-pressed='true']) {
     border-style: dashed;
     color: var(--ink-muted);
-  }
-
-  .pick.add {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   /* While the character is in a form the bar is tinted a step stronger, so nobody misses it. */

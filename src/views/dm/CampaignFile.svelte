@@ -14,9 +14,11 @@
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { dmHref, dmPlace } from '../../dm/route.ts';
   import { isAbout } from '../../dm/session.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { typing } from '../../typed.svelte.ts';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     d: DmTexts;
@@ -24,8 +26,11 @@
     onloaded?: (loaded: LoadedFile) => void;
     /** The line on what the file holds; the monster list leaves it out, its column has no room to spare. */
     hint?: boolean;
-    /** Offers "From Foundry"; called with the monsters it brought in. */
-    onfoundry?: (monsters: Monster[]) => void;
+    /**
+     * Offers "From Foundry"; called with the monsters it brought in and the way to another page: one that goes only if
+     * the player is still on the page where the files were picked (go-on.ts).
+     */
+    onfoundry?: (monsters: Monster[], goOn: (to: string) => boolean) => void;
   }
 
   let { d, onloaded, hint = true, onfoundry }: Props = $props();
@@ -88,13 +93,32 @@
     const skipped = loaded.skipped ? ` ${fill(d.skipped, { count: loaded.skipped })}` : '';
     const done = what.length ? fill(d.loaded, { what: what.join(', ') }) : d.loadedNothing;
     note = kept ? `${done}${skipped}` : d.saveFailed;
-    if (kept) onloaded?.(loaded);
+    if (!kept) return;
+    if (loaded.campaign) leaveOthers(loaded.campaign.id);
+    onloaded?.(loaded);
+  }
+
+  /**
+   * The file's campaign is open now: an encounter or a session of another one doesn't belong beside it, and a reload
+   * there would open that other campaign again. Asked of the address as it is by now, because the player can have
+   * gone to another page while the file was read.
+   */
+  function leaveOthers(id: string): void {
+    if (encounters.campaign?.id !== id) return;
+    const at = dmPlace(location.hash);
+    const other = (item: { campaignId: string } | undefined) => item !== undefined && item.campaignId !== id;
+    if (at?.place === 'encounters' && other(encounters.list.find((e) => e.id === at.id))) {
+      location.hash = dmHref({ place: 'encounters', id: null });
+    } else if (at?.place === 'session' && other(encounters.sessions.find((s) => s.id === at.session))) {
+      location.hash = dmHref({ place: 'session', session: null, part: null });
+    }
   }
 
   /** Monsters from Foundry's "Export Data" files, one actor each (several files at once are fine). */
   async function loadFoundry(): Promise<void> {
     const files = [...(foundryInput?.files ?? [])];
     if (!files.length) return;
+    const goOn = goOnFrom();
     // A file that can't be read (gone from the disk) or trips the reader counts as "not a monster": without the catch
     // the note stayed empty and the same file couldn't be picked again (the input kept its value).
     const read = await Promise.all(
@@ -117,7 +141,7 @@
     const names = monsters.map((m) => m.name).join(', ');
     const extra = skipped ? ` ${fill(d.foundrySkipped, { count: skipped })}` : '';
     note = kept ? `${fill(d.foundryLoaded, { names })}${extra}` : d.saveFailed;
-    if (kept) onfoundry?.(monsters);
+    if (kept) onfoundry?.(monsters, goOn);
   }
 </script>
 

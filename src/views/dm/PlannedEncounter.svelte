@@ -12,6 +12,7 @@
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
+  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     encounter: Encounter;
@@ -39,8 +40,9 @@
 
   async function begin(fight: Fight) {
     starting = false;
+    const goOn = goOnFrom();
     await encounters.setFight(fight);
-    location.hash = dmHref({ place: 'fight' });
+    goOn(dmHref({ place: 'fight' }));
   }
 </script>
 
