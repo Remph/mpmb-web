@@ -13,6 +13,8 @@
   import type { GearItem, GearList, Inventory } from '../../play/read.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { FieldViews } from '../../worker/views.ts';
+  import { tabInk } from '../tab-ink.ts';
+  import { tabPage } from '../tab-page.ts';
   import DrinkButton from './DrinkButton.svelte';
   import Stepper from './Stepper.svelte';
 
@@ -139,7 +141,7 @@
       </span>{/if}
   </div>
   {#if hasExtra}
-    <div class="line-tabs" role="group" aria-label={t.gear}>
+    <div class="line-tabs" role="group" aria-label={t.gear} use:tabInk>
       {#each LISTS as [key, label] (key)}
         <button type="button" aria-pressed={list === key} onclick={() => (list = key)}>
           {t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span>
@@ -147,108 +149,110 @@
       {/each}
     </div>
   {/if}
-  {#each groups as group (group.location)}
-    {#if group.location}<h3>{group.location}</h3>{/if}
-    <ul>
-      {#each group.items as item (item.nameField)}
-        {@const potion = potionOf(item.name)}
-        <li class="row item">
-          <textarea
-            class="name"
-            rows="1"
-            value={item.name}
-            aria-label={t.itemName}
-            {disabled}
-            use:fitHeight={item.name}
-            onkeydown={enterSaves}
-            onchange={(event) => rename(item.nameField, event)}></textarea>
-          <span class="controls">
-            {#if potion}
-              <DrinkButton
-                name={item.name}
-                short
-                disabled={disabled || item.amount === 0}
-                onclick={(from) => ondrink(item.name, potion, from, item)}
-                {t}
-              />
-            {/if}
-            {#if item.amount !== null}
-              <Stepper
-                text={String(item.amount)}
-                name={item.name}
-                canLess={item.amount > 0}
-                canMore={true}
+  <div use:tabPage={{ tab: list }}>
+    {#each groups as group (group.location)}
+      {#if group.location}<h3>{group.location}</h3>{/if}
+      <ul>
+        {#each group.items as item (item.nameField)}
+          {@const potion = potionOf(item.name)}
+          <li class="row item">
+            <textarea
+              class="name"
+              rows="1"
+              value={item.name}
+              aria-label={t.itemName}
+              {disabled}
+              use:fitHeight={item.name}
+              onkeydown={enterSaves}
+              onchange={(event) => rename(item.nameField, event)}></textarea>
+            <span class="controls">
+              {#if potion}
+                <DrinkButton
+                  name={item.name}
+                  short
+                  disabled={disabled || item.amount === 0}
+                  onclick={(from) => ondrink(item.name, potion, from, item)}
+                  {t}
+                />
+              {/if}
+              {#if item.amount !== null}
+                <Stepper
+                  text={String(item.amount)}
+                  name={item.name}
+                  canLess={item.amount > 0}
+                  canMore={true}
+                  {disabled}
+                  onless={() => change([{ edit: item.amountField, text: String((item.amount ?? 0) - 1) }])}
+                  onmore={() => change([{ edit: item.amountField, text: String((item.amount ?? 0) + 1) }])}
+                  {t}
+                />
+              {/if}
+              <!-- MPMB weighs one of a thing; the sheet multiplies it by the amount. A tap sets it and the place. -->
+              <button
+                type="button"
+                class="boxed weight"
+                aria-haspopup="dialog"
+                aria-label={fill(t.itemDetailsOf, { name: item.name })}
                 {disabled}
-                onless={() => change([{ edit: item.amountField, text: String((item.amount ?? 0) - 1) }])}
-                onmore={() => change([{ edit: item.amountField, text: String((item.amount ?? 0) + 1) }])}
-                {t}
-              />
-            {/if}
-            <!-- MPMB weighs one of a thing; the sheet multiplies it by the amount. A tap sets it and the place. -->
-            <button
-              type="button"
-              class="boxed weight"
-              aria-haspopup="dialog"
-              aria-label={fill(t.itemDetailsOf, { name: item.name })}
-              {disabled}
-              onclick={() => (detailsOf = item.nameField)}
-            >
-              {#if item.weight}{@const weight = localNumber(item.weight, t.locale)}{item.amount !== null
-                  ? fill(t.weightEach, { weight })
-                  : weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}
-            </button>
-            <button
-              type="button"
-              class="boxed more"
-              aria-label={fill(t.itemMenu, { name: item.name })}
-              {disabled}
-              onclick={() => change([{ click: item.button, menuTitle: item.name }])}
-            >
-              ···
-            </button>
-          </span>
-        </li>
-      {/each}
-    </ul>
-  {/each}
-  {#if free !== null}
-    <!-- The list's first empty row: typing a name there adds an item; its ··· has MPMB's lists. -->
-    <div class="row new">
-      <input
-        class="name"
-        type="text"
-        placeholder={t.addItem}
-        aria-label={t.addItem}
-        {disabled}
-        onchange={(event) => add(event)}
-      />
+                onclick={() => (detailsOf = item.nameField)}
+              >
+                {#if item.weight}{@const weight = localNumber(item.weight, t.locale)}{item.amount !== null
+                    ? fill(t.weightEach, { weight })
+                    : weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}
+              </button>
+              <button
+                type="button"
+                class="boxed more"
+                aria-label={fill(t.itemMenu, { name: item.name })}
+                {disabled}
+                onclick={() => change([{ click: item.button, menuTitle: item.name }])}
+              >
+                ···
+              </button>
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/each}
+    {#if free !== null}
+      <!-- The list's first empty row: typing a name there adds an item; its ··· has MPMB's lists. -->
+      <div class="row new">
+        <input
+          class="name"
+          type="text"
+          placeholder={t.addItem}
+          aria-label={t.addItem}
+          {disabled}
+          onchange={(event) => add(event)}
+        />
+        <button
+          type="button"
+          class="boxed more"
+          aria-label={t.addFromLists}
+          {disabled}
+          onclick={() =>
+            change([
+              {
+                click: `${list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear'} Button ${free}`,
+                menuTitle: t.addFromLists,
+              },
+            ])}
+        >
+          ···
+        </button>
+      </div>
+    {/if}
+    {#if list === 'gear'}
       <button
         type="button"
-        class="boxed more"
-        aria-label={t.addFromLists}
+        class="lists-menu plus flush"
         {disabled}
-        onclick={() =>
-          change([
-            {
-              click: `${list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear'} Button ${free}`,
-              menuTitle: t.addFromLists,
-            },
-          ])}
+        onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}
       >
-        ···
+        {t.addPack}
       </button>
-    </div>
-  {/if}
-  {#if list === 'gear'}
-    <button
-      type="button"
-      class="lists-menu plus flush"
-      {disabled}
-      onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}
-    >
-      {t.addPack}
-    </button>
-  {/if}
+    {/if}
+  </div>
 </section>
 
 {#if details}

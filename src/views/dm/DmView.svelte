@@ -23,6 +23,8 @@
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import { inUnits } from '../../dm/units.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { tabInk } from '../tab-ink.ts';
+  import { tabPage } from '../tab-page.ts';
   import EncountersPage from './EncountersPage.svelte';
   import FightScreen from './FightScreen.svelte';
   import MonsterEditor from './MonsterEditor.svelte';
@@ -132,6 +134,8 @@
     },
   ]);
   const onMonsters = $derived(place.place === 'monsters' || place.place === 'new' || place.place === 'edit');
+  /** Changing a monster is still the Monsters tab. */
+  const openTab = $derived(onMonsters ? 'monsters' : place.place);
 </script>
 
 <svelte:document onvisibilitychange={askSync} />
@@ -142,14 +146,14 @@
     <h1>{d.area}</h1>
     <p>{subtitle}</p>
   </div>
-  <nav class="line-tabs tabs" aria-label={d.places}>
+  <nav class="line-tabs tabs" aria-label={d.places} use:tabInk>
     {#each tabs as tab (tab.href)}
       <a href={tab.href} aria-current={tab.open ? 'page' : undefined}>{tab.label}</a>
     {/each}
   </nav>
 </header>
 
-<main class="page" class:wide={place.place === 'fight'}>
+<main class="page" class:wide={place.place === 'fight'} use:tabPage={{ tab: openTab }}>
   {#if encounters.failed && !onMonsters}
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
@@ -228,6 +232,10 @@
     align-self: stretch;
     margin-bottom: -1px;
     border-bottom: 0;
+    /* A painted bar has its own letter colours: the page's accent would vanish on Campfire's dusk. */
+    --tab-lit: var(--on-bar-link, var(--accent));
+    /* The page's own hover ground is as pale as those letters: the word under the mouse was gone. */
+    --hover: color-mix(in srgb, var(--on-bar, var(--ink)) 9%, transparent);
   }
 
   .tabs a {
@@ -236,12 +244,6 @@
 
   .tabs a:not([aria-current]) {
     color: var(--on-bar-muted, var(--ink-muted));
-  }
-
-  /* A painted bar has its own letter colours: the page's accent would vanish on Campfire's dusk. */
-  .tabs a[aria-current] {
-    border-bottom-color: var(--on-bar-link, var(--accent));
-    color: var(--on-bar-link, var(--accent));
   }
 
   /* Phones: four places need the row to themselves, and closer together; the longest words still wrap at 320 px. */

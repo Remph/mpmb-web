@@ -16,6 +16,7 @@
   import type { DmTexts } from '../../dm/texts.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import CampaignFile from './CampaignFile.svelte';
+  import { tabPage } from '../tab-page.ts';
   import PhaseTabs from './PhaseTabs.svelte';
   import PictureButton from './PictureButton.svelte';
   import PictureWindow from './PictureWindow.svelte';
@@ -200,27 +201,29 @@
           />
         </div>
       {/if}
-      <StatBlock
-        monster={blockAt(current, at - 1)}
-        {d}
-        {locale}
-        units={dmSettings.current.units}
-        dice={dmSettings.current.dice}
-      >
-        {#snippet face()}
-          <PictureButton
-            name={current.name}
-            picture={monsterPictures.of(current.id)}
-            icon={monsterIcon(current.name, current.kind)}
-            onopen={() => (picturing = current.id)}
-            {d}
-          />
-        {/snippet}
-        {#snippet head()}
-          <UnitsChoice {d} />
-          <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
-        {/snippet}
-      </StatBlock>
+      <div use:tabPage={{ tab: at, of: current.id }}>
+        <StatBlock
+          monster={blockAt(current, at - 1)}
+          {d}
+          {locale}
+          units={dmSettings.current.units}
+          dice={dmSettings.current.dice}
+        >
+          {#snippet face()}
+            <PictureButton
+              name={current.name}
+              picture={monsterPictures.of(current.id)}
+              icon={monsterIcon(current.name, current.kind)}
+              onopen={() => (picturing = current.id)}
+              {d}
+            />
+          {/snippet}
+          {#snippet head()}
+            <UnitsChoice {d} />
+            <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
+          {/snippet}
+        </StatBlock>
+      </div>
       <div class="block-acts">
         <button type="button" onclick={() => (picturing = current.id)}>{d.changePicture}</button>
         {#if current.source === 'own'}

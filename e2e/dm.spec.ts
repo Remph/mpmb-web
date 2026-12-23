@@ -65,3 +65,17 @@ test('the game master opens the monster list and reads a stat block', async ({ p
     .click();
   await expect(page).toHaveURL(/#\/$/);
 });
+
+test('on a painted bar the place under the mouse stays readable', async ({ page }) => {
+  // Campfire by day paints the bar dark, with pale letters, while the page's own hover ground is pale too.
+  await page.addInitScript(
+    "localStorage.setItem('mpmb-web.look', JSON.stringify({ theme: 'campfire', mode: 'light' }))",
+  );
+  await page.goto('./#/dm/session');
+  const fight = page.locator('.top').getByRole('link', { name: 'Fight', exact: true });
+  await fight.click();
+  await expect(fight).toHaveAttribute('aria-current', 'page');
+  await fight.hover();
+  await expect(fight).toHaveCSS('color', 'rgb(255, 243, 207)');
+  await expect(fight).toHaveCSS('background-color', /\/ 0\.09\)$/);
+});
