@@ -282,6 +282,8 @@ const STYLE = `
      them, also where a narrow page puts them on a line of their own. */
   .bar .tools { display: flex; gap: .5rem; margin: 0 calc(-.5rem - 1px); }
   .bar button, .bar .btn { color: var(--on-bar); }
+  /* By day the bar is as purple as the accent, and a ring in it would vanish. */
+  .bar :focus-visible { outline-color: var(--on-bar); }
   .page { display: grid; gap: .75rem; max-width: 68rem; margin: 0 auto; padding: .75rem 1rem 2rem; }
   .page > form { display: grid; gap: .75rem; }
   .note { padding: .5rem .875rem; border-radius: .75rem; background: var(--surface); box-shadow: var(--shadow);
