@@ -1,12 +1,13 @@
 // The print layout's choices: which parts a character has something to print for, and how the
 // pencil marks are drawn. Kept out of the components so they can be tested on the reference characters.
 import { readNotesPages } from './notes.ts';
-import { readSpells } from './spells.ts';
-import type { SpellMark } from './spells.ts';
+import { linesOf } from './read.ts';
+import { isReady, readSpells } from './spells.ts';
+import type { Spell, SpellMark, SpellSource } from './spells.ts';
 import type { FieldViews } from '../worker/views.ts';
 
-/** The parts of the print, in the order they print. */
-export const PRINT_PARTS = ['main', 'features', 'spells', 'inventory', 'profile', 'notes'] as const;
+/** The parts of the print, in the order they print: what is looked up at the table first, the person last. */
+export const PRINT_PARTS = ['main', 'features', 'spells', 'inventory', 'notes', 'profile'] as const;
 export type PrintPart = (typeof PRINT_PARTS)[number];
 
 /** Notes pages with any text: an empty page would print as a heading alone. */
@@ -51,4 +52,57 @@ export function spellMarks(mark: SpellMark, blank: boolean): PaperMark[] {
   else if (mark.prepared !== null) out.push({ kind: 'box', on: mark.prepared });
   if (mark.free !== null) out.push({ kind: 'circle', on: !blank && mark.freeUsed });
   return out;
+}
+
+/** A list of spells the player chooses from after a long rest: a class that prepares, not a feat or a staff. */
+const isChosenFrom = (source: SpellSource): boolean =>
+  source.levels.some((level) => level.spells.some((spell) => spell.mark.prepared !== null && !spell.mark.always));
+
+/** Whether "Ready today" says anything: without a spell to choose, every spell is ready every day. */
+export const choosesSpells = (fields: FieldViews): boolean => readSpells(fields).some(isChosenFrom);
+
+/** A source's spells for the paper: those it can cast today, and those that wait to be prepared. */
+export interface PaperSpells {
+  source: SpellSource;
+  /** The player chooses from it: it prints under its levels. The others are short lists under their own name. */
+  chosen: boolean;
+  ready: SpellSource['levels'];
+  rest: SpellSource['levels'];
+}
+
+/** The sources for the paper, the ones the player chooses from first; the others keep the sheet's order. */
+export function paperSpells(sources: SpellSource[]): PaperSpells[] {
+  const only = (source: SpellSource, wanted: (spell: Spell) => boolean): SpellSource['levels'] =>
+    source.levels
+      .map((level) => ({ ...level, spells: level.spells.filter(wanted) }))
+      .filter((level) => level.spells.length > 0);
+  return sources
+    .map((source) => ({
+      source,
+      chosen: isChosenFrom(source),
+      ready: only(source, isReady),
+      rest: only(source, (spell) => !isReady(spell)),
+    }))
+    .toSorted((a, b) => Number(b.chosen) - Number(a.chosen));
+}
+
+/** A line of the allies or enemies: the name, and what stands behind it in brackets ("(cultist)"). */
+export interface ListedName {
+  name: string;
+  note: string;
+}
+
+/** Longer lines are sentences, not names. */
+const LONGEST_NAME = 80;
+
+/** Allies or enemies written as one name per line; null for a text, which prints as it is. */
+export function listedNames(text: string): ListedName[] | null {
+  const lines = linesOf(text)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length || lines.some((line) => line.length > LONGEST_NAME || line.endsWith('.'))) return null;
+  return lines.map((line) => {
+    const at = line.indexOf(' (');
+    return at < 0 ? { name: line, note: '' } : { name: line.slice(0, at), note: line.slice(at + 1) };
+  });
 }

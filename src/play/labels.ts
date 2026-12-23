@@ -2,6 +2,7 @@
 // numbers. One place, so the same value reads the same on every screen.
 import { fill } from '../i18n.ts';
 import type { Texts } from '../i18n.ts';
+import { localMeasures } from '../decimals.ts';
 import { recoveryKind } from './read.ts';
 
 /** MPMB's usual recovery texts in the page's language, any other as MPMB wrote it ("7 days"). */
@@ -16,6 +17,24 @@ export function recoveryText(recovery: string, t: Texts): string {
 /** A spell level's heading: "Cantrips" for 0, "Level 3" (or "3. Grad") for the others. */
 export const spellLevelName = (level: number, t: Texts): string =>
   level === 0 ? t.cantrips : fill(t.slotLevel, { count: level });
+
+/** The kind of action a casting time is, for its name and its colour; null for "1 min" and the like. */
+export const CASTING_KINDS = { Act: 'action', Bns: 'bonus', React: 'reaction' } as const;
+const CASTING_NAMES = { Act: 'action', Bns: 'bonusAction', React: 'reaction' } as const satisfies Record<
+  string,
+  keyof Texts
+>;
+
+/** MPMB's short casting time in the page's language ("Bns" is "Bonus action"), a longer one as it is. */
+export const castingTime = (time: string, t: Texts): string =>
+  time in CASTING_NAMES ? t[CASTING_NAMES[time as keyof typeof CASTING_NAMES]] : time;
+
+/** MPMB's range: "Self" and "Touch" in the page's language, "S:9-m rad" (an area around the caster) as "Self, 9-m rad". */
+export function spellRangeText(range: string, t: Texts): string {
+  if (range === 'Self') return t.spellSelf;
+  if (range === 'Touch') return t.spellTouch;
+  return localMeasures(range, t.locale).replace(/^S:\s*/, `${t.spellSelf}, `);
+}
 
 /** MPMB's lifestyles ("comfortable", or "Comfortable" from its list) and the text key of each. */
 const LIFESTYLES = {

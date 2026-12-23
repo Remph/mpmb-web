@@ -55,11 +55,11 @@ const FONT_FILE = /\.woff2?$/;
 const SCRIPT_WARNING_KB = 700;
 
 /**
- * What the print sheet is made of (src/views/print/PrintSheet.svelte and the parts it uses). It is drawn while the
+ * What the print sheet is made of (the components in src/views/print/ and the text they share with the screen). It is drawn while the
  * browser prints, and Chrome pauses the page then: Svelte's usual way to build a component, from a piece of HTML that
  * passes a Trusted Types callback, throws there and the paper stays empty. Built element by element, it needs no callback.
  */
-const DRAWN_WHILE_PRINTING = ['/src/views/print/PrintSheet.svelte', '/src/views/play/RichText.svelte'];
+const DRAWN_WHILE_PRINTING = ['/src/views/print/', '/src/views/play/RichText.svelte'];
 
 export default defineConfig({
   define: {
@@ -75,7 +75,9 @@ export default defineConfig({
   plugins: [
     svelte({
       dynamicCompileOptions: ({ filename }) =>
-        DRAWN_WHILE_PRINTING.some((part) => filename.endsWith(part)) ? { fragments: 'tree' } : undefined,
+        DRAWN_WHILE_PRINTING.some((part) => filename.replaceAll('\\', '/').includes(part))
+          ? { fragments: 'tree' }
+          : undefined,
     }),
     defaultTheme(),
     smallPage(),

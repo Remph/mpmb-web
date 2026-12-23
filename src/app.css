@@ -801,7 +801,7 @@ input {
 /* Paper: the print sheet alone, with room for a printer's edge. No size: the paper picked in the print
  * dialog (A4 or US Letter) is the one printed on. */
 @page {
-  margin: 12mm 12mm 13mm;
+  margin: 10mm;
 }
 
 @media screen {

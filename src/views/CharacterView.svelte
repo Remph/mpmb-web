@@ -47,13 +47,15 @@
   import { readUlt } from '../homebrew/ult.ts';
   import { readEffects } from '../play/effects.ts';
   import { valueOf } from '../play/read.ts';
-  import { flushSync, onDestroy, tick, untrack } from 'svelte';
+  import { flushSync, onDestroy, onMount, tick, untrack } from 'svelte';
+  import { look } from '../look.svelte.ts';
+  import { sheetColor } from '../look.ts';
   import { motionOn } from '../motion.ts';
   import { dice, spokenOf } from '../play/dice.svelte.ts';
   import DiceCard from './play/DiceCard.svelte';
   import PrintSheet from './print/PrintSheet.svelte';
-  import { loadPictures, NO_PICTURES } from './print/pictures.ts';
-  import { printableParts } from '../play/print.ts';
+  import { loadLetters, loadPictures, NO_PICTURES } from './print/pictures.ts';
+  import { choosesSpells, printableParts } from '../play/print.ts';
   import type { PrintPart } from '../play/print.ts';
   import PrintWindow from './print/PrintWindow.svelte';
   import FillPdfWindow from './print/FillPdfWindow.svelte';
@@ -243,14 +245,16 @@
   /** The parts and the pencil choice from the print window; null until it was used (Ctrl+P prints every part). */
   let printParts = $state<PrintPart[] | null>(null);
   let printBlank = $state(true);
+  let printReady = $state(true);
   /** Only while the browser prints: the print sheet reads every part, too much to redo on each tap. */
   let printing = $state(false);
   /** Read only while the print window is open or the browser prints: it reads every part of the sheet. */
   const printable = $derived(printWindow || printing ? printableParts(open.fields) : []);
 
-  function print(parts: PrintPart[], blank: boolean) {
+  function print(parts: PrintPart[], choices: { ready: boolean; blank: boolean }) {
     printParts = parts;
-    printBlank = blank;
+    printReady = choices.ready;
+    printBlank = choices.blank;
     printWindow = false;
     window.print();
   }
@@ -260,6 +264,8 @@
   $effect(() => {
     printPictures = loadPictures(open.images);
   });
+  // Without the heading letters the sheet still prints, in the app's usual ones.
+  onMount(() => void loadLetters().catch(() => undefined));
 
   // The browser's own Print (Ctrl+P) works too: the sheet is drawn just before the browser lays out the pages.
   function beforePrint() {
@@ -792,6 +798,8 @@
     <PrintWindow
       available={printable}
       parts={printParts ?? printable}
+      prepares={choosesSpells(open.fields)}
+      ready={printReady}
       blank={printBlank}
       onprint={print}
       onclose={() => (printWindow = false)}
@@ -804,7 +812,10 @@
   <PrintSheet
     fields={open.fields}
     pictures={printPictures}
+    face={open.meta.homebrew?.face}
+    color={look.current.sheetColors ? sheetColor(open.fields['Color.Theme']?.value) : null}
     parts={(printParts ?? printable).filter((part) => printable.includes(part))}
+    ready={printReady}
     blank={printBlank}
     {ult}
     {t}

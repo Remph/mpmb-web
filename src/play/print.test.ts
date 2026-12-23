@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
 import type { ReferenceCharacter } from '../../test/characters.ts';
 import { viewsOf } from '../worker/views.ts';
-import { PRINT_PARTS, marks, poolLeft, printableParts, spellMarks } from './print.ts';
+import {
+  PRINT_PARTS,
+  choosesSpells,
+  listedNames,
+  marks,
+  paperSpells,
+  poolLeft,
+  printableParts,
+  spellMarks,
+} from './print.ts';
 import { readSpells } from './spells.ts';
 
 describe('print parts', () => {
@@ -65,5 +74,50 @@ describe('spell marks on paper', () => {
     const chosen = spellsOf('wizard10-evoker').find((s) => s.mark.prepared !== null && !s.mark.always);
     expect(chosen).toBeDefined();
     expect(spellMarks(chosen!.mark, true)).toEqual([{ kind: 'box', on: chosen!.mark.prepared }]);
+  });
+});
+
+describe('spells ready today', () => {
+  const fieldsOf = (name?: ReferenceCharacter) => viewsOf(openSheet(name && referenceSheet(name)).doc);
+  const names = (levels: ReturnType<typeof paperSpells>[number]['ready']) =>
+    levels.flatMap((level) => level.spells.map((spell) => spell.name));
+
+  it('is offered only to a character who prepares spells', () => {
+    expect(choosesSpells(fieldsOf('wizard10-evoker'))).toBe(true);
+    expect(choosesSpells(fieldsOf())).toBe(false);
+  });
+
+  it('puts the class that prepares first, then the feat, the species and the staff', () => {
+    const [first, ...others] = paperSpells(readSpells(fieldsOf('wizard10-evoker')));
+    expect(first?.source.title).toBe('Evoker Spells');
+    expect(first?.chosen).toBe(true);
+    expect(others.length).toBeGreaterThan(1);
+    expect(others.every((other) => !other.chosen && other.rest.length === 0)).toBe(true);
+  });
+
+  it('splits a list without losing a spell: cantrips are always ready, an unticked one waits', () => {
+    for (const { source, ready, rest } of paperSpells(readSpells(fieldsOf('wizard10-evoker')))) {
+      expect([...names(ready), ...names(rest)].toSorted()).toEqual(names(source.levels).toSorted());
+      expect(rest.every((level) => level.level > 0)).toBe(true);
+    }
+    const [evoker] = paperSpells(readSpells(fieldsOf('wizard10-evoker')));
+    expect(names(evoker!.ready)).toContain('Light');
+    expect(names(evoker!.rest)).toContain('Fireball');
+  });
+});
+
+describe('allies and enemies on paper', () => {
+  it('reads one name per line, with the note in brackets', () => {
+    expect(listedNames('Mira\r\rOld Tam (ferryman)\nThe Lantern Guild')).toEqual([
+      { name: 'Mira', note: '' },
+      { name: 'Old Tam', note: '(ferryman)' },
+      { name: 'The Lantern Guild', note: '' },
+    ]);
+  });
+
+  it('leaves a text a text', () => {
+    expect(listedNames('I owe the ferryman my life.')).toBeNull();
+    expect(listedNames(`Mira\n${'a long story '.repeat(9)}`)).toBeNull();
+    expect(listedNames('')).toBeNull();
   });
 });

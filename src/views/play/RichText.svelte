@@ -7,8 +7,9 @@
 -->
 <script lang="ts">
   import { pointsToChooseFeature, splitAtChooseButton } from '../../build/choose-link.ts';
-  import { textBlocks } from '../../play/text-blocks.ts';
-  import type { TextLine } from '../../play/text-blocks.ts';
+  import { actionPieces } from '../../play/action-words.ts';
+  import { namedLines, textBlocks, withTables } from '../../play/text-blocks.ts';
+  import type { TextBlock, TextLine } from '../../play/text-blocks.ts';
   import { usageCount } from '../../play/usage-count.ts';
 
   interface Props {
@@ -17,13 +18,14 @@
     choose?: { href: (feature: string) => string; label: string } | null;
     /** Show an empty line (or several) as a gap: for notes the player wrote. */
     gaps?: boolean;
-    /** On paper: MPMB's usage note that points at the PDF's "Choose Feature" button means nothing there, so it
-     *  is left out. */
+    /** On paper: names go without MPMB's ◆ and sources without their brackets (the letters set them apart), the words
+     *  of a turn ("Bonus Action") get the colour of their kind (.act), and MPMB's usage note that points at the PDF's
+     *  "Choose Feature" button, which means nothing there, is left out. */
     paper?: boolean;
   }
 
   let { text, choose = null, gaps = false, paper = false }: Props = $props();
-  const blocks = $derived(textBlocks(text, gaps));
+  const blocks = $derived(textBlocks(paper ? namedLines(text) : text, gaps));
 </script>
 
 {#snippet lineOf({ line, gap, feature }: TextLine)}
@@ -37,12 +39,15 @@
             href={choose.href(feature)}
           >
             {choose.label}
-          </a>{:else if run.role === 'name'}<b class="name">{run.text}</b>{:else if run.role === 'usage'}{@const uses =
-            paper ? null : usageCount(run.text)}<span class="usage">
+          </a>{:else if run.role === 'name'}<b class="name">
+            {paper ? run.text.replace('◆ ', '') : run.text}
+          </b>{:else if run.role === 'usage'}{@const uses = paper ? null : usageCount(run.text)}<span class="usage">
             {#if uses}{uses.before}<span class="sr">{uses.count}×</span><span class="dots" aria-hidden="true">
                 {#each { length: uses.count } as _, n (n)}<i></i>{/each}
               </span>{' '}{uses.after}{:else}{run.text}{/if}
-          </span>{:else if run.role === 'source'}<span class="source">{run.text}</span>{:else if run.bold}<b>
+          </span>{:else if run.role === 'source'}<span class="source">
+            {paper ? run.text.replace(/^\(|\)(?=[.,;:]?$)/g, '') : run.text}
+          </span>{:else if run.bold}<b>
             {run.text}
           </b>{:else if run.italic}<i>
             {run.text}
@@ -51,13 +56,17 @@
                 href={choose.href(feature)}
               >
                 {choose.label}
-              </a>{:else}{part}{/if}{/each}{:else}{run.text}{/if}
+              </a>{:else}{part}{/if}{/each}{:else if paper}{#each actionPieces(run.text) as piece, k (k)}{#if piece.kind}<b
+                class="act {piece.kind}"
+              >
+                {piece.text}
+              </b>{:else}{piece.text}{/if}{/each}{:else}{run.text}{/if}
       {/each}
     </p>
   {/if}
 {/snippet}
 
-{#each blocks as block, i (i)}
+{#snippet blockOf(block: TextBlock)}
   {#if block.kind === 'table'}
     <!-- MPMB's tab table (a magic item's levers, a staff's charges): its own columns, like the PDF's tab stops. -->
     <table class="tabs" class:gap={block.gap}>
@@ -83,7 +92,19 @@
       {#each block.lines as line, j (j)}{@render lineOf(line)}{/each}
     </div>
   {/if}
-{/each}
+{/snippet}
+
+{#if paper}
+  {#each withTables(blocks) as group, i (i)}
+    {#if group.length > 1}
+      <div class="keep">
+        {#each group as block, k (k)}{@render blockOf(block)}{/each}
+      </div>
+    {:else if group[0]}{@render blockOf(group[0])}{/if}
+  {/each}
+{:else}
+  {#each blocks as block, i (i)}{@render blockOf(block)}{/each}
+{/if}
 
 <style>
   p {
