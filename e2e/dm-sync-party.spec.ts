@@ -82,6 +82,16 @@ test('the characters of a campaign on Sync are in a new encounter without typing
   await expect(party(page).getByRole('status')).toHaveText(/Sync isn’t answering right now/);
   await expect(source(page).locator('option:checked')).toHaveText('Sync: Ashfall');
 
+  // So they do with a service that names no characters (put back to an older version), and without the sync code.
+  fake.offline = false;
+  fake.namesCharacters = false;
+  await page.reload();
+  await expect(party(page).getByRole('status')).toHaveText(/Sync isn’t answering right now/);
+  await page.evaluate(() => localStorage.removeItem('mpmb-web.sync'));
+  await page.reload();
+  await expect(party(page).getByRole('status')).toHaveText(/This device isn’t connected to Sync/);
+  await expect(party(page).locator('li b')).toHaveText(['Wren, the Bold', 'Moss', 'Pip', 'Tolan']);
+
   // Back to typed names only.
   await source(page).selectOption('Only names I type');
   await expect(party(page).locator('li b')).toHaveText(['Tolan']);

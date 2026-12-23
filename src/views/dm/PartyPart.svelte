@@ -40,7 +40,10 @@
   /** Why the names from Sync may be old; '' while they are fresh. */
   const stale = $derived.by(() => {
     if (!campaign.sync || linked || campaigns?.status === 'loading') return '';
-    return campaigns?.status === 'ready' ? d.syncNotLed : d.syncStale;
+    if (!campaigns || campaigns.status === 'off') return d.syncOff;
+    // Led, but without names: a service from before it sent them.
+    const leads = campaigns.named(campaign.sync.id)?.leads;
+    return campaigns.status === 'ready' && !leads ? d.syncNotLed : d.syncStale;
   });
 
   function takeFrom(value: string) {

@@ -35,7 +35,8 @@ class SyncParty {
   private casts: Casts = $state.raw(readStored());
 
   private put(change: Casts): void {
-    const next = { ...this.casts, ...change };
+    // Over what is stored, not only over what this tab read when it opened: another tab may have heard more since.
+    const next = { ...this.casts, ...readStored(), ...change };
     if (JSON.stringify(next) === JSON.stringify(this.casts)) return;
     this.casts = next;
     try {
@@ -68,9 +69,10 @@ class SyncParty {
     return partyNames(campaign, this.cast(campaign.sync?.id));
   }
 
-  /** Who plays whom in one of the service's campaigns: character to player. */
+  /** Who plays whom in one of the service's campaigns: character to player; of two with one name, the party's. */
   players(id: number): Record<string, string> {
-    return Object.fromEntries(this.cast(id).map(({ name, player }) => [name, player]));
+    // Of entries with the same key fromEntries keeps the last, and the party shows the first (partyMembers).
+    return Object.fromEntries([...this.cast(id)].reverse().map(({ name, player }) => [name, player]));
   }
 }
 

@@ -103,17 +103,18 @@ function nameAndCampaign(metaText: string): { name: string; campaign: number | '
 /**
  * The characters in each of these campaigns, by player, then name. A character is in the campaign its player chose for
  * it; one without a choice is in the player's oldest campaign, as with the Lager (campaignOf). Only those of players
- * with a seat: a game master's own characters aren't in the party they lead.
+ * with a seat, and not the game master's own (`gm`): who was a player before they led keeps a seat that the admin page
+ * doesn't show.
  */
-async function castOf(db: Queries, ids: number[]): Promise<Map<number, CastMember[]>> {
+async function castOf(db: Queries, gm: number, ids: number[]): Promise<Map<number, CastMember[]>> {
   const casts = new Map(ids.map((id): [number, CastMember[]] => [id, []]));
   if (!ids.length) return casts;
   const rows = await db.rows<CastRow>(
     `SELECT cp.campaign_id, p.id AS player_id, p.name AS player, c.meta
      FROM campaign_players cp JOIN players p ON p.id = cp.player_id
        JOIN characters c ON c.player_id = p.id AND c.deleted = 0
-     WHERE cp.campaign_id IN (${ids.map(() => '?').join(', ')}) ORDER BY p.name, c.id`,
-    ids,
+     WHERE cp.player_id <> ? AND cp.campaign_id IN (${ids.map(() => '?').join(', ')}) ORDER BY p.name, c.id`,
+    [gm, ...ids],
   );
   const players = [...new Set(rows.map((row) => row.player_id))];
   const oldest = new Map(
@@ -146,6 +147,7 @@ export async function campaignsWithCast(
   const { campaigns: list } = await campaigns(context, device);
   const casts = await castOf(
     context.db,
+    device.playerId,
     list.filter((campaign) => campaign.leads).map((campaign) => campaign.id),
   );
   return {

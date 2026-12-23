@@ -211,7 +211,7 @@ export class FakeSync {
     return this.campaignList(player).map((campaign) => {
       if (!campaign.leads || !this.namesCharacters) return campaign;
       const characters = this.players
-        .filter((p) => campaign.players.includes(p.name))
+        .filter((p) => p.id !== player && campaign.players.includes(p.name))
         .sort((a, b) => a.name.localeCompare(b.name))
         .flatMap((p) =>
           [...(this.characters.get(p.id)?.values() ?? [])]

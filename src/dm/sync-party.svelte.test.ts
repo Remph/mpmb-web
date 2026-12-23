@@ -66,6 +66,23 @@ describe('the party from Sync', () => {
     expect(party.names(linked)).toEqual(['Wren', 'Mira']);
   });
 
+  it('gives a name two players use to the one the party shows', async () => {
+    const party = await opened();
+    party.take([campaign(3, [WREN, { name: 'Wren', player: 'Cora' }])]);
+    expect(party.members(linked)[0]).toMatchObject({ name: 'Wren', player: 'Bram' });
+    expect(party.players(3)).toEqual({ Wren: 'Bram' });
+  });
+
+  it('keeps what another tab stored meanwhile', async () => {
+    const one = await opened();
+    const two = await opened();
+    one.take([campaign(4, [PIP])]);
+    two.take([campaign(3, [WREN])]);
+    const next = await opened();
+    expect(next.players(3)).toEqual({ Wren: 'Bram' });
+    expect(next.players(4)).toEqual({ Pip: 'Cora' });
+  });
+
   it('starts empty from what it cannot read', async () => {
     for (const broken of ['{', '7', 'null', '{"3":7}', '{"3":[{"player":"Bram"},4]}']) {
       kept.set(KEY, broken);

@@ -283,7 +283,10 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     await put(cora, 'c3', { name: 'Pip' });
     await put(dana, 'd1', { name: 'Gone' });
     await call('DELETE', '/characters/d1', { version: 1 }, dana);
-    // The game master's own character: they have no seat at the table they lead.
+    // The game master's own character stays out, also when they kept a seat from before they led the campaign.
+    await db.change(
+      "INSERT IGNORE INTO campaign_players (campaign_id, player_id) SELECT 1, id FROM players WHERE name = 'Anna'",
+    );
     await put(anna, 'a1', { name: 'Not a player' });
 
     const [led] = (await call('GET', '/campaigns', undefined, anna)).body.campaigns as Record<string, unknown>[];

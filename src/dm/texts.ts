@@ -181,6 +181,7 @@ export const dmTexts = {
     syncEmpty:
       'Noch keine Charaktere in dieser Kampagne. Die Spieler wählen sie im Bogen-Menü ihres Charakters unter „Kampagne“.',
     syncStale: 'Der Sync antwortet gerade nicht. Das sind die Namen vom letzten Mal.',
+    syncOff: 'Dieses Gerät ist nicht mit dem Sync verbunden. Das sind die Namen vom letzten Mal.',
     syncNotLed: 'Du leitest diese Kampagne im Sync nicht mehr. Das sind die Namen vom letzten Mal.',
     startsWith: 'Eine neue Begegnung beginnt mit',
     startAll: 'Allen',
@@ -617,6 +618,7 @@ export const dmTexts = {
     syncHint: "Sync hands over only a character's name and who plays it.",
     syncEmpty: 'No characters in this campaign yet. Players choose it under Campaign in their character’s Sheet menu.',
     syncStale: 'Sync isn’t answering right now. These are the names from the last time.',
+    syncOff: 'This device isn’t connected to Sync. These are the names from the last time.',
     syncNotLed: 'You no longer lead this campaign on Sync. These are the names from the last time.',
     startsWith: 'A new encounter starts with',
     startAll: 'Everyone',
