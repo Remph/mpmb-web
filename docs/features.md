@@ -26,7 +26,8 @@ The full list. The short version is in the [README](../README.md).
   picture: an icon by its name and kind, another of the 151, or one of your own. With sync, take the party from
   a campaign there (only each character's name and who plays it), hand items out (every player answers Want or
   Pass, a roll-off settles it) and show players when it is their turn;
-- print them on A4, or fill a blank MPMB PDF you supply;
+- print them on A4 or Letter in a look made for paper (white ground, little ink), with the spells ready today large
+  and first if you like, or fill a blank MPMB PDF you supply;
 - keep them in the browser, with or without sync, and save backup files. Each character keeps three restore
   points from earlier (taken when it opens and before big changes) to roll back to. Characters saved on an
   older version of MPMB's sheet are updated when they open, with MPMB's own import; the version before is
