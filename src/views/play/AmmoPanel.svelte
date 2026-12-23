@@ -91,7 +91,7 @@
         </span>
         <span class="count">
           {#if a.used > 0}
-            <button type="button" class="collect" {disabled} onclick={() => (open = { kind: 'collect', side: a.side })}>
+            <button type="button" {disabled} onclick={() => (open = { kind: 'collect', side: a.side })}>
               {t.ammoCollect}
             </button>
           {/if}

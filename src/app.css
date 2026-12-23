@@ -710,6 +710,8 @@ button.option-row[aria-pressed='true']:hover {
 
 /* Words that start a line: pulled out by their own padding and border, so they stand under the text above them. */
 button.flush:not(.primary) {
+  /* In a grid a button fills its column, which would centre the words. */
+  justify-self: start;
   margin-left: calc(-0.5rem - 1px);
 }
 

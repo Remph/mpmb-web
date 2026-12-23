@@ -125,7 +125,6 @@
     {#if shown.kind === 'd20' && shown.ask.mark}
       <button
         type="button"
-        class="link"
         aria-haspopup="dialog"
         aria-label={fill(t.diceMarkLabel, { title })}
         onclick={shown.ask.mark}

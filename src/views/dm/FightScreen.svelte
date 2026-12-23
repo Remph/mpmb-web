@@ -315,7 +315,7 @@
         <div class="eyebrow">
           <p>{eyebrow}</p>
           {#if looking && shown.key !== current.key}
-            <button type="button" class="link" onclick={() => (looking = null)}>
+            <button type="button" onclick={() => (looking = null)}>
               {fill(d.backTo, { name: current.name })}
             </button>
           {/if}
@@ -414,7 +414,7 @@
         {#if turns && campaigns && turns.player() !== null}
           <div class="turns">
             <p class:problem={turnProblem !== null}>{turnLine}</p>
-            <button type="button" onclick={() => (casting = true)}>{d.castButton}</button>
+            <button type="button" class="flush" onclick={() => (casting = true)}>{d.castButton}</button>
           </div>
         {/if}
         {#if npcs.length}

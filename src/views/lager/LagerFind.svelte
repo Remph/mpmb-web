@@ -128,7 +128,6 @@
           bind:this={filterButton}
           type="button"
           class="filter-button"
-          class:on={filtering}
           aria-expanded={filterOpen}
           aria-controls="lager-filter"
           onclick={() => (filterOpen = !filterOpen)}
