@@ -569,7 +569,7 @@
     </div>
     {#if numbers?.dc || numbers?.attack}
       <div class="numbers">
-        {#if numbers.dc}<span class="badge"><small>{t.spellSaveDcShort}</small>{numbers.dc}</span>{/if}
+        {#if numbers.dc}<span class="badge dc"><small>{t.spellSaveDcShort}</small>{numbers.dc}</span>{/if}
         {#if numbers.attack}<span class="badge"><small>{t.spellAttackShort}</small>{numbers.attack}</span>{/if}
       </div>
     {/if}
@@ -963,12 +963,18 @@
     place-items: center;
     min-width: 4.5rem;
     padding: 0.125rem 0.5rem;
-    border: 2px solid var(--accent);
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--accent-soft);
     color: var(--accent);
     font-size: 1.25rem;
     font-weight: 800;
     line-height: 1.15;
+  }
+
+  /* The colours of the play view's Spell DC tile. */
+  .badge.dc {
+    background: var(--stat-dc-soft);
+    color: var(--stat-dc);
   }
 
   .badge small {

@@ -740,7 +740,8 @@
     flex: none;
     align-self: center;
     padding: 0 0.625rem;
-    border-color: var(--accent);
+    border-color: transparent;
+    background: none;
     color: var(--accent);
     font-size: 0.875rem;
     font-weight: 700;
@@ -748,8 +749,6 @@
 
   /* Spent: pressed for a screen reader, but without the ground of something chosen. */
   .free.used {
-    border-color: var(--line);
-    background: var(--surface);
     color: var(--ink-muted);
     text-decoration: line-through;
   }

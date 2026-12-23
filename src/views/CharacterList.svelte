@@ -394,6 +394,11 @@
     background: var(--slab, var(--surface));
   }
 
+  /* Sharp corners like the slab it lies on; a round button looks like a guest there. */
+  .buttons .primary {
+    border-radius: 2px;
+  }
+
   .new p {
     max-width: 52ch;
     margin: 0;

@@ -226,6 +226,8 @@ describe('theme colours in app.css', () => {
         expect(contrast(c('ok'), c(background)), `--ok on --${background}`).toBeGreaterThanOrEqual(READABLE);
       });
       expect(contrast(c('on-accent'), c('accent'))).toBeGreaterThanOrEqual(READABLE);
+      // Grey words with the pointer on them: a spell's spent free cast ("1× used").
+      expect(contrast(c('ink-muted'), c('hover')), '--ink-muted on --hover').toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('accent'), c('accent-soft'))).toBeGreaterThanOrEqual(READABLE);
       expect(contrast(c('danger'), c('accent-soft')), '--danger on --accent-soft').toBeGreaterThanOrEqual(READABLE);
       // Build: "Done ✓" on a step's lilac note box, and a full spell count ("2 of 2") on its own green tint.
