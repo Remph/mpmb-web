@@ -23,6 +23,15 @@ export type TextBlock = { kind: 'lines'; lines: TextLine[] } | { kind: 'table'; 
 // https://regex101.com/?regex=%5Ct%2B&testString=1%09Legs%20extend%09%09Legs%20retract
 const TABS = /\t+/;
 
+/**
+ * A name a player typed with MPMB's mark but without its stars: "◆ Sure Footing", alone on its line and no sentence.
+ * Try it: https://regex101.com/?regex=%5E%E2%97%86%20%28%5B%5E*%23.%5Cr%5Cn%5D%7B1%2C60%7D%29%24&flags=gm&testString=%E2%97%86%20Sure%20Footing
+ */
+const TYPED_NAME = /^◆ ([^*#.\r\n]{1,60})$/gm;
+
+/** The text with such lines marked as names, like MPMB's own ("**◆ Sure Footing**"). */
+export const namedLines = (text: string): string => text.replace(TYPED_NAME, '**◆ $1**');
+
 /** A line that leads into the next one: a heading or a feature's name line. */
 const leads = (line: FeatureLine): boolean => 'heading' in line || line.runs.some((run) => run.role === 'name');
 
@@ -77,3 +86,17 @@ export function textBlocks(text: string, gaps = false): TextBlock[] {
     ),
   );
 }
+
+/**
+ * The blocks for paper, where a table's title goes with its table: each group stays on one page or column. Only a
+ * title that stands alone joins (a line of text before a table can stand at a page's end).
+ */
+export const withTables = (blocks: TextBlock[]): TextBlock[][] =>
+  blocks.reduce<TextBlock[][]>((groups, block) => {
+    const above = groups.at(-1);
+    const title = above?.length === 1 ? above[0] : undefined;
+    const last = title?.kind === 'lines' ? title.lines.at(-1) : undefined;
+    return block.kind === 'table' && above && last && leads(last.line)
+      ? [...groups.slice(0, -1), [...above, block]]
+      : [...groups, [block]];
+  }, []);

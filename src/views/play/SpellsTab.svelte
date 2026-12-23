@@ -9,7 +9,7 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
-  import { spellLevelName } from '../../play/labels.ts';
+  import { spellLevelName, castingTime, spellRangeText } from '../../play/labels.ts';
   import { ABILITIES, readSpellSlotUse } from '../../play/read.ts';
   import { slotClicks } from '../../play/rules.ts';
   import {
@@ -123,23 +123,13 @@
   // Try it: https://regex101.com/?regex=%5E%5B%5E%3A%5D%2B%3A%5Cs*&testString=AH%3A%20Clenched%20Fist ("Web" stays).
   const optionName = (option: Spell): string => option.name.replace(/^[^:]+:\s*/, '');
 
-  const TIMES: Record<string, keyof Texts> = { Act: 'action', Bns: 'bonusAction', React: 'reaction' };
-  const time = (spell: Spell): string => {
-    const key = TIMES[spell.time];
-    return key ? String(t[key]) : spell.time;
-  };
   /**
-   * MPMB writes "S:9-m rad" for an area around the caster. Its most common words get translated too, so
-   * the line doesn't read "Aktion · Touch · Instantaneous"; rarer ones ("Till dispelled") stay as MPMB has them.
+   * MPMB's most common words are translated, so the line doesn't read "Aktion · Touch · Instantaneous"; rarer ones
+   * ("Till dispelled") stay as MPMB has them.
    */
-  const WORDS: Record<string, keyof Texts> = { Self: 'spellSelf', Touch: 'spellTouch', Instantaneous: 'spellInstant' };
-  const word = (text: string): string => {
-    const key = WORDS[text];
-    return key ? String(t[key]) : text;
-  };
-  const range = (spell: Spell): string =>
-    localMeasures(word(spell.range), t.locale).replace(/^S:\s*/, `${t.spellSelf}, `);
-  const duration = (spell: Spell): string => word(spell.duration);
+  const time = (spell: Spell): string => castingTime(spell.time, t);
+  const range = (spell: Spell): string => spellRangeText(spell.range, t);
+  const duration = (spell: Spell): string => (spell.duration === 'Instantaneous' ? t.spellInstant : spell.duration);
   const save = (spell: Spell): string => {
     if (!spell.save) return '';
     const ability = ABILITIES.find((a) => a === spell.save);

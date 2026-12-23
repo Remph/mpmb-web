@@ -31,9 +31,8 @@ const HALVES: Record<string, string> = {
 const RULE_TEXTS = [
   // Class features, species traits and feats, on screen and on paper.
   '.keep',
-  // The one-line rules of a spell, in the spell list and in the print sheet's last column.
+  // The one-line rules of a spell, in the spell list and on paper.
   '.spell .summary',
-  '.spell-table td.small',
 ];
 
 /**
@@ -176,7 +175,9 @@ test('the German print sheet writes decimals with a comma', async ({ page }) => 
   await expect(page.getByText('je 0,25 kg').first()).toBeVisible();
   await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
   const sheet = page.locator('.print-sheet');
-  await expect(sheet.locator('.part.inventory')).toContainText('4,95 kg von 105 kg');
+  const carried = sheet.locator('.part.inventory .carried');
+  await expect(carried).toContainText('4,95 kg');
+  await expect(carried).toContainText('von 105 kg');
   await expect(sheet.locator('.part.inventory .gear')).toContainText('0,25 kg');
   await expect(sheet.locator('.attacks')).toContainText('Melee, 1,5 m');
   await expectNoPoints(page, 'the print sheet');

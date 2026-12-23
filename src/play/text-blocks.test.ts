@@ -1,6 +1,6 @@
 // RichText's blocks: names kept with their text, MPMB's tab tables as tables.
 import { describe, expect, it } from 'vitest';
-import { textBlocks } from './text-blocks.ts';
+import { namedLines, textBlocks, withTables } from './text-blocks.ts';
 import type { TextBlock } from './text-blocks.ts';
 
 /** Each block as plain text: a group's lines joined by " | ", a table's rows as cells joined by " ¦ ". */
@@ -59,5 +59,25 @@ describe('text blocks', () => {
       '◆ Staff(Item)',
       'table: Cost ¦ Spell / 0 ¦ Light',
     ]);
+  });
+
+  it('keeps a table with the title above it on paper, but not with a line of text', () => {
+    const groups = (text: string) => withTables(textBlocks(text, true)).map((group) => shape(group));
+    expect(groups('**Charges**\nCost\tSpell\n0\tLight\nAfter.')).toEqual([
+      ['# Charges', 'table: Cost ¦ Spell / 0 ¦ Light'],
+      ['After.'],
+    ]);
+    expect(groups('Each lever works like this.\n1\tLegs')).toEqual([
+      ['Each lever works like this.'],
+      ['table: 1 ¦ Legs'],
+    ]);
+  });
+
+  it("reads a line typed with MPMB's mark as a name, but not a sentence", () => {
+    expect(shape(textBlocks(namedLines('◆ Sure Footing\nNo difficult terrain.')))).toEqual([
+      '◆ Sure Footing | No difficult terrain.',
+    ]);
+    expect(namedLines('◆ I walk on. Always.')).toBe('◆ I walk on. Always.');
+    expect(namedLines('**◆ Lay on Hands** (Paladin 1)')).toBe('**◆ Lay on Hands** (Paladin 1)');
   });
 });
