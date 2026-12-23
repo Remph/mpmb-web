@@ -641,7 +641,7 @@ test('after an undo, the line offering the update again closes, and the Sheet me
   await page.reload();
   await expect(page.getByText('Saved')).toBeVisible({ timeout: STARTUP });
   await expect(stays).toBeHidden();
-  // The Sheet menu's tile updates it.
+  // The Sheet menu's entry updates it.
   await page.getByRole('button', { name: 'Sheet menu' }).click();
   await page
     .getByRole('dialog', { name: 'Sheet menu' })

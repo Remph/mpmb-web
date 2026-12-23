@@ -1,5 +1,5 @@
 // Rolling back to a restore point in a real browser: opening a character keeps it
-// as it was, and the Sheet menu's "Roll back to an earlier save" brings that sheet back after a change.
+// as it was, and the Sheet menu's "Earlier save" brings that sheet back after a change.
 import { expect, test } from '@playwright/test';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
@@ -42,7 +42,7 @@ test('a change made after opening is rolled back from the Sheet menu', async ({ 
   await writeNotes('A mistake');
 
   await page.getByRole('button', { name: /Sheet menu/ }).click();
-  await page.getByRole('button', { name: /^Roll back to an earlier save/ }).click();
+  await page.getByRole('button', { name: /^Earlier save/ }).click();
   const window = page.getByRole('dialog', { name: 'Roll back to an earlier save' });
   await expect(window.getByRole('listitem').first()).toContainText('Opened');
   await window.getByRole('button', { name: 'Roll back', exact: true }).first().click();
@@ -56,7 +56,7 @@ test('a change made after opening is rolled back from the Sheet menu', async ({ 
   await expect(notes).toHaveValue('Before the session', { timeout: STARTUP });
   // The sheet from before the rollback is the newest point now: the rollback can be undone.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
-  await page.getByRole('button', { name: /^Roll back to an earlier save/ }).click();
+  await page.getByRole('button', { name: /^Earlier save/ }).click();
   await expect(window.getByRole('listitem').first()).toContainText('Before rolling back');
   expect(errors).toEqual([]);
 });

@@ -394,7 +394,7 @@ describe('two devices', () => {
     const points = await laptop.store.points('a');
     expect(points.map((p) => [p.reason, p.data.fields['HP Current']?.value])).toEqual([['sync', '5']]);
     expect(laptop.notes).toEqual([
-      'Anna was changed on iPad too. This device’s copy is kept as a restore point (Sheet menu, “Roll back to an earlier save”).',
+      'Anna was changed on iPad too. This device’s copy is kept as a restore point (Sheet menu, “Earlier save”).',
     ]);
     expect(laptop.sync.state).toBe('synced');
   });
