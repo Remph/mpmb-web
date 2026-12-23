@@ -122,8 +122,8 @@
 </script>
 
 <div class="files">
-  <button type="button" class="quiet" disabled={empty} onclick={save}>{d.saveFile}</button>
-  <button type="button" class="quiet" onclick={() => input?.click()}>{d.loadFile}</button>
+  <button type="button" disabled={empty} onclick={save}>{d.saveFile}</button>
+  <button type="button" onclick={() => input?.click()}>{d.loadFile}</button>
   <input
     bind:this={input}
     class="hidden"
@@ -134,7 +134,7 @@
     onchange={load}
   />
   {#if onfoundry}
-    <button type="button" class="quiet" onclick={() => foundryInput?.click()}>{d.foundryButton}</button>
+    <button type="button" onclick={() => foundryInput?.click()}>{d.foundryButton}</button>
     <input
       bind:this={foundryInput}
       class="hidden"
@@ -162,8 +162,6 @@
 
   .files button {
     padding: 0 0.625rem;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .hidden {

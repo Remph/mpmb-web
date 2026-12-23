@@ -297,7 +297,7 @@
     <div class="page">
       <div class="actions" role="group" aria-label={t.menuCharacter}>
         {#each actions as entry (entry.id)}
-          <button type="button" disabled={entry.off} onclick={entry.go}>
+          <button type="button" class="boxed" disabled={entry.off} onclick={entry.go}>
             <b>{entry.name}</b><small>{entry.line}</small>
           </button>
         {/each}
@@ -334,7 +334,9 @@
         <div>
           {#each everySheet as entry (entry.id)}
             <button type="button" onclick={entry.go}>
-              <span class="name">{entry.name}</span><span class="value" class:hint={entry.hint}>{entry.line}</span>
+              <span class="boxed name">{entry.name}</span><span class="value" class:hint={entry.hint}>
+                {entry.line}
+              </span>
             </button>
           {/each}
         </div>
@@ -352,7 +354,7 @@
 
 {#snippet rows(entries: Entry[])}
   {#each entries as entry (entry.id)}
-    <button type="button" class="row" disabled={entry.off} onclick={entry.go}>
+    <button type="button" class="boxed row" disabled={entry.off} onclick={entry.go}>
       <span class="name" class:danger={entry.danger}>{entry.name}</span>
       <span class="value" class:hint={entry.hint}>
         {#if entry.dot}<span class="dot" style:--dot={entry.dot} aria-hidden="true"></span>{/if}{entry.line}

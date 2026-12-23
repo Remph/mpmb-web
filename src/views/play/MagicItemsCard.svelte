@@ -72,7 +72,7 @@
         {#if item.description || item.attunable || item.rarity}
           <button
             type="button"
-            class="item"
+            class="boxed item"
             aria-expanded={itemOpen === item.row}
             aria-controls="magic-text"
             onclick={() => (itemOpen = itemOpen === item.row ? null : item.row)}
@@ -138,9 +138,6 @@
   /* Like "Change weapons" on the Combat tab: quiet, the panel's own content comes first. */
   .change {
     margin-left: auto;
-    padding: 0 0.75rem;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   .head:has(.change) {

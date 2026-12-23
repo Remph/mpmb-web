@@ -242,7 +242,7 @@
             {:else}
               <button
                 type="button"
-                class="leaf"
+                class="boxed leaf"
                 class:selected={entry.selected}
                 {disabled}
                 onclick={() => pick([...at, entry.label])}

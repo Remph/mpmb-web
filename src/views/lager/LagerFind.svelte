@@ -109,7 +109,7 @@
     {#if query}
       <button
         type="button"
-        class="clear"
+        class="boxed clear"
         aria-label={t.lagerSearchClear}
         onclick={() => {
           query = '';
@@ -220,6 +220,7 @@
     {#each onChips as chip (chip.key)}
       <button
         type="button"
+        class="boxed"
         aria-label={fill(t.lagerFilterRemove, { name: chip.text })}
         onclick={() => void focusAfter(chip.off, () => filterButton)}
       >
@@ -399,12 +400,6 @@
     align-items: center;
     gap: 0.375rem;
     padding: 0 0.875rem;
-    font-weight: 600;
-  }
-
-  .filter-button.on {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .badge {
@@ -453,7 +448,6 @@
   .several {
     flex: none;
     padding: 0 0.875rem;
-    font-weight: 600;
   }
 
   .several-hint {

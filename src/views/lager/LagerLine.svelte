@@ -92,10 +92,4 @@
   .weak:empty {
     margin: 0;
   }
-
-  button {
-    padding: 0 1rem;
-    color: var(--accent);
-    font-weight: 600;
-  }
 </style>

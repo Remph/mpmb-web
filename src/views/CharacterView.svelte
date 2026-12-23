@@ -340,7 +340,7 @@
 {#snippet switcher()}
   <button
     type="button"
-    class="switcher"
+    class="boxed switcher"
     aria-haspopup="dialog"
     aria-label={forms.any ? t.barListForms : t.companionsList}
     onclick={() => (switcherOpen = true)}
@@ -374,7 +374,9 @@
     >
       {#if phone}
         <!-- Rests and Dawn live in More on a phone; the bar keeps only the menu. -->
-        <button type="button" class="menu-icon" aria-label={t.sheetMenu} onclick={() => (menuOpen = true)}>☰</button>
+        <button type="button" class="boxed menu-icon" aria-label={t.sheetMenu} onclick={() => (menuOpen = true)}>
+          ☰
+        </button>
       {:else}
         {#if !noClass}
           <button type="button" {disabled} onclick={() => rest('short')}>{t.shortRest}</button>
@@ -633,6 +635,7 @@
           {#each phoneTabs as { key, label } (key)}
             <button
               type="button"
+              class="boxed"
               aria-current={shownTab === key ? 'page' : undefined}
               class:lit={!moreOpen && shownTab === key}
               onclick={() => pickTab(key)}
@@ -642,6 +645,7 @@
           {/each}
           <button
             type="button"
+            class="boxed"
             aria-haspopup="dialog"
             aria-current={MORE_TABS.includes(shownTab) ? 'page' : undefined}
             class:lit={moreOpen || MORE_TABS.includes(shownTab)}
@@ -711,7 +715,12 @@
       {/if}
       <div class="places">
         {#each tabs.filter(([key]) => MORE_TABS.includes(key)) as [key, label] (key)}
-          <button type="button" aria-current={shownTab === key ? 'page' : undefined} onclick={() => pickTab(key)}>
+          <button
+            type="button"
+            class="boxed"
+            aria-current={shownTab === key ? 'page' : undefined}
+            onclick={() => pickTab(key)}
+          >
             {label}<span aria-hidden="true">›</span>
           </button>
         {/each}
@@ -1024,7 +1033,6 @@
     flex: 1 1 7.5rem;
     min-width: max-content;
     min-height: 3.25rem;
-    font-weight: 700;
   }
 
   .places {

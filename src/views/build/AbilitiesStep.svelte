@@ -288,6 +288,7 @@
             <span class="stepper">
               <button
                 type="button"
+                class="boxed"
                 aria-label={fill(t.buildScoreDown, { ability: name })}
                 disabled={disabled || (base[i] ?? 0) <= POINT_MIN}
                 onclick={() => writeBase(withScore(base, i, (base[i] ?? 0) - 1))}
@@ -297,6 +298,7 @@
               <b>{base[i]}</b>
               <button
                 type="button"
+                class="boxed"
                 aria-label={fill(t.buildScoreUp, { ability: name })}
                 disabled={disabled || !canRaise(base, i)}
                 onclick={() => writeBase(withScore(base, i, (base[i] ?? 0) + 1))}
@@ -353,6 +355,7 @@
           <span class="stepper">
             <button
               type="button"
+              class="boxed"
               aria-label={fill(t.buildScoreDown, { ability: `${name} (${t.buildColBonus})` })}
               disabled={disabled || !canLower(columns, i)}
               onclick={() => write(stepBonus(columns, i, -1))}
@@ -362,6 +365,7 @@
             <b>{signedOrZero(bonus[i] ?? 0)}</b>
             <button
               type="button"
+              class="boxed"
               aria-label={fill(t.buildScoreUp, { ability: `${name} (${t.buildColBonus})` })}
               {disabled}
               onclick={() => write(stepBonus(columns, i, 1))}
@@ -669,7 +673,6 @@
 
   .all {
     margin-left: 0.25rem;
-    color: var(--accent);
   }
 
   .anywhere {

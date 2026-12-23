@@ -300,8 +300,6 @@
   .mpmb button {
     min-width: auto;
     padding: 0 1rem;
-    color: var(--accent);
-    font-weight: 600;
   }
 
   /* Remove sits apart from Save, on the left. */

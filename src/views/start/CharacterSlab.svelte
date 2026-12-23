@@ -127,7 +127,13 @@
       {/if}
     </span>
   </a>
-  <button type="button" class="more" aria-haspopup="dialog" aria-label={fill(t.cardMore, { name })} onclick={onmore}>
+  <button
+    type="button"
+    class="boxed more"
+    aria-haspopup="dialog"
+    aria-label={fill(t.cardMore, { name })}
+    onclick={onmore}
+  >
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="4.5" cy="12" r="2.25" /><circle cx="12" cy="12" r="2.25" /><circle cx="19.5" cy="12" r="2.25" />
     </svg>

@@ -302,9 +302,5 @@
   .more {
     justify-self: start;
     min-height: var(--tap);
-    border: 0;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 </style>

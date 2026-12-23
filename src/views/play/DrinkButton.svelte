@@ -43,21 +43,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    min-width: var(--tap);
-    min-height: var(--tap);
     padding: 0 0.625rem;
-    border: 1px solid var(--accent);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--accent);
-    font: inherit;
     font-size: 0.9375rem;
-    font-weight: 700;
-  }
-
-  .drink:disabled {
-    border-color: var(--line);
-    color: var(--ink-muted);
   }
 
   /* A phone's gear row has no room for the word: the flask alone, its name for screen readers in the label. */

@@ -98,9 +98,9 @@
     <p class="numbers"><span class="now">{current}</span> <span class="max">/ {hp.max}</span></p>
     <div class="bar" aria-hidden="true"><i style:width={percent}></i></div>
     <div class="buttons">
-      <button type="button" class="primary" {disabled} onclick={() => (pad = 'damage')}>{t.damage}</button>
-      <button type="button" {disabled} onclick={() => (pad = 'heal')}>{t.heal}</button>
-      <button type="button" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
+      <button type="button" class="hurt" {disabled} onclick={() => (pad = 'damage')}>{t.damage}</button>
+      <button type="button" class="heal" {disabled} onclick={() => (pad = 'heal')}>{t.heal}</button>
+      <button type="button" class="temp-hp" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
     </div>
   </section>
 {/if}
@@ -175,12 +175,6 @@
   .options {
     width: 100%;
     margin-top: 0.75rem;
-    color: var(--accent);
-    font-weight: 700;
-  }
-
-  .options.primary {
-    color: var(--on-accent);
   }
 
   .head {
@@ -220,7 +214,6 @@
 
   .again {
     width: 100%;
-    font-weight: 700;
   }
 
   .dim {
@@ -281,15 +274,8 @@
     white-space: nowrap;
   }
 
-  .buttons .primary {
+  .buttons .hurt {
     flex-grow: 1.5;
-  }
-
-  .buttons .primary,
-  .buttons .primary:not(:disabled):hover {
-    border-color: var(--hp);
-    background: var(--hp);
-    color: var(--on-hp);
   }
 
   .tiles {

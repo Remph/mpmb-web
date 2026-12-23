@@ -570,33 +570,84 @@ body {
   background: var(--surface);
 }
 
-/* Buttons everywhere: 44 px touch targets; one primary (filled) button per place. */
-button {
+/*
+ * Buttons, all with a touch target of 44 px, come in three kinds:
+ * - Bold words, which is every button unless a class says otherwise. On the page they have the accent. A top bar and
+ *   a window's foot set their own --button-ink, so "Cancel" never looks like a warning on a red sheet.
+ * - Filled: one main button per place (primary), and the three pressed in every fight, each in the colour of what it
+ *   does to the hit points (hurt, heal, temp-hp).
+ * - Boxed: a thing on the page that can be pressed, not a command: a tile, a row, a key, a stepper's − and +. The ones
+ *   that stay pressed are boxed by themselves, so everything that shows a choice looks alike.
+ * Links and the labels of file pickers that act as a button have the class "button".
+ */
+button,
+.button {
   min-height: var(--tap);
   min-width: var(--tap);
-  padding: 0 1rem;
-  border: 1px solid var(--line);
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
   border-radius: 0.5rem;
-  background: var(--surface);
-  color: var(--ink);
+  background: none;
+  color: var(--button-ink, var(--accent));
   font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 
-button:not(:disabled):hover {
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* :where() keeps this as weak as the rule above, so a component's own styles still win. */
+button:where(.boxed, [aria-pressed], [aria-checked], [role='menuitem'], [role='tab']) {
+  padding: 0 1rem;
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: inherit;
+}
+
+:is(button:not(:disabled), .button):hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+button:where(.boxed, [aria-pressed], [aria-checked], [role='menuitem'], [role='tab']):not(:disabled):hover {
   background: var(--hover);
 }
 
-button.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
+:is(button, .button):is(.primary, .hurt, .heal, .temp-hp) {
+  padding: 0 1rem;
+  background: var(--fill-button);
+  color: var(--on-fill-button);
 }
 
-button.primary:not(:disabled):hover {
-  background: var(--accent);
+/* The fill again: the hover ground above would take its place. */
+:is(button:not(:disabled), .button):is(.primary, .hurt, .heal, .temp-hp):hover {
+  background: var(--fill-button);
   filter: brightness(1.1);
+}
+
+.primary {
+  --fill-button: var(--accent);
+  --on-fill-button: var(--on-accent);
+}
+
+.hurt {
+  --fill-button: var(--hp);
+  --on-fill-button: var(--on-hp);
+}
+
+.heal {
+  --fill-button: color-mix(in srgb, var(--ok) 14%, var(--surface));
+  --on-fill-button: var(--ok);
+}
+
+.temp-hp {
+  --fill-button: var(--temp-soft);
+  --on-fill-button: var(--temp);
 }
 
 /*
@@ -635,15 +686,6 @@ button.primary:not(:disabled):hover {
   color: var(--accent);
 }
 
-/* "+ Add …": the accent's words alone. It adds to a list, so it stands below the list's own boxes, not as another one. */
-button.plus {
-  padding: 0 0.5rem;
-  border-color: transparent;
-  background: none;
-  color: var(--accent);
-  font-weight: 700;
-}
-
 /*
  * One option of a list to pick from: a row with a line under it, not a box of its own. Only the picked one (pressed) has a
  * ground; its line stays, see-through, so picking moves no text.
@@ -666,20 +708,19 @@ button.option-row[aria-pressed='true']:hover {
   background: var(--accent-soft);
 }
 
-button.danger {
-  border-color: var(--danger);
-  color: var(--danger);
+/* Words that start a line: pulled out by their own padding and border, so they stand under the text above them. */
+button.flush:not(.primary) {
+  margin-left: calc(-0.5rem - 1px);
 }
 
-button.quiet {
-  border-color: transparent;
-  background: none;
+/* The way out, or a sign like ✕ at the end of a row. */
+button.quiet,
+.button.quiet {
   color: var(--ink-muted);
 }
 
-/* A quiet button that removes something: the danger colour on its words only, so it reads as "careful" without
- * looking like the place's main action. */
-button.quiet.danger {
+/* It removes something: "careful", without looking like the place's main button. */
+button.danger {
   color: var(--danger);
 }
 

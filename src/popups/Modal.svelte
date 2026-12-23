@@ -259,7 +259,7 @@
   -->
   <button
     type="button"
-    class="close"
+    class="boxed close"
     aria-label={closeLabel}
     title={closeLabel}
     onpointerdown={xDown}
@@ -418,6 +418,7 @@
   }
 
   .actions {
+    --button-ink: var(--ink);
     grid-area: actions;
     display: flex;
     flex-wrap: wrap;

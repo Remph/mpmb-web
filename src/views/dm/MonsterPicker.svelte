@@ -53,7 +53,12 @@
             {#if count}<em>· {fill(d.added, { count })}</em>{/if}
           </span>
         </div>
-        <button type="button" aria-label={fill(label, { name: monster.name })} onclick={() => onadd(monster.id)}>
+        <button
+          type="button"
+          class="boxed"
+          aria-label={fill(label, { name: monster.name })}
+          onclick={() => onadd(monster.id)}
+        >
           +
         </button>
       </li>

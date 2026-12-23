@@ -145,7 +145,7 @@
         {nameOf(c)}<small>{hpText(c) || c.kind}</small>
       </button>
     {/each}
-    <button type="button" class="pick add" {disabled} onclick={then(onadd)}>+ {t.companionAdd}</button>
+    <button type="button" class="boxed pick add" {disabled} onclick={then(onadd)}>+ {t.companionAdd}</button>
   </div>
   {#if wildShape}
     <div class="list forms" role="group" aria-labelledby="forms-title">
@@ -164,7 +164,7 @@
           {f.name}<small>{formLine(f)}</small>
         </button>
       {/each}
-      <button type="button" class="pick add" {disabled} onclick={then(onaddform)}>+ {t.formAdd}</button>
+      <button type="button" class="boxed pick add" {disabled} onclick={then(onaddform)}>+ {t.formAdd}</button>
     </div>
   {/if}
 {/snippet}
@@ -192,7 +192,13 @@
           <span class="now"><b>{title}</b></span>
         {/if}
         {#if !phone}
-          <button type="button" class="toggle" aria-expanded={listOpen} aria-controls="companion-list" onclick={toggle}>
+          <button
+            type="button"
+            class="boxed toggle"
+            aria-expanded={listOpen}
+            aria-controls="companion-list"
+            onclick={toggle}
+          >
             {count}
             <span aria-hidden="true">{listOpen ? '▴' : '▾'}</span>
             <span class="sr">{listOpen ? t.companionsHideList : t.companionsShowList}</span>
@@ -242,14 +248,9 @@
     color: var(--ink-muted);
   }
 
-  .back,
   .toggle {
     background: var(--surface);
     font-weight: 700;
-  }
-
-  .back {
-    color: var(--accent);
   }
 
   .toggle {

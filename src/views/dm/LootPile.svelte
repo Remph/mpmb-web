@@ -209,13 +209,6 @@
     font-weight: 800;
   }
 
-  .link {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   ul {
     margin: 0.25rem 0 0;
     padding: 0;
@@ -249,8 +242,6 @@
 
   li button {
     flex: none;
-    color: var(--accent);
-    font-weight: 700;
   }
 
   .moves {

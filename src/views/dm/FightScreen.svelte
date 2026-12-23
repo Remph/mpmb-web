@@ -732,13 +732,6 @@
     font-weight: 800;
   }
 
-  .link {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .main :global(.face) {
     margin-top: 0.25rem;
   }

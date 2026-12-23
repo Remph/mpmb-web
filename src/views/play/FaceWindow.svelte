@@ -38,7 +38,7 @@
 <Modal title={t.faceTitle} onescape={onclose} closeLabel={t.close}>
   <p>{t.faceLead}</p>
   <div class="both">
-    <button type="button" class="portrait" aria-label={t.facePick} onclick={pick}>
+    <button type="button" class="boxed portrait" aria-label={t.facePick} onclick={pick}>
       <img {src} alt="" draggable="false" />
       <span class="spot" style:left="{at.x * 100}%" style:top="{at.y * 100}%"></span>
     </button>

@@ -43,7 +43,7 @@
       <b>{nameOf(condition.key)}</b>{#if left}{' '}· {left}{/if}
       <button
         type="button"
-        class="x"
+        class="boxed x"
         aria-label={fill(d.takeOff, { name: nameOf(condition.key) })}
         onclick={() => onremove(condition.key)}
       >
@@ -69,7 +69,7 @@
       <button type="button" onclick={() => (adding = false)}>{d.cancel}</button>
     </form>
   {:else}
-    <button type="button" class="plus" onclick={() => (adding = true)}>{d.condition}</button>
+    <button type="button" class="plus flush" onclick={() => (adding = true)}>{d.condition}</button>
   {/if}
 </div>
 

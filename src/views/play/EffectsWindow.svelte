@@ -260,7 +260,7 @@
         <!-- Last, after what it removes: on a phone a new effect's first button was Remove. -->
         <button
           type="button"
-          class="remove"
+          class="danger remove"
           aria-label={fill(t.effectRemoveLabel, { name: effect.name || t.addEffect })}
           onclick={() => list.splice(i, 1)}
         >
@@ -269,7 +269,7 @@
       </fieldset>
     {/each}
     {#if list.length < MAX_EFFECTS}
-      <button type="button" class="add plus" onclick={add}>+ {t.addEffectLong}</button>
+      <button type="button" class="add plus flush" onclick={add}>+ {t.addEffectLong}</button>
     {/if}
     <p class="hint">{t.effectsHint}</p>
   </form>
@@ -327,11 +327,6 @@
   /* Quiet and at the block's end, on its own line on the right: not the main action of the window. */
   .remove {
     justify-self: end;
-    min-height: var(--tap);
-    border-color: transparent;
-    background: none;
-    color: var(--danger);
-    font-weight: 600;
   }
 
   .part {
@@ -459,9 +454,6 @@
   /* Outlined: Apply stays the window's one main button. */
   .quick-on {
     justify-self: start;
-    min-height: var(--tap);
-    border-radius: 0.5rem;
-    font-weight: 700;
   }
 
   .note,

@@ -184,7 +184,7 @@
             <!-- MPMB weighs one of a thing; the sheet multiplies it by the amount. A tap sets it and the place. -->
             <button
               type="button"
-              class="weight"
+              class="boxed weight"
               aria-haspopup="dialog"
               aria-label={fill(t.itemDetailsOf, { name: item.name })}
               {disabled}
@@ -196,7 +196,7 @@
             </button>
             <button
               type="button"
-              class="more"
+              class="boxed more"
               aria-label={fill(t.itemMenu, { name: item.name })}
               {disabled}
               onclick={() => change([{ click: item.button, menuTitle: item.name }])}
@@ -221,7 +221,7 @@
       />
       <button
         type="button"
-        class="more"
+        class="boxed more"
         aria-label={t.addFromLists}
         {disabled}
         onclick={() =>
@@ -239,7 +239,7 @@
   {#if list === 'gear'}
     <button
       type="button"
-      class="lists-menu plus"
+      class="lists-menu plus flush"
       {disabled}
       onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}
     >

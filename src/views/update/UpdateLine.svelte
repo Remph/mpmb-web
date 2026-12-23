@@ -29,13 +29,15 @@
     <p>{fill(t.updUndoneLine, { from: update.from, to: update.to })}</p>
     <div class="buttons">
       <button type="button" onclick={onagain}>{fill(t.updAgain, { to: update.to })}</button>
-      <button type="button" class="close" aria-label={t.updLater} title={t.updLater} onclick={onlater}>✕</button>
+      <button type="button" class="boxed close" aria-label={t.updLater} title={t.updLater} onclick={onlater}>✕</button>
     </div>
   {:else}
     <p><strong>{fill(t.updLine, { to: update.to })}</strong> {changed}</p>
     <div class="buttons">
       <button type="button" class="primary" onclick={onshow}>{t.updSee}</button>
-      <button type="button" class="close" aria-label={t.updCloseLine} title={t.updCloseLine} onclick={onkeep}>✕</button>
+      <button type="button" class="boxed close" aria-label={t.updCloseLine} title={t.updCloseLine} onclick={onkeep}>
+        ✕
+      </button>
     </div>
   {/if}
 </div>

@@ -89,7 +89,7 @@
 
 <div class="library">
   <section class="panel list-panel" aria-labelledby="monsters-title">
-    <a class="new" href={dmHref({ place: 'new', from: null })}>{d.newButton}</a>
+    <a class="button primary new" href={dmHref({ place: 'new', from: null })}>{d.newButton}</a>
     <div class="list-head">
       <h2 id="monsters-title">{d.monsters}</h2>
       <span class="count" aria-live="polite">
@@ -202,10 +202,10 @@
       <div class="block-acts">
         <button type="button" onclick={() => (picturing = current.id)}>{d.changePicture}</button>
         {#if current.source === 'own'}
-          <a class="act" href={dmHref({ place: 'edit', id: current.id })}>{d.change}</a>
+          <a class="button" href={dmHref({ place: 'edit', id: current.id })}>{d.change}</a>
           <button type="button" class="danger" onclick={() => (deleting = current.id)}>{d.delete}</button>
         {:else}
-          <a class="act" href={dmHref({ place: 'new', from: current.id })}>{d.copyChange}</a>
+          <a class="button" href={dmHref({ place: 'new', from: current.id })}>{d.copyChange}</a>
         {/if}
       </div>
       {#if deleting === current.id}
@@ -385,19 +385,7 @@
   /* The list's one main action. */
   .new {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tap);
     margin-bottom: 0.625rem;
-    border-radius: 0.5rem;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .new:hover {
-    filter: brightness(1.1);
   }
 
   .filters .full {
@@ -420,22 +408,6 @@
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.625rem;
-  }
-
-  .act {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 1rem;
-    border: 1px solid var(--accent);
-    border-radius: 0.5rem;
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .act:hover {
-    background: var(--hover);
   }
 
   .confirm {

@@ -224,6 +224,7 @@
     border-bottom: 1px solid var(--line);
     background: var(--bar, var(--surface));
     color: var(--on-bar, var(--ink));
+    --button-ink: var(--on-bar, var(--ink));
   }
 
   .back {

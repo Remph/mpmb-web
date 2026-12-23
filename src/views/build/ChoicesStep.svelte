@@ -211,7 +211,7 @@
                      the option, so a greyed-out one reads as clearly as the rest. -->
                 <button
                   type="button"
-                  class="more"
+                  class="boxed more"
                   aria-expanded={open}
                   aria-controls={`full-${s}-${o}`}
                   aria-label={fill(t.buildOptionText, { name: option.label })}
@@ -313,9 +313,16 @@
     min-width: 6.5rem;
   }
 
-  .choice.on button:not(.primary) {
-    border-color: var(--accent);
+  /* It opens its options beside the list and stays pressed meanwhile, but it is a command like "Change" elsewhere. */
+  .choice button:not(.primary) {
+    border-color: transparent;
+    background: none;
     color: var(--accent);
+    font-weight: 700;
+  }
+
+  .choice.on button:not(.primary) {
+    background: var(--accent-soft);
   }
 
   .none,

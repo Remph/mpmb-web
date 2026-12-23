@@ -115,7 +115,9 @@
       </ul>
       {#if empty}
         {@const field = empty}
-        <button type="button" class="own plus" {disabled} onclick={() => void addOwn(field)}>{OWN_LABEL[kind]}</button>
+        <button type="button" class="own plus flush" {disabled} onclick={() => void addOwn(field)}>
+          {OWN_LABEL[kind]}
+        </button>
       {/if}
     </section>
   {/each}

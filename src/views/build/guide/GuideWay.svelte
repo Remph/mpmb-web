@@ -25,7 +25,7 @@
 <div class="way">
   {#if filled}<p class="filled" role="status">{filled}</p>{/if}
   {#if onback}
-    <button type="button" class="back" onclick={onback}><span aria-hidden="true">‹</span> {t.guideBack}</button>
+    <button type="button" onclick={onback}><span aria-hidden="true">‹</span> {t.guideBack}</button>
   {/if}
   <span class="state">{state}</span>
   <button type="button" class="next" class:primary={done} class:outlined={!done} onclick={onnext}>
@@ -51,13 +51,6 @@
     line-height: 1.4;
   }
 
-  .back {
-    border-color: transparent;
-    background: none;
-    color: var(--accent);
-    font-weight: 600;
-  }
-
   .state {
     flex: 1 1 12rem;
     color: var(--ink-muted);
@@ -66,13 +59,6 @@
 
   .next {
     min-width: 14rem;
-    font-weight: 700;
-  }
-
-  .next.outlined {
-    border-color: var(--accent);
-    background: var(--surface);
-    color: var(--accent);
   }
 
   /* Phones: Next a full thumb wide on a line of its own. */

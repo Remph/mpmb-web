@@ -131,7 +131,7 @@
   {#if freeLine}
     <button
       type="button"
-      class="add"
+      class="add flush"
       class:plus={lines.length}
       class:primary={!lines.length}
       {disabled}
