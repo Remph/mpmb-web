@@ -303,6 +303,10 @@ describe('theme colours in app.css', () => {
         expect(contrast(accent, c('surface'))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(accent, c('paper'))).toBeGreaterThanOrEqual(READABLE);
         expect(contrast(accent, c(`sheet-${sheet}-soft`))).toBeGreaterThanOrEqual(READABLE);
+        // The grey second line of a chosen row, which stands on the wash (app.css, `.option-row` and `aria-pressed`).
+        expect(contrast(c('ink-muted'), c(`sheet-${sheet}-soft`)), 'grey on a chosen row').toBeGreaterThanOrEqual(
+          READABLE,
+        );
         expect(contrast(accent, c('hp-soft')), 'words on the hit point card').toBeGreaterThanOrEqual(READABLE);
         // The companion bar's own words are --ink: a form's stronger tint is too strong for the accent.
         const formBar = mix(accent, FORM_TINT, c(`sheet-${sheet}-soft`));

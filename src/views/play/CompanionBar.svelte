@@ -298,6 +298,11 @@
     background: color-mix(in srgb, var(--accent-soft), var(--accent) 12%);
   }
 
+  /* On that tint the muted ink is too weak in dark mode. */
+  .bar.in-form :is(.now, .group) small {
+    color: var(--ink);
+  }
+
   .forms {
     align-items: center;
     border-top: 1px solid var(--line);
