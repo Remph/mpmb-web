@@ -8,6 +8,7 @@
   import { lifestyleText } from '../../play/labels.ts';
   import { goldTotal } from '../../play/read.ts';
   import type { Inventory } from '../../play/read.ts';
+  import { appliesOnLeaving } from '../../typed.svelte.ts';
 
   interface Props {
     inventory: Inventory;
@@ -29,8 +30,11 @@
   const number = $derived(new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 }));
 
   /** A coin field takes what the player types; MPMB's own scripts check it. */
-  function setCoins(field: string, event: Event) {
-    change([{ edit: field, text: (event.currentTarget as HTMLInputElement).value.trim() }]);
+  function setCoins(coin: Inventory['coins'][number], typed: string): boolean {
+    const text = typed.trim();
+    if (text === coin.amount) return false;
+    change([{ edit: coin.field, text }]);
+    return true;
   }
 </script>
 
@@ -43,9 +47,11 @@
           <input
             type="text"
             inputmode="numeric"
-            value={coin.amount}
             {disabled}
-            onchange={(event) => setCoins(coin.field, event)}
+            {@attach appliesOnLeaving(
+              () => coin.amount,
+              (typed) => setCoins(coin, typed),
+            )}
           />
           <span><b>{t[COIN_NAMES[coin.key][0]]}</b> {t[COIN_NAMES[coin.key][1]]}</span>
         </label>

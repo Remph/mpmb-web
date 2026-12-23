@@ -23,7 +23,7 @@
   import type { Texts } from '../../i18n.ts';
   import { ABILITIES, numberOf, shown, valueOf } from '../../play/read.ts';
   import type { Step } from '../../session.svelte.ts';
-  import { savesTyped } from '../../typed.svelte.ts';
+  import { appliesOnLeaving, savesTyped, typing } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import { addExperienceSteps } from '../../play/experience.ts';
   import NumberPad from '../play/NumberPad.svelte';
@@ -85,18 +85,23 @@
    * A level typed into a row's box. MPMB's own limits apply (setLevel: 1 up to what the total of 20
    * leaves); the box shows the level that was written, or the old one for text that is no level.
    */
-  function typed(index: number, box: HTMLInputElement) {
-    const wanted = parseLevel(box.value);
+  function typeLevel(index: number, text: string): boolean {
+    const wanted = parseLevel(text);
     const row = rows[index];
-    if (!row || wanted === null || wanted === row.level) {
-      box.value = String(row?.level ?? '');
-      return;
-    }
+    if (!row || wanted === null) return false;
     const next = setLevel(rows, index, wanted);
-    const level = next[index]?.level ?? row.level;
-    box.value = String(level);
-    // Already at the limit (25 typed at 18 of 20): nothing to write, so MPMB isn't asked to redo the class.
-    if (level !== row.level) write(next);
+    // The same level, or already at the limit (25 typed at 18 of 20): nothing to write, so MPMB isn't asked to redo
+    // the class.
+    if (next[index]?.level === row.level) return false;
+    write(next);
+    return true;
+  }
+
+  /** − and +. On an iPad the tap leaves the cursor in the box: the step counts from a level just typed there. */
+  function stepLevel(index: number, by: -1 | 1) {
+    typing.flush();
+    const row = rows[index];
+    if (row) write(setLevel(rows, index, row.level + by));
   }
 
   async function remove(index: number) {
@@ -215,7 +220,7 @@
             class="boxed"
             aria-label={t.buildLevelDown}
             disabled={disabled || row.level <= 1}
-            onclick={() => write(setLevel(rows, i, row.level - 1))}
+            onclick={() => stepLevel(i, -1)}
           >
             −
           </button>
@@ -224,18 +229,20 @@
             type="text"
             inputmode="numeric"
             aria-labelledby={`level-${i}`}
-            value={row.level}
             {disabled}
             onfocus={(e) => e.currentTarget.select()}
             onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            onchange={(e) => typed(i, e.currentTarget)}
+            {@attach appliesOnLeaving(
+              () => String(row.level),
+              (typed) => typeLevel(i, typed),
+            )}
           />
           <button
             type="button"
             class="boxed"
             aria-label={t.buildLevelUp}
             disabled={disabled || level >= MAX_LEVEL}
-            onclick={() => write(setLevel(rows, i, row.level + 1))}
+            onclick={() => stepLevel(i, 1)}
           >
             +
           </button>

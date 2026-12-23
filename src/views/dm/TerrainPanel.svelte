@@ -6,7 +6,7 @@
   import { fill } from '../../i18n.ts';
   import { newTerrain, TERRAIN_LIMITS, TERRAIN_WHEN, type Terrain, type TerrainWhen } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
-  import { savesTyped, typing } from '../../typed.svelte.ts';
+  import { appliesOnLeaving, savesTyped, typing } from '../../typed.svelte.ts';
 
   interface Props {
     terrain: Terrain[];
@@ -26,12 +26,20 @@
     onchange(terrain.filter((row) => row.id !== id));
   }
 
-  /** The field's whole number, kept within what is allowed; what isn't one keeps the old. The field shows the result. */
-  function numberFrom(field: HTMLInputElement, old: number, min: number, max: number): number {
-    const typed = Number.parseInt(field.value.replace('−', '-'), 10);
-    const value = Number.isNaN(typed) ? old : Math.min(max, Math.max(min, typed));
-    field.value = String(value);
-    return value;
+  /** A typed whole number, kept within what is allowed; what isn't one changes nothing. */
+  function setNumber(row: Terrain, key: 'at' | 'round', text: string): boolean {
+    const typed = Number.parseInt(text.replace('−', '-'), 10);
+    const [min, max] = key === 'at' ? [-TERRAIN_LIMITS.count, TERRAIN_LIMITS.count] : [1, TERRAIN_LIMITS.round];
+    const value = Number.isNaN(typed) ? row[key] : Math.min(max, Math.max(min, typed));
+    if (value === row[key]) return false;
+    set(row.id, { [key]: value });
+    return true;
+  }
+
+  function setWhen(id: string, when: TerrainWhen) {
+    // "Every round" takes the round's box away: a number typed there, saved only then, would put the old choice back.
+    typing.flush();
+    set(id, { when });
   }
 </script>
 
@@ -66,21 +74,17 @@
             <label class="number">
               <span>{d.initiative}</span>
               <input
-                value={row.at}
                 inputmode="numeric"
                 autocomplete="off"
-                onchange={(event) =>
-                  set(row.id, {
-                    at: numberFrom(event.currentTarget, row.at, -TERRAIN_LIMITS.count, TERRAIN_LIMITS.count),
-                  })}
+                {@attach appliesOnLeaving(
+                  () => String(row.at),
+                  (typed) => setNumber(row, 'at', typed),
+                )}
               />
             </label>
             <label class="when">
               <span>{d.terrainWhen}</span>
-              <select
-                value={row.when}
-                onchange={(event) => set(row.id, { when: event.currentTarget.value as TerrainWhen })}
-              >
+              <select value={row.when} onchange={(event) => setWhen(row.id, event.currentTarget.value as TerrainWhen)}>
                 {#each TERRAIN_WHEN as when (when)}<option value={when}>{d[`when_${when}`]}</option>{/each}
               </select>
             </label>
@@ -88,11 +92,12 @@
               <label class="number">
                 <span>{d.round}</span>
                 <input
-                  value={row.round}
                   inputmode="numeric"
                   autocomplete="off"
-                  onchange={(event) =>
-                    set(row.id, { round: numberFrom(event.currentTarget, row.round, 1, TERRAIN_LIMITS.round) })}
+                  {@attach appliesOnLeaving(
+                    () => String(row.round),
+                    (typed) => setNumber(row, 'round', typed),
+                  )}
                 />
               </label>
             {/if}

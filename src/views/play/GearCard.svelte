@@ -4,6 +4,7 @@
   location column).
 -->
 <script lang="ts">
+  import type { Attachment } from 'svelte/attachments';
   import { localMeasures, localNumber } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
@@ -12,6 +13,7 @@
   import type { Potion } from '../../play/potions.ts';
   import type { GearItem, GearList, Inventory } from '../../play/read.ts';
   import Modal from '../../popups/Modal.svelte';
+  import { appliesOnLeaving, typing } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import { tabInk } from '../tab-ink.ts';
   import { tabPage } from '../tab-page.ts';
@@ -52,9 +54,20 @@
   const free = $derived(inventory.freeRow[list]);
 
   /** A name is one line on the sheet; a pasted line break becomes a space. */
-  function rename(field: string, event: Event) {
-    const name = (event.currentTarget as HTMLTextAreaElement).value.split('\n').join(' ').trim();
-    change([{ edit: field, text: name }]);
+  function rename(item: GearItem, typed: string): boolean {
+    const name = typed.split('\n').join(' ').trim();
+    if (name === item.name) return false;
+    change([{ edit: item.nameField, text: name }]);
+    return true;
+  }
+
+  /**
+   * Opens one of MPMB's menus. A tap on an iPad leaves the cursor in the box: what is typed there applies first, as the
+   * menu can move or fill the row it belongs to.
+   */
+  function openMenu(click: () => string, menuTitle: string) {
+    typing.flush();
+    change([{ click: click(), menuTitle }]);
   }
 
   /**
@@ -70,30 +83,33 @@
   /**
    * Long names wrap onto more lines instead of being cut off, so the
    * name is a text area as tall as its text. CSS `field-sizing: content` would do this, but Firefox,
-   * the group's browser, doesn't have it yet. Runs again when the name or the column's width changes.
+   * the group's browser, doesn't have it yet. Runs again when the name or the column's width changes. It goes after
+   * the attachment that puts the name into the box, so it measures the new one.
    */
-  function fitHeight(node: HTMLTextAreaElement, _name: string) {
-    const fit = () => {
-      node.style.height = 'auto';
-      // scrollHeight leaves out the borders; the box is border-box.
-      node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
-    };
-    const resized = new ResizeObserver(fit);
-    resized.observe(node);
-    node.addEventListener('input', fit);
-    return {
-      update: fit,
-      destroy: () => {
+  function fitHeight(name: () => string): Attachment<HTMLTextAreaElement> {
+    return (node) => {
+      const fit = () => {
+        node.style.height = 'auto';
+        // scrollHeight leaves out the borders; the box is border-box.
+        node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
+      };
+      const resized = new ResizeObserver(fit);
+      resized.observe(node);
+      node.addEventListener('input', fit);
+      $effect(() => {
+        void name();
+        fit();
+      });
+      return () => {
         resized.disconnect();
         node.removeEventListener('input', fit);
-      },
+      };
     };
   }
 
-  /** A name typed into the empty row goes into the list's first free row, one of it. */
-  function add(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const name = input.value.trim();
+  /** A name typed into the empty row goes into the list's first free row, one of it. The empty row is empty again. */
+  function add(typed: string): boolean {
+    const name = typed.trim();
     const prefix = list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear';
     if (name && free !== null) {
       change([
@@ -101,7 +117,7 @@
         { edit: `${prefix} Amount ${free}`, text: '1' },
       ]);
     }
-    input.value = '';
+    return false;
   }
 
   /** The item whose weight and place are open, by its name field (the row may move while it is open). */
@@ -111,20 +127,25 @@
   const places = $derived([...new Set(inventory.gear.map((item) => item.location).filter(Boolean))]);
 
   /** MPMB's weight field takes a number; a decimal comma is read as a point. */
-  function setWeight(item: GearItem, event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const text = input.value.trim().replace(',', '.');
-    // The same weight, or not a number: show the stored weight again, so the field never shows what wasn't saved.
-    if (text === item.weightValue.replace(',', '.') || (text !== '' && !Number.isFinite(Number(text)))) {
-      input.value = localNumber(item.weightValue, t.locale);
-      return;
-    }
+  function setWeight(item: GearItem, typed: string): boolean {
+    const text = typed.trim().replace(',', '.');
+    // The same weight, or not a number: the field shows the stored weight again, never what wasn't saved.
+    if (text === item.weightValue.replace(',', '.') || (text !== '' && !Number.isFinite(Number(text)))) return false;
     change([{ edit: item.weightField, text }]);
+    return true;
   }
 
-  function setLocation(item: GearItem, event: Event) {
-    const text = (event.currentTarget as HTMLInputElement).value.trim();
-    if (text !== item.location) change([{ edit: item.locationField, text }]);
+  function setLocation(item: GearItem, typed: string): boolean {
+    const text = typed.trim();
+    if (text === item.location) return false;
+    change([{ edit: item.locationField, text }]);
+    return true;
+  }
+
+  /** Escape gives up what is typed in the open window's boxes; Done and a tap beside a box keep it. */
+  function escapeDetails() {
+    typing.forget();
+    detailsOf = null;
   }
 </script>
 
@@ -159,12 +180,14 @@
             <textarea
               class="name"
               rows="1"
-              value={item.name}
               aria-label={t.itemName}
               {disabled}
-              use:fitHeight={item.name}
               onkeydown={enterSaves}
-              onchange={(event) => rename(item.nameField, event)}></textarea>
+              {@attach appliesOnLeaving(
+                () => item.name,
+                (typed) => rename(item, typed),
+              )}
+              {@attach fitHeight(() => item.name)}></textarea>
             <span class="controls">
               {#if potion}
                 <DrinkButton
@@ -205,7 +228,7 @@
                 class="boxed more"
                 aria-label={fill(t.itemMenu, { name: item.name })}
                 {disabled}
-                onclick={() => change([{ click: item.button, menuTitle: item.name }])}
+                onclick={() => openMenu(() => item.button, item.name)}
               >
                 ···
               </button>
@@ -223,7 +246,7 @@
           placeholder={t.addItem}
           aria-label={t.addItem}
           {disabled}
-          onchange={(event) => add(event)}
+          {@attach appliesOnLeaving(() => '', add)}
         />
         <button
           type="button"
@@ -231,12 +254,7 @@
           aria-label={t.addFromLists}
           {disabled}
           onclick={() =>
-            change([
-              {
-                click: `${list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear'} Button ${free}`,
-                menuTitle: t.addFromLists,
-              },
-            ])}
+            openMenu(() => `${list === 'gear' ? 'Adventuring Gear' : 'Extra.Gear'} Button ${free}`, t.addFromLists)}
         >
           ···
         </button>
@@ -247,7 +265,7 @@
         type="button"
         class="lists-menu plus flush"
         {disabled}
-        onclick={() => change([{ click: 'Equipment.menu', menuTitle: t.packMenu }])}
+        onclick={() => openMenu(() => 'Equipment.menu', t.packMenu)}
       >
         {t.addPack}
       </button>
@@ -256,15 +274,17 @@
 </section>
 
 {#if details}
-  <Modal title={details.name} onescape={() => (detailsOf = null)} closeLabel={t.close}>
+  <Modal title={details.name} onescape={escapeDetails} closeLabel={t.close}>
     <label class="detail">
       <span>{inventory.unit ? fill(t.itemWeightUnit, { unit: inventory.unit }) : t.itemWeight}</span>
       <input
         type="text"
         inputmode="decimal"
-        value={localNumber(details.weightValue, t.locale)}
         {disabled}
-        onchange={(event) => setWeight(details, event)}
+        {@attach appliesOnLeaving(
+          () => localNumber(details.weightValue, t.locale),
+          (typed) => setWeight(details, typed),
+        )}
       />
     </label>
     <label class="detail">
@@ -272,10 +292,12 @@
       <input
         type="text"
         list="gear-places"
-        value={details.location}
         placeholder={t.itemLocationExample}
         {disabled}
-        onchange={(event) => setLocation(details, event)}
+        {@attach appliesOnLeaving(
+          () => details.location,
+          (typed) => setLocation(details, typed),
+        )}
       />
       <datalist id="gear-places">
         {#each places as place (place)}<option value={place}></option>{/each}

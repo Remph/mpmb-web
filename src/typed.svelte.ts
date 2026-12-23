@@ -2,7 +2,8 @@
 // only says `change` when a box loses the focus, so ten minutes of notes were gone when the page reloaded, the browser's
 // Back was used or the iPad threw the page away. Saving on every key would run MPMB's scripts on every key.
 //
-// And boxes that apply only when the player leaves them (leftBox): a number half typed is another number.
+// And boxes that apply only when the player leaves them (leftBox): a number half typed is another number. The browser's
+// Back, a reload or a deleted row is leaving them too, so those call `typing.flush` before anything else happens.
 //
 // A box with the focus can also be taken off the page (Back, another tab). Firefox and Safari say nothing then. Chrome
 // says `change` and `blur`, in the middle of Svelte's update of the page, where no state may change: a save right there
@@ -36,9 +37,41 @@ class Typing {
     return this.waiting.has(box);
   }
 
-  /** Saves every box now: the page goes out of sight, or another place opens. */
-  flush(): void {
+  /** What applies only once the player leaves it (leftBox), and has something typed. */
+  private readonly leaving = new Map<object, () => void>();
+
+  /** `apply` applies what `key` stands for, once: a box, or changes that wait a moment to go out together. */
+  addLeaving(key: object, apply: () => void): void {
+    this.leaving.set(key, apply);
+  }
+
+  isLeaving(key: object): boolean {
+    return this.leaving.has(key);
+  }
+
+  /** `key` has applied by itself. */
+  dropLeaving(key: object): void {
+    this.leaving.delete(key);
+  }
+
+  /** The player gives up what is typed in the boxes that apply when left: their window closes with Escape. */
+  forget(): void {
+    this.leaving.clear();
+  }
+
+  /** Saves the boxes that save by themselves: the page goes out of sight, and the player may come back and type on. */
+  save(): void {
     [...this.waiting.values()].forEach((save) => save());
+  }
+
+  /** The player leaves every box now: another place opens, or what a box belongs to goes away or moves. */
+  flush(): void {
+    this.save();
+    // Applying a box can add changes that wait to go out together (the ability scores): forEach comes to them too.
+    this.leaving.forEach((apply, key) => {
+      this.leaving.delete(key);
+      apply();
+    });
   }
 }
 
@@ -124,52 +157,53 @@ export function savesTyped(stored: () => string, save: (text: string) => void): 
  * over what is typed; when the box then shows the same as when the player came, the browser says no `change` either,
  * and the typed text is gone without a word.
  */
-export function leftBox(box: HTMLInputElement, stored: () => string, apply: (text: string) => boolean) {
-  /** From the first key until the player leaves the box. */
-  let typed = false;
+export function leftBox(box: Box, stored: () => string, apply: (text: string) => boolean) {
+  // From the first key until the player leaves the box, `typing` holds it.
   /** MPMB's text when the box last looked at it: only a new one replaces a typed text that waits for its answer. */
   let last: string | undefined;
 
   const show = (): void => {
     const text = stored();
-    if (typed || text === last) return;
+    if (typing.isLeaving(box) || text === last) return;
     last = text;
     // Writing the same text again would still move the caret.
     if (box.value !== text) box.value = text;
   };
-  const onInput = (): void => {
-    typed = true;
-  };
-  let removed = false;
   const leave = (): void => {
-    if (removed) return;
-    typed = false;
+    typing.dropLeaving(box);
     last = stored();
     if (!apply(box.value)) box.value = stored();
+  };
+  const onInput = (): void => typing.addLeaving(box, leave);
+  // Only what is typed since the box last applied: after `typing.flush` the browser still says `change`, and a number
+  // applied twice counts twice for a box that adds up (an attack's to hit).
+  const changed = (): void => {
+    if (typing.isLeaving(box)) leave();
   };
   // Typed back to the text the player came to: the browser says no `change`, but MPMB's may be another by now. The
   // window losing the focus says `blur` too, but then the player is still in the box.
   const blurred = (): void => {
-    if (typed && box.ownerDocument?.activeElement !== box) leave();
+    if (box.ownerDocument?.activeElement !== box) changed();
   };
-  const onChange = (): void => queueMicrotask(leave);
+  const onChange = (): void => queueMicrotask(changed);
   const onBlur = (): void => queueMicrotask(blurred);
 
   box.addEventListener('input', onInput);
   box.addEventListener('change', onChange);
   box.addEventListener('blur', onBlur);
   const remove = (): void => {
-    removed = true;
     box.removeEventListener('input', onInput);
     box.removeEventListener('change', onChange);
     box.removeEventListener('blur', onBlur);
-    if (typed) apply(box.value);
+    if (!typing.isLeaving(box)) return;
+    typing.dropLeaving(box);
+    apply(box.value);
   };
   return { show, remove };
 }
 
 /** For a text box, in place of its `value` and `onchange`: leftBox above. */
-export function appliesOnLeaving(stored: () => string, apply: (text: string) => boolean): Attachment<HTMLInputElement> {
+export function appliesOnLeaving(stored: () => string, apply: (text: string) => boolean): Attachment<Box> {
   return (box) => {
     const { show, remove } = leftBox(box, stored, apply);
     $effect(show);
