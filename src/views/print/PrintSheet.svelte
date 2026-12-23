@@ -654,6 +654,8 @@
     --p-line: #999;
     --p-faint: #ccc;
     --p-accent: #3d3290;
+    /* The parts the screen shows too (RichText) take the theme's accent: on paper it is this sheet's. */
+    --accent: var(--p-accent);
     color: var(--p-ink);
     background: #fff;
     font-family: var(--font);
