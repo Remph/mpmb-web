@@ -220,7 +220,7 @@ describe('the admin page', () => {
     expect(page.slice(0, first?.index)).not.toContain('<button');
   });
 
-  it('shows the sign-in card until the password was right, and the groups after', () => {
+  it('shows the sign-in page until the password was right, and the groups after', () => {
     const sign = adminPage('en', { message: 'Wrong password.' });
     expect(sign).toContain('Wrong password.');
     expect(sign).toContain('name="password"');
@@ -275,6 +275,49 @@ describe('the admin page', () => {
     const who = page.slice(page.indexOf('id="who-7"'), page.indexOf('<footer>'));
     expect(who.indexOf('Ada')).toBeLessThan(who.indexOf('From other groups'));
     expect(who.indexOf('From other groups')).toBeLessThan(who.indexOf('Dee'));
+  });
+
+  it('says in a player’s row which campaigns they lead or play in, in every group, and what they wait for', () => {
+    const now = Date.UTC(2026, 11, 23);
+    const page = adminPage('en', {
+      groups: [
+        {
+          id: 1,
+          name: 'Thursday',
+          // Ada leads Ash and still has a seat there: she leads it, and is not in it twice.
+          campaigns: [table(7, 'Ash', 1, [1, 2])],
+          players: [
+            { ...player(1, 'Ada'), last_seen: now },
+            { ...player(2, 'Bo'), devices: 0, characters: 0, invite: now },
+            { ...player(3, 'Cy'), devices: 0, characters: 0 },
+          ],
+        },
+        { id: 2, name: 'Office', campaigns: [table(8, 'Elm', 4, [1])], players: [player(4, 'Dee')] },
+      ],
+      password: 'pw',
+    });
+    const roster = page.slice(page.indexOf('Players in Thursday'), page.indexOf('name="playerName-1"'));
+    const [, ada = '', bo = '', cy = ''] = roster.split('<li');
+    expect(ada.match(/<div class="in">.*<\/div>/)?.[0]).toBe(
+      '<div class="in"><span class="sr">Campaigns:</span><span><small>leads</small> Ash</span><span class="sr">,</span> <span>Elm</span></div>',
+    );
+    expect(ada).toContain('seen 23 Dec');
+    expect(ada).toContain('1 device · 1 character');
+    expect(bo).toContain('class="waits"');
+    expect(bo).toContain('Invite open until 23 Dec');
+    expect(bo).not.toContain('0 devices');
+    expect(bo).not.toContain('No device signed in');
+    expect(cy).toContain('No device signed in');
+    expect(cy).toContain('In no campaign');
+    expect(cy).toContain('aria-label="Remove Cy"');
+  });
+
+  it('keeps "seen" for somebody whose new link is still open: their devices stay signed in until it is used', () => {
+    const day = 86_400_000;
+    const now = Date.UTC(2026, 11, 23);
+    const ada = { ...player(1, 'Ada'), last_seen: now, invite: now + 7 * day };
+    const page = adminPage('en', { groups: [{ id: 1, name: 'G', campaigns: [], players: [ada] }], password: 'pw' });
+    expect(page).toContain('<small class="num">Invite open until 30 Dec</small><small class="num">seen 23 Dec</small>');
   });
 
   it('ticks a new player’s campaign only when the group has a single one', () => {
