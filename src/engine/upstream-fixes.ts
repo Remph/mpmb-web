@@ -17,6 +17,18 @@ export interface UpstreamFix {
   edits: readonly UpstreamEdit[];
 }
 
+/**
+ * The arguments for a `replace` on a feature's text, already escaped for a RegExp, that make the book in its first
+ * line optional: "#◆ Rage# \(Barbarian 1, SRD'24 28\)" then matches with any book and with none. A note without an
+ * origin has only the book there: "#◆ Tenets of the Oath of Devotion# \(SRD'24 56\)". Other texts stay as they are.
+ */
+const ANY_BOOK = String.raw`/^(#\u25C6 [^\r\n]+?# \\\()([^()\r\n]+?)(?:, [^,()\r\n]*)?\\\)/, function (all, name, origin) {
+			for (var src in SourceList) {
+				if (origin.replace(/ \d+$/, "") === SourceList[src].abbreviation) return name + "[^\\r\\n]*?\\)";
+			}
+			return name + origin + "(?:, [^\\r\\n]*?)?\\)";
+		}`;
+
 // Earlier fixes (v24.2.0, ApplyWildshape: `pop.` for `prop.`, and the Perception field name without its dot) were
 // fixed upstream in 6e52aba and dropped with that update.
 export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
@@ -47,6 +59,50 @@ export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
       },
     ],
   },
+  {
+    // v24.2.1: MPMB finds a feature it wrote into Class Features (or Notes) by its whole first line, book and page
+    // included: "◆ Rage (Barbarian 1, SRD'24 28)". That names the first of the player's books that has the feature, so
+    // once an add-on script brings another book (or a book is switched off) MPMB looks for "(Barbarian 1, PHB'24 51)",
+    // finds nothing, and the old text stays: the Barbarian's features under a Bard, a feature above a lowered level,
+    // last level's numbers. The book no longer counts (ANY_BOOK). A removal takes every copy, because the missed
+    // text could also end up on the sheet twice.
+    name: 'applyClassFeatureText',
+    edits: [
+      {
+        find: /var sJustLine = RegExp\(sEscaped \+ "\.\*", "i"\);/g,
+        replace: `sEscaped = sEscaped.replace(${ANY_BOOK});\n\t\tvar sJustLine = RegExp(sEscaped + ".*", "i");`,
+      },
+      {
+        find: /fldTxt\.replace\(oldRx\.full, ""\)/g,
+        replace: 'fldTxt.replace(RegExp(oldRx.full.source, "gi"), "")',
+      },
+    ],
+  },
+  {
+    // The same for the texts MPMB puts on the notes pages and compares as a whole ("◆ Expanding and Replacing a
+    // Spellbook (Wizard 1, SRD'24 78)"): they stayed after the class went, or were added a second time.
+    name: 'getCompareRegex',
+    edits: [
+      {
+        find: /inputString\.RegEscape\(\)/g,
+        replace: `inputString.RegEscape().replace(${ANY_BOOK})`,
+      },
+    ],
+  },
+  {
+    // v24.2.1: a feature's own armour goes with the feature only if MPMB knows it as the armour worn. It takes
+    // "Unarmored Defense (Con)" and "(Wis)" for plain "unarmored", so after a Barbarian or a Monk became something
+    // else, their AC stayed. The armour field's text counts now. The field is emptied as if by the player, not reset:
+    // a reset leaves the AC that came with the armour.
+    name: 'processArmorOptions',
+    edits: [
+      {
+        find: /if \(CurrentArmour\.known === newName\) tDoc\.resetForm\(\["AC Armor Description"\]\);/g,
+        replace:
+          'if (CurrentArmour.known === newName || What("AC Armor Description").toLowerCase() === itemArr[i].name.toLowerCase()) Value("AC Armor Description", "");',
+      },
+    ],
+  },
 ];
 
 /** Applies the fixes whose faulty text is still in the loaded scripts; returns the names of those it applied. */
@@ -57,7 +113,7 @@ export function applyUpstreamFixes(realm: Realm, fixes: readonly UpstreamFix[] =
     if (typeof fn !== 'function') continue;
     const source = Function.prototype.toString.call(fn);
     // replace() starts a global RegExp from the beginning each time, so the edits can share their RegExps.
-    const mended = fix.edits.reduce((text, edit) => text.replace(edit.find, edit.replace), source);
+    const mended = fix.edits.reduce((text, edit) => text.replace(edit.find, () => edit.replace), source);
     if (mended === source) continue;
     // A function declaration evaluated in the realm's global scope replaces the global of that name, and the
     // field scripts look the function up by name each time they run, so they get the mended one.

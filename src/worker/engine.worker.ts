@@ -22,6 +22,7 @@ import type { SheetScript } from '../engine/engine.ts';
 import type { AlertReply, AlertRequest, DialogReply, DialogView, Host, MenuItem } from '../engine/host.ts';
 import { ImportHost, importSheet, quietSheet, remakeSkippedSpellSheets } from '../engine/import-sheet.ts';
 import { currentRealm } from '../engine/realm.ts';
+import { tidyClassFeatures } from '../engine/class-leftovers.ts';
 import { mpmbScripts } from '../engine/scripts.ts';
 import { withAppLists } from '../engine/app-lists.ts';
 import { COMPANION_OPTIONS_SCRIPT, readCompanionOptions } from '../engine/companion-options.ts';
@@ -237,6 +238,8 @@ function open(sheet: SheetSnapshot, sheetHost: Host = host): Opened {
   // Opening the sheet in Acrobat runs the timers MPMB set while loading (those the app allows).
   engine.runTimers();
   engine.evaluate(COUNT_SPELL_SHEETS_SCRIPT);
+  // Not a change of its own: the page shows the tidied text, and the player's next change saves it.
+  tidyClassFeatures(engine);
   // Acrobat shows the text that Format scripts made when the PDF was saved; here each field's Format
   // runs once, so that the page gets "+3" for a modifier stored as 3, not only after it changes.
   engine.doc.formatAll();
