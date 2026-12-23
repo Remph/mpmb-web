@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings } from './settings.ts';
 
 const NO_TURNS = { on: false, campaign: null, cast: {} };
-const rest = { openCampaign: null, party: [], blocks: 'one', rollEach: false, turns: NO_TURNS };
+const rest = { openCampaign: null, openPage: null, party: [], blocks: 'one', rollEach: false, turns: NO_TURNS };
 
 describe('the area settings', () => {
   it('start with metres, no dice, no party and one stat block', () => {
@@ -22,6 +22,7 @@ describe('the area settings', () => {
       units: 'm',
       dice: false,
       openCampaign: null,
+      openPage: null,
       party: ['Ana', 'Bo'],
       blocks: 'all',
       rollEach: true,

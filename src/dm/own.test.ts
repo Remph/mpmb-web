@@ -8,6 +8,7 @@ import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
 import { LAGER_LIMITS } from '../lager/lager.ts';
 import type { Monster } from './monster.ts';
 import type { DmCampaign } from './campaign.ts';
+import { aboutId, MAX_NOTES, type DmSession } from './session.ts';
 import { DmStore } from './store.ts';
 
 /** An invented monster (never one of the group's own). */
@@ -108,8 +109,26 @@ describe('the campaign file', () => {
   it('holds one campaign with its encounters and the own monsters, and reads them back the same', () => {
     const srd: Monster = { ...grist, id: 'srd:wolf', source: 'srd', name: 'Wolf' };
     const other = { ...mill, id: 'enc:other', campaignId: 'camp:other' };
-    const loaded = readFile(fileText(CAMPAIGN, [mill, other], [grist, srd]));
-    expect(loaded).toEqual({ campaign: CAMPAIGN, monsters: [grist], encounters: [mill], party: null, skipped: 0 });
+    const part = { id: 'p1', title: 'The mill', text: '> The wheel stands still.', encounters: [mill.id] };
+    const session: DmSession = {
+      id: 'sess:1',
+      campaignId: CAMPAIGN.id,
+      title: 'Session 1',
+      date: '2027-01-09',
+      parts: [part],
+      created: '2026-12-09T20:00:00.000Z',
+    };
+    const about: DmSession = { ...session, id: aboutId(CAMPAIGN.id), title: '', date: '' };
+    const away: DmSession = { ...session, id: 'sess:2', campaignId: 'camp:other' };
+    const loaded = readFile(fileText(CAMPAIGN, [mill, other], [session, about, away], [grist, srd]));
+    expect(loaded).toEqual({
+      campaign: CAMPAIGN,
+      monsters: [grist],
+      encounters: [mill],
+      sessions: [session, about],
+      party: null,
+      skipped: 0,
+    });
   });
 
   it('still reads a version 2 file: encounters with everyone in, and a party without a campaign', () => {
@@ -119,14 +138,45 @@ describe('the campaign file', () => {
       campaign: null,
       monsters: [],
       encounters: [{ ...mill, campaignId: '', party: { start: 'all', except: [] } }],
+      sessions: [],
       party: ['Ana'],
       skipped: 0,
     });
   });
 
+  it('reads a session field by field, and counts what is none', () => {
+    const part = {
+      id: 'p1',
+      title: ' One ',
+      text: 'x'.repeat(MAX_NOTES + 1),
+      encounters: ['enc:1', 'enc:1', 3],
+      more: 1,
+    };
+    const file = (sessions: unknown) =>
+      readFile(JSON.stringify({ format: 'mpmb-web-dm', version: 4, campaign: CAMPAIGN, sessions }));
+    const loaded = file([
+      { id: 'sess:1', title: ' First ', date: '9.1.2027', parts: [part, part, { title: 'no id' }, 7], created: 'x' },
+      { id: 'sess:1', title: 'A second copy' },
+      { id: 'about:camp:other', parts: [part] },
+      { title: 'no id' },
+    ]);
+    expect(loaded).toMatchObject({ skipped: 2 });
+    expect(typeof loaded === 'string' ? [] : loaded.sessions).toEqual([
+      {
+        id: 'sess:1',
+        campaignId: CAMPAIGN.id,
+        title: 'First',
+        date: '',
+        parts: [{ id: 'p1', title: 'One', text: 'x'.repeat(MAX_NOTES), encounters: ['enc:1'] }],
+        created: new Date(0).toISOString(),
+      },
+    ]);
+    expect(file('none')).toMatchObject({ sessions: [], skipped: 0 });
+  });
+
   it('leaves out the empty campaign of a file saved for its monsters', () => {
     const empty = { ...CAMPAIGN, name: '', party: [], start: 'all' as const };
-    expect(readFile(fileText(empty, [], [grist]))).toMatchObject({ campaign: null, monsters: [grist], skipped: 0 });
+    expect(readFile(fileText(empty, [], [], [grist]))).toMatchObject({ campaign: null, monsters: [grist], skipped: 0 });
   });
 
   it('reads a campaign field by field, and counts one it cannot read', () => {
@@ -152,6 +202,7 @@ describe('the campaign file', () => {
       campaign: null,
       monsters: [grist],
       encounters: [],
+      sessions: [],
       party: null,
       skipped: 0,
     });
@@ -205,6 +256,7 @@ describe('the campaign file', () => {
       campaign: null,
       monsters: [grist],
       encounters: [{ ...mill, campaignId: '' }],
+      sessions: [],
       party: ['Ana', 'Bo', 'Cyra', 'Dax'],
       skipped: 0,
     });

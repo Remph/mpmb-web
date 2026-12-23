@@ -5,6 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newCampaign } from './campaign.ts';
 import { newEncounter, startFight, type Encounter } from './encounter.ts';
+import { aboutId, aboutPage, newPart, newSession, withPart } from './session.ts';
 import { DM_SETTINGS_KEY } from './settings.ts';
 
 const NOW = new Date('2026-12-22T20:00:00Z');
@@ -184,13 +185,80 @@ describe('several campaigns', () => {
   });
 });
 
+describe('sessions', () => {
+  it('are kept in their campaign, apart from the page about it', async () => {
+    const encounters = await opened();
+    const first = encounters.campaign!;
+    const session = encounters.addSession('Session 1', 'Notes');
+    const part = session.parts[0]!.id;
+    await encounters.changeSession(session.id, (now) => withPart(now, part, (p) => ({ ...p, text: 'Fog.' })));
+    // Nothing is stored about a campaign until something is written.
+    expect(encounters.about(first.id).parts).toEqual([]);
+    expect(encounters.sessions).toHaveLength(1);
+    await encounters.changeSession(aboutId(first.id), (now) => ({ ...now, parts: [newPart('People')] }));
+
+    const again = await opened();
+    expect(again.sessionsOf(first.id)).toMatchObject([{ title: 'Session 1', parts: [{ text: 'Fog.' }] }]);
+    expect(again.about(first.id).parts).toMatchObject([{ title: 'People' }]);
+  });
+
+  it('go one by one or with their campaign, and a late save brings none back', async () => {
+    const encounters = await opened();
+    const first = encounters.campaign!;
+    const gone = encounters.addSession('Session 1', 'Notes');
+    encounters.addSession('Session 2', 'Notes');
+    await encounters.changeSession(aboutId(first.id), (now) => ({ ...now, parts: [newPart('People')] }));
+    await encounters.removeSession(gone.id);
+    await encounters.changeSession(gone.id, (now) => ({ ...now, title: 'Late' }));
+    expect((await opened()).sessionsOf(first.id).map((s) => s.title)).toEqual(['Session 2']);
+
+    await encounters.addCampaign('The Night Mail');
+    const kept = encounters.addSession('Departure', 'Notes');
+    await encounters.removeCampaign(first.id);
+    await encounters.changeSession(aboutId(first.id), (now) => ({ ...now, parts: [newPart('Late')] }));
+    expect((await opened()).sessions.map((s) => s.id)).toEqual([kept.id]);
+  });
+
+  it('written in another tab for a campaign deleted here are taken in', async () => {
+    const other = await opened();
+    await other.addCampaign('The Night Mail');
+    const mail = other.campaign!;
+    const here = await opened();
+    await here.removeCampaign(mail.id);
+    // The other tab still shows the campaign.
+    other.addSession('Departure', 'Notes');
+    await other.changeSession(aboutId(mail.id), (now) => ({ ...now, parts: [newPart('People')] }));
+
+    const again = await opened();
+    const home = again.campaign!.id;
+    expect(again.sessionsOf(home)).toHaveLength(2);
+    expect(
+      again
+        .sessionsOf(home)
+        .flatMap((s) => s.parts.map((p) => p.title))
+        .sort(),
+    ).toEqual(['Notes', 'People']);
+    expect(again.about(home).parts).toEqual([]);
+  });
+
+  it('keep notes written in one tab when another changes the campaign', async () => {
+    const notes = await opened();
+    const session = notes.addSession('Session 1', 'Notes');
+    await notes.changeSession(session.id, (now) => now);
+    const fight = await opened();
+    await notes.changeSession(session.id, (now) => ({ ...now, title: 'Written meanwhile' }));
+    await fight.changeCampaign(fight.campaign!.id, (now) => ({ ...now, party: ['Mira'] }));
+    expect((await opened()).sessions[0]?.title).toBe('Written meanwhile');
+  });
+});
+
 describe('a campaign file', () => {
   const bell = { ...newCampaign('The Drowned Bell', NOW, ['Mira']), start: 'none' as const };
   const chapel = newEncounter('enc:chapel', 'Chapel', NOW, bell);
 
   it('takes the place of the empty campaign of a first visit, and is open', async () => {
     const encounters = await opened();
-    await encounters.addFile({ campaign: bell, encounters: [chapel], party: null });
+    await encounters.addFile({ campaign: bell, encounters: [chapel], sessions: [], party: null });
     expect(encounters.campaigns).toEqual([bell]);
     expect((await opened()).campaigns).toEqual([bell]);
   });
@@ -199,8 +267,13 @@ describe('a campaign file', () => {
     const encounters = await opened();
     const here = encounters.campaign!;
     await encounters.changeCampaign(here.id, (now) => ({ ...now, party: ['Ana'] }));
-    await encounters.addFile({ campaign: bell, encounters: [chapel], party: null });
-    await encounters.addFile({ campaign: { ...bell, name: 'Bell 2' }, encounters: [chapel], party: null });
+    await encounters.addFile({ campaign: bell, encounters: [chapel], sessions: [], party: null });
+    await encounters.addFile({
+      campaign: { ...bell, name: 'Bell 2' },
+      encounters: [chapel],
+      sessions: [],
+      party: null,
+    });
     expect(encounters.campaigns.map((c) => c.name).sort()).toEqual(['', 'Bell 2']);
     expect(encounters.campaign?.id).toBe(bell.id);
     expect(encounters.campaigns.find((c) => c.id === here.id)?.party).toEqual(['Ana']);
@@ -209,7 +282,7 @@ describe('a campaign file', () => {
 
   it('without a campaign goes into the open one; an encounter here already stays where it is', async () => {
     const encounters = await opened();
-    await encounters.addFile({ campaign: bell, encounters: [chapel], party: null });
+    await encounters.addFile({ campaign: bell, encounters: [chapel], sessions: [], party: null });
     await encounters.addCampaign('The Night Mail');
     const mail = encounters.campaign!;
     await encounters.changeCampaign(mail.id, (now) => ({ ...now, party: ['Fenn'] }));
@@ -220,11 +293,25 @@ describe('a campaign file', () => {
         { ...chapel, ...old, name: 'Old chapel' },
         { ...chapel, ...old, id: 'enc:train', name: 'Train' },
       ],
+      sessions: [],
       party: ['Oda', 'Fenn'],
     });
     const again = await opened();
     expect(again.campaign).toMatchObject({ id: mail.id, party: ['Fenn', 'Oda'] });
     expect(again.of(mail.id).map((e) => e.name)).toEqual(['Train']);
     expect(again.of(bell.id)).toMatchObject([{ name: 'Old chapel', party: { start: 'none' } }]);
+  });
+
+  it('replaces its sessions that are here and keeps the others', async () => {
+    const encounters = await opened();
+    const old = newSession('Session 1', 'Notes', NOW, bell.id);
+    const about = { ...aboutPage(bell.id), parts: [newPart('People')] };
+    await encounters.addFile({ campaign: bell, encounters: [chapel], sessions: [old, about], party: null });
+    const later = encounters.addSession('Session 2', 'Notes');
+    const changed = { ...old, title: 'Session 1: Three rings' };
+    await encounters.addFile({ campaign: bell, encounters: [chapel], sessions: [changed], party: null });
+    const again = await opened();
+    expect(again.sessionsOf(bell.id).map((s) => s.title)).toEqual([later.title, changed.title]);
+    expect(again.about(bell.id).parts).toHaveLength(1);
   });
 });

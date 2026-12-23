@@ -10,6 +10,8 @@ export interface DmSettings {
   dice: boolean;
   /** The campaign that is open (campaign.ts), by id; null or one that is gone means the oldest. */
   openCampaign: string | null;
+  /** The address of the page last open in the Session place: its tab leads back there, from a fight for example. */
+  openPage: string | null;
   /**
    * The one party there was before campaigns had their own. Empty once the first campaign has taken it over
    * (encounters.svelte.ts).
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: DmSettings = {
   units: 'm',
   dice: false,
   openCampaign: null,
+  openPage: null,
   party: [],
   blocks: 'one',
   rollEach: false,
@@ -79,6 +82,7 @@ export function parseSettings(stored: string | null): DmSettings {
       units: record['units'] === 'ft' || record['units'] === 'm' ? record['units'] : DEFAULT_SETTINGS.units,
       dice: typeof record['dice'] === 'boolean' ? record['dice'] : DEFAULT_SETTINGS.dice,
       openCampaign: typeof record['openCampaign'] === 'string' ? record['openCampaign'] : null,
+      openPage: typeof record['openPage'] === 'string' ? record['openPage'] : null,
       party: names(record['party']),
       blocks: record['blocks'] === 'all' ? 'all' : 'one',
       rollEach: record['rollEach'] === true,

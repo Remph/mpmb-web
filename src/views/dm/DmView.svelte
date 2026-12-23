@@ -2,7 +2,7 @@
   The game master's area: its own top bar and places, on the game master's device only. Nothing from the players'
   sheets comes in here. A script of its own, loaded the first time the area opens (App.svelte), with the monsters that
   come with the app.
-  Places: the session (the open campaign), the fight, the encounters and the monsters.
+  Places: the session (the open campaign and its sessions), the fight, the encounters and the monsters.
 -->
 <script lang="ts">
   import type { Lang } from '../../i18n.ts';
@@ -15,7 +15,7 @@
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { statBlockText } from '../../dm/parse.ts';
-  import { dmHref, type DmPlace } from '../../dm/route.ts';
+  import { ABOUT, dmHref, dmPlace, type DmPlace } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { dmTexts } from '../../dm/texts.ts';
   import { inUnits, type Units } from '../../dm/units.ts';
@@ -79,9 +79,25 @@
     if (place.place === 'monsters') return d.monsters;
     return `${d.monsters} · ${place.place === 'edit' ? d.changeMonster : d.newMonster}`;
   });
+  /**
+   * The Session tab leads back to the page last open there, from the fight to the notes and back. A page of another
+   * campaign, or one that is gone, isn't where the game master was: then to the page about the campaign.
+   */
+  const sessionTab = $derived.by(() => {
+    const last = dmPlace(dmSettings.current.openPage ?? '');
+    const campaign = encounters.campaign?.id;
+    if (last?.place === 'session' && campaign) {
+      const page =
+        last.session === ABOUT
+          ? encounters.about(campaign)
+          : encounters.sessions.find((s) => s.id === last.session && s.campaignId === campaign);
+      if (page && (!last.part || page.parts.some((p) => p.id === last.part))) return dmHref(last);
+    }
+    return dmHref({ place: 'session', session: null, part: null });
+  });
   /** The area's places in the top bar; the one open is marked. */
   const tabs = $derived([
-    { href: dmHref({ place: 'session' }), label: d.session, open: place.place === 'session' },
+    { href: sessionTab, label: d.session, open: place.place === 'session' },
     { href: dmHref({ place: 'fight' }), label: d.fight, open: place.place === 'fight' },
     { href: dmHref({ place: 'encounters', id: null }), label: d.encounters, open: place.place === 'encounters' },
     {
@@ -164,7 +180,7 @@
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
   {#if place.place === 'session'}
-    <SessionPage {d} />
+    <SessionPage session={place.session} part={place.part} {find} {d} {lang} />
   {:else if place.place === 'fight'}
     <FightScreen {find} {lager} {offers} {campaigns} {turns} {d} locale={lang} />
   {:else if place.place === 'encounters'}

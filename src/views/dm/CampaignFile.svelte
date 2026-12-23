@@ -1,8 +1,8 @@
 <!--
-  The campaign file: the open campaign with its encounters, and the own monsters, saved and loaded from the foot of the
-  campaign's page, the encounter list and the monster list. Loading adds: a campaign, monster or encounter with the same
-  id replaces the one here (it is the same one, maybe newer), the rest stays. Under the monster list a third button
-  brings monsters in from Foundry VTT (foundry.ts).
+  The campaign file: the open campaign with its encounters and sessions, and the own monsters, saved and loaded from the
+  foot of the campaign's page, the encounter list and the monster list. Loading adds: a campaign, monster, encounter or
+  session with the same id replaces the one here (it is the same one, maybe newer), the rest stays. Under the monster
+  list a third button brings monsters in from Foundry VTT (foundry.ts).
 -->
 <script lang="ts">
   import { counted, fill } from '../../i18n.ts';
@@ -13,6 +13,7 @@
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { isAbout } from '../../dm/session.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { typing } from '../../typed.svelte.ts';
 
@@ -34,13 +35,15 @@
   let input: HTMLInputElement | undefined = $state();
 
   const campaign = $derived(encounters.campaign);
-  const empty = $derived(!campaign || (!ownMonsters.list.length && isUntouched(campaign, encounters.list)));
+  const empty = $derived(
+    !campaign || (!ownMonsters.list.length && isUntouched(campaign, encounters.list, encounters.sessions)),
+  );
 
   function save(): void {
     // A tap on a button leaves the cursor in the box on an iPad: what was just typed belongs in the file too.
     typing.flush();
     if (!campaign) return;
-    const text = fileText(campaign, encounters.list, ownMonsters.list);
+    const text = fileText(campaign, encounters.list, encounters.sessions, ownMonsters.list);
     download(new Blob([text], { type: 'application/json' }), fileName(campaign.name));
   }
 
@@ -66,14 +69,18 @@
     }
     const kept = [
       loaded.monsters.length ? await ownMonsters.save(...loaded.monsters) : true,
-      loaded.campaign || loaded.encounters.length || loaded.party?.length ? await encounters.addFile(loaded) : true,
+      loaded.campaign || loaded.encounters.length || loaded.sessions.length || loaded.party?.length
+        ? await encounters.addFile(loaded)
+        : true,
     ].every(Boolean);
+    const sessions = loaded.sessions.filter((session) => !isAbout(session)).length;
     const what = [
       ...(loaded.campaign ? [fill(d.loadedCampaign, { name: campaignName(loaded.campaign, d) })] : []),
       ...(loaded.monsters.length ? [counted(d.loadedOne, d.loadedMany, loaded.monsters.length)] : []),
       ...(loaded.encounters.length
         ? [counted(d.loadedEncounterOne, d.loadedEncounterMany, loaded.encounters.length)]
         : []),
+      ...(sessions ? [counted(d.sessionOne, d.sessionMany, sessions)] : []),
       ...(loaded.party?.length ? [fill(d.loadedParty, { names: loaded.party.join(', ') })] : []),
     ];
     const skipped = loaded.skipped ? ` ${fill(d.skipped, { count: loaded.skipped })}` : '';
