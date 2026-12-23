@@ -3,8 +3,9 @@
 // overwriting a newer one; the app keeps the losing copy as a restore point. A device that has a character open
 // holds it with a lease it renews; another device then sees "open on <device>" and can read or take over.
 //
-// The service never looks inside a character: `meta` (what the character list shows) and `data` (the sheet) are
-// the app's business. All it checks is their size.
+// The service never looks inside a character's `data` (the sheet), and `meta` (what the character list shows) is the
+// app's business too: all it checks is their size. One exception: a character's name and campaign are read from `meta`
+// for the campaign's game master (campaigns.ts castOf).
 import { clearTries, takeTry, triesKey } from './attempts.ts';
 import { codeMatches, hashToken, newToken, normalCode } from './codes.ts';
 import type { Db, Param } from './db.ts';

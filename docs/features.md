@@ -23,8 +23,9 @@ The full list. The short version is in the [README](../README.md).
   with a further one for each phase), initiative, turns and rounds, hit points and conditions, dots for
   what has limited uses (Recharge, so many a day, legendary actions), terrain that reminds on its
   initiative count, NPCs who fight along or are escorted, and the loot pile. Everyone and everything has a
-  picture: an icon by its name and kind, another of the 151, or one of your own. With sync, hand items out
-  (every player answers Want or Pass, a roll-off settles it) and show players when it is their turn;
+  picture: an icon by its name and kind, another of the 151, or one of your own. With sync, take the party from
+  a campaign there (only each character's name and who plays it), hand items out (every player answers Want or
+  Pass, a roll-off settles it) and show players when it is their turn;
 - print them on A4, or fill a blank MPMB PDF you supply;
 - keep them in the browser, with or without sync, and save backup files. Each character keeps three restore
   points from earlier (taken when it opens and before big changes) to roll back to. Characters saved on an

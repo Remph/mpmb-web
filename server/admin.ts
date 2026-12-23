@@ -7,8 +7,9 @@
 // text box presses the form's FIRST button, so that is always the harmless "Refresh" in the top bar, and a removal is
 // confirmed in a form of its own.
 //
-// Each campaign is drawn as a table: its game master at the head, the group's players as seats along the sides, a
-// seat taken when ticked. The page follows the app's Campfire look (dusk in light mode, night in dark mode) with the
+// Each campaign is drawn as a table: its game master at the head, and along the sides only the players who play in
+// it. The seats and "Add player" open a window with everyone to tick, players of other groups too (somebody in two
+// groups needs one code). The window is a popover, which opens and closes without a script. The page follows the app's Campfire look (dusk in light mode, night in dark mode) with the
 // app's own letters (admin-fonts.ts).
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { ADMIN_FONT_FACES } from './admin-fonts.ts';
@@ -45,6 +46,11 @@ const TEXT = {
     items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'} in the Lager`,
     gp: (gp: string) => `${gp} gp`,
     atTable: (n: number) => `${n} at the table`,
+    addToTable: 'Add player',
+    changeSeat: (name: string) => `${name}, change who plays`,
+    whoPlays: (campaign: string) => `Who plays in ${campaign}?`,
+    whoPlaysNote: 'Only ticked players see the campaign and its Lager.',
+    otherGroups: 'From other groups',
     add: 'Add',
     groupPlayers: (group: string) => `Players in ${group}`,
     newPlayer: 'Invite a player',
@@ -106,6 +112,11 @@ const TEXT = {
     items: (n: number) => `${n} ${n === 1 ? 'Gegenstand' : 'Gegenstände'} im Lager`,
     gp: (gp: string) => `${gp} GM`,
     atTable: (n: number) => `${n} am Tisch`,
+    addToTable: 'Spieler',
+    changeSeat: (name: string) => `${name}, ändern, wer spielt`,
+    whoPlays: (campaign: string) => `Wer spielt in ${campaign}?`,
+    whoPlaysNote: 'Nur wer angehakt ist, sieht die Kampagne und ihr Lager.',
+    otherGroups: 'Aus anderen Gruppen',
     add: 'Hinzufügen',
     groupPlayers: (group: string) => `Spieler in ${group}`,
     newPlayer: 'Spieler einladen',
@@ -298,16 +309,39 @@ const STYLE = `
   .head .av { background: rgb(255 255 255 / 22%); }
   .head select { width: auto; border: 0; background: transparent; font-weight: 800; }
   .head select option { background: var(--surface); color: var(--ink); }
-  .seat { position: relative; display: flex; align-items: center; gap: .5rem; min-height: var(--tap);
-    padding: .25rem .75rem .25rem .25rem; border: 1px dashed var(--line); border-radius: 999px;
-    color: var(--ink-muted); font-weight: 600; overflow-wrap: break-word; cursor: pointer; }
-  .seat:nth-of-type(even) { flex-direction: row-reverse; padding: .25rem .25rem .25rem .75rem; }
-  .seat input, .chip input { position: absolute; opacity: 0; }
-  .seat:has(input:checked) { border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-    box-shadow: var(--shadow); }
-  .seat:has(input:checked) .av { background: var(--accent); color: var(--on-accent); }
-  .seat:has(input:focus-visible), .chip:has(input:focus-visible) { outline: 3px solid var(--accent);
+  /* A seat's round letter sits at the table's side: on the right in the left column, on the left in the right one. */
+  .seat { justify-content: flex-start; gap: .5rem; padding: .25rem .75rem .25rem .25rem; border-radius: 999px;
+    box-shadow: var(--shadow); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+  .seat:nth-of-type(odd) { flex-direction: row-reverse; padding: .25rem .25rem .25rem .75rem; text-align: right; }
+  .seat .av { background: var(--accent); color: var(--on-accent); }
+  .seat.add { border: 1px dashed var(--accent); background: none; box-shadow: none; color: var(--accent);
+    font-weight: 700; }
+  .seat.add:hover { background: var(--hover); }
+  .seat.add .av { background: var(--accent-soft); color: var(--accent); }
+  .chip input, .tick input { position: absolute; opacity: 0; }
+  .chip:has(input:focus-visible), .tick:has(input:focus-visible) { outline: 3px solid var(--accent);
     outline-offset: 2px; }
+  /* The window with everyone to tick. No "display" here: the browser hides a closed popover with display: none. */
+  .who { width: min(34rem, calc(100vw - 2rem)); max-height: min(44rem, calc(100dvh - 2rem)); margin: auto;
+    padding: 1rem 1.25rem 0; border: 0; border-radius: 1rem; background: var(--surface); color: var(--ink);
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%); }
+  .who::backdrop { background: rgb(12 6 28 / 55%); }
+  .who h2 { font-size: 1.375rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .ticks { margin: .75rem 0 0; padding: 0; border: 0; }
+  .ticks > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: .375rem; }
+  .tick { position: relative; display: flex; align-items: center; gap: .625rem; min-height: 3rem;
+    padding: .25rem .75rem .25rem .5rem; border-radius: .75rem; background: var(--paper); color: var(--ink-muted);
+    cursor: pointer; }
+  .tick b { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+  .tick .box { flex: none; width: 1.5rem; height: 1.5rem; border: 2px solid var(--ink-muted); border-radius: .4rem;
+    text-align: center; line-height: 1.25rem; }
+  .tick:has(input:checked) { background: var(--accent-soft); color: var(--ink); }
+  .tick:has(input:checked) .av, .tick:has(input:checked) .box { background: var(--accent); color: var(--on-accent); }
+  .tick:has(input:checked) .box { border-color: var(--accent); font-weight: 800; }
+  .tick:has(input:checked) .box::before { content: '✓'; }
+  .who .done { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: .5rem;
+    margin: 0 -1.25rem; padding: .75rem 1.25rem 1rem; background: var(--surface); }
   .empty { grid-column: 1 / -1; position: relative; text-align: center; }
   .table footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
   .table footer .muted { font-size: .875rem; }
@@ -315,6 +349,8 @@ const STYLE = `
   .newTable { display: grid; align-content: center; gap: .5rem; border: 2px dashed var(--line); box-shadow: none;
     background: none; }
   .newTable div { display: flex; gap: .5rem; }
+  /* The name box gives way, not the button: "Hinzufügen" once ran into its own edge. */
+  .newTable button, .newGroup button { flex: none; }
   .roster h2 { font-size: 1.0625rem; }
   .roster ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .5rem;
     list-style: none; margin: .5rem 0; padding: 0; }
@@ -435,42 +471,90 @@ function playerCard(player: PlayerRow, lang: Lang, t: Texts): string {
     <button class="quiet danger" name="remove" value="${player.id}">${t.remove}</button></div></li>`;
 }
 
-/** One campaign as a table: the game master's seat at the head, everyone else of the group along the sides. */
-function campaignTable(campaign: CampaignView, group: GroupView, lang: Lang, t: Texts): string {
+/** The players a campaign can have: its own group's first, then everybody else's. */
+interface Pool {
+  own: PlayerRow[];
+  others: PlayerRow[];
+}
+
+/** The game master's drop-down: the group's players, and those of other groups below them. */
+function gmOptions(campaign: CampaignView, group: GroupView, pool: Pool, t: Texts): string {
+  const options = (players: PlayerRow[]) =>
+    players
+      .map((p) => `<option value="${p.id}"${p.id === campaign.gm ? ' selected' : ''}>${escapeHtml(p.name)}</option>`)
+      .join('');
+  if (!pool.others.length) return options(pool.own);
+  const own = pool.own.length ? `<optgroup label="${escapeHtml(group.name)}">${options(pool.own)}</optgroup>` : '';
+  return `${own}<optgroup label="${t.otherGroups}">${options(pool.others)}</optgroup>`;
+}
+
+/**
+ * The window that says who plays in a campaign: everyone but its game master, ticked when they do. Its Save is a
+ * button of its own (savePlayers), so ticks left behind by a closed window never go along with the table's Save.
+ */
+function whoPlaysWindow(campaign: CampaignView, group: GroupView, pool: Pool, t: Texts): string {
   const c = campaign.id;
-  const gm = group.players.find((p) => p.id === campaign.gm);
-  const options = group.players
-    .map((p) => `<option value="${p.id}"${p.id === campaign.gm ? ' selected' : ''}>${escapeHtml(p.name)}</option>`)
-    .join('');
-  const others = group.players.filter((p) => p.id !== campaign.gm);
-  const seats = others
+  const ticks = (players: PlayerRow[], label: string) => {
+    const rows = players
+      .filter((p) => p.id !== campaign.gm)
+      .map(
+        (p) =>
+          `<label class="tick"><input type="checkbox" name="players-${c}" value="${p.id}"${
+            campaign.players.includes(p.id) ? ' checked' : ''
+          }>${avatar(p.name)}<b>${escapeHtml(p.name)}</b><span class="box" aria-hidden="true"></span></label>`,
+      );
+    if (!rows.length) return '';
+    // With a single group there is nothing to tell apart, so its name is only read out.
+    const legend = `<legend class="${pool.others.length ? 'l' : 'sr'}">${escapeHtml(label)}</legend>`;
+    return `<fieldset class="ticks">${legend}<div>${rows.join('')}</div></fieldset>`;
+  };
+  return `<div class="who" id="who-${c}" popover role="dialog" aria-labelledby="whoTitle-${c}">
+      <h2 id="whoTitle-${c}">${escapeHtml(t.whoPlays(campaign.name))}</h2><p class="muted">${t.whoPlaysNote}</p>
+      ${ticks(pool.own, group.name)}${ticks(pool.others, t.otherGroups)}
+      <div class="done"><button type="button" popovertarget="who-${c}" popovertargetaction="hide">${t.cancel}</button>
+      <button class="primary" name="savePlayers" value="${c}">${t.save}</button></div></div>`;
+}
+
+/** One campaign as a table: the game master's seat at the head, along the sides only who plays in it. */
+function campaignTable(campaign: CampaignView, group: GroupView, pool: Pool, lang: Lang, t: Texts): string {
+  const c = campaign.id;
+  const everyone = [...pool.own, ...pool.others];
+  const gm = everyone.find((p) => p.id === campaign.gm);
+  const seated = everyone.filter((p) => p.id !== campaign.gm && campaign.players.includes(p.id));
+  const seats = seated
     .map(
       (p) =>
-        `<label class="seat"><input type="checkbox" name="players-${c}" value="${p.id}"${
-          campaign.players.includes(p.id) ? ' checked' : ''
-        }>${avatar(p.name)}${escapeHtml(p.name)}</label>`,
+        `<button type="button" class="seat" popovertarget="who-${c}" aria-label="${escapeHtml(t.changeSeat(p.name))}">${avatar(
+          p.name,
+        )}<span>${escapeHtml(p.name)}</span></button>`,
     )
     .join('');
-  const seated = others.filter((p) => campaign.players.includes(p.id)).length;
-  const board = group.players.length ? seats : `<p class="empty muted">${t.noPlayers}</p>`;
+  const add = `<button type="button" class="seat add" popovertarget="who-${c}"><span class="av" aria-hidden="true">+</span><span>${t.addToTable}</span></button>`;
+  // Nobody but the game master to tick: no window that would be empty.
+  const some = everyone.some((p) => p.id !== campaign.gm);
+  const board = some ? seats + add : `<p class="empty muted">${t.noPlayers}</p>`;
   return `<article class="table"><header><label><span class="sr">${t.campaignName}</span>
       <input class="title" name="name-${c}" value="${escapeHtml(campaign.name)}" maxlength="80" autocomplete="off">
       <small class="num">${escapeHtml(t.items(campaign.items))}</small></label>
       <span class="coins num">${escapeHtml(t.gp(gold(campaign.copper, lang)))}</span></header>
     <div class="board"><label class="head">${avatar(gm?.name ?? '?')}<span class="sr">${t.gm}</span>
-      <select name="gm-${c}"><option value="">${t.nobody}</option>${options}</select></label>${board}</div>
-    <footer><span class="muted">${t.gm}: ${escapeHtml(gm?.name ?? t.nobody)} · ${t.atTable(seated)}</span>
+      <select name="gm-${c}"><option value="">${t.nobody}</option>${gmOptions(campaign, group, pool, t)}</select></label>${board}</div>
+    ${some ? whoPlaysWindow(campaign, group, pool, t) : ''}
+    <footer><span class="muted">${t.gm}: ${escapeHtml(gm?.name ?? t.nobody)} · ${t.atTable(seated.length)}</span>
       <span class="act"><button class="quiet danger" name="removeCampaign" value="${c}">${t.remove}</button>
       <button class="primary" name="saveCampaign" value="${c}">${t.save}</button></span></footer></article>`;
 }
 
-function groupSection(group: GroupView, lang: Lang, t: Texts): string {
+function groupSection(group: GroupView, groups: GroupView[], lang: Lang, t: Texts): string {
   const g = group.id;
-  const tables = group.campaigns.map((campaign) => campaignTable(campaign, group, lang, t)).join('');
+  const pool = { own: group.players, others: groups.flatMap((other) => (other === group ? [] : other.players)) };
+  const tables = group.campaigns.map((campaign) => campaignTable(campaign, group, pool, lang, t)).join('');
+  // With several campaigns the admin says which one: a new player shouldn't land at every table by a forgotten tick.
+  const ticked = group.campaigns.length === 1 ? ' checked' : '';
   const joins = group.campaigns
     .map(
       (c) =>
-        `<label class="chip"><input type="checkbox" name="join-${g}" value="${c.id}" checked>${escapeHtml(c.name)}</label>`,
+        `<label class="chip"><input type="checkbox" name="join-${g}" value="${c.id}"${ticked}>${escapeHtml(c.name)}</label>`,
     )
     .join('');
   const players = group.players.map((p) => playerCard(p, lang, t)).join('');
@@ -556,7 +640,7 @@ export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = B
     <a class="btn" href="/admin">${t.lock}</a></div></header>
     <main class="page">${message}${view.link ? ticket(view.link, lang, t) : ''}${ask}
     <form method="post" action="/admin" id="main"><input type="hidden" name="password" value="${password}">
-      ${view.groups.map((group) => groupSection(group, lang, t)).join('')}
+      ${view.groups.map((group) => groupSection(group, view.groups ?? [], lang, t)).join('')}
       <details class="newGroup"><summary>+ ${t.newGroup}</summary><label for="groupName" class="sr">${t.newGroup}</label>
         <div><input id="groupName" name="groupName" maxlength="80" autocomplete="off" placeholder="${t.name}">
         <button name="action" value="addGroup">${t.add}</button></div></details>
@@ -669,12 +753,12 @@ async function addMembers(db: Queries, pairs: [number, number][]): Promise<void>
   );
 }
 
-/** Players of another group are dropped: a campaign's players come from its own group. */
-async function inGroup(db: Queries, group: number, ids: number[]): Promise<number[]> {
+/** The ids that are players: a page open since before somebody was removed still sends them. */
+async function knownPlayers(db: Queries, ids: number[]): Promise<number[]> {
   if (!ids.length) return [];
   const rows = await db.rows<{ id: number }>(
-    `SELECT id FROM players WHERE (group_id = ? OR group_id IS NULL) AND id IN (${ids.map(() => '?').join(', ')})`,
-    [group, ...ids],
+    `SELECT id FROM players WHERE id IN (${ids.map(() => '?').join(', ')})`,
+    ids,
   );
   return rows.map((row) => row.id);
 }
@@ -694,6 +778,43 @@ async function inviteView(context: Context, playerId: number, name: string, t: T
 
 const nameOf = async (db: Queries, table: 'players' | 'campaigns', id: number) =>
   (await db.rows<{ name: string }>(`SELECT name FROM ${table} WHERE id = ?`, [id]))[0]?.name;
+
+/** Saves a campaign's name and game master; from the window (savePlayers) also who plays in it. */
+async function saveTable(
+  context: Context,
+  form: URLSearchParams,
+  t: Texts,
+  button: 'saveCampaign' | 'savePlayers',
+): Promise<Partial<AdminView>> {
+  const { db } = context;
+  const id = idOf(form.get(button));
+  if (!id) return {};
+  const [campaign] = await db.rows<{ gm_player_id: number | null; gm_plays: number }>(
+    `SELECT c.gm_player_id, EXISTS (SELECT 1 FROM campaign_players cp
+       WHERE cp.campaign_id = c.id AND cp.player_id = c.gm_player_id) AS gm_plays
+     FROM campaigns c WHERE c.id = ?`,
+    [id],
+  );
+  if (!campaign) return {};
+  const name = cleanName(form.get(`name-${id}`), '');
+  if (!name) return { message: t.noName };
+  const [gm = null] = await knownPlayers(db, idsOf(form, `gm-${id}`));
+  const ticked = await knownPlayers(db, idsOf(form, `players-${id}`));
+  // The window has no row for the game master, so the form says nothing about them. Without this, any save dropped a
+  // game master who also played in the campaign (and with it their Lager), and a new game master dropped the old one.
+  // Replaced, they get a seat (the admin can take it away next); kept, their place stays as it was.
+  const old = campaign.gm_player_id;
+  const keeps: [number, number][] = old !== null && (old !== gm || Number(campaign.gm_plays)) ? [[id, old]] : [];
+  await db.transaction(async (tx) => {
+    await tx.change('UPDATE campaigns SET name = ?, gm_player_id = ? WHERE id = ?', [name, gm, id]);
+    if (button === 'saveCampaign') return addMembers(tx, keeps);
+    return withoutLeavers(context, tx, [id], async () => {
+      await tx.change('DELETE FROM campaign_players WHERE campaign_id = ?', [id]);
+      await addMembers(tx, [...ticked.map((player): [number, number] => [id, player]), ...keeps]);
+    });
+  });
+  return { message: t.saved(name) };
+}
 
 /** Each button of the page: its form name, and what it does with the form. */
 const ACTIONS: Record<string, Act> = {
@@ -717,40 +838,9 @@ const ACTIONS: Record<string, Act> = {
     await db.transaction((tx) => addCampaign(tx, group, name, now));
     return {};
   },
-  saveCampaign: async (context, form, t) => {
-    const { db } = context;
-    const id = idOf(form.get('saveCampaign'));
-    const [campaign] = id
-      ? await db.rows<{ group_id: number; gm_player_id: number | null; gm_plays: number }>(
-          `SELECT c.group_id, c.gm_player_id, EXISTS (SELECT 1 FROM campaign_players cp
-             WHERE cp.campaign_id = c.id AND cp.player_id = c.gm_player_id) AS gm_plays
-           FROM campaigns c WHERE c.id = ?`,
-          [id],
-        )
-      : [];
-    if (!id || !campaign) return {};
-    const name = cleanName(form.get(`name-${id}`), '');
-    if (!name) return { message: t.noName };
-    const [gm] = await inGroup(db, campaign.group_id, [idOf(form.get(`gm-${id}`)) ?? 0].filter(Boolean));
-    const ticked = idsOf(form, `players-${id}`);
-    // The page draws no seat for the game master, so the form says nothing about them. Without this, a new game
-    // master dropped the old one out of the campaign (and its Lager), and any save dropped a game master who also
-    // played in it. Replaced, they keep a seat (the admin can untick it next); kept, their place stays as it was.
-    const old = campaign.gm_player_id;
-    if (old !== null && (old !== (gm ?? null) || Number(campaign.gm_plays))) ticked.push(old);
-    const players = await inGroup(db, campaign.group_id, [...new Set(ticked)]);
-    await db.transaction(async (tx) => {
-      await tx.change('UPDATE campaigns SET name = ?, gm_player_id = ? WHERE id = ?', [name, gm ?? null, id]);
-      await withoutLeavers(context, tx, [id], async () => {
-        await tx.change('DELETE FROM campaign_players WHERE campaign_id = ?', [id]);
-        await addMembers(
-          tx,
-          players.map((player) => [id, player]),
-        );
-      });
-    });
-    return { message: t.saved(name) };
-  },
+  // The table's own Save: the name and the game master. Who else plays is savePlayers' (whoPlaysWindow says why).
+  saveCampaign: (context, form, t) => saveTable(context, form, t, 'saveCampaign'),
+  savePlayers: (context, form, t) => saveTable(context, form, t, 'savePlayers'),
   removeCampaign: async ({ db }, form) => {
     const id = idOf(form.get('removeCampaign'));
     const name = id ? await nameOf(db, 'campaigns', id) : undefined;

@@ -36,34 +36,34 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
   that version is a new one does the page read the Lager itself. `GET /offers` and `GET /turns` stay for pages opened
   before the app was updated.
 
-| Route                           | Body                       | Answer                                                              |
-| ------------------------------- | -------------------------- | ------------------------------------------------------------------- |
-| `GET /health`                   |                            | `runner`, `uptime`, `commit`, `built`, `database`: no login needed  |
-| `POST /login`                   | `{code, device}`           | `{token, player, device}`; `401` wrong code, `429` waiting          |
-| `POST /join`                    | `{invite, device}`         | `{code, token, player, device, campaigns}`; `401` bad invite        |
-| `GET /campaigns`                |                            | `{campaigns: [{id, name, group, gm, leads, players}]}`              |
-| `GET /devices`                  |                            | `{player, devices: [{id, name, lastSeen, current}]}`                |
-| `DELETE /devices/:id`           |                            | `204`: that device is signed out ("Forget this device")             |
-| `GET /characters`               |                            | `{characters: [{id, version, deleted, meta, lease, …}]}`            |
-| `GET /characters/:id`           |                            | the same, plus `data`                                               |
-| `PUT /characters/:id`           | `{version, meta, data}`    | `{version, updated}`; `409` newer version, `423` held               |
-| `DELETE /characters/:id`        | `{version}`                | `{version, updated}`                                                |
-| `POST /characters/:id/lease`    | `{takeOver?}`              | `{since, until}`; `423` with `lease` when held elsewhere            |
-| `DELETE /characters/:id/lease`  |                            | `204`                                                               |
-| `GET /lager?campaign=c&since=n` |                            | campaign c's Lager; only `{version}` while it is still at n         |
-| `POST /lager`                   | `{campaign, ops, request}` | the Lager after the ops; `400` with the bad op's `index`            |
-| `GET /news?lager=c`             |                            | `{offers, turns, lager}`: the two below, and the Lager's version    |
-| `GET /offers`                   |                            | `{offers}`: running hand-outs, and those ended in the last hour     |
-| `POST /offers`                  | `{campaign, name, …, to?}` | the offer; GM only (`403`); `to`: one player; `request`: made once  |
-| `POST /offers/:id/answer`       | `{want}`                   | the offer; `409` once it isn't open                                 |
-| `POST /offers/:id/roll`         |                            | the offer with this player's d20, rolled here; once per round       |
-| `POST /offers/:id/decide`       | `{winner}` or `{roll}` …   | a winner, a roll-off, `{lager}` or `{cancel}` (once won too); GM    |
-| `POST /offers/:id/taken`        | `{place, name?}`           | the offer, taken; the Lager lists it with that character, once      |
-| `GET /turns`                    |                            | `{turns}`: where this player has the turn or is next (2 h at most)  |
-| `PUT /turns/:campaign`          | `{round, now, nowName, …}` | `{}`; GM only (`403`); `now`/`next`: the campaign's players or null |
-| `DELETE /turns/:campaign`       |                            | `{}`; GM only: the fight ended, the players' bars go                |
-| `GET`, `POST /admin`            | the form                   | the admin page                                                      |
-| `GET /admin/fonts/:name.woff2`  |                            | the admin page's letters (bundled)                                  |
+| Route                           | Body                       | Answer                                                                                                                        |
+| ------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                   |                            | `runner`, `uptime`, `commit`, `built`, `database`: no login needed                                                            |
+| `POST /login`                   | `{code, device}`           | `{token, player, device}`; `401` wrong code, `429` waiting                                                                    |
+| `POST /join`                    | `{invite, device}`         | `{code, token, player, device, campaigns}`; `401` bad invite                                                                  |
+| `GET /campaigns`                |                            | `{campaigns: [{id, name, group, gm, leads, players, characters?}]}`; `characters` (`{name, player}`) only for its game master |
+| `GET /devices`                  |                            | `{player, devices: [{id, name, lastSeen, current}]}`                                                                          |
+| `DELETE /devices/:id`           |                            | `204`: that device is signed out ("Forget this device")                                                                       |
+| `GET /characters`               |                            | `{characters: [{id, version, deleted, meta, lease, …}]}`                                                                      |
+| `GET /characters/:id`           |                            | the same, plus `data`                                                                                                         |
+| `PUT /characters/:id`           | `{version, meta, data}`    | `{version, updated}`; `409` newer version, `423` held                                                                         |
+| `DELETE /characters/:id`        | `{version}`                | `{version, updated}`                                                                                                          |
+| `POST /characters/:id/lease`    | `{takeOver?}`              | `{since, until}`; `423` with `lease` when held elsewhere                                                                      |
+| `DELETE /characters/:id/lease`  |                            | `204`                                                                                                                         |
+| `GET /lager?campaign=c&since=n` |                            | campaign c's Lager; only `{version}` while it is still at n                                                                   |
+| `POST /lager`                   | `{campaign, ops, request}` | the Lager after the ops; `400` with the bad op's `index`                                                                      |
+| `GET /news?lager=c`             |                            | `{offers, turns, lager}`: the two below, and the Lager's version                                                              |
+| `GET /offers`                   |                            | `{offers}`: running hand-outs, and those ended in the last hour                                                               |
+| `POST /offers`                  | `{campaign, name, …, to?}` | the offer; GM only (`403`); `to`: one player; `request`: made once                                                            |
+| `POST /offers/:id/answer`       | `{want}`                   | the offer; `409` once it isn't open                                                                                           |
+| `POST /offers/:id/roll`         |                            | the offer with this player's d20, rolled here; once per round                                                                 |
+| `POST /offers/:id/decide`       | `{winner}` or `{roll}` …   | a winner, a roll-off, `{lager}` or `{cancel}` (once won too); GM                                                              |
+| `POST /offers/:id/taken`        | `{place, name?}`           | the offer, taken; the Lager lists it with that character, once                                                                |
+| `GET /turns`                    |                            | `{turns}`: where this player has the turn or is next (2 h at most)                                                            |
+| `PUT /turns/:campaign`          | `{round, now, nowName, …}` | `{}`; GM only (`403`); `now`/`next`: the campaign's players or null                                                           |
+| `DELETE /turns/:campaign`       |                            | `{}`; GM only: the fight ended, the players' bars go                                                                          |
+| `GET`, `POST /admin`            | the form                   | the admin page                                                                                                                |
+| `GET /admin/fonts/:name.woff2`  |                            | the admin page's letters (bundled)                                                                                            |
 
 All but `/health`, `/login`, `/join` and `/admin` need `Authorization: Bearer <token>`. Errors are `{error: "…"}`. Paths may
 also start with `/api`.
@@ -100,7 +100,9 @@ Environment variables the service reads:
    (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`): the limit on wrong codes counts per
    address.
 7. **Players:** open `https://sync.example.org/admin` and type the admin password. Each campaign is drawn as a
-   table: pick its game master at the head and tick the players who sit at it; each campaign has its own Lager.
+   table with only the people who play in it: pick its game master at the head, and tick the players in the window
+   that "Add player" (or any seat) opens. Players of other groups can join too, with the code they already have.
+   Each campaign has its own Lager.
    "Invite a player" makes an invite link, shown once: the player opens it, and the app makes their code on their
    own device (the admin never sees it). The link works once, for 7 days. "New link" does the same for a lost code
    and signs out all their devices once it is used. "Remove" asks once more, then deletes the player with their

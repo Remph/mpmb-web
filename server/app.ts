@@ -6,7 +6,8 @@
 //   POST   /login                     {code, device} -> {token, player, device}
 //   POST   /invite                    {invite} -> {player, expires, campaigns}: what a link is for; no login
 //   POST   /join                      {invite, device} -> {code, token, player, device, campaigns}; no login
-//   GET    /campaigns                 where the player plays or leads, with each campaign's players
+//   GET    /campaigns                 where the player plays or leads, with each campaign's players; for its game master
+//                                     also the characters: their names and who plays them
 //   GET    /devices                   the player's devices
 //   DELETE /devices/:id               forget a device
 //   GET    /characters                the player's characters, without their data
@@ -35,7 +36,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
 import { adminFont } from './admin-fonts.ts';
 import { forgetOldTries } from './attempts.ts';
-import { campaignFor, campaignParam, campaigns, invitePreview, join } from './campaigns.ts';
+import { campaignFor, campaignParam, campaignsWithCast, invitePreview, join } from './campaigns.ts';
 import { endTurns, myTurns, sendTurn } from './turns.ts';
 import { news } from './news.ts';
 import { answerOffer, decideOffer, listOffers, makeOffer, rollOffer, takeOffer } from './offers.ts';
@@ -86,8 +87,10 @@ export const SWEEP_EVERY_MS = MS_PER_HOUR;
 const MIB = 1_048_576;
 const BODY_MIB = 12;
 const BODY_LIMIT = BODY_MIB * MIB;
-/** The admin form is a few short fields; a /login body is a code and a device name. */
+/** A /login body is a code and a device name. */
 const FORM_LIMIT = 4096;
+/** The admin form sends every name on the page and a tick for each player at each table. */
+const ADMIN_FORM_LIMIT = 16_384;
 
 const FONT_SUFFIX = '.woff2';
 /** Paths may start with /api, in case the service ends up mounted under it. */
@@ -164,7 +167,7 @@ async function signedIn(context: Context, device: Device, req: IncomingMessage, 
     if (!Number.isSafeInteger(number)) throw new Refusal(BAD_REQUEST, 'bad id');
     return forgetDevice(context, device, number);
   }
-  if (what === 'campaigns' && id === undefined && method === 'GET') return campaigns(context, device);
+  if (what === 'campaigns' && id === undefined && method === 'GET') return campaignsWithCast(context, device);
   if (what === 'lager' && id === undefined && method === 'GET') {
     const campaign = await campaignFor(context, device, campaignParam(queryOf(req.url, 'campaign')));
     return readLager(context, campaign, sinceOf(req.url));
@@ -253,7 +256,7 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
   async function admin(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const lang = langOf(req.headers['accept-language']);
     if (req.method !== 'POST') return sendHtml(res, OK, adminPage(lang), ADMIN_HEADERS);
-    const form = new URLSearchParams(await readText(req, FORM_LIMIT));
+    const form = new URLSearchParams(await readText(req, ADMIN_FORM_LIMIT));
     if (!db) return sendHtml(res, OK, adminPage(lang, noDatabaseView(lang)), ADMIN_HEADERS);
     await ready();
     await maybeForget(db, clock());

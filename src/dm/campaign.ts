@@ -3,6 +3,7 @@
 // numbers for ids: those say who gets hand-outs and "Your turn", these say what the game master prepares.
 import { partyFrom, type Encounter } from './encounter.ts';
 import type { DmSession } from './session.ts';
+import type { CastMember } from '../sync/api.ts';
 
 /** A new encounter starts with the whole party in it, or with nobody. */
 export type PartyStart = 'all' | 'none';
@@ -12,11 +13,31 @@ export interface DmCampaign {
   id: string;
   /** Empty until the game master gives it one: the screens then say "My campaign" in the language on screen. */
   name: string;
-  /** The characters' names, typed in by the game master. */
+  /** The characters' names typed in by the game master. Those from Sync aren't in here (partyMembers). */
   party: string[];
+  /**
+   * The sync service's campaign that the party's characters come from, next to the typed names; none for a party of
+   * typed names only. The name is for when the service can't be asked.
+   */
+  sync?: SyncLink;
+  /** Characters from Sync the game master took out of the party, by name. */
+  out?: string[];
   start: PartyStart;
   /** When it was made (ISO): the campaigns are listed in this order. */
   created: string;
+}
+
+export interface SyncLink {
+  id: number;
+  name: string;
+}
+
+/** One character of a party: typed in (player is null), or from Sync. */
+export interface PartyMember {
+  name: string;
+  player: string | null;
+  /** From Sync, but taken out of the party. */
+  out: boolean;
 }
 
 /**
@@ -58,11 +79,48 @@ export function withPlayers(party: EncounterParty, names: readonly string[], on:
   return { ...party, except: asStarted ? rest : [...rest, ...names] };
 }
 
+/**
+ * The party's list, each name once: the characters from Sync, then the typed names. A name that is both is the one from
+ * Sync.
+ */
+export function partyMembers(campaign: DmCampaign, cast: readonly CastMember[]): PartyMember[] {
+  const fromSync = campaign.sync ? cast.filter(({ name }, at) => cast.findIndex((c) => c.name === name) === at) : [];
+  return [
+    ...fromSync.map(({ name, player }) => ({ name, player, out: campaign.out?.includes(name) ?? false })),
+    ...campaign.party
+      .filter((name) => !fromSync.some((c) => c.name === name))
+      .map((name) => ({ name, player: null, out: false })),
+  ];
+}
+
+/** The names of everyone in the party. */
+export const partyNames = (campaign: DmCampaign, cast: readonly CastMember[]): string[] =>
+  partyMembers(campaign, cast)
+    .filter((member) => !member.out)
+    .map((member) => member.name);
+
+/** The campaign with its characters from one of the sync service's campaigns, or with typed names only (null). */
+export function withSync(campaign: DmCampaign, link: SyncLink | null): DmCampaign {
+  const { sync: _sync, out: _out, ...rest } = campaign;
+  return link ? { ...rest, sync: { id: link.id, name: link.name } } : rest;
+}
+
+/** The campaign with a character from Sync taken out of its party, or back in it. */
+export function withOut(campaign: DmCampaign, name: string, out: boolean): DmCampaign {
+  const others = (campaign.out ?? []).filter((other) => other !== name);
+  return { ...campaign, out: out ? [...others, name] : others };
+}
+
 /** The campaign with the names typed ("Mira, Besk") added to its party, each once. */
-export const withNames = (campaign: DmCampaign, typed: string): DmCampaign => ({
-  ...campaign,
-  party: [...new Set([...campaign.party, ...partyFrom(typed)])],
-});
+export function withNames(campaign: DmCampaign, typed: string): DmCampaign {
+  const names = partyFrom(typed);
+  return {
+    ...campaign,
+    party: [...new Set([...campaign.party, ...names])],
+    // Typed again after it was taken out: it is wanted after all.
+    ...(campaign.out ? { out: campaign.out.filter((name) => !names.includes(name)) } : {}),
+  };
+}
 
 export const withoutName = (campaign: DmCampaign, name: string): DmCampaign => ({
   ...campaign,
@@ -77,5 +135,6 @@ export const isUntouched = (
 ): boolean =>
   !campaign.name &&
   !campaign.party.length &&
+  !campaign.sync &&
   campaign.start === 'all' &&
   ![...encounters, ...sessions].some((item) => item.campaignId === campaign.id);
