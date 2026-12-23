@@ -230,22 +230,58 @@ describe('the admin page', () => {
     expect(page).toContain('No players in this group yet.');
   });
 
-  it('seats the group at each campaign table, the game master at its head', () => {
-    const player = (id: number, name: string) => ({ id, name, devices: 1, characters: 1, last_seen: null });
-    const campaign = { id: 7, name: 'Ash', gm: 1, players: [2], items: 3, copper: 127650 };
+  const player = (id: number, name: string) => ({ id, name, devices: 1, characters: 1, last_seen: null });
+  const table = (id: number, name: string, gm: number | null, players: number[]) => {
+    return { id, name, gm, players, items: 3, copper: 127650 };
+  };
+
+  it('seats only who plays in a campaign, the game master at its head', () => {
     const page = adminPage('de', {
       groups: [
-        { id: 1, name: 'G', campaigns: [campaign], players: [player(1, 'Ada'), player(2, 'Bo'), player(3, 'Cy')] },
+        {
+          id: 1,
+          name: 'G',
+          campaigns: [table(7, 'Ash', 1, [1, 2])],
+          players: [player(1, 'Ada'), player(2, 'Bo'), player(3, 'Cy')],
+        },
       ],
       password: 'pw',
     });
-    // The game master is chosen at the head, not offered a seat as well.
-    expect(page).toContain('<option value="1" selected>Ada</option>');
-    expect(page).not.toContain('name="players-7" value="1"');
-    expect(page).toContain('name="players-7" value="2" checked');
-    expect(page).toMatch(/name="players-7" value="3">/);
+    const board = page.slice(page.indexOf('class="board"'), page.indexOf('id="who-7"'));
+    expect(board).toContain('<option value="1" selected>Ada</option>');
+    expect(board).toContain('aria-label="Bo, ändern, wer spielt"');
+    expect(board).not.toContain('aria-label="Cy');
+    // The window offers everyone but the game master, ticked when they play.
+    const who = page.slice(page.indexOf('id="who-7"'), page.indexOf('<footer>'));
+    expect(who).not.toContain('value="1"');
+    expect(who).toContain('name="players-7" value="2" checked');
+    expect(who).toMatch(/name="players-7" value="3">/);
     expect(page).toContain('1.276,5 GM');
     expect(page).toContain('Spielleitung: Ada · 1 am Tisch');
+    // A single group: nobody "from other groups".
+    expect(page).not.toContain('Aus anderen Gruppen');
+  });
+
+  it('offers players of other groups too, as players and as game master', () => {
+    const page = adminPage('en', {
+      groups: [
+        { id: 1, name: 'Thursday', campaigns: [table(7, 'Ash', null, [4])], players: [player(1, 'Ada')] },
+        { id: 2, name: 'Office', campaigns: [], players: [player(4, 'Dee')] },
+      ],
+      password: 'pw',
+    });
+    expect(page).toContain('aria-label="Dee, change who plays"');
+    expect(page).toContain('<optgroup label="From other groups"><option value="4">Dee</option></optgroup>');
+    const who = page.slice(page.indexOf('id="who-7"'), page.indexOf('<footer>'));
+    expect(who.indexOf('Ada')).toBeLessThan(who.indexOf('From other groups'));
+    expect(who.indexOf('From other groups')).toBeLessThan(who.indexOf('Dee'));
+  });
+
+  it('ticks a new player’s campaign only when the group has a single one', () => {
+    const page = (campaigns: ReturnType<typeof table>[]) =>
+      adminPage('en', { groups: [{ id: 1, name: 'G', campaigns, players: [] }], password: 'pw' });
+    expect(page([table(7, 'Ash', null, [])])).toContain('name="join-1" value="7" checked');
+    expect(page([table(7, 'Ash', null, []), table(8, 'Elm', null, [])])).not.toMatch(/name="join-1"[^>]*checked/);
   });
 
   it('makes invite links only to an http(s) app address', () => {

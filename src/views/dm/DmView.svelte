@@ -1,10 +1,11 @@
 <!--
-  The game master's area: its own top bar and places, on the game master's device only. Nothing from the players'
-  sheets comes in here. A script of its own, loaded the first time the area opens (App.svelte), with the monsters that
+  The game master's area: its own top bar and places, on the game master's device only. From the players'
+  sheets only the characters' names come in here, with who plays them. A script of its own, loaded the first time the area opens (App.svelte), with the monsters that
   come with the app.
   Places: the session (the open campaign and its sessions), the fight, the encounters and the monsters.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { Lang } from '../../i18n.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
@@ -19,6 +20,7 @@
   import { ABOUT, dmHref, dmPlace, type DmPlace } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { dmTexts } from '../../dm/texts.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import { inUnits } from '../../dm/units.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import EncountersPage from './EncountersPage.svelte';
@@ -53,6 +55,25 @@
   encounters.load();
   monsterPictures.load();
   const find = (id: string): Monster | undefined => monsters.find((m) => m.id === id);
+
+  /*
+   * The characters from Sync: asked for when the area, one of its places or its tab comes up, not on a timer, and not
+   * again within a few seconds of the last time.
+   */
+  const ASK_AGAIN_MS = 10_000;
+  let asked = Number.NEGATIVE_INFINITY;
+  function askSync() {
+    if (!campaigns || document.visibilityState === 'hidden' || Date.now() - asked < ASK_AGAIN_MS) return;
+    asked = Date.now();
+    void campaigns.refresh();
+  }
+  $effect(() => {
+    if (place.place === 'session' || place.place === 'encounters') untrack(askSync);
+  });
+  $effect(() => {
+    const list = campaigns?.list;
+    if (list) untrack(() => syncParty.take(list));
+  });
 
   /** For a new or changed monster: the monster it starts from, its text and where Cancel goes. */
   const editing = $derived.by(() => {
@@ -113,6 +134,8 @@
   const onMonsters = $derived(place.place === 'monsters' || place.place === 'new' || place.place === 'edit');
 </script>
 
+<svelte:document onvisibilitychange={askSync} />
+
 <header class="top">
   <a class="back" href="#/">← {d.back}</a>
   <div class="who">
@@ -131,7 +154,7 @@
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
   {#if place.place === 'session'}
-    <SessionPage session={place.session} part={place.part} {find} {d} {lang} />
+    <SessionPage session={place.session} part={place.part} {find} {campaigns} {d} {lang} />
   {:else if place.place === 'fight'}
     <FightScreen {find} {lager} {offers} {campaigns} {turns} {d} locale={lang} />
   {:else if place.place === 'encounters'}

@@ -132,6 +132,7 @@ describe('the campaign file', () => {
       sessions: [session, about],
       party: null,
       pictures: {},
+      characters: [],
       skipped: 0,
     });
   });
@@ -166,6 +167,7 @@ describe('the campaign file', () => {
       sessions: [],
       party: ['Ana'],
       pictures: {},
+      characters: [],
       skipped: 0,
     });
   });
@@ -231,6 +233,7 @@ describe('the campaign file', () => {
       sessions: [],
       party: null,
       pictures: {},
+      characters: [],
       skipped: 0,
     });
   });
@@ -286,6 +289,7 @@ describe('the campaign file', () => {
       sessions: [],
       party: ['Ana', 'Bo', 'Cyra', 'Dax'],
       pictures: {},
+      characters: [],
       skipped: 0,
     });
   });
@@ -317,8 +321,36 @@ describe('the campaign file', () => {
     ).toEqual([water]);
   });
 
-  it('is refused by an app that would drop its phases without a word', () => {
-    expect(JSON.parse(fileText(CAMPAIGN, [mill], [], []))).toMatchObject({ version: 7 });
+  it('is refused by an app that would drop its characters from Sync without a word', () => {
+    expect(JSON.parse(fileText(CAMPAIGN, [mill], [], []))).toMatchObject({ version: 8 });
+  });
+
+  it('carries the link to Sync with the names last heard, also ones with a comma', () => {
+    const linked = { ...CAMPAIGN, sync: { id: 3, name: 'Ashfall' }, out: ['Pip, the Small'] };
+    const cast = [
+      { name: 'Wren, the Bold', player: 'Bram' },
+      { name: 'Pip, the Small', player: 'Cora' },
+    ];
+    const without = { ...mill, party: { start: 'all' as const, except: ['Wren, the Bold'] } };
+    expect(readFile(fileText(linked, [without], [], [], {}, cast))).toMatchObject({
+      campaign: linked,
+      encounters: [without],
+      characters: cast,
+      skipped: 0,
+    });
+    // Names a campaign doesn't take from Sync stay out of its file.
+    expect(readFile(fileText(CAMPAIGN, [mill], [], [], {}, cast))).toMatchObject({ characters: [] });
+  });
+
+  it('reads a broken link to Sync as none', () => {
+    const file = (more: object) =>
+      readFile(JSON.stringify({ format: 'mpmb-web-dm', version: 8, campaign: { ...CAMPAIGN, ...more } }));
+    ['3', { id: '3' }, { id: -1 }, { id: 1.5 }, null].forEach((sync) => {
+      const read = file({ sync, out: ['Pip'] });
+      expect(read).toMatchObject({ campaign: CAMPAIGN });
+      expect(typeof read === 'string' ? null : read.campaign).not.toHaveProperty('sync');
+    });
+    expect(file({ sync: { id: 3 }, out: 'Pip' })).toMatchObject({ campaign: { sync: { id: 3, name: '' } } });
   });
 
   it('carries a monster’s phases, and reads broken ones safely', () => {

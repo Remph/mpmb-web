@@ -8,6 +8,7 @@
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import SwitchTrack from '../SwitchTrack.svelte';
   import TypeNames from './TypeNames.svelte';
 
@@ -19,6 +20,8 @@
 
   let { encounter, campaign, d }: Props = $props();
 
+  const party = $derived(syncParty.members(campaign).filter((member) => !member.out));
+
   const set = (names: string[], on: boolean) =>
     encounters.save({ ...encounter, party: withPlayers(encounter.party, names, on) });
 
@@ -29,19 +32,22 @@
 </script>
 
 <TypeNames title={campaignName(campaign, d)} level="h3" {d} onadd={add} />
-{#if campaign.party.length}
+{#if party.length}
   <ul>
-    {#each campaign.party as name (name)}
+    {#each party as { name, player } (name)}
       {@const on = isIn(encounter.party, name)}
       <li>
         <button type="button" role="switch" aria-checked={on} onclick={() => set([name], !on)}>
-          <span class="name">{name}</span><SwitchTrack {on} />
+          <span class="who">
+            <span class="name">{name}</span>{#if player}<small>{player}</small>{/if}
+          </span>
+          <SwitchTrack {on} />
         </button>
       </li>
     {/each}
   </ul>
 {:else}
-  <p class="hint">{d.partyNone}</p>
+  <p class="hint">{campaign.sync ? d.syncEmpty : d.partyNone}</p>
 {/if}
 <p class="hint">
   {encounter.party.start === 'all' ? d.inFromStart : d.outFromStart}
@@ -77,6 +83,18 @@
   /* The track keeps its width beside a long name. */
   button > :global(.track) {
     flex: none;
+  }
+
+  .who {
+    display: grid;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  small {
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
   }
 
   .name {

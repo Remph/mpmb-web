@@ -116,6 +116,8 @@ export class FakeSync {
   readonly characters = new Map<number, Map<string, FakeCharacter>>();
   /** Every request, for tests that count them ("PUT /characters/abc"). */
   readonly log: string[] = [];
+  /** False: a service from before it named a campaign's characters to its game master. */
+  namesCharacters = true;
   /** While true, every request fails as if the network were down. */
   offline = false;
   /**
@@ -202,6 +204,25 @@ export class FakeSync {
       leads: c.gm === player,
       players: c.players.map(nameOf).sort(),
     }));
+  }
+
+  /** GET /campaigns: the list, with the characters in each campaign the player leads (server/campaigns.ts castOf). */
+  private withCast(player: number) {
+    return this.campaignList(player).map((campaign) => {
+      if (!campaign.leads || !this.namesCharacters) return campaign;
+      const characters = this.players
+        .filter((p) => p.id !== player && campaign.players.includes(p.name))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .flatMap((p) =>
+          [...(this.characters.get(p.id)?.values() ?? [])]
+            .filter((c) => !c.deleted)
+            .map((c) => c.meta as { name?: string; campaign?: number | 'none' })
+            .filter((meta) => meta.name && (meta.campaign ?? this.campaignsOf(p.id)[0]?.id) === campaign.id)
+            .map((meta) => ({ name: meta.name!, player: p.name }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        );
+      return { ...campaign, characters };
+    });
   }
 
   private newDevice(player: number, name: unknown): FakeDevice {
@@ -320,7 +341,7 @@ export class FakeSync {
     if (method === 'POST' && path === '/join') return this.join(input);
     const device = this.deviceOf(headers);
     if (!device) return refuse(UNAUTHORIZED, 'signed out');
-    if (method === 'GET' && path === '/campaigns') return answer(OK, { campaigns: this.campaignList(device.player) });
+    if (method === 'GET' && path === '/campaigns') return answer(OK, { campaigns: this.withCast(device.player) });
     const mine = this.characters.get(device.player) ?? new Map<string, FakeCharacter>();
     this.characters.set(device.player, mine);
 

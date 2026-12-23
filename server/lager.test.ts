@@ -567,7 +567,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     expect((await call('GET', `/lager?campaign=${id}`, undefined, aria)).status).toBe(FORBIDDEN);
   });
 
-  it('saves a campaign’s game master and players from the group only', async () => {
+  it('seats players of other groups too, but nobody who doesn’t exist', async () => {
     await admin({ action: 'addGroup', groupName: 'Other table' });
     await player('Aria');
     const [aria] = await db.rows<{ id: number }>("SELECT id FROM players WHERE name = 'Aria'");
@@ -576,12 +576,13 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     );
     const form = new URLSearchParams({
       password: ADMIN,
-      saveCampaign: '1',
+      savePlayers: '1',
       'name-1': 'Ashfall',
       'gm-1': String(aria?.id),
     });
     form.append('players-1', String(outsider.insertId));
     form.append('players-1', String(aria?.id));
+    form.append('players-1', '9999');
     await fetch(`${base}/admin`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en' },
@@ -590,8 +591,9 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     expect(await db.rows('SELECT name, gm_player_id FROM campaigns WHERE id = 1')).toEqual([
       { name: 'Ashfall', gm_player_id: aria?.id },
     ]);
-    expect(await db.rows('SELECT player_id FROM campaign_players WHERE campaign_id = 1')).toEqual([
+    expect(await db.rows('SELECT player_id FROM campaign_players WHERE campaign_id = 1 ORDER BY player_id')).toEqual([
       { player_id: aria?.id },
+      { player_id: outsider.insertId },
     ]);
   });
 
@@ -600,8 +602,8 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     await player('Bren');
     const ids = await db.rows<{ id: number; name: string }>('SELECT id, name FROM players ORDER BY name');
     const [aria, bren] = ids.map((row) => String(row.id));
-    const save = (gm: string, seats: string[]) => {
-      const form = new URLSearchParams({ password: ADMIN, saveCampaign: '1', 'name-1': 'Campaign', 'gm-1': gm });
+    const save = (gm: string, seats: string[], button = 'savePlayers') => {
+      const form = new URLSearchParams({ password: ADMIN, [button]: '1', 'name-1': 'Campaign', 'gm-1': gm });
       seats.forEach((seat) => form.append('players-1', seat));
       return fetch(`${base}/admin`, {
         method: 'POST',
@@ -624,6 +626,15 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     expect(await seated()).toEqual([aria, bren]);
     // Nobody leads any more: Bren gets his seat back.
     await save('', [aria ?? '']);
+    expect(await seated()).toEqual([aria, bren]);
+    // The table's own Save doesn't touch the seats, whatever a window closed without saving left ticked ...
+    await save('', [aria ?? ''], 'saveCampaign');
+    expect(await seated()).toEqual([aria, bren]);
+    // ... but a game master replaced there keeps a place as well.
+    await save(bren ?? '', [], 'savePlayers');
+    await save(aria ?? '', [], 'savePlayers');
+    expect(await seated()).toEqual([bren]);
+    await save(bren ?? '', [], 'saveCampaign');
     expect(await seated()).toEqual([aria, bren]);
   });
 
