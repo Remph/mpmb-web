@@ -97,6 +97,32 @@ test('limited uses are dots: each creature its own, legendary actions back on it
   await expect(page.locator('.block .legendary h3')).toContainText('3 a round');
 });
 
+test('a pasted monster has its dots: spells that share their uses, boxes of its own with one name', async ({
+  page,
+}) => {
+  await page.goto('./#/dm/monsters');
+  await page.getByRole('button', { name: '+ New monster' }).click();
+  await page
+    .locator('textarea')
+    .first()
+    .fill(
+      [
+        'Fog Seer\nMedium Humanoid, CR 5\nAC 14, HP 60 (8d8+24), Speed 9 m, Initiative +2',
+        'Traits\nInnate Spellcasting. It casts these spells.\n2/Day: *Fly*, Light, Fog Cloud',
+        'Phase One\nNova (1/Day). 10 (3d6) fire damage.',
+        'Phase Two\nNova (1/Day). 20 (6d6) fire damage.',
+      ].join('\n\n'),
+    );
+  await page.getByRole('button', { name: 'Save monster' }).click();
+  await prepare(page, ['Fog Seer']);
+  await begin(page, { Ana: '20', 'Fog Seer': '15', Bo: '5' });
+
+  await expect(dots(page, '2/day').getByRole('button')).toHaveCount(2);
+  await expect(page.locator('.spell')).toHaveText(['Fly,', 'Light,', 'Fog Cloud']);
+  await dots(page, 'Nova').first().getByRole('button').click();
+  await expect(used(page, 'Nova')).toHaveCount(1);
+});
+
 test('terrain comes up on its count, takes no turn, and stays until it is done', async ({ page }) => {
   await prepare(page, ['Wolf']);
   await page.getByRole('button', { name: '+ Add terrain' }).click();
@@ -177,7 +203,9 @@ test('a row taken out while the cursor is still in it stays out, and the fight h
 
   await page.getByRole('button', { name: '+ Add terrain' }).click();
   await terrain.getByLabel('What', { exact: true }).fill('Wind');
+  // The number is the box the cursor stays in.
+  await terrain.getByLabel('Initiative').fill('7');
   await tapOnly(page.getByRole('button', { name: 'Start the fight' }));
   await page.getByRole('dialog', { name: 'Initiative' }).getByRole('button', { name: 'Begin round 1' }).click();
-  await expect(page.locator('.order .terrain')).toContainText('Wind');
+  await expect(page.locator('.order .terrain')).toHaveText(/7.*Wind/s);
 });

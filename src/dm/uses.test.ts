@@ -6,7 +6,7 @@ import { legendaryUses, listUses, rechargeText, rollD6, usedOf, usesOf } from '.
 import file from './data/srd-creatures.json';
 
 const srd = file as unknown as Monster[];
-const named = (name: string) => usesOf('actions', { name, text: '' });
+const named = (name: string) => usesOf({ kind: 'actions' }, { name, text: '' });
 
 describe('uses in an ability’s name', () => {
   it.each([
@@ -16,6 +16,9 @@ describe('uses in an ability’s name', () => {
     ['Rock (Recharge 6)', { name: 'Rock', total: 1, start: 0, recharge: 6 }],
     ['Feuerodem (Aufladung 5–6)', { name: 'Feuerodem', total: 1, start: 0, recharge: 5 }],
     ['Legendäre Resistenz (3/Tag)', { name: 'Legendäre Resistenz', total: 3, start: 0, recharge: null }],
+    ['Bite (Bat Form Only; Recharge 5–6)', { name: 'Bite', total: 1, start: 0, recharge: 5 }],
+    ['Charm (Human Form Only, 2/Day)', { name: 'Charm', total: 2, start: 0, recharge: null }],
+    ['Nebel (Aufladung nach einer langen Rast)', { name: 'Nebel', total: 1, start: 0, recharge: null }],
     ['Phantasms (Recharge after a Short or Long Rest)', { name: 'Phantasms', total: 1, start: 0, recharge: null }],
   ])('%s', (name, uses) => {
     expect(named(name)).toMatchObject(uses);
@@ -23,6 +26,7 @@ describe('uses in an ability’s name', () => {
 
   it('counts the one more in its lair, which starts as used', () => {
     expect(named('Legendary Resistance (3/Day, or 4/Day in Lair)')).toMatchObject({ total: 4, start: 1 });
+    expect(named('Legendary Resistance (3/Day, 4/Day in Lair)')).toMatchObject({ total: 4, start: 1 });
     expect(named('Legendäre Resistenz (3/Tag oder 4/Tag im Hort)')).toMatchObject({ total: 4, start: 1 });
   });
 
@@ -35,7 +39,15 @@ describe('uses in an ability’s name', () => {
 
   it('keeps abilities of one name in two boxes apart', () => {
     const entry = { name: 'Howl (1/Day)', text: '' };
-    expect(usesOf('actions', entry)?.key).not.toBe(usesOf('bonus', entry)?.key);
+    expect(usesOf({ kind: 'actions' }, entry)?.key).not.toBe(usesOf({ kind: 'bonus' }, entry)?.key);
+  });
+});
+
+describe('uses in boxes of the monster’s own', () => {
+  it('are told by the box’s title', () => {
+    const nova = { name: 'Nova (1/Day)', text: '' };
+    const keyIn = (title: string) => usesOf({ kind: 'other', title }, nova)?.key;
+    expect(keyIn('Phase One')).not.toBe(keyIn('Phase Two'));
   });
 });
 
@@ -43,7 +55,7 @@ describe('uses of the spells in a list', () => {
   const entry = { name: 'Spellcasting', text: '' };
 
   it('gives each spell of "Each" its own', () => {
-    const list = listUses('actions', entry, '- **2/Day Each:** Fly, Animal Shapes (level 9, two targets)');
+    const list = listUses({ kind: 'actions' }, entry, '- **2/Day Each:** Fly, Animal Shapes (level 9, two targets)');
     expect(list?.lead).toBe('- **2/Day Each:** ');
     expect(list?.shared).toBeNull();
     expect(list?.spells.map((s) => [s.text, s.uses?.total])).toEqual([
@@ -54,38 +66,63 @@ describe('uses of the spells in a list', () => {
   });
 
   it('reads a pasted line too, a German one, and one spell without "Each"', () => {
-    expect(listUses('traits', entry, '3/day each: charm person, dream.')?.spells.map((s) => s.uses?.name)).toEqual([
-      'charm person',
-      'dream',
-    ]);
-    expect(listUses('traits', entry, '1/Tag jeweils: Fliegen, Licht')?.spells).toHaveLength(2);
-    expect(listUses('traits', entry, '- **1/Day:** Spirit Guardians')?.spells[0]?.uses?.total).toBe(1);
+    expect(
+      listUses({ kind: 'traits' }, entry, '3/day each: charm person, dream.')?.spells.map((s) => s.uses?.name),
+    ).toEqual(['charm person', 'dream']);
+    expect(listUses({ kind: 'traits' }, entry, '1/Tag jeweils: Fliegen, Licht')?.spells).toHaveLength(2);
+    expect(listUses({ kind: 'traits' }, entry, '- **1/Day:** Spirit Guardians')?.spells[0]?.uses?.total).toBe(1);
   });
 
   it('shares the uses when a line of several doesn’t say "Each"', () => {
-    const list = listUses('traits', entry, '2/Day: Fly, Light');
+    const list = listUses({ kind: 'traits' }, entry, '2/Day: Fly, Light');
     expect(list?.shared?.total).toBe(2);
     expect(list?.spells.map((s) => s.uses)).toEqual([null, null]);
   });
 
-  it('counts an ability with uses in its own name only once', () => {
-    expect(listUses('actions', { name: 'Fog Cloud (1/Day)', text: '' }, '- **1/Day Each:** Fog Cloud')).toBeNull();
+  it.each([
+    ['1/Day Each: *dream*, scrying', '1/Day Each: '],
+    ['**1/Day Each:** *dream, scrying*', '**1/Day Each:** '],
+    ['- **1/Day Each**: dream, scrying', '- **1/Day Each**: '],
+    ['* *1/Day Each:* dream, scrying', '* *1/Day Each:* '],
+  ])('leaves no lone mark of bold or italic words: %s', (line, lead) => {
+    const list = listUses({ kind: 'traits' }, entry, line);
+    expect(list?.lead).toBe(lead);
+    expect(list?.spells.map((s) => [s.text, s.uses?.name])).toEqual([
+      ['dream', 'dream'],
+      ['scrying', 'scrying'],
+    ]);
   });
 
-  it.each(['- **At Will:** Light', 'It regains 2/Day: no.', '1\tCurdle. DC 15', '2/Day Each:'])(
+  it('counts an ability with uses in its own name only once', () => {
+    expect(
+      listUses({ kind: 'actions' }, { name: 'Fog Cloud (1/Day)', text: '' }, '- **1/Day Each:** Fog Cloud'),
+    ).toBeNull();
+  });
+
+  it.each(['- **At Will:** Light', 'It regains 2/Day: no.', '1\tCurdle. DC 15', '2/Day Each:', '- **2/Day Each:**'])(
     'is none: %s',
     (line) => {
-      expect(listUses('actions', entry, line)).toBeNull();
+      expect(listUses({ kind: 'actions' }, entry, line)).toBeNull();
     },
   );
 
   it('reads a long hostile text quickly', () => {
     const start = performance.now();
-    ['(1/Day', '(Recharge ', '(3/Day, or 4/Day in Lair', '1/Day Each: (', ',(', '* '].forEach((part) => {
-      const text = part.repeat(20_000 / part.length);
-      usesOf('actions', { name: text, text: '' });
-      listUses('actions', entry, text);
-      listUses('actions', entry, `1/Day Each: ${text}`);
+    [
+      '(1/Day',
+      '(Recharge ',
+      '(3/Day, or 4/Day in Lair',
+      '1/Day Each: (',
+      ',(',
+      '* ',
+      '*',
+      '(a,',
+      '(1/Day ' + '1'.repeat(20_000),
+    ].forEach((part) => {
+      const text = part.repeat(Math.ceil(20_000 / part.length));
+      usesOf({ kind: 'actions' }, { name: text, text: '' });
+      listUses({ kind: 'actions' }, entry, text);
+      listUses({ kind: 'actions' }, entry, `1/Day Each: ${text}`);
     });
     expect(performance.now() - start).toBeLessThan(500);
   });
@@ -128,11 +165,11 @@ describe('the SRD’s monsters', () => {
   it('have dots for every use their names and lists tell', () => {
     const missed = srd.flatMap((monster) =>
       entriesOf(monster).flatMap(({ g, e }) => {
-        const own = usesOf(g.kind, e);
+        const own = usesOf(g, e);
         if (LIMITED.test(e.name)) return own ? [] : [`${monster.name}: ${e.name}`];
         return e.text
           .split('\n')
-          .filter((line) => LIMITED.test(line) && !listUses(g.kind, e, line))
+          .filter((line) => LIMITED.test(line) && !listUses(g, e, line))
           .map((line) => `${monster.name}: ${line}`);
       }),
     );
@@ -142,10 +179,10 @@ describe('the SRD’s monsters', () => {
   it('never share a dot between two abilities of one monster', () => {
     const twice = srd.filter((monster) => {
       const keys = entriesOf(monster).flatMap(({ g, e }) => [
-        ...(usesOf(g.kind, e) ? [usesOf(g.kind, e)!.key] : []),
+        ...(usesOf(g, e) ? [usesOf(g, e)!.key] : []),
         ...e.text
           .split('\n')
-          .flatMap((line) => listUses(g.kind, e, line)?.spells ?? [])
+          .flatMap((line) => listUses(g, e, line)?.spells ?? [])
           .flatMap((s) => (s.uses ? [s.uses.key] : [])),
       ]);
       return new Set(keys).size !== keys.length;

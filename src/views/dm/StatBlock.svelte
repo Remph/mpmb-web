@@ -64,14 +64,17 @@
 
 <!-- A line of an ability's text; its uses are read from it as written, whatever the units shown. -->
 {#snippet words(group: Group, entry: Entry, written: string)}
-  {@const list = uses ? listUses(group.kind, entry, written) : null}
+  {@const list = uses ? listUses(group, entry, written) : null}
   {#if list}
     <span class="spells">
       <span><MarkedText text={list.lead} {dice} /></span>
       {#if list.shared}{@render dots(list.shared)}{/if}
       {#each list.spells as spell, s (s)}
         <span class="spell">
-          {shown(spell.text)}{#if spell.uses}{@render dots(spell.uses)}{/if}
+          <!-- With dots of its own a spell needs no comma after it; in a line that shares them it does. -->
+          <MarkedText text={shown(spell.text)} {dice} />{#if spell.uses}{@render dots(
+              spell.uses,
+            )}{:else if s < list.spells.length - 1},{/if}
         </span>
       {/each}
     </span>
@@ -152,7 +155,7 @@
           </div>
           {#each group.entries as entry, e (e)}
             {@const [first, ...more] = textLines(entry.text)}
-            {@const limited = uses ? usesOf(group.kind, entry) : null}
+            {@const limited = uses ? usesOf(group, entry) : null}
             <div class="entry" class:limited lang={textLang}>
               {#if limited}<span class="count">{@render dots(limited)}</span>{/if}
               <p>
