@@ -12,8 +12,12 @@ const LAPTOP = { width: 1440, height: 900 };
 /** The top row's boxes: armour class, initiative, speed, proficiency, spell save DC, passive perception, tick. */
 const TOP_ROW_MIN = 5;
 
-async function openWizard(page: Page): Promise<void> {
+/** The smallest picture there is: one see-through pixel. */
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+async function openWizard(page: Page, portrait = ''): Promise<void> {
   const day = '2026-12-14T00:00:00.000Z';
+  const character = currentCharacter('wizard10-evoker');
   const backup = {
     format: 'mpmb-web-backup',
     version: 1,
@@ -30,7 +34,7 @@ async function openWizard(page: Page): Promise<void> {
           created: day,
           updated: day,
         },
-        data: currentCharacter('wizard10-evoker'),
+        data: portrait ? { ...character, images: { portrait: { src: portrait } } } : character,
       },
     ],
   };
@@ -110,6 +114,78 @@ test('the paper keeps its own colours, whatever theme the screen shows', async (
   await expect(features.locator('.usage').first()).toHaveCSS('color', purple);
   // An outlined box on paper: as inline text, a line's end would cut it in two.
   await expect(features.locator('.usage').first()).toHaveCSS('display', 'inline-block');
+});
+
+test('the sheet is drawn while the browser holds the page still for printing', async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  // Chrome pauses the page before it tells it about the print: a Trusted Types callback throws then, and nothing new
+  // loads. Firefox does neither, so the callback is made to throw here, and the picture is asked for at once.
+  await page.addInitScript(`
+    window.printCalls = { before: 0, during: 0 };
+    let printing = false;
+    window.addEventListener('beforeprint', () => (printing = true), true);
+    Object.defineProperty(window, 'trustedTypes', {
+      value: {
+        createPolicy: (name, rules) => ({
+          createHTML: (html) => {
+            printCalls[printing ? 'during' : 'before'] += 1;
+            if (printing) throw new Error('The provided callback is no longer runnable.');
+            return rules.createHTML(html);
+          },
+        }),
+      },
+    });
+  `);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openWizard(page, PIXEL);
+  const drawn = (await page.evaluate(`(() => {
+    window.dispatchEvent(new Event('beforeprint'));
+    const pictures = [...document.querySelectorAll('.print-sheet img')];
+    return {
+      parts: document.querySelectorAll('.print-sheet .part').length,
+      pictures: pictures.map((picture) => picture.complete && picture.naturalWidth > 0),
+      calls: printCalls,
+    };
+  })()`)) as { parts: number; pictures: boolean[]; calls: { before: number; during: number } };
+  expect(errors).toEqual([]);
+  // The stand-in is really the one the app draws with.
+  expect(drawn.calls.before).toBeGreaterThan(0);
+  expect(drawn.calls.during).toBe(0);
+  expect(drawn.parts).toBeGreaterThan(1);
+  // Beside the name and in the Profile part.
+  expect(drawn.pictures).toEqual([true, true]);
+});
+
+test('the fonts of the sheet are there before it prints', async ({ page }) => {
+  // Chrome loads no font file while it prints, so a letter only the paper shows would come out in another font.
+  await page.setViewportSize(LAPTOP);
+  await openWizard(page);
+  const missing = `[400, 700, 800].filter((weight) =>
+    !document.fonts.check(weight + ' 1em "Atkinson Hyperlegible Next"', 'a\u0160'))`;
+  await expect.poll(() => page.evaluate(missing)).toEqual([]);
+});
+
+test('a spell list looks the same from its first row to its last', async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await openWizard(page);
+  await page.emulateMedia({ media: 'print' });
+  await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
+  // The spells may still be on their way from the engine.
+  await expect(page.locator('.print-sheet .part.spells')).toHaveCount(1);
+  // Where only some cells keep their colours on paper, Firefox prints the grey text of the others black.
+  const adjust = (await page.evaluate(
+    "[...document.querySelectorAll('.print-sheet .spell-table td')].map((cell) => getComputedStyle(cell).printColorAdjust)",
+  )) as string[];
+  expect(adjust.length).toBeGreaterThan(1);
+  expect(new Set(adjust)).toEqual(new Set(['exact']));
+  // The rest of a list begins with two hidden title rows whose line lies on the start's last line, not under it.
+  const gaps = (await page.evaluate(`[...document.querySelectorAll('.print-sheet .spell-table.more')].map((rest) => {
+    const start = rest.previousElementSibling.getBoundingClientRect().bottom;
+    return rest.querySelector('tbody').getBoundingClientRect().top - start;
+  })`)) as number[];
+  expect(gaps.length).toBeGreaterThan(0);
+  for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(0.3);
 });
 
 test('the paper size is left to the print dialog', async ({ page }) => {
