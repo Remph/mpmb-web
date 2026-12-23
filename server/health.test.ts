@@ -299,16 +299,25 @@ describe('the admin page', () => {
     const roster = page.slice(page.indexOf('Players in Thursday'), page.indexOf('name="playerName-1"'));
     const [, ada = '', bo = '', cy = ''] = roster.split('<li');
     expect(ada.match(/<div class="in">.*<\/div>/)?.[0]).toBe(
-      '<div class="in"><span class="sr">Campaigns:</span><span><small>leads</small> Ash</span> <span>Elm</span></div>',
+      '<div class="in"><span class="sr">Campaigns:</span><span><small>leads</small> Ash</span><span class="sr">,</span> <span>Elm</span></div>',
     );
     expect(ada).toContain('seen 23 Dec');
     expect(ada).toContain('1 device · 1 character');
     expect(bo).toContain('class="waits"');
     expect(bo).toContain('Invite open until 23 Dec');
     expect(bo).not.toContain('0 devices');
+    expect(bo).not.toContain('No device signed in');
     expect(cy).toContain('No device signed in');
     expect(cy).toContain('In no campaign');
     expect(cy).toContain('aria-label="Remove Cy"');
+  });
+
+  it('keeps "seen" for somebody whose new link is still open: their devices stay signed in until it is used', () => {
+    const day = 86_400_000;
+    const now = Date.UTC(2026, 11, 23);
+    const ada = { ...player(1, 'Ada'), last_seen: now, invite: now + 7 * day };
+    const page = adminPage('en', { groups: [{ id: 1, name: 'G', campaigns: [], players: [ada] }], password: 'pw' });
+    expect(page).toContain('<small class="num">Invite open until 30 Dec</small><small class="num">seen 23 Dec</small>');
   });
 
   it('ticks a new player’s campaign only when the group has a single one', () => {

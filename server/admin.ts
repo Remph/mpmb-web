@@ -368,6 +368,7 @@ const STYLE = `
   .roster .person { grid-area: who; line-height: 1.3; }
   .roster .person b { display: block; font-size: 1.125rem; overflow-wrap: anywhere; }
   .roster small { color: var(--ink-muted); font-size: .875rem; }
+  .roster .person small { display: block; }
   .roster .in { grid-area: in; display: flex; flex-wrap: wrap; gap: 0 1rem; font-weight: 600; }
   .roster .in > span { overflow-wrap: anywhere; }
   .roster .in small { font-weight: 400; }
@@ -375,7 +376,7 @@ const STYLE = `
   .roster .act { grid-area: act; flex-wrap: nowrap; }
   /* An open invite is a seat kept free, dashed like "Add player" at the table. */
   .roster li.waits > .av { border: 2px dashed var(--accent); background: none; color: var(--accent); }
-  .roster li.waits .person small { color: var(--accent); font-weight: 700; }
+  .roster li.waits .person small:first-of-type { color: var(--accent); font-weight: 700; }
   .invite { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin-bottom: .5rem;
     padding-top: .75rem; border-top: 1px solid var(--line); }
   .roster > p + .invite { margin-top: .75rem; }
@@ -502,13 +503,20 @@ function campaignsOf(player: PlayerRow, groups: GroupView[], t: Texts): string {
     .filter((c) => c.gm === player.id || c.players.includes(player.id))
     .map((c) => `<span>${c.gm === player.id ? `<small>${t.leads}</small> ` : ''}${escapeHtml(c.name)}</span>`);
   if (!names.length) return `<small>${t.noCampaign}</small>`;
-  return `<span class="sr">${t.campaignsOf}</span>${names.join(' ')}`;
+  // The gap between two names is only drawn; read aloud, they need the comma.
+  return `<span class="sr">${t.campaignsOf}</span>${names.join('<span class="sr">,</span> ')}`;
 }
 
-/** The line under a player's name. An open invite comes first: it is the one that waits for somebody. */
+/**
+ * The lines under a player's name. An open invite comes first: it is the one that waits for somebody. A new link for
+ * somebody who has devices leaves them signed in until it is used, so those keep their "seen".
+ */
 function playerState(player: PlayerRow, lang: Lang, t: Texts): string {
-  if (player.invite) return t.inviteOpen(shortDay(player.invite, lang));
-  return player.last_seen === null ? t.noDevice : t.seen(shortDay(player.last_seen, lang));
+  const lines = [
+    player.invite ? t.inviteOpen(shortDay(player.invite, lang)) : '',
+    player.last_seen === null ? '' : t.seen(shortDay(player.last_seen, lang)),
+  ].filter(Boolean);
+  return (lines.length ? lines : [t.noDevice]).map((line) => `<small class="num">${escapeHtml(line)}</small>`).join('');
 }
 
 /** A player's row in the group's list. */
@@ -517,7 +525,7 @@ function playerRow(player: PlayerRow, groups: GroupView[], lang: Lang, t: Texts)
   // Before the first device there is nothing to count.
   const facts = devices || characters ? `${t.devices(devices)} · ${t.characters(characters)}` : '';
   return `<li${player.invite ? ' class="waits"' : ''}>${avatar(name)}
-    <div class="person"><b>${escapeHtml(name)}</b><small class="num">${escapeHtml(playerState(player, lang, t))}</small></div>
+    <div class="person"><b>${escapeHtml(name)}</b>${playerState(player, lang, t)}</div>
     <div class="in">${campaignsOf(player, groups, t)}</div>
     ${facts ? `<small class="facts num">${facts}</small>` : ''}
     <div class="act"><button class="quiet" name="newLink" value="${id}" aria-label="${escapeHtml(t.newLinkFor(name))}">${t.newLink}</button>
