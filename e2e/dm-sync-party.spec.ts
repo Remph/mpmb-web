@@ -137,3 +137,21 @@ test('a service that doesn’t name characters yet, or no sync code, offers type
   await expect(party(page)).toContainText('No names typed in yet.');
   await expect(source(page)).toHaveCount(0);
 });
+
+test('a typed name taken out hands the focus to the row after it, past a character who is out', async ({
+  page,
+  context,
+}) => {
+  await routeSync(context, service());
+  await connect(page, 'Laptop');
+  await page.goto('./#/dm/session');
+  await source(page).selectOption('Sync: Ashfall');
+  await page.getByRole('button', { name: '+ Type a name' }).click();
+  await page.getByLabel('Names, separated by commas').fill('Tolan, Isa, Quill');
+  await page.getByRole('button', { name: 'Done' }).click();
+  // Its row stays, with another button: it counts when the rows are counted.
+  await party(page).getByRole('button', { name: 'Remove Pip' }).click();
+  await expect(party(page).getByRole('button', { name: 'Bring back Pip' })).toBeFocused();
+  await party(page).getByRole('button', { name: 'Remove Tolan' }).click();
+  await expect(party(page).getByRole('button', { name: 'Remove Isa' })).toBeFocused();
+});
