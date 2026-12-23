@@ -73,15 +73,7 @@
         </li>
       {/each}
     </ul>
-    <CampaignFile
-      {d}
-      onloaded={(loaded, goOn) => {
-        // The file's campaign is open now: an encounter of another one doesn't belong beside its list.
-        if (loaded.campaign && open && open.campaignId !== loaded.campaign.id) {
-          goOn(dmHref({ place: 'encounters', id: null }));
-        }
-      }}
-    />
+    <CampaignFile {d} />
   </section>
 
   {#if open}

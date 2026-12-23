@@ -243,14 +243,7 @@
         </button>
       {/if}
 
-      <CampaignFile
-        {d}
-        onloaded={(loaded, goOn) => {
-          // The file's campaign is open now. The address may still name a session of the one before (`page` is the new
-          // campaign's already), and a reload would open that one again.
-          if (loaded.campaign && home && home !== loaded.campaign.id) goOn(hrefOf(undefined, null));
-        }}
-      />
+      <CampaignFile {d} />
     </section>
 
     <!-- Drawn afresh for another page and after a file: a text half typed belongs to the page it was typed in. -->
