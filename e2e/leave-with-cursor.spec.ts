@@ -242,6 +242,13 @@ test('a tap that leaves the cursor in the box: what is typed there applies first
   await page.getByRole('menuitem', { name: /Move down/i }).click({ timeout: MENU });
   await expect.poll(() => namesIn(page)).toEqual([second, 'Potion of Courage', expect.any(String)]);
 
+  // The other list's tab: the new item stays in the list it was typed under.
+  const lists = page.locator('section[aria-labelledby="gear-title"] .line-tabs button');
+  await typeInto(page, page.getByPlaceholder('Add an item'), 'Rope');
+  await tapOnly(lists.nth(1));
+  await expect(lists).toContainText([/4$/, /0$/]);
+  await expect(gearNames(page)).toHaveCount(0);
+
   await page.getByRole('tab', { name: 'Combat' }).click();
   await page.getByRole('button', { name: 'Edit actions' }).click();
   await page.locator('.kind button.own').first().click();

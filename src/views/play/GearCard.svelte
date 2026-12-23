@@ -53,6 +53,12 @@
   );
   const free = $derived(inventory.freeRow[list]);
 
+  /** On an iPad the tap leaves the cursor in the box: an item typed there goes into the list it was typed under. */
+  function showList(next: GearList) {
+    typing.flush();
+    list = next;
+  }
+
   /** A name is one line on the sheet; a pasted line break becomes a space. */
   function rename(item: GearItem, typed: string): boolean {
     const name = typed.split('\n').join(' ').trim();
@@ -164,7 +170,7 @@
   {#if hasExtra}
     <div class="line-tabs" role="group" aria-label={t.gear} use:tabInk>
       {#each LISTS as [key, label] (key)}
-        <button type="button" aria-pressed={list === key} onclick={() => (list = key)}>
+        <button type="button" aria-pressed={list === key} onclick={() => showList(key)}>
           {t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span>
         </button>
       {/each}
