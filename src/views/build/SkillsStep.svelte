@@ -468,6 +468,7 @@
   }
 
   .name small {
+    font-weight: 400;
     color: var(--ink-muted);
     font-size: 0.8125rem;
   }

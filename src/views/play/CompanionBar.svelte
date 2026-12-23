@@ -288,6 +288,16 @@
     font-size: 0.8125rem;
   }
 
+  /* On the bar the page shown is filled: the usual ground of a chosen one is the bar's own, and wouldn't show. */
+  .bar .pick[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .bar .pick[aria-pressed='true'] small {
+    color: inherit;
+  }
+
   .pick.gone:not([aria-pressed='true']) {
     border-style: dashed;
     color: var(--ink-muted);

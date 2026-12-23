@@ -67,11 +67,18 @@
     gap: 0.25rem;
     min-width: 0;
     padding: 0.125rem 0.5rem;
+    /* Off is off, pressed or not: a used reaction counts as pressed and must not light up like something chosen. */
+    border-color: var(--line);
+    background: var(--surface);
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.15;
     text-align: left;
+  }
+
+  .now-tile:not(:disabled):hover {
+    background: var(--hover);
   }
 
   .bad {

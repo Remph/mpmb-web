@@ -615,6 +615,8 @@
     border-radius: 0.5rem;
     background: none;
     color: var(--ink);
+    /* Only names and numbers are bold, on the picked row too. */
+    font-weight: 400;
     text-align: left;
   }
 
