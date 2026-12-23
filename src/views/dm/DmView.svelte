@@ -6,7 +6,9 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import type { Lang } from '../../i18n.ts';
+  import type { Lang, Texts } from '../../i18n.ts';
+  import type { OtherScript } from '../../session/types.ts';
+  import { dmItems } from '../../dm/items.svelte.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
@@ -41,9 +43,22 @@
     campaigns?: CampaignList | null;
     /** "Your turn" on the players' devices. */
     turns?: TurnStore | null;
+    /** The add-on scripts in this browser's characters, to take over here. */
+    characterScripts?: () => Promise<OtherScript[]>;
+    /** The app's own texts, for the parts this area shares with the sheet. */
+    t: Texts;
   }
 
-  let { place, lang, lager = null, offers = null, campaigns = null, turns = null }: Props = $props();
+  let {
+    place,
+    lang,
+    lager = null,
+    offers = null,
+    campaigns = null,
+    turns = null,
+    characterScripts = () => Promise.resolve([]),
+    t,
+  }: Props = $props();
   const d = $derived(dmTexts[lang]);
 
   /** The SRD's monsters, made into the app's own data by tools/make-srd-monsters.ts. */
@@ -56,6 +71,8 @@
   ownMonsters.load();
   encounters.load();
   monsterPictures.load();
+  void dmItems.load();
+  untrack(() => (dmItems.elsewhere = characterScripts));
   const find = (id: string): Monster | undefined => monsters.find((m) => m.id === id);
 
   /*
@@ -160,9 +177,9 @@
   {#if place.place === 'session'}
     <SessionPage session={place.session} part={place.part} {find} {campaigns} {d} {lang} />
   {:else if place.place === 'fight'}
-    <FightScreen {find} {lager} {offers} {campaigns} {turns} {d} locale={lang} />
+    <FightScreen {find} {lager} {offers} {campaigns} {turns} {d} {t} locale={lang} />
   {:else if place.place === 'encounters'}
-    <EncountersPage {monsters} {find} picked={place.id} {d} locale={lang} />
+    <EncountersPage {monsters} {find} picked={place.id} {d} {t} locale={lang} />
   {:else if editing}
     {#if editing.waiting}
       <!-- A moment while the own monsters are read. -->

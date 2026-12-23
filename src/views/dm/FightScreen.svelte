@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { fill } from '../../i18n.ts';
+  import { fill, type Texts } from '../../i18n.ts';
   import {
     combatantIn,
     isDown,
@@ -65,10 +65,11 @@
     /** "Your turn" on the players' devices; null where the app has none (tests). */
     turns?: TurnStore | null;
     d: DmTexts;
+    t: Texts;
     locale: string;
   }
 
-  let { find, lager, offers = null, campaigns = null, turns = null, d, locale }: Props = $props();
+  let { find, lager, offers = null, campaigns = null, turns = null, d, t, locale }: Props = $props();
 
   /** Someone tapped in the order to look at; null follows the turn. */
   let looking: string | null = $state(null);
@@ -462,7 +463,7 @@
           </ul>
         {/if}
       </section>
-      <LootPile {fight} {lager} {offers} {campaigns} {d} />
+      <LootPile {fight} {lager} {offers} {campaigns} {d} {t} />
       <!-- What is set once an evening or tapped once a fight: out of the way of the turns. -->
       <div class="settings">
         <Choice

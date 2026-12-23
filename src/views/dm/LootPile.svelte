@@ -6,9 +6,10 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { fill } from '../../i18n.ts';
+  import { fill, type Texts } from '../../i18n.ts';
   import { withOffer, withoutOffers, withSent, type Fight, type Loot } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { dmItems } from '../../dm/items.svelte.ts';
   import { lootOps } from '../../dm/loot.ts';
   import { treasureIcon } from '../../dm/icons.ts';
   import type { DmTexts } from '../../dm/texts.ts';
@@ -27,9 +28,10 @@
     offers?: OfferStore | null;
     campaigns?: CampaignList | null;
     d: DmTexts;
+    t: Texts;
   }
 
-  let { fight, lager, offers = null, campaigns = null, d }: Props = $props();
+  let { fight, lager, offers = null, campaigns = null, d, t }: Props = $props();
   /** The row whose hand-out window is open. */
   let handing = $state<Loot | null>(null);
   /** What went wrong last: no group for a row, or no answer from the service. */
@@ -65,6 +67,10 @@
   const open = $derived(fight.loot.filter(free));
   /** One magic item (not a stack) goes to one player. */
   const handable = (row: Loot): boolean => Boolean(offers?.on) && row.kind === 'magic' && row.count === 1;
+  // Read ahead of the first tap, so the hand-out window opens with the item's text instead of growing under a finger.
+  $effect(() => {
+    if (fight.loot.some(handable)) untrack(() => void dmItems.need());
+  });
 
   /** The row's line once handed out: how the hand-out stands. */
   function handedText(offer: Offer | 'gone'): string {
@@ -188,6 +194,7 @@
     }}
     onclose={() => (handing = null)}
     {d}
+    {t}
   />
 {/if}
 

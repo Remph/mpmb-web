@@ -47,11 +47,35 @@ const merged = (item: MagicItemDetail, version: MagicItemFields | undefined): Ma
   return { ...item, ...(Object.fromEntries(own) as MagicItemFields) };
 };
 
+/** What it takes to use the item, in brackets: who can attune in MPMB's words, which the rules text doesn't repeat. */
+function needs({ attunement, prerequisite = '' }: MagicItemFields): string {
+  const who = prerequisite.trim();
+  const said = /attunement/i.test(who);
+  const all = [attunement && !said ? 'requires attunement' : '', who && who.charAt(0).toLowerCase() + who.slice(1)];
+  const words = all.filter(Boolean).join('; ');
+  return words ? ` (${words})` : '';
+}
+
+/** Marks a text that goes on in the book. */
+export const GOES_ON = '…';
+
+/** The text within `room` characters: whole paragraphs (or table rows), then "…". */
+function cutAt(text: string, room: number): string {
+  if (text.length <= room) return text.trim();
+  const short = text.slice(0, room - GOES_ON.length - 1);
+  const end = short.lastIndexOf('\n');
+  return `${(end > 0 ? short.slice(0, end) : short).trim()}\n${GOES_ON}`;
+}
+
 /**
  * The item as the Lager fills it in; with `choice` (one of the item's versions) as that version: its own name
- * (else "Item (version)"), and its rarity and text where it has them.
+ * (else "Item (version)"), and its rarity and text where it has them. A note longer than `room` ends at a paragraph.
  */
-export function filledItem(item: MagicItemDetail, choice: string | null = null): FilledItem {
+export function filledItem(
+  item: MagicItemDetail,
+  choice: string | null = null,
+  room: number = LAGER_LIMITS.note,
+): FilledItem {
   const version = choice !== null && item.choices.includes(choice) ? item.versions[choice] : undefined;
   const fields = version ? merged(item, version) : item;
   const name = (version ? version.name || `${item.name} (${choice})` : item.name).slice(0, LAGER_LIMITS.itemName);
@@ -61,12 +85,8 @@ export function filledItem(item: MagicItemDetail, choice: string | null = null):
       ? fullText(fields.descriptionFull)
       : plain(fields.descriptionLong ?? fields.description ?? '')
   ).trim();
-  const head = [fields.type?.trim() ?? '', rarity]
-    .filter(Boolean)
-    .join(', ')
-    .concat(fields.attunement ? ' (requires attunement)' : '')
-    .trim();
-  const note = [head, text].filter(Boolean).join('\n\n').slice(0, LAGER_LIMITS.note).trim();
+  const head = [fields.type?.trim() ?? '', rarity].filter(Boolean).join(', ').concat(needs(fields)).trim();
+  const note = cutAt([head, text].filter(Boolean).join('\n\n'), room);
   return { name, rarity, note, text };
 }
 

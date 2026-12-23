@@ -3,39 +3,12 @@
 // who got it; an item given to one player goes into their character's sheet and the Lager lists it with them.
 // Made-up names only.
 /* eslint-disable ts-patterns/no-magic-numbers -- rolls the test sets */
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { NO_GUIDE } from './no-guide.ts';
-import { FakeSync } from '../test/fake-sync.ts';
+import { expect, test, type Page } from '@playwright/test';
 import type { Offer } from '../src/offers/protocol.ts';
-import { routeSync } from './fake-service.ts';
+import { CODES, device, fightWithLoot, table } from './hand-out-table.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
-const CODES = { Mara: 'cedar-falcon-moss-tide', Bram: 'amber-quill-stone-fern', Cora: 'lumen-harbor-twig-salt' };
-
-/** Mara leads Ashfall, Bram and Cora play in it. */
-function table(): FakeSync {
-  const service = new FakeSync();
-  Object.entries(CODES).forEach(([name, code]) => service.addPlayer(name, code));
-  service.addCampaign('Ashfall', 'Mara', ['Bram', 'Cora']);
-  return service;
-}
-
-/** A device of one player, signed in with their code on the start page. */
-async function device(browser: Browser, service: FakeSync, name: keyof typeof CODES): Promise<Page> {
-  const context = await browser.newContext({ storageState: NO_GUIDE });
-  await routeSync(context, service);
-  const page = await context.newPage();
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Type your code' }).click();
-  const window = page.getByRole('dialog', { name: 'Sync with your code' });
-  await window.getByRole('textbox', { name: 'Your code' }).fill(CODES[name].replaceAll('-', ' '));
-  await window.getByRole('textbox', { name: 'This device’s name, shown to your other devices' }).fill('Laptop');
-  await window.getByRole('button', { name: 'Connect' }).click();
-  await expect(page.getByText(`Connected as ${name}: your characters are syncing.`)).toBeVisible();
-  return page;
-}
-
 /** Moves the page's clock two minutes on: the time after which a window closed with something owed comes back. */
 async function twoMinutesLater(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -49,31 +22,6 @@ async function twoReads(page: Page): Promise<void> {
   const read = () => page.waitForResponse((answer) => new URL(answer.url()).pathname === '/news');
   await read();
   await read();
-}
-
-/** The game master's fight against a goblin, with one magic item found afterwards in the loot pile from the start. */
-async function fightWithLoot(page: Page, item: string): Promise<void> {
-  await page.goto('./#/dm/encounters');
-  await page.getByRole('button', { name: '+ New' }).click();
-  // A fight needs a monster to start.
-  await page.getByRole('button', { name: '+ Add monsters' }).click();
-  const picker = page.getByRole('dialog', { name: 'Add monsters' });
-  await picker.getByLabel('Search').fill('goblin warrior');
-  await picker.getByRole('button', { name: 'Add Goblin Warrior' }).click();
-  await picker.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: '+ Add treasure' }).click();
-  await page.getByLabel('What').fill(item);
-  await page.getByLabel('What').press('Tab');
-  await page.getByLabel('Kind').selectOption('magic');
-  await page.getByLabel('Where from').selectOption('');
-  await page.getByRole('button', { name: '+ Type a name' }).click();
-  await page.getByLabel('Names, separated by commas').fill('Ysolde');
-  await page.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Start the fight' }).click();
-  const window = page.getByRole('dialog', { name: 'Initiative' });
-  await window.getByLabel('Initiative of Ysolde').fill('15');
-  await window.getByLabel('Initiative of Goblin Warrior').fill('12');
-  await window.getByRole('button', { name: 'Begin round 1' }).click();
 }
 
 test('the table answers Want, a roll-off decides, the loser hears who got it', async ({ browser }) => {
@@ -94,8 +42,9 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
 
   // Each player's device asks, over whatever is on screen.
   const ask = (page: Page) => page.getByRole('dialog', { name: 'Mara hands out Cloak of Protection' });
-  // The game master sends only the name; with no character open here, there is nothing to read it in.
-  await expect(ask(bram)).toContainText('Open one of your characters, and this window shows what the item does.');
+  // The game master's app sends its rarity and text along, so it reads without a character here.
+  await expect(ask(bram)).toContainText('Uncommon');
+  await expect(ask(bram).getByRole('region', { name: 'What it does' })).toContainText('+1 bonus to Armor Class');
   await ask(bram).getByRole('button', { name: 'Want' }).click();
   await expect(ask(bram)).toBeHidden();
   await expect(loot).toContainText('Handed out · 1 of 2 answered');
@@ -214,6 +163,21 @@ test('an offer that comes up while a player types is not answered by the keys', 
   await expect(odd.getByRole('region', { name: 'What it does' })).toHaveCount(0);
   await odd.getByRole('button', { name: 'Pass' }).click();
   await expect(odd).toBeHidden();
+
+  // A text cut short on its way: the character open here has all of it.
+  service.handle('POST', 'https://sync.remph.de/offers', mara, {
+    campaign: 1,
+    name: 'Deck of Many Things',
+    rarity: 'legendary',
+    note: 'Usually found in a box or pouch\n…',
+  });
+  const deck = bram.getByRole('dialog', { name: 'Mara hands out Deck of Many Things' });
+  await expect(deck.getByRole('region', { name: 'What it does' })).toContainText('Throne. You gain', {
+    timeout: STARTUP,
+  });
+  await expect(deck).toContainText('Legendary');
+  await deck.getByRole('button', { name: 'Pass' }).click();
+  await expect(deck).toBeHidden();
 
   // On the start page the window asks for a character. It covers the page, so the player closes it to open one, and
   // it comes back with the text; closed after that, the next character opening doesn't bring it back.

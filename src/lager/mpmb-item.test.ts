@@ -1,6 +1,7 @@
+/* eslint-disable ts-patterns/no-magic-numbers -- the lengths are the test data */
 import { describe, expect, test } from 'vitest';
 import type { MagicItemDetail } from '../engine/magic-item-text.ts';
-import { filledItem, noteHasText, noteWith, rarityOf } from './mpmb-item.ts';
+import { filledItem, GOES_ON, noteHasText, noteWith, rarityOf } from './mpmb-item.ts';
 import { LAGER_LIMITS } from './protocol.ts';
 
 const item = (fields: Partial<MagicItemDetail>): MagicItemDetail => ({
@@ -81,6 +82,41 @@ describe('filledItem', () => {
     const tooLong = 'x'.repeat(LAGER_LIMITS.note + 1);
     const filled = filledItem(item({ descriptionFull: tooLong }));
     expect(filled.note.length).toBeLessThanOrEqual(LAGER_LIMITS.note);
+  });
+});
+
+describe('the first line', () => {
+  const headOf = (fields: Partial<MagicItemDetail>) =>
+    filledItem(item({ type: 'Staff', rarity: 'Rare', ...fields })).note;
+
+  test.each([
+    [{ attunement: true }, 'Staff, rare (requires attunement)'],
+    [
+      { attunement: true, prerequisite: 'Requires Attunement by a Bard, Cleric, or Druid' },
+      'Staff, rare (requires Attunement by a Bard, Cleric, or Druid)',
+    ],
+    [{ attunement: true, prerequisite: 'Dwarf' }, 'Staff, rare (requires attunement; dwarf)'],
+    [{ prerequisite: 'Proficiency with Medium armor' }, 'Staff, rare (proficiency with Medium armor)'],
+    [{ prerequisite: ' ' }, 'Staff, rare'],
+  ])('%o: %s', (fields, head) => expect(headOf(fields)).toBe(head));
+});
+
+describe('a text too long', () => {
+  const paragraphs = item({ descriptionFull: ['One.', 'Two is longer.', 'Three.'] });
+
+  test('ends at a paragraph, marked as going on', () => {
+    expect(filledItem(paragraphs, null, 25).note).toBe(`One.\n\nTwo is longer.\n${GOES_ON}`);
+    expect(filledItem(paragraphs, null, 16).note).toBe(`One.\n${GOES_ON}`);
+  });
+
+  test('stays whole when it just fits', () => {
+    const whole = 'One.\n\nTwo is longer.\n\nThree.';
+    expect(filledItem(paragraphs, null, whole.length).note).toBe(whole);
+  });
+
+  test('one long paragraph is cut within the limit', () => {
+    const note = filledItem(item({ descriptionFull: 'x'.repeat(50) }), null, 20).note;
+    expect(note).toBe(`${'x'.repeat(18)}\n${GOES_ON}`);
   });
 });
 
