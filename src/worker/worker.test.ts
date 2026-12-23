@@ -3,15 +3,20 @@
 // path through a real worker is test/browser/engine-check.html.
 import { describe, expect, test } from 'vitest';
 import { openSheet, referenceSheet, REFERENCE_CHARACTERS } from '../../test/characters.ts';
+import { vmRealm } from '../../test/vm-realm.ts';
 import { addOnsOf, scriptFilesOf } from '../engine/add-ons.ts';
+import { withAppLists } from '../engine/app-lists.ts';
 import { BUILDER_INFO_SCRIPT, readBuilderInfo } from '../engine/builder.ts';
 import { COMPANION_OPTIONS_SCRIPT, readCompanionOptions } from '../engine/companion-options.ts';
 import type { Engine } from '../engine/engine.ts';
 import { magicItemScript, readMagicItem } from '../engine/magic-item-text.ts';
+import { readScriptItems } from '../engine/script-items.ts';
+import { mpmbScripts } from '../engine/scripts.ts';
 import { fieldValues } from '../engine/sheet-changes.ts';
 import { diffCharacter } from '../engine/sheet-data.ts';
 import { blankSheet } from '../engine/sheet.ts';
 import { preparedSpells, SPELLS_READ_SCRIPT } from '../engine/spells.ts';
+import { allowTimer } from '../engine/startup.ts';
 import { readWildShapeOptions, WILD_SHAPE_OPTIONS_SCRIPT } from '../engine/wild-shape-options.ts';
 import { createChannel, fitsChannel, sendAnswer, waitForAnswer } from './channel.ts';
 import { ONLY_READ, ShownViews, viewsOf } from './views.ts';
@@ -117,6 +122,9 @@ describe('commands that only read', () => {
     companionOptions: (engine) => readCompanionOptions(engine.evaluate(COMPANION_OPTIONS_SCRIPT)),
     wildShapeOptions: (engine) => readWildShapeOptions(engine.evaluate(WILD_SHAPE_OPTIONS_SCRIPT)),
     magicItem: (engine) => readMagicItem(engine.evaluate(magicItemScript('Cloak of Protection'))),
+    // Reads a blank sheet of its own.
+    scriptItems: () =>
+      readScriptItems([], { scripts: withAppLists(mpmbScripts), realm: vmRealm(), allowTimer }).items.length,
     values: (engine) => fieldValues(engine.snapshot()),
     prepared: (engine) => preparedSpells(viewsOf(engine.doc)),
     // Its own work is on the PDF; of the sheet it takes the snapshot.

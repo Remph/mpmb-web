@@ -220,15 +220,14 @@ export abstract class SessionSheet extends SessionOpen {
   }
 
   /**
-   * The script files the other characters in this browser carry, each script once (by its iFileName),
-   * the last changed character's version first. Read from their saved sheets as data; nothing of theirs
-   * runs until the player adds it here.
+   * The script files the other characters in this browser carry (all of them while none is open, as in the game master's
+   * area), each script once (by its iFileName), the last changed character's version first. Read from their saved sheets
+   * as data; nothing of theirs runs until the player adds it.
    */
   async otherScripts(): Promise<OtherScript[]> {
     const store = this.store;
-    const open = this.current;
-    if (!store || !open) return [];
-    const others = this.characters.filter((meta) => meta.id !== open.meta.id && meta.addOns.files.length > 0);
+    if (!store) return [];
+    const others = this.characters.filter((meta) => meta.id !== this.current?.meta.id && meta.addOns.files.length > 0);
     // One character that can't be read (or holds a script too large to parse) leaves out only its scripts.
     const stored = await Promise.all(others.map((meta) => store.get(meta.id).catch(() => undefined)));
     const all = stored.flatMap((character) =>

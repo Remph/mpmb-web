@@ -1,7 +1,8 @@
 // The page's side of the engine worker: sends commands, keeps the latest view of every field, and
 // shows the pop-ups the scripts wait for (through the functions the UI passes in).
 import type { AlertReply, AlertRequest, DialogReply, DialogView, MenuItem } from '../engine/host.ts';
-import type { AddOns, ScriptChanges, ScriptFiles } from '../engine/add-ons.ts';
+import type { AddOns, ScriptChanges, ScriptFile, ScriptFiles } from '../engine/add-ons.ts';
+import type { ScriptItems } from '../engine/script-items.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
 import type { FieldValues } from '../engine/sheet-changes.ts';
 import type { SheetPack } from '../engine/sheet-pack.ts';
@@ -29,6 +30,9 @@ import type {
 } from './protocol.ts';
 import type { FieldViews } from './views.ts';
 import type { MagicItemDetail } from '../engine/magic-item-text.ts';
+
+/** How long reading the add-on scripts' items may take (ms); a slow tablet needs a second or two. */
+const SCRIPT_ITEMS_LIMIT = 30_000;
 
 /** How the UI shows Acrobat's pop-ups. Each resolves with the user's answer. */
 export interface PopUps {
@@ -226,6 +230,20 @@ export class EngineClient {
 
   async magicItem(name: string): Promise<MagicItemDetail | null> {
     return (await this.send({ type: 'magicItem', name })).result as MagicItemDetail | null;
+  }
+
+  /**
+   * Every magic item MPMB and these scripts know, read in a fresh worker that ends right after, at the latest after
+   * `limit` ms: a script may never come to an end.
+   */
+  async scriptItems(files: ScriptFile[], limit = SCRIPT_ITEMS_LIMIT): Promise<ScriptItems> {
+    const late = setTimeout(() => this.close('The add-on scripts took too long'), limit);
+    try {
+      return (await this.restart({ type: 'scriptItems', files })).result as ScriptItems;
+    } finally {
+      clearTimeout(late);
+      this.close();
+    }
   }
 
   async spells(): Promise<SpellsInfo> {

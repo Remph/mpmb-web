@@ -27,6 +27,7 @@ import { withAppLists } from '../engine/app-lists.ts';
 import { COMPANION_OPTIONS_SCRIPT, readCompanionOptions } from '../engine/companion-options.ts';
 import { readWildShapeOptions, WILD_SHAPE_OPTIONS_SCRIPT } from '../engine/wild-shape-options.ts';
 import { magicItemScript, readMagicItem } from '../engine/magic-item-text.ts';
+import { readScriptItems } from '../engine/script-items.ts';
 import { carryOver, sameForm } from '../engine/carry-over.ts';
 import { CHARACTER_FORMAT, FORMAT_VERSION, applyCharacter, diffCharacter, unpackSheet } from '../engine/sheet-data.ts';
 import type { SheetPack } from '../engine/sheet-pack.ts';
@@ -356,6 +357,8 @@ const COMMANDS: { [K in Command['type']]: (command: Extract<Command, { type: K }
   spells: () => readSpellsInfo(opened().evaluate(SPELLS_READ_SCRIPT)),
   companionOptions: () => readCompanionOptions(opened().evaluate(COMPANION_OPTIONS_SCRIPT)),
   wildShapeOptions: () => readWildShapeOptions(opened().evaluate(WILD_SHAPE_OPTIONS_SCRIPT)),
+  scriptItems: ({ files }) =>
+    readScriptItems(files, { scripts: withAppLists(mpmbScripts), realm: currentRealm(), allowTimer }),
   magicItem: ({ name }) => readMagicItem(opened().evaluate(magicItemScript(name))),
   setSpells: ({ picks, sheet }) => applySpellPicks(opened(), picks, answered, sheet),
   setImage: ({ slot, image }) => opened().setImage(slot, image),

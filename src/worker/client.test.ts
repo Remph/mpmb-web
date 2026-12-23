@@ -7,7 +7,7 @@ import { PopUpStack } from '../popups/popups.svelte.ts';
 import { CHANNEL_BYTES, waitForAnswer } from './channel.ts';
 import { EngineClient } from './client.ts';
 import type { PopUps, WorkerLike } from './client.ts';
-import type { FromWorker, ToWorker } from './protocol.ts';
+import type { FromWorker, Summary, ToWorker } from './protocol.ts';
 
 class FakeWorker implements WorkerLike {
   readonly received: ToWorker[] = [];
@@ -52,6 +52,38 @@ const workers = (): { all: FakeWorker[]; make: () => FakeWorker } => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('reading the items of add-on scripts', () => {
+  test('ends its worker with the answer', async () => {
+    const { all, make } = workers();
+    const client = new EngineClient(
+      popUps(() => Promise.reject(new Error('no alerts here'))),
+      make,
+    );
+    const asked = client.scriptItems([{ key: 'one', text: 'x' }]);
+    const command = all[0]!.received[1];
+    expect(command).toMatchObject({ command: { type: 'scriptItems', files: [{ key: 'one', text: 'x' }] } });
+    const items = { items: [], broken: ['one'] };
+    all[0]!.emit({
+      type: 'done',
+      id: command?.type === 'command' ? command.id : 0,
+      result: items,
+      summary: {} as Summary,
+    });
+    expect(await asked).toEqual(items);
+    expect(all[0]!.terminated).toBe(true);
+  });
+
+  test('ends it too when a script never comes to an end', async () => {
+    const { all, make } = workers();
+    const client = new EngineClient(
+      popUps(() => Promise.reject(new Error('no alerts here'))),
+      make,
+    );
+    await expect(client.scriptItems([{ key: 'loop', text: 'for (;;);' }], 5)).rejects.toThrow('too long');
+    expect(all[0]!.terminated).toBe(true);
+  });
 });
 
 describe('engine client', () => {

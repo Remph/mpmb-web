@@ -12,6 +12,7 @@
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import type { Texts } from '../../i18n.ts';
   import EncounterEditor from './EncounterEditor.svelte';
   import { goOnFrom } from './go-on.ts';
 
@@ -20,10 +21,11 @@
     find: (id: string) => Monster | undefined;
     picked: string | null;
     d: DmTexts;
+    t: Texts;
     locale: string;
   }
 
-  let { monsters, find, picked, d, locale }: Props = $props();
+  let { monsters, find, picked, d, t, locale }: Props = $props();
 
   const named = $derived(picked ? encounters.list.find((e) => e.id === picked) : undefined);
   const shown = $derived(encounters.campaign ? encounters.of(encounters.campaign.id) : []);
@@ -94,6 +96,7 @@
         {monsters}
         {find}
         {d}
+        {t}
         {locale}
       />
     {/key}
