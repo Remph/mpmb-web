@@ -5,6 +5,7 @@
 <script lang="ts">
   import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { fill } from '../../i18n.ts';
+  import { blockAt } from '../../dm/phases.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { crValue, typeOf } from '../../dm/monster.ts';
   import type { Monster } from '../../dm/monster.ts';
@@ -12,6 +13,7 @@
   import type { DmTexts } from '../../dm/texts.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import CampaignFile from './CampaignFile.svelte';
+  import PhaseTabs from './PhaseTabs.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
 
@@ -29,6 +31,8 @@
   let type = $state('');
   /** Which monsters: all, the SRD's, or the game master's own. */
   let source: '' | 'srd' | 'own' = $state('');
+  /** The phase looked at, of the monster it was picked for. */
+  let looked = $state({ id: '', at: 0 });
   /** The own monster asked about before it is deleted. */
   let deleting: string | null = $state(null);
 
@@ -148,7 +152,27 @@
   <!-- No aria-live here: a screen reader would read the whole block again on every pick and every switch. -->
   <section class="panel block-panel" bind:this={blockPanel}>
     {#if current}
-      <StatBlock monster={current} {d} {locale} units={dmSettings.current.units} dice={dmSettings.current.dice}>
+      {@const phases = current.phases ?? []}
+      {@const at = looked.id === current.id && looked.at <= phases.length ? looked.at : 0}
+      {#if phases.length}
+        {@const id = current.id}
+        <div class="phases">
+          <PhaseTabs
+            count={phases.length + 1}
+            names={['', ...phases.map((phase) => phase.name)]}
+            {at}
+            onpick={(next) => (looked = { id, at: next })}
+            {d}
+          />
+        </div>
+      {/if}
+      <StatBlock
+        monster={blockAt(current, at - 1)}
+        {d}
+        {locale}
+        units={dmSettings.current.units}
+        dice={dmSettings.current.dice}
+      >
         {#snippet head()}
           <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
         {/snippet}
@@ -177,6 +201,10 @@
 </div>
 
 <style>
+  .phases {
+    margin-bottom: 0.625rem;
+  }
+
   .library {
     display: grid;
     grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);

@@ -95,6 +95,19 @@ export interface Combatant {
   conditions: Condition[];
   /** Limited uses that are used, by their key in the stat block (uses.ts); one that isn't here wasn't touched yet. */
   used: Record<string, number>;
+  /** The phases it went into, the newest last (phases.ts); empty in its first. */
+  phases: StartedPhase[];
+}
+
+/** A phase started in a fight, and what it changed, so that it can be taken back. */
+export interface StartedPhase {
+  id: string;
+  /** The round it started in. */
+  round: number;
+  /** The creature's name and hit points before. */
+  before: Pick<Combatant, 'name' | 'hp' | 'maxHp'>;
+  /** The hit points it started with. */
+  hp: number | null;
 }
 
 /**
@@ -186,13 +199,13 @@ export const encounterOf = (stored: Encounter): Encounter => ({
   terrain: stored.terrain ?? [],
 });
 
-const withUses = (c: Combatant): Combatant => ({ ...c, used: c.used ?? {} });
+const filledIn = (c: Combatant): Combatant => ({ ...c, used: c.used ?? {}, phases: c.phases ?? [] });
 
-/** A fight as stored: one started before NPCs, loot, limited uses and terrain existed gets empty lists. */
+/** A fight as stored: one started before NPCs, loot, limited uses, terrain and phases existed gets empty lists. */
 export const fightOf = (stored: Fight): Fight => ({
   ...stored,
-  order: stored.order.map(withUses),
-  escorted: (stored.escorted ?? []).map(withUses),
+  order: stored.order.map(filledIn),
+  escorted: (stored.escorted ?? []).map(filledIn),
   carried: stored.carried ?? [],
   loot: stored.loot ?? [],
   terrain: stored.terrain ?? [],
@@ -229,6 +242,7 @@ export function combatantsFor(
     maxHp: null,
     conditions: [],
     used: {},
+    phases: [],
   }));
   const monsters = encounter.monsters.flatMap(({ monsterId, count }) => {
     const monster = find(monsterId);
@@ -243,6 +257,7 @@ export function combatantsFor(
       maxHp: monster.hp,
       conditions: [],
       used: {},
+      phases: [],
     }));
   });
   const npcs = encounter.npcs
@@ -264,6 +279,7 @@ const npcCombatant = (npc: Npc, monster: Monster): Combatant => ({
   maxHp: monster.hp,
   conditions: [],
   used: {},
+  phases: [],
 });
 
 /**
@@ -448,7 +464,8 @@ export function previousTurn(fight: Fight): Fight {
 export const combatantIn = (fight: Fight, key: string): Combatant | undefined =>
   fight.order.find((c) => c.key === key) ?? fight.escorted.find((c) => c.key === key);
 
-const changed = (fight: Fight, key: string, change: (c: Combatant) => Combatant): Fight => ({
+/** The fight with one creature changed, wherever it stands. */
+export const changed = (fight: Fight, key: string, change: (c: Combatant) => Combatant): Fight => ({
   ...fight,
   order: fight.order.map((c) => (c.key === key ? change(c) : c)),
   escorted: fight.escorted.map((c) => (c.key === key ? change(c) : c)),
@@ -478,7 +495,7 @@ export function withFallen(fight: Fight, key: string, down: boolean): Fight {
 }
 
 /** The fight once a monster's hit points changed: at 0, what its kind still carries is in the loot pile. */
-function withDrops(after: Fight, key: string): Fight {
+export function withDrops(after: Fight, key: string): Fight {
   const fallen = after.order.find((c) => c.key === key);
   if (!fallen || fallen.kind !== 'monster' || fallen.hp !== 0) return after;
   const drops = after.carried.filter((t) => t.from === fallen.monsterId);
@@ -541,11 +558,6 @@ export const withoutReminder = (fight: Fight, id: string): Fight => ({
 /** Rounds left, counting this one: 1 in its last round. */
 export const roundsLeft = (condition: Condition, round: number): number | null =>
   condition.untilRound === null ? null : condition.untilRound - round + 1;
-
-/** The monster kinds in a fight, in the order they first act: one stat block each in "All". NPCs have their own. */
-export const kindsIn = (fight: Fight): string[] => [
-  ...new Set(fight.order.flatMap((c) => (c.kind === 'monster' && c.monsterId ? [c.monsterId] : []))),
-];
 
 /** "Mira, Besk, Tolan" typed in one line: the names, trimmed, empty ones and repeats left out. */
 export const partyFrom = (text: string): string[] => [

@@ -11,7 +11,6 @@
   import {
     combatantIn,
     isDown,
-    kindsIn,
     nextMonster,
     nextTurn,
     nextUp,
@@ -29,6 +28,7 @@
   } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import type { Monster } from '../../dm/monster.ts';
+  import { blockAt, blockOf, blocksIn, phaseAt, withoutPhase, withPhase } from '../../dm/phases.ts';
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { linesAt, stillComes, type Terrain } from '../../dm/terrain.ts';
@@ -44,6 +44,7 @@
   import Conditions from './Conditions.svelte';
   import HitPoints from './HitPoints.svelte';
   import LootPile from './LootPile.svelte';
+  import PhaseBar from './PhaseBar.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
   import TerrainReminder from './TerrainReminder.svelte';
@@ -83,15 +84,16 @@
     if (looking) return d.lookingAt;
     return fill(d.upNext, { name: current.name });
   });
-  /** In "All": the other kinds of monster, one block each, with how many of them still stand. */
+  /** In "All": the other kinds of monster (one in another phase counts as one), with how many of them still stand. */
   const others = $derived.by(() => {
     if (!fight) return [];
-    return kindsIn(fight)
-      .filter((id) => id !== shown?.monsterId)
-      .flatMap((id) => {
-        const monster = find(id);
-        const standing = fight.order.filter((c) => c.monsterId === id && !isDown(c)).length;
-        return monster ? [{ monster, standing }] : [];
+    const own = shown?.monsterId ? find(shown.monsterId) : undefined;
+    const here = own && shown ? phaseAt(own, shown) : null;
+    return blocksIn(fight, find)
+      .filter(({ monsterId, phase }) => monsterId !== own?.id || phase !== here)
+      .flatMap(({ monsterId, phase, standing }) => {
+        const monster = find(monsterId);
+        return monster ? [{ key: `${monsterId} ${phase}`, monster: blockAt(monster, phase), standing }] : [];
       });
   });
   const upNext = $derived(fight ? nextUp(fight) : undefined);
@@ -100,7 +102,8 @@
   const npcs = $derived(fight ? [...fight.order.filter((c) => c.kind === 'npc'), ...fight.escorted] : []);
   const npcSub = (c: Combatant) => {
     if (c.kind === 'npc' && fight?.order.includes(c)) return d.roleFights;
-    const ac = c.monsterId ? find(c.monsterId)?.ac : null;
+    const monster = c.monsterId ? find(c.monsterId) : undefined;
+    const ac = monster ? blockOf(monster, c).ac : null;
     return `${d.roleEscorted} · ${d.acShort} ${ac ?? '–'}`;
   };
 
@@ -304,8 +307,10 @@
         </div>
         {#if shown.kind !== 'player' && shown.monsterId && find(shown.monsterId)}
           {@const monster = find(shown.monsterId)!}
+          {@const phase = phaseAt(monster, shown)}
           <StatBlock
-            monster={{ ...monster, name: shown.name }}
+            monster={{ ...blockAt(monster, phase), name: shown.name }}
+            before={phase === -1 ? null : blockAt(monster, phase - 1)}
             {d}
             {locale}
             units={dmSettings.current.units}
@@ -313,7 +318,7 @@
             uses={{
               counts: shown.used,
               onuse: (ability, used) => use(shown.key, ability, used),
-              turn: `${shown.key} ${fight.round} ${fight.turn}`,
+              turn: `${shown.key} ${fight.round} ${fight.turn} ${phase}`,
             }}
           >
             {#snippet head()}
@@ -338,6 +343,15 @@
                     onremove={(x) => removeCondition(shown.key, x)}
                   />
                 </div>
+                {#if monster.phases?.length}
+                  <PhaseBar
+                    {monster}
+                    combatant={shown}
+                    onstart={(next) => fight && change(withPhase(fight, shown.key, monster, next))}
+                    onback={() => fight && change(withoutPhase(fight, shown.key, monster))}
+                    {d}
+                  />
+                {/if}
               {/key}
             {/snippet}
           </StatBlock>
@@ -357,7 +371,7 @@
       </section>
 
       {#if dmSettings.current.blocks === 'all'}
-        {#each others as { monster, standing } (monster.id)}
+        {#each others as { key, monster, standing } (key)}
           <section class="panel">
             <StatBlock
               monster={{ ...monster, name: standing > 1 ? `${monster.name} × ${standing}` : monster.name }}

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { newEncounter, startFight, type Encounter } from './encounter.ts';
 import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
 import { LAGER_LIMITS } from '../lager/lager.ts';
-import type { Monster } from './monster.ts';
+import type { Monster, Phase } from './monster.ts';
 import type { DmCampaign } from './campaign.ts';
 import { aboutId, MAX_NOTES, type DmSession } from './session.ts';
 import { DmStore } from './store.ts';
@@ -293,8 +293,26 @@ describe('the campaign file', () => {
     ).toEqual([water]);
   });
 
-  it('is refused by an app that would drop its terrain without a word', () => {
-    expect(JSON.parse(fileText(CAMPAIGN, [mill], [], []))).toMatchObject({ version: 5 });
+  it('is refused by an app that would drop its phases without a word', () => {
+    expect(JSON.parse(fileText(CAMPAIGN, [mill], [], []))).toMatchObject({ version: 6 });
+  });
+
+  it('carries a monster’s phases, and reads broken ones safely', () => {
+    const { id: _i, source: _s, ...block } = grist;
+    const flood: Phase = { id: 'phase:1', name: 'The mill floods', hp: 80, block: { ...block, ac: 14 } };
+    const phased: Monster = { ...grist, phases: [flood, { ...flood, id: 'phase:2', hp: 'full' }] };
+    expect(readFile(fileText(CAMPAIGN, [], [], [phased]))).toMatchObject({ monsters: [phased] });
+
+    const read = (phases: unknown) => monsterOf({ ...grist, phases })?.phases;
+    expect(read([{ ...flood, hp: -3 }])).toEqual([{ ...flood, hp: 'stay' }]);
+    expect(read([{ id: 'phase:1', block: {} }])).toMatchObject([
+      { name: '', hp: 'stay', block: { name: '', hp: null } },
+    ]);
+    expect(read([flood, flood, null, 7, { ...flood, id: '' }, { ...flood, id: 'phase:3', block: 'x' }])).toEqual([
+      flood,
+    ]);
+    expect(read(Array.from({ length: 50 }, (_, i) => ({ ...flood, id: `phase:${i}` })))).toHaveLength(8);
+    expect(read('no')).toBeUndefined();
   });
 
   it('names the file by the campaign and the local date', () => {

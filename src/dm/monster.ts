@@ -58,6 +58,21 @@ export interface Monster {
   /** The muted line at the end: skills, senses, languages, as written. */
   notes: string[];
   groups: Group[];
+  /** What it turns into in a fight, one after another; only the game master's own monsters have any (phases.ts). */
+  phases?: Phase[];
+}
+
+/** What a stat block says, without whose it is: what is typed, pasted and drawn. */
+export type MonsterData = Omit<Monster, 'id' | 'source' | 'phases'>;
+
+/** A stat block a monster changes to during a fight: its second phase is the first of these. */
+export interface Phase {
+  id: string;
+  /** "The Bell Cracks", or empty. */
+  name: string;
+  /** The hit points it starts with: as they are, the block's own in full, or a number. */
+  hp: 'stay' | 'full' | number;
+  block: MonsterData;
 }
 
 /** "+3", "−1" with a real minus, as the sheet writes modifiers (one helper for the whole app). */

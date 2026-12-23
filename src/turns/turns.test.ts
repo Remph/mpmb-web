@@ -14,6 +14,7 @@ const one = (key: string, kind: Combatant['kind'], name: string, hp: number | nu
   maxHp: hp,
   conditions: [],
   used: {},
+  phases: [],
 });
 
 const fight = (turn: number, order: Combatant[]): Fight => ({

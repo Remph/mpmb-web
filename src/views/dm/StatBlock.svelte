@@ -12,6 +12,7 @@
   import type { DmTexts } from '../../dm/texts.ts';
   import { inUnits, type Units } from '../../dm/units.ts';
   import { textLines } from '../../dm/marks.ts';
+  import { changeOf } from '../../dm/phases.ts';
   import { legendaryUses, listUses, usesOf, type Uses } from '../../dm/uses.ts';
   import MarkedText from './MarkedText.svelte';
   import UseDots from './UseDots.svelte';
@@ -34,9 +35,11 @@
       /** Changes with the creature and the turn: a d6 rolled for one must not stand there for the next. */
       turn: string;
     };
+    /** In a fight, in a later phase: the block before, to mark what is new or changed. */
+    before?: Monster | null;
   }
 
-  let { monster, d, locale, units, dice, head, hp, uses }: Props = $props();
+  let { monster, d, locale, units, dice, head, hp, uses, before = null }: Props = $props();
 
   /**
    * Feet shown in the units picked: the SRD's monsters, and own ones pasted in feet (a 2014 book, a website).
@@ -155,11 +158,14 @@
           </div>
           {#each group.entries as entry, e (e)}
             {@const [first, ...more] = textLines(entry.text)}
+            {@const change = before ? changeOf(before, group, entry) : null}
             {@const limited = uses ? usesOf(group, entry) : null}
             <div class="entry" class:limited lang={textLang}>
               {#if limited}<span class="count">{@render dots(limited)}</span>{/if}
               <p>
-                {#if entry.name}<b>{entry.name}.</b>{' '}{/if}{@render words(group, entry, first?.text ?? '')}
+                {#if entry.name}<b>{entry.name}.</b>{' '}{/if}{#if change}<span class="change" lang={locale}>
+                    {d[`change_${change}`]}
+                  </span>{' '}{/if}{@render words(group, entry, first?.text ?? '')}
               </p>
               <!-- A typed entry's further lines: a die table's rows ("1  Curdle. ...") or paragraphs of their own. -->
               {#each more as line, l (l)}
@@ -184,6 +190,15 @@
 </article>
 
 <style>
+  .change {
+    padding: 0 0.375rem;
+    border-radius: 0.25rem;
+    background: var(--stat-init-soft);
+    color: var(--stat-init);
+    font-size: 0.8125rem;
+    font-weight: 800;
+  }
+
   .block {
     container: block / inline-size;
     font-size: 0.9375rem;

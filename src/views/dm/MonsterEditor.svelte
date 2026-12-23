@@ -5,18 +5,32 @@
   Nothing here is ever written into a player's sheet; the monster stays on this device (src/dm/store.ts).
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import { counted, fill } from '../../i18n.ts';
-  import { dataFromForm, formFromData, hpFrom, boxKey, type FormState } from '../../dm/form.ts';
+  import {
+    blockIn,
+    draftsOf,
+    inMode,
+    isChanged,
+    monsterFrom,
+    nextPhase,
+    phaseHp,
+    type Draft,
+    type EditMode,
+  } from '../../dm/drafts.ts';
+  import { hpFrom, boxKey } from '../../dm/form.ts';
   import { newId } from '../../dm/file.ts';
   import { ABILITIES, DEFENCES, GROUP_KINDS, averageOf } from '../../dm/monster.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
-  import { parseStatBlock, statBlockText, templateText } from '../../dm/parse.ts';
+  import { parseStatBlock, templateText } from '../../dm/parse.ts';
+  import { blockAt, MAX_PHASES } from '../../dm/phases.ts';
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { leave } from '../../leave.svelte.ts';
   import Modal from '../../popups/Modal.svelte';
+  import PhaseTabs from './PhaseTabs.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
 
@@ -25,116 +39,184 @@
     id: string | null;
     /** The text the box starts with: a copy, the monster changed, or empty. */
     start: string;
+    /** The own monster it starts from, for its phases; null for an SRD one, which has none, or an empty text. */
+    from?: Monster | null;
     /** Where Cancel goes. */
     back: string;
     d: DmTexts;
     locale: string;
   }
 
-  let { id, start, back, d, locale }: Props = $props();
+  let { id, start, from = null, back, d, locale }: Props = $props();
 
-  type Mode = 'paste' | 'form';
-  let mode: Mode = $state('paste');
-  // The text box starts with the copy or the monster changed; the editor is drawn again for another monster.
+  // The editor starts with the copy or the monster changed, and is drawn again for another one.
   // svelte-ignore state_referenced_locally
-  let text = $state(start);
-  let form: FormState = $state(formFromData(parseStatBlock('').monster));
-  let problem: 'nameNeeded' | 'saveFailed' | null = $state(null);
+  const opened = draftsOf(start, from);
+  /** The monster itself, then its phases. */
+  // svelte-ignore state_referenced_locally
+  let drafts: Draft[] = $state(draftsOf(start, from));
+  /** Which of them is open. */
+  let at = $state(0);
+  const draft = $derived(drafts[at] ?? drafts[0]!);
+  let problem: string | null = $state(null);
   let saving = $state(false);
+  /** "Remove phase 2" was tapped: it asks first. */
+  let removing = $state(false);
+  let phaseName: HTMLInputElement | undefined = $state();
+  let editor: HTMLElement | undefined = $state();
 
-  const parsed = $derived(parseStatBlock(text));
-  const data = $derived(mode === 'paste' ? parsed.monster : dataFromForm(form));
-  const preview: Monster = $derived({ ...data, id: id ?? 'own:new', source: 'own' });
+  const parsed = $derived(parseStatBlock(draft.text));
+  const data = $derived(blockIn(draft));
+  const monster = $derived(monsterFrom(drafts, id ?? 'own:new'));
+  /** The open block as the fight shows it; a phase that says nothing else has the monster's name. */
+  const preview = $derived(blockAt(monster, at - 1));
   /** The average of the dice typed for hit points, beside the field (a number typed with them stays as typed). */
-  const hpAverage = $derived(averageOf(hpFrom(form.hp).hpDice));
-  const empty = $derived(!text.trim());
+  const hpAverage = $derived(averageOf(hpFrom(draft.form.hp).hpDice));
+  const empty = $derived(!draft.text.trim());
+  /** A phase is a copy, and a text without a name would read its next line as one. */
+  const canAdd = $derived(Boolean(monster.name) && drafts.length <= MAX_PHASES);
 
   /** The boxes a line can go in: the template's six, then any of the monster's own headings. */
   const boxes = $derived([
     ...GROUP_KINDS.filter((kind) => kind !== 'other').map((kind) => ({ key: kind, label: d[kind] })),
-    ...[...new Set(form.rows.filter((r) => r.box.startsWith('other:')).map((r) => r.box))].map((key) => ({
+    ...[...new Set(draft.form.rows.filter((r) => r.box.startsWith('other:')).map((r) => r.box))].map((key) => ({
       key,
       label: key.slice('other:'.length),
     })),
   ]);
-  const hasLegendary = $derived(form.rows.some((r) => r.box === 'legendary'));
+  const hasLegendary = $derived(draft.form.rows.some((r) => r.box === 'legendary'));
 
-  /** The monster as text, the same whether it was typed as a block or in the form. */
-  const written = (from: FormState) => statBlockText(dataFromForm(from));
-  // svelte-ignore state_referenced_locally
-  const asOpened = written(formFromData(parseStatBlock(start).monster));
   let saved = false;
-  /** Something typed or pasted that isn't kept yet: leaving asks first. The template alone is nothing typed. */
-  function unsaved(): boolean {
-    if (saved) return false;
-    if (mode === 'form') return written(form) !== asOpened;
-    return ![start, asOpened, templateText()].some((known) => known.trim() === text.trim());
-  }
+  /** Something that isn't kept yet: leaving asks first. */
+  const unsaved = (): boolean => !saved && isChanged(drafts, opened);
   $effect(() => leave.guard(unsaved));
 
-  function pick(next: Mode): void {
-    if (next === mode) return;
-    if (next === 'form') form = formFromData(parsed.monster);
-    else text = statBlockText(dataFromForm(form));
-    mode = next;
+  function pick(next: EditMode): void {
+    drafts[at] = inMode($state.snapshot(draft), next);
+  }
+
+  function open(index: number): void {
+    at = index;
+    removing = false;
+    problem = null;
+  }
+
+  async function addPhase(): Promise<void> {
+    drafts.push(nextPhase($state.snapshot(drafts)));
+    open(drafts.length - 1);
+    await tick();
+    phaseName?.focus();
+  }
+
+  async function removePhase(): Promise<void> {
+    drafts.splice(at, 1);
+    open(at - 1);
+    await tick();
+    editor?.querySelector<HTMLElement>('.phases button')?.focus();
   }
 
   function addLine(): void {
-    const last = form.rows.at(-1)?.box ?? boxKey({ kind: 'actions' });
-    form.rows = [...form.rows, { box: last, name: '', text: '' }];
+    const last = draft.form.rows.at(-1)?.box ?? boxKey({ kind: 'actions' });
+    draft.form.rows = [...draft.form.rows, { box: last, name: '', text: '' }];
   }
 
   function removeLine(index: number): void {
-    form.rows = form.rows.filter((_, i) => i !== index);
+    draft.form.rows = draft.form.rows.filter((_, i) => i !== index);
   }
 
   async function save(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (saving) return;
-    if (!data.name.trim()) {
-      problem = 'nameNeeded';
+    if (!monster.name) {
+      open(0);
+      problem = d.nameNeeded;
+      return;
+    }
+    const unclear = drafts.findIndex((one) => one.phase && phaseHp(one.phase) === null);
+    if (unclear !== -1) {
+      open(unclear);
+      problem = fill(d.phaseHpNeeded, { number: unclear + 1 });
       return;
     }
     saving = true;
-    const monster: Monster = { ...data, name: data.name.trim(), id: id ?? newId(), source: 'own' };
-    const kept = await ownMonsters.save(monster);
+    const written = monsterFrom($state.snapshot(drafts), id ?? newId());
+    const kept = await ownMonsters.save(written);
     saving = false;
-    problem = kept ? null : 'saveFailed';
+    problem = kept ? null : d.saveFailed;
     saved = kept;
     if (!kept) return;
     // A tap that led away while the save ran was held up by the question; now there is nothing to ask any more.
     if (leave.asked !== null) leave.go();
-    else location.hash = dmHref({ place: 'monsters', id: monster.id });
+    else location.hash = dmHref({ place: 'monsters', id: written.id });
   }
 
-  const modes: { value: Mode; label: 'modePaste' | 'modeForm' }[] = [
+  const modes: { value: EditMode; label: 'modePaste' | 'modeForm' }[] = [
     { value: 'paste', label: 'modePaste' },
     { value: 'form', label: 'modeForm' },
   ];
 </script>
 
-<div class="editor">
+{#snippet add()}
+  <button type="button" class="add" onclick={addPhase}>{d.addPhase}</button>
+{/snippet}
+
+<div class="editor" bind:this={editor}>
   <form class="panel work" onsubmit={save} novalidate>
-    <h2>{id ? d.changeMonster : d.newMonster}</h2>
+    <div class="title">
+      <h2>{id ? d.changeMonster : d.newMonster}</h2>
+      <!-- Most monsters have one block: until there is a second, no tabs, only the way to one. -->
+      {#if drafts.length === 1 && canAdd}{@render add()}{/if}
+    </div>
+    {#if drafts.length > 1}
+      <PhaseTabs count={drafts.length} {at} onpick={open} {d}>
+        {#if canAdd}{@render add()}{/if}
+      </PhaseTabs>
+    {/if}
+    {#if draft.phase}
+      <div class="grid two phase">
+        <label class="field">
+          <span>{d.phaseName}</span>
+          <input bind:value={draft.phase.name} bind:this={phaseName} autocomplete="off" />
+        </label>
+        <div class="start">
+          <label class="field">
+            <span>{d.phaseHp}</span>
+            <select bind:value={draft.phase.hp}>
+              {#each ['stay', 'full', 'own'] as const as choice (choice)}
+                <option value={choice}>{d[`hp_${choice}`]}</option>
+              {/each}
+            </select>
+          </label>
+          {#if draft.phase.hp === 'own'}
+            <label class="field number">
+              <span>{d.phaseHpNumber}</span>
+              <input bind:value={draft.phase.number} inputmode="numeric" autocomplete="off" />
+            </label>
+          {/if}
+        </div>
+      </div>
+      <p class="hint">{fill(d.phaseHint, { number: at + 1, before: at })}</p>
+    {/if}
     <div class="seg" role="group" aria-label={d.modeLabel}>
       {#each modes as choice (choice.value)}
-        <button type="button" aria-pressed={mode === choice.value} onclick={() => pick(choice.value)}>
+        <button type="button" aria-pressed={draft.mode === choice.value} onclick={() => pick(choice.value)}>
           {d[choice.label]}
         </button>
       {/each}
     </div>
 
-    {#if mode === 'paste'}
+    {#if draft.mode === 'paste'}
       <label class="field">
         <span>{d.statBlock}</span>
-        <textarea bind:value={text} rows="18" spellcheck="false" aria-describedby="paste-hint paste-report"></textarea>
+        <textarea bind:value={draft.text} rows="18" spellcheck="false" aria-describedby="paste-hint paste-report"
+        ></textarea>
       </label>
       <p class="hint" id="paste-hint">{d.pasteHint}</p>
       <div class="report" id="paste-report" aria-live="polite">
         {#if empty}
           <p>
             {d.nothingYet}
-            <button type="button" class="inline" onclick={() => (text = templateText())}>{d.template}</button>
+            <button type="button" class="inline" onclick={() => (draft.text = templateText())}>{d.template}</button>
           </p>
         {:else}
           <p>
@@ -157,20 +239,22 @@
     {:else}
       <label class="field">
         <span>{d.name}</span>
-        <input bind:value={form.name} autocomplete="off" />
+        <input bind:value={draft.form.name} autocomplete="off" />
       </label>
 
       <fieldset>
         <legend>{d.basics}</legend>
         <div class="grid basics">
-          <label class="field wide"><span>{d.kindField}</span><input bind:value={form.kind} /></label>
-          <label class="field"><span>{d.challenge}</span><input bind:value={form.cr} inputmode="decimal" /></label>
-          <label class="field"><span>{d.acField}</span><input bind:value={form.ac} inputmode="numeric" /></label>
-          <label class="field"><span>{d.initiative}</span><input bind:value={form.initiative} /></label>
-          <label class="field"><span>{d.speed}</span><input bind:value={form.speed} /></label>
+          <label class="field wide"><span>{d.kindField}</span><input bind:value={draft.form.kind} /></label>
+          <label class="field">
+            <span>{d.challenge}</span><input bind:value={draft.form.cr} inputmode="decimal" />
+          </label>
+          <label class="field"><span>{d.acField}</span><input bind:value={draft.form.ac} inputmode="numeric" /></label>
+          <label class="field"><span>{d.initiative}</span><input bind:value={draft.form.initiative} /></label>
+          <label class="field"><span>{d.speed}</span><input bind:value={draft.form.speed} /></label>
           <label class="field wide">
             <span>{d.hpField}</span>
-            <input bind:value={form.hp} />
+            <input bind:value={draft.form.hp} />
           </label>
           <p class="average" aria-live="polite">
             {#if hpAverage !== null}{fill(d.average, { value: hpAverage })}{/if}
@@ -184,7 +268,7 @@
           {#each ABILITIES as ability, i (ability)}
             <label class="field">
               <span title={d[`${ability}Name`]}>{d[ability]}</span>
-              <input bind:value={form.scores[i]} inputmode="numeric" aria-label={d[`${ability}Name`]} />
+              <input bind:value={draft.form.scores[i]} inputmode="numeric" aria-label={d[`${ability}Name`]} />
             </label>
           {/each}
         </div>
@@ -193,7 +277,7 @@
           {#each ABILITIES as ability, i (ability)}
             <label class="field">
               <span aria-hidden="true">{d[ability]}</span>
-              <input bind:value={form.saves[i]} aria-label={`${d.saves}: ${d[`${ability}Name`]}`} />
+              <input bind:value={draft.form.saves[i]} aria-label={`${d.saves}: ${d[`${ability}Name`]}`} />
             </label>
           {/each}
         </div>
@@ -205,19 +289,19 @@
           {#each DEFENCES as key (key)}
             <label class="field">
               <span>{key === 'never' ? d.neverField : d[key]}</span>
-              <input bind:value={form.defences[key]} />
+              <input bind:value={draft.form.defences[key]} />
             </label>
           {/each}
         </div>
         <label class="field">
           <span>{d.notesField}</span>
-          <textarea bind:value={form.notes} rows="3"></textarea>
+          <textarea bind:value={draft.form.notes} rows="3"></textarea>
         </label>
       </fieldset>
 
       <fieldset>
         <legend>{d.linesTitle}</legend>
-        {#each form.rows as row, i (i)}
+        {#each draft.form.rows as row, i (i)}
           <div class="row">
             <label class="field">
               <span>{d.box}</span>
@@ -246,14 +330,28 @@
           {#if hasLegendary}
             <label class="field uses">
               <span>{d.usesField}</span>
-              <input bind:value={form.uses} inputmode="numeric" />
+              <input bind:value={draft.form.uses} inputmode="numeric" />
             </label>
           {/if}
         </div>
       </fieldset>
     {/if}
 
-    {#if problem}<p class="problem" role="alert">{d[problem]}</p>{/if}
+    {#if draft.phase}
+      <div class="remove-phase">
+        {#if removing}
+          <p id="remove-ask">{fill(d.removePhaseAsk, { number: at + 1 })}</p>
+          <button type="button" class="danger" onclick={removePhase}>{d.delete}</button>
+          <button type="button" onclick={() => (removing = false)}>{d.keep}</button>
+        {:else}
+          <button type="button" class="quiet" onclick={() => (removing = true)}>
+            {fill(d.removePhase, { number: at + 1 })}
+          </button>
+        {/if}
+      </div>
+    {/if}
+
+    {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     <div class="actions">
       <button type="submit" class="primary" disabled={saving}>{d.save}</button>
       <a class="cancel" href={back}>{d.cancel}</a>
@@ -298,6 +396,48 @@
   .work {
     display: grid;
     gap: 0.625rem;
+  }
+
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .add {
+    border-style: dashed;
+    border-radius: 999px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* A phase's choice of hit points, with the number beside it when one is typed. */
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .start .field {
+    flex: 1 1 9rem;
+  }
+
+  .start .number {
+    flex: 0 1 6rem;
+  }
+
+  .remove-phase {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .remove-phase p {
+    margin: 0;
+    font-weight: 600;
   }
 
   h2 {

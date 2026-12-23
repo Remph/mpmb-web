@@ -65,6 +65,7 @@
       key: dmHref(place),
       id: place.place === 'edit' && from?.source === 'own' ? from.id : null,
       start,
+      from: from?.source === 'own' ? from : null,
       back,
       // Until the own monsters are read, one of them can't be found yet: wait rather than start empty.
       waiting: Boolean(id) && !from && !ownMonsters.ready,
@@ -192,7 +193,14 @@
       <p class="missing">{d.noneFound} <a href={editing.back}>{d.monsters}</a></p>
     {:else}
       {#key editing.key}
-        <MonsterEditor id={editing.id} start={editing.start} back={editing.back} {d} locale={lang} />
+        <MonsterEditor
+          id={editing.id}
+          start={editing.start}
+          from={editing.from}
+          back={editing.back}
+          {d}
+          locale={lang}
+        />
       {/key}
     {/if}
   {:else}

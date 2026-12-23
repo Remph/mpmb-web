@@ -7,7 +7,6 @@ import {
   combatantIn,
   encounterOf,
   fightOf,
-  kindsIn,
   monsterCount,
   newEncounter,
   nextMonster,
@@ -267,10 +266,6 @@ describe('the fight', () => {
     // Bo's new poison stays; the one that ran out doesn't come back beside it.
     expect(back.order[4]!.conditions).toEqual([{ key: 'poisoned', untilRound: 4 }]);
   });
-
-  it('lists each monster kind once, in the order they act', () => {
-    expect(kindsIn(fight())).toEqual(['own:grist', 'own:sprite']);
-  });
 });
 
 describe('NPCs and treasure', () => {
@@ -303,7 +298,6 @@ describe('NPCs and treasure', () => {
       ['Mill Sprite 2', 7],
     ]);
     expect(f.escorted.map((c) => [c.name, c.hp])).toEqual([['Old Pim', 22]]);
-    expect(kindsIn(f)).toEqual(['own:grist', 'own:sprite']);
   });
 
   it('has the coins found afterwards in the loot pile from the start; the rest is carried', () => {
@@ -425,7 +419,7 @@ describe('limited uses', () => {
 
   it('are none in a fight kept before they existed, and "Back" works in it', () => {
     const now = nextTurn(fight());
-    const without = ({ used: _u, ...c }: Combatant) => c;
+    const without = ({ used: _u, phases: _p, ...c }: Combatant) => c;
     const { terrain: _t, reminders: _r, ...rest } = now;
     const old = {
       ...rest,
