@@ -35,7 +35,7 @@ browser), so a deploy never touches them.
   that run's own build, so an older one would put an older version online.
 - A red browser test stops the run before the upload; the other parts still finish, so one run shows every failed
   test. The error files (what the page showed when each test failed) are on the run's page on GitHub, under Artifacts,
-  as `browser-test-results-firefox-1` to `-chrome-3` (the browser and the number of the part), for 7 days. "Re-run failed jobs" repeats only the red
+  as `browser-test-results-firefox-1` to `-chrome-5` (the browser and the number of the part), for 7 days. "Re-run failed jobs" repeats only the red
   part and then uploads, on the newest run only, as above, and within a day: the build is kept that long. Later, use
   "Re-run all jobs", which builds again.
 - Every job has a time limit (`timeout-minutes`), because a stuck one would hold up every later deploy for up to 6 hours.
@@ -44,8 +44,9 @@ browser), so a deploy never touches them.
   run only, as above. The upload's own limit is many times what it needs, so that it never cuts a slow upload off
   halfway. Should that happen all the same, the app keeps working, and the next deploy finishes the job.
 - Playwright shares out whole test files, by their number of tests, not by how long they take. When one part takes much
-  longer than the others, look for one slow file. For a fourth part in each browser, add the number to `shard`
-  in the workflow.
+  longer than the others, look for one slow file. For another part in each browser, add the number to `shard`
+  in the workflow. Try the new number first: where the cuts fall decides, so one part more can be slower (with the files of
+  December 2026, five parts are faster than four and than six).
 - The folder needs Apache with `mod_headers`: `public/.htaccess` sends the two cross-origin isolation
   headers the pop-ups depend on, keeps `index.html` fresh and caches the hashed build files.
 - Setup, once: an FTP user whose base folder is the app's folder (so it can't reach the rest of the

@@ -24,6 +24,7 @@
     "vite.slow.config.ts",
     "playwright.config.ts",
     "playwright.chrome.config.ts",
+    "playwright.both.config.ts",
     "playwright.slow.config.ts",
     "e2e/**/*.ts"
   ],

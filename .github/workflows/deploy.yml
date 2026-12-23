@@ -123,12 +123,12 @@ jobs:
 
   # The browser tests (e2e/) are the only ones that run the worker, the page's headers, the pop-ups and the update of
   # saved characters together. All of them run in Firefox and in Chrome, which don't always do the same. For each
-  # browser they are shared out over three machines, whole files each: two tests at once on one machine meet races
-  # (playwright.config.ts), one at a time on three machines doesn't. Each part makes the test build for itself; the
+  # browser they are shared out over five machines, whole files each: two tests at once on one machine meet races
+  # (playwright.config.ts), one at a time on five machines doesn't. Each part makes the test build for itself; the
   # build that goes online comes from the job above.
   browser-tests:
     runs-on: ubuntu-24.04
-    # Normally 4 minutes. Longer than its steps' own limits together, so that a stuck step fails by itself and the error
+    # Normally 3 minutes. Longer than its steps' own limits together, so that a stuck step fails by itself and the error
     # files are still kept: a job that runs out of time skips that step.
     timeout-minutes: 30
     strategy:
@@ -136,8 +136,9 @@ jobs:
       fail-fast: false
       matrix:
         browser: [firefox, chrome]
-        # For more parts, only add numbers here: the total below counts them, so no part can be left out.
-        shard: [1, 2, 3]
+        # For more parts, only add numbers here: the total below counts them, so no part can be left out. More isn't
+        # always faster (docs/deploy.md), and GitHub runs at most 20 jobs at once on the free plan.
+        shard: [1, 2, 3, 4, 5]
         # What each browser needs; these add no machines. `--no-shell`: the full Chromium only, without Playwright's
         # small headless one, which the tests don't use (playwright.chrome.config.ts).
         include:
@@ -164,7 +165,7 @@ jobs:
             timeout --kill-after=10 120 pnpm exec playwright install ${{ matrix.install }}
           }
 
-      # Normally 3 minutes; a red test can wait 3 minutes for its own limit.
+      # Normally 1 to 2 minutes; a red test can wait 3 minutes for its own limit.
       # Parts for each browser: all jobs of the matrix, divided by its two browsers.
       - name: Browser tests
         timeout-minutes: 20

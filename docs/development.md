@@ -15,14 +15,16 @@ pnpm build          # static build in dist/
 pnpm format:check   # Prettier
 pnpm e2e            # browser smoke test (Playwright, Firefox; builds first)
 pnpm e2e:chrome     # the same tests in Chrome (the full Chromium)
+pnpm e2e:both       # both browsers side by side, one test at a time in each
 pnpm e2e:slow       # the same in slow mode, each test three times (below)
 pnpm test:db        # the sync service's tests on a real MariaDB/MySQL (server/README.md, "Tests")
 pnpm dlx knip       # code nothing uses (knip.json); not a check for every change
 ```
 
 The browser tests need their browsers once: `pnpm exec playwright install firefox` and
-`pnpm exec playwright install --no-shell chromium`. Both commands use the same port, so run one after the other. The
-deploy runs both.
+`pnpm exec playwright install --no-shell chromium`. All e2e commands use the same port, so run one after the other. For
+both browsers use `pnpm e2e:both`: about 14 minutes where the two commands one after the other take about 20 (4 processors).
+On a machine with fewer than 4, or one that is busy with other work, run them one after the other. The deploy runs both.
 
 ### Slow mode
 
