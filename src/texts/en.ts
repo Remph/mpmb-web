@@ -148,6 +148,7 @@ export const en = {
   joinButton: 'Join',
   joinBusy: 'Joining …',
   joinUsed: 'This link was used already or has run out. Ask for a new one.',
+  joinBroken: 'This link is incomplete or was changed on the way. Copy the whole link again, or ask for a new one.',
   joinSignedIn:
     'This device already syncs as {player}. To join as someone else, forget this device first (Devices on the start page), then open the link again.',
   joinedTitle: 'Your sync code',

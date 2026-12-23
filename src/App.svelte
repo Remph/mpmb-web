@@ -19,6 +19,7 @@
   import { sheetColor } from './look.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
   import { dmPlace, type DmPlace } from './dm/route.ts';
+  import { inviteOf } from './sync/invite-link.ts';
   import { leave } from './leave.svelte.ts';
   import { typing } from './typed.svelte.ts';
 
@@ -110,19 +111,16 @@
   /** The game master's area ("#/dm…"), or null: a place of its own, beside the characters. */
   let dmAt = $state<DmPlace | null>(null);
 
-  // An invite link from the admin page: "#/join/<token>", a base64url token. "#/join/k7Qm2x-V_9" passes,
-  // "#/join/" and "#/join/a/b" don't.
-  const JOIN_ROUTE = /^#\/join\/([\w-]+)$/;
-  /** The invite the address brought, until the player joins or says not now. */
+  /** The invite the address brought ('' for a link without its token), until the player joins or says not now. */
   let invite = $state<string | null>(null);
 
   async function route() {
     // The browser's Back while a box still has the focus: its text belongs to the place that is left here.
     typing.flush();
     if (leave.stops()) return;
-    const join = JOIN_ROUTE.exec(location.hash);
-    if (join?.[1]) {
-      invite = join[1];
+    const brought = inviteOf(location.hash);
+    if (brought !== null) {
+      invite = brought;
       // Out of the address bar and the history at once: the link works once, and a reload or Back shouldn't
       // offer it again (or show it to whoever looks at the screen later).
       history.replaceState(null, '', '#/');
@@ -284,7 +282,7 @@
   {#if about}
     <AboutWindow onclose={() => (about = false)} {t} />
   {/if}
-  {#if invite}
+  {#if invite !== null}
     <JoinWindow {session} {invite} onclose={() => (invite = null)} {t} />
   {/if}
 

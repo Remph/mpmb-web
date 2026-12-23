@@ -493,6 +493,59 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     expect((await call('POST', '/invite', { invite: link })).status).toBe(UNAUTHORIZED);
   });
 
+  /** The code on the ticket of a page, or '' when the page shows none. */
+  const codeOn = (page: string) => between(page, '<p class="url words">', '<');
+
+  it('makes a code for a player whose link won’t open, and the link is off', async () => {
+    const link = await invite('Aria');
+    const id = between(await admin({ password: ADMIN, action: 'list' }), 'name="newCode" value="', '"');
+    const page = await admin({ password: ADMIN, newCode: id });
+    const code = codeOn(page);
+    expect(code.split('-')).toHaveLength(CODE_WORDS);
+    expect(page).toContain('Sync code for Aria');
+    expect(page).toContain('Plays in Campaign<');
+    expect(page).not.toContain('Invite open until');
+    expect((await call('POST', '/join', { invite: link, device: 'Late' })).status).toBe(UNAUTHORIZED);
+    const aria = await signIn(code, 'Laptop');
+    expect((await call('GET', '/devices', undefined, aria)).body.player).toBe('Aria');
+    expect(await admin({ password: ADMIN, action: 'list' })).not.toContain(code);
+    // Somebody who isn't there (removed on another tab): the page, and no code.
+    expect(codeOn(await admin({ password: ADMIN, newCode: '999' }))).toBe('');
+  });
+
+  it('asks before a new code signs devices out, and keeps the characters', async () => {
+    const old = await addPlayer('Aria');
+    const aria = await signIn(old, 'Laptop');
+    await signIn(old, 'Phone');
+    await save(aria, 0, 'Aria’s');
+    const id = between(await admin({ password: ADMIN, action: 'list' }), 'name="newCode" value="', '"');
+
+    const asked = await admin({ password: ADMIN, newCode: id });
+    expect(asked).toContain('Make a new code for Aria?');
+    expect(asked).toContain('Aria’s 2 devices are signed out right away');
+    expect(codeOn(asked)).toBe('');
+    expect((await call('GET', '/characters', undefined, aria)).status).toBe(OK);
+
+    const code = codeOn(await admin({ password: ADMIN, newCodeConfirmed: id }));
+    expect((await call('GET', '/characters', undefined, aria)).status).toBe(UNAUTHORIZED);
+    expect((await call('POST', '/login', { code: old, device: 'Laptop' })).status).toBe(UNAUTHORIZED);
+    const again = await signIn(code, 'Laptop');
+    expect((await call('GET', '/characters', undefined, again)).body.characters).toHaveLength(1);
+  });
+
+  it('lets the admin’s code win when the link opens at the same moment', async () => {
+    const link = await invite('Aria');
+    const id = between(await admin({ password: ADMIN, action: 'list' }), 'name="newCode" value="', '"');
+    const [opened, page] = await Promise.all([
+      call('POST', '/join', { invite: link, device: 'Phone' }),
+      admin({ password: ADMIN, newCodeConfirmed: id }),
+    ]);
+    await signIn(codeOn(page), 'Laptop');
+    if (opened.status === OK) {
+      expect((await call('GET', '/devices', undefined, opened.body.token as string)).status).toBe(UNAUTHORIZED);
+    } else expect(opened.status).toBe(UNAUTHORIZED);
+  });
+
   it('removes a player only on the second press, with their devices and characters', async () => {
     const code = await addPlayer('Cato');
     const cato = (await call('POST', '/login', { code, device: 'Laptop' })).body.token as string;

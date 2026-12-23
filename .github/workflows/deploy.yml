@@ -28,8 +28,13 @@ jobs:
   # `upload` needs both, so one red check or one red part of the browser tests stops it.
   #
   # This one runs every check but the browser tests, and hands on the built dist/.
+  #
+  # Every job has a time limit: without one GitHub lets a stuck job run for 6 hours, and every later deploy waits for
+  # it. The limits are several times what the job normally takes.
   build:
     runs-on: ubuntu-24.04
+    # Normally 2 to 3 minutes.
+    timeout-minutes: 15
     # An empty MariaDB next to the job for the database tests (pnpm test:db), gone when the job ends. Pinned by
     # digest like the actions below: mariadb:10.11 as of 2026-11-21 (to update: the tag's digest on Docker Hub).
     # The passwords are for this throwaway container only; nothing outside the job can reach it.
@@ -122,6 +127,9 @@ jobs:
   # build for itself; the build that goes online comes from the job above.
   browser-tests:
     runs-on: ubuntu-24.04
+    # Normally 4 minutes. Longer than its steps' own limits together, so that a stuck step fails by itself and the error
+    # files are still kept: a job that runs out of time skips that step.
+    timeout-minutes: 30
     strategy:
       # A red part doesn't stop the others: one run shows every failed test.
       fail-fast: false
@@ -134,10 +142,20 @@ jobs:
       - *setup-node
       - *install
 
+      # Without --with-deps: GitHub's machine has what Firefox needs. That option gets some 50 more Ubuntu packages
+      # (fonts, codecs), and on some days their server is so slow that it took 12 minutes. A download that is stuck is
+      # started once more.
       - name: Install Firefox for the browser tests
-        run: pnpm exec playwright install --with-deps firefox
+        timeout-minutes: 5
+        run: |
+          timeout --kill-after=10 120 pnpm exec playwright install firefox || {
+            echo "::warning::Firefox wasn't installed within 2 minutes or failed. Trying once more."
+            timeout --kill-after=10 120 pnpm exec playwright install firefox
+          }
 
+      # Normally 3 minutes; a red test can wait 3 minutes for its own limit.
       - name: Browser tests
+        timeout-minutes: 20
         run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       # The error files (what the page showed, for each failed test) say why a test is red; the log alone names only
@@ -162,6 +180,9 @@ jobs:
     # All of it: with a matrix, that means every part.
     needs: [build, browser-tests]
     runs-on: ubuntu-24.04
+    # Normally 1 to 2 minutes. Very generous, so that it never cuts a slow upload off halfway; what can get stuck
+    # before the upload has a shorter limit of its own.
+    timeout-minutes: 30
     outputs: &upload-outputs
       answers: ${{ steps.server.outputs.answers }}
     # The login lives in this environment's secrets, which GitHub hands only to jobs on main (its
@@ -170,6 +191,7 @@ jobs:
     environment: remph.de
     steps: &upload-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
 
       - name: Does the server answer this machine?
         id: server
@@ -189,6 +211,7 @@ jobs:
 
       - name: Take the build
         if: ${{ steps.server.outputs.answers == 'yes' }}
+        timeout-minutes: 5
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
@@ -196,6 +219,7 @@ jobs:
 
       - name: Install lftp
         if: ${{ steps.server.outputs.answers == 'yes' }}
+        timeout-minutes: 5
         run: sudo apt-get update && sudo apt-get install -y lftp
 
       - name: Upload
@@ -225,6 +249,7 @@ jobs:
     needs: upload
     if: ${{ needs.upload.outputs.answers == 'no' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     environment: remph.de
     outputs: *upload-outputs
     steps: *upload-steps
@@ -233,6 +258,7 @@ jobs:
     needs: upload-2
     if: ${{ needs.upload-2.outputs.answers == 'no' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     environment: remph.de
     outputs: *upload-outputs
     steps: *upload-steps
@@ -241,6 +267,7 @@ jobs:
     needs: upload-3
     if: ${{ needs.upload-3.outputs.answers == 'no' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     environment: remph.de
     outputs: *upload-outputs
     steps: *upload-steps
@@ -249,6 +276,7 @@ jobs:
     needs: upload-4
     if: ${{ needs.upload-4.outputs.answers == 'no' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     environment: remph.de
     # Nobody takes over from here, so this one goes red when the server doesn't answer it either.
     env:

@@ -1,7 +1,8 @@
 <!--
   An invite link opened on this device ("#/join/<token>"): the player names the device and joins; the service makes
   their sync code then and there and answers with it once, so only the player ever sees it. The code is shown here
-  for the player's other devices, which connect with it as before.
+  for the player's other devices, which connect with it as before. A link that lost its token on the way gets this
+  window too, saying so: without it, the player would only see the start page and take the invite for broken.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -14,7 +15,7 @@
 
   interface Props {
     session: Session;
-    /** The invite token from the link. */
+    /** The invite token from the link; '' when the link came without one. */
     invite: string;
     onclose: () => void;
     t: Texts;
@@ -49,14 +50,19 @@
   /** Signed in already when the window opened (as someone, maybe someone else): joining would mix two players. */
   const signedIn = untrack(() => session.sync.account);
 
-  // Asked once: a used or run-out link says so before the player types anything; no answer leaves the plain window,
-  // and Join tries anyway.
-  if (!signedIn) {
-    void untrack(() => session.sync.preview(invite)).then((answer) => {
+  // Asked once for each link: a used or run-out one says so before the player types anything; no answer leaves the
+  // plain window, and Join tries anyway. A new link pasted into the same tab comes in here, without a new window.
+  $effect(() => {
+    const asked = invite;
+    preview = null;
+    problem = '';
+    if (signedIn || !asked) return;
+    void untrack(() => session.sync.preview(asked)).then((answer) => {
+      if (asked !== invite) return;
       if (typeof answer === 'object') preview = answer;
       else if (answer === 'used') problem = t.joinUsed;
     });
-  }
+  });
 
   /**
    * Not while joining: the link is used up with the request, and the answer is the only time the code is shown. The
@@ -71,11 +77,14 @@
     if (busy) return;
     busy = true;
     problem = '';
+    const asked = invite;
     const result = await session
-      .joinSync(invite, name.trim() || guessDeviceName('', 0))
+      .joinSync(asked, name.trim() || guessDeviceName('', 0))
       .catch(() => 'offline' as const)
       .finally(() => (busy = false));
     if (typeof result === 'object') joined = { code: result.code, player: result.player };
+    // Another link came in meanwhile: this refusal isn't about the one the window shows now.
+    else if (asked !== invite) return;
     else if (result === 'signedIn') problem = fill(t.joinSignedIn, { player: session.sync.account?.player ?? '' });
     else problem = { used: t.joinUsed, wait: t.syncWait, offline: t.syncNoAnswer }[result];
   }
@@ -103,6 +112,15 @@
     {#snippet actions()}
       <button type="button" onclick={() => void copy()}>{copied ? t.joinedCopied : t.joinedCopy}</button>
       <button type="button" class="primary" onclick={onclose}>{t.done}</button>
+    {/snippet}
+  </Modal>
+{:else if !invite && !busy}
+  <!-- Ahead of "already syncs": that one says to forget this device, which wouldn't make a link without its token work.
+       Not while another link is still joining: the window can't be closed then, so the form stays until the answer. -->
+  <Modal title={t.joinTitle} onescape={onclose} closeLabel={t.close}>
+    <p class="lead" role="alert">{t.joinBroken}</p>
+    {#snippet actions()}
+      <button type="button" class="primary" onclick={onclose}>{t.close}</button>
     {/snippet}
   </Modal>
 {:else if signedIn}

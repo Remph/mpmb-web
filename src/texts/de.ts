@@ -156,6 +156,8 @@ export const de = {
   joinButton: 'Beitreten',
   joinBusy: 'Beitreten …',
   joinUsed: 'Dieser Link wurde schon benutzt oder ist abgelaufen. Bitte um einen neuen.',
+  joinBroken:
+    'Dieser Link ist unvollständig oder wurde unterwegs verändert. Kopiere den ganzen Link noch einmal oder bitte um einen neuen.',
   joinSignedIn:
     'Dieses Gerät gleicht schon als {player} ab. Um als jemand anderes beizutreten, vergiss zuerst dieses Gerät (Geräte auf der Startseite) und öffne den Link dann noch einmal.',
   joinedTitle: 'Dein Sync-Code',
