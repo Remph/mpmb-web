@@ -38,9 +38,10 @@ browser), so a deploy never touches them.
   part and then uploads, on the newest run only, as above, and within a day: the build is kept that long. Later, use
   "Re-run all jobs", which builds again.
 - Every job has a time limit (`timeout-minutes`), because a stuck one would hold up every later deploy for up to 6 hours.
-  A job that runs out of time is red, and nothing is uploaded: use "Re-run failed jobs", on the newest run only, as above.
-  The upload's own limit is many times what it needs, so that it never cuts a slow upload off halfway. Should that happen
-  all the same, the app keeps working, and the next deploy finishes the job.
+  A job that runs out of time shows as cancelled, not as red ("has exceeded the maximum execution time" in the run's
+  annotations), and nothing after it starts: use "Re-run failed jobs", which repeats cancelled ones too, on the newest
+  run only, as above. The upload's own limit is many times what it needs, so that it never cuts a slow upload off
+  halfway. Should that happen all the same, the app keeps working, and the next deploy finishes the job.
 - Playwright shares out whole test files, by their number of tests, not by how long they take. When one part takes much
   longer than the others, look for one slow file. For a fourth part, add the number to `shard` in the workflow.
 - The folder needs Apache with `mod_headers`: `public/.htaccess` sends the two cross-origin isolation
