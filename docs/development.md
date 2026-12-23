@@ -73,7 +73,11 @@ only the engine's answer or the opened store shows, never for a fixed time.
   card and the places that roll are in `src/views/play/`, potions in `src/play/potions.ts`.
 - `src/sync/`: the app's side of sync: the code, the device's token, the plan of what to send and fetch,
   leases, clashes (the losing copy becomes a restore point). `src/views/sync/` has the code window and the
-  start page's line.
+  start page's sync slab.
+- `src/start/`: the start page's line-up of characters: how the slabs fill the rows, a class's emblem, the full
+  portraits it keeps while the page is open. Its parts are in `src/views/start/`, the page is
+  `src/views/CharacterList.svelte`. The emblems are drawn by people, from game-icons.net (CC BY 3.0); add one through
+  `tools/make-picture-icons.ts` with its artist.
 - `src/lager/`: the group's Lager as the app sees it (search, places, the small changes it sends), its panel in
   `src/views/lager/`.
 - `src/news/`: the one question an open page asks the service every few seconds (hand-outs, "Your turn", the open

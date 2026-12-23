@@ -290,6 +290,9 @@ export abstract class SessionSheet extends SessionOpen {
       await this.client.setImage(slot, image);
       const { [slot]: _old, ...others } = open.images;
       open.images = image ? { ...others, [slot]: image } : others;
+      // Another portrait has its face elsewhere.
+      const { face, ...homebrew } = open.meta.homebrew ?? {};
+      if (slot === 'portrait' && face) open.meta = { ...open.meta, homebrew: copyHomebrew(homebrew) };
       this.dirty = true;
     });
     return true;

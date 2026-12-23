@@ -4,8 +4,16 @@
 import { describe, expect, it } from 'vitest';
 import { applyCharacter, diffCharacter } from '../src/engine/sheet-data.ts';
 import { blankSheet } from '../src/engine/sheet.ts';
-import { PICTURE_SIZE, SAFE_PICTURE, blobOfDataUrl, fitSize, seeThroughPixels } from '../src/play/pictures.ts';
-import { describeCharacter } from '../src/store/characters.ts';
+import {
+  kindOfPixels,
+  PICTURE_SIZE,
+  readFace,
+  SAFE_PICTURE,
+  blobOfDataUrl,
+  fitSize,
+  seeThroughPixels,
+} from '../src/play/pictures.ts';
+import { copyHomebrew, describeCharacter } from '../src/store/characters.ts';
 import { openSheet, referenceSheet } from './characters.ts';
 
 const PORTRAIT = { src: 'data:image/jpeg;base64,AAAA', thumb: 'data:image/jpeg;base64,BBBB' };
@@ -59,6 +67,34 @@ describe('fitting a picture', () => {
     expect(seeThroughPixels(Uint8ClampedArray.from([9, 9, 9, 255, 9, 9, 9, 254]))).toBe(false);
     expect(seeThroughPixels(Uint8ClampedArray.from([9, 9, 9, 255, 9, 9, 9, 128]))).toBe(true);
     expect(seeThroughPixels(Uint8ClampedArray.from([9, 9, 9, 0]))).toBe(true);
+  });
+
+  it('tells a photo from a figure without a background, and from one its lower edge cuts off', () => {
+    /** Four rows of five pixels, "x" filled and "." empty. */
+    const pixels = (rows: string) =>
+      Uint8ClampedArray.from([...rows.replaceAll(' ', '')].flatMap((pixel) => [9, 9, 9, pixel === 'x' ? 255 : 0]));
+    expect(kindOfPixels(pixels('xxxxx xxxxx xxxxx xxxxx'), 5)).toBe('photo');
+    // A photo with one round corner.
+    expect(kindOfPixels(pixels('.xxxx xxxxx xxxxx xxxxx'), 5)).toBe('photo');
+    expect(kindOfPixels(pixels('..x.. .xxx. ..x.. ..x..'), 5)).toBe('figure');
+    expect(kindOfPixels(pixels('..x.. .xxx. .xxx. .xxx.'), 5)).toBe('bust');
+  });
+
+  it('takes a spot for the face only inside the picture', () => {
+    expect(readFace({ x: 0.4, y: 0.2, z: 1 })).toEqual({ x: 0.4, y: 0.2 });
+    for (const wrong of [
+      undefined,
+      null,
+      'top',
+      { x: 0.4 },
+      { x: '0.4', y: 0.2 },
+      { x: 0.4, y: 1.2 },
+      { x: NaN, y: 0 },
+    ]) {
+      expect(readFace(wrong)).toBeUndefined();
+    }
+    expect(copyHomebrew({ face: { x: 0.4, y: 0.2 } })).toEqual({ face: { x: 0.4, y: 0.2 } });
+    expect(copyHomebrew({ face: { x: 4, y: 0.2 } })).toEqual({});
   });
 
   it('shows only JPEG and PNG pictures the app made', () => {

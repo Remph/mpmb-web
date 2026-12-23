@@ -1,13 +1,12 @@
 <!--
-  The start page's sync line: without a code, the way to type it; with one, whether everything is synced, on which
-  devices, and the way to the devices list and to "Forget this device". Below, the switch for auto sync on this device;
-  off, the line offers "Sync now".
+  The start page's sync slab: without a code, the way to type it; with one, whether everything is synced, on which
+  devices, and the way to them. The devices window also holds the switch for auto sync on this device and "Forget this
+  device"; with auto sync off, "Sync now" stands here.
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Session } from '../../session.svelte.ts';
-  import OnOffSwitch from '../OnOffSwitch.svelte';
   import SyncCodeWindow from './SyncCodeWindow.svelte';
   import SyncDevicesWindow from './SyncDevicesWindow.svelte';
   import SyncNowWindow from './SyncNowWindow.svelte';
@@ -40,17 +39,17 @@
     }[sync.state],
   );
 
-  /** "Your characters are on Surface, iPad and this device · last change 19:42" */
+  /** "On Surface, iPad and this device. Last change 19:42." */
   const line = $derived.by(() => {
     if (!sync.auto) {
-      // "1 character changed here · last sync 19:42": what Sync now would deal with, and since when.
+      // "1 character changed here. Last sync 19:42.": what Sync now would deal with, and since when.
       const count =
         waiting === 0
           ? t.syncChangedNone
           : waiting === 1
             ? t.syncChangedOne
             : fill(t.syncChangedMany, { count: waiting });
-      return sync.lastSync ? `${count} · ${fill(t.syncLastSync, { time: when(sync.lastSync) })}` : count;
+      return sync.lastSync ? `${count} ${fill(t.syncLastSync, { time: when(sync.lastSync) })}` : count;
     }
     if (sync.state === 'offline') return t.syncOfflineLine;
     const names = sync.devices.map((device) => (device.current ? t.syncThisDevice : device.name));
@@ -59,7 +58,7 @@
       : [];
     const last = Math.max(0, ...Object.values(sync.server).map((c) => c.updated));
     if (last) parts.push(fill(t.syncLastChange, { time: when(last) }));
-    return parts.join(' · ');
+    return parts.join(' ');
   });
 
   /** With changes here, the window asks what happens to each first; without, it just syncs. */
@@ -93,33 +92,21 @@
 </script>
 
 <section class="sync" data-state={sync.state} aria-labelledby="sync-title">
-  <div class="text">
-    <!-- Without a code there is no state to show, only the offer. -->
-    <h2 id="sync-title">
-      {#if sync.on}<span class="dot" aria-hidden="true"></span>{/if}{title}
-    </h2>
+  <div>
+    <h2 id="sync-title">{title}</h2>
     <p aria-live="polite">{sync.on ? line : sync.available ? t.syncOffLine : t.syncNoService}</p>
   </div>
-  <div class="row">
-    {#if !sync.available}
-      <!-- A build without a sync service: nothing to connect to, so no code to type. -->
-    {:else if sync.on}
-      {#if !sync.auto}
-        <button type="button" disabled={sync.state === 'syncing'} onclick={syncNow}>{t.syncNow}</button>
+  <!-- A build without a sync service has nothing to connect to, so no code to type and no buttons. -->
+  {#if sync.available || sync.on}
+    <div class="buttons">
+      {#if sync.on}
+        {#if !sync.auto}
+          <button type="button" disabled={sync.state === 'syncing'} onclick={syncNow}>{t.syncNow}</button>
+        {/if}
+        <button type="button" onclick={() => (listing = true)}>{t.syncDevices}</button>
+      {:else}
+        <button type="button" onclick={() => (typing = true)}>{t.syncConnect}</button>
       {/if}
-      <button type="button" onclick={() => (listing = true)}>{t.syncDevices}</button>
-      <button type="button" class="quiet" onclick={() => session.forgetThisDevice()}>{t.syncForget}</button>
-    {:else}
-      <button type="button" onclick={() => (typing = true)}>{t.syncConnect}</button>
-    {/if}
-  </div>
-  {#if sync.on}
-    <div class="auto">
-      <span class="auto-text" id="sync-auto">
-        <b>{t.syncAutoTitle}</b><small>{sync.auto ? t.syncAutoOnLine : t.syncAutoOffLine}</small>
-      </span>
-      <!-- Back on only after the window's question. -->
-      <OnOffSwitch on={sync.auto} labelledby="sync-auto" onchange={toggle} {t} />
     </div>
   {/if}
 </section>
@@ -127,99 +114,67 @@
 {#if typing}
   <SyncCodeWindow {session} onclose={() => (typing = false)} {t} />
 {/if}
+{#if listing && sync.on}
+  <SyncDevicesWindow {session} ontoggle={toggle} onclose={() => (listing = false)} {t} />
+{/if}
+<!-- After the devices window, which it opens over when the switch there goes back on. -->
 {#if asking}
   <SyncNowWindow {session} again={asking === 'again'} onconfirm={confirmed} onclose={() => (asking = null)} {t} />
-{/if}
-{#if listing}
-  <SyncDevicesWindow {session} onclose={() => (listing = false)} {t} />
 {/if}
 
 <style>
   .sync {
+    --lean: 16px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1rem;
-    margin: 0 0 1.25rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
+    gap: 0.75rem 1rem;
+    padding: 0.875rem calc(var(--lean) + 0.875rem);
+    background: var(--slab, var(--surface));
+    clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
   }
 
-  .text {
-    flex: 1 1 16rem;
+  .sync > div:first-child {
+    flex: 1 1 11rem;
     min-width: 0;
   }
 
+  /* The title says the state in words; its colour only repeats it. */
   h2 {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
     margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
+    font-family: var(--font-display, var(--font));
+    font-size: 1.3rem;
+    font-variation-settings: 'CASL' 1;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+
+  [data-state='synced'] h2 {
+    color: var(--ok);
+  }
+
+  [data-state='offline'] h2 {
+    color: var(--gp);
   }
 
   p {
-    margin: 0.125rem 0 0;
+    margin: 0.25rem 0 0;
     color: var(--ink-muted);
     font-size: 0.875rem;
   }
 
-  .row {
+  .buttons {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
 
-  /* The dot says the state at a glance; the title says it in words, so colour is never the only sign. */
-  .dot {
-    flex: none;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 50%;
-    background: var(--ok);
-  }
-
-  [data-state='waiting'] .dot,
-  [data-state='syncing'] .dot {
-    background: var(--accent);
-  }
-
-  [data-state='offline'] .dot {
-    background: var(--danger);
-  }
-
-  /* Auto sync off: nothing wrong and nothing on its way, so neither green nor the accent. */
-  [data-state='manual'] .dot {
-    background: var(--used);
-  }
-
-  .auto {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .auto-text {
-    display: grid;
-    /* Small enough that the switch stays beside the words down to 320 px, rather than alone under them. */
-    flex: 1 1 8rem;
-    min-width: 0;
-  }
-
-  .auto-text b {
-    font-size: 0.9375rem;
-  }
-
-  .auto-text small {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
+  /* A band from edge to edge on phones, out of the page's side padding (CharacterList's .page). */
+  @media (max-width: 699px) {
+    .sync {
+      margin-inline: calc(-1 * clamp(1rem, 4vw, 2rem));
+      padding-inline: clamp(1rem, 4vw, 2rem);
+      clip-path: none;
+    }
   }
 </style>

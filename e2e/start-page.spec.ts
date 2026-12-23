@@ -1,0 +1,181 @@
+// The start page's line-up in a real browser: the character played last bigger, the portraits at their full size, the
+// "•••" window, and the spot in a portrait that the player picks on the Profile tab.
+import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+
+/** Loading MPMB's scripts on a sheet takes a while in a fresh browser. */
+const STARTUP = 120_000;
+const DAY = '2026-11-15T00:00:00.000Z';
+const EARLIER = '2026-11-14T00:00:00.000Z';
+const FIRST = '2026-11-13T00:00:00.000Z';
+
+/** Two pictures made in the page, a small one and its full size: a photo, or a figure with nothing around it. */
+const picture = (page: Page, figure: boolean): Promise<{ src: string; thumb: string }> =>
+  page.evaluate(`(() => {
+    const draw = (width) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = width * 2;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#86a';
+      if (${figure}) context.fillRect(width / 3, width / 4, width / 3, width);
+      else context.fillRect(0, 0, width, width * 2);
+      return canvas.toDataURL(${figure} ? 'image/png' : 'image/jpeg');
+    };
+    return { src: draw(320), thumb: draw(80) };
+  })()`);
+
+/** Three characters from a backup: the paladin with a photo (changed last), Odalys with a figure, `last` without. */
+async function lineUp(page: Page, last = 'Wren'): Promise<void> {
+  await page.goto('./');
+  const data = currentCharacter('paladin8-warlock2');
+  const character = (
+    id: string,
+    name: string,
+    updated: string,
+    more: { color?: string; portrait?: { src: string; thumb: string } },
+  ) => ({
+    meta: {
+      id,
+      name,
+      classes: 'Paladin (Oath of Devotion) 8, Warlock 2',
+      species: 'Dragonborn (Chromatic, Lightning)',
+      addOns: { files: [], manual: false },
+      created: updated,
+      updated,
+      ...(more.color ? { color: more.color } : {}),
+      ...(more.portrait ? { portrait: more.portrait.thumb } : {}),
+    },
+    data: { ...data, ...(more.portrait ? { images: { portrait: more.portrait } } : {}) },
+  });
+  const backup = {
+    format: 'mpmb-web-backup',
+    version: 1,
+    created: DAY,
+    sheet: CURRENT_SHEET,
+    characters: [
+      character('brannoc', 'Brannoc', DAY, { color: 'red', portrait: await picture(page, false) }),
+      character('odalys', 'Odalys', EARLIER, { color: 'green', portrait: await picture(page, true) }),
+      character('wren', last, FIRST, {}),
+    ],
+  };
+  await page
+    .locator('input[accept=".json,application/json"]')
+    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+  await expect(page.locator('.slab')).toHaveCount(3);
+}
+
+const slab = (page: Page, name: string) => page.locator('.slab', { hasText: name });
+const widthOf = async (page: Page, name: string): Promise<number> => (await slab(page, name).boundingBox())?.width ?? 0;
+const pixels = (page: Page, name: string): Promise<number> =>
+  slab(page, name)
+    .locator('img')
+    .evaluate((image: { naturalWidth: number }) => image.naturalWidth);
+/** How far the page scrolls sideways, in px. */
+const sideways = (page: Page): Promise<number> =>
+  page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth');
+
+test('a reload never says "No characters yet" first, and a long name on a phone is not cut off', async ({ page }) => {
+  await lineUp(page, 'Maximiliane-Friederike von und zu Hohenstein');
+  // Every heading one can see, from the first frame on.
+  await page.addInitScript(`(() => {
+    window.seen = new Set();
+    const look = () => {
+      const heading = document.querySelector('h1');
+      if (heading && getComputedStyle(heading).visibility === 'visible') window.seen.add(heading.textContent);
+      requestAnimationFrame(look);
+    };
+    look();
+  })()`);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.reload();
+  await expect(page.locator('.slab')).toHaveCount(3);
+  await expect(page.getByRole('heading', { name: 'Who are you playing?' })).toBeVisible();
+  await expect.poll(() => page.evaluate('[...window.seen]')).toEqual(['Who are you playing?']);
+
+  // The slab's upper edge falls by 18 px towards the left, where the text starts.
+  const long = slab(page, 'Maximiliane');
+  const top = async (part: Locator) => (await part.boundingBox())?.y ?? 0;
+  expect((await top(long.locator('.name'))) - (await top(long))).toBeGreaterThanOrEqual(18);
+});
+
+test('the character played last is the biggest, until the Look window says otherwise', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await lineUp(page);
+  await expect(page.locator('.characters').getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByText('not affiliated with or endorsed by').first()).toBeVisible();
+  // Twice as wide, give or take the slant they share.
+  await expect.poll(async () => (await widthOf(page, 'Brannoc')) / (await widthOf(page, 'Wren'))).toBeGreaterThan(1.7);
+
+  await page.getByRole('button', { name: 'Look' }).click();
+  const look = page.getByRole('dialog', { name: 'Look' });
+  await look.getByRole('switch', { name: /^Last played bigger/ }).click();
+  await look.getByRole('button', { name: 'Done' }).click();
+  const apart = async () => Math.abs((await widthOf(page, 'Brannoc')) - (await widthOf(page, 'Wren')));
+  await expect.poll(apart).toBeLessThan(2);
+  await page.reload();
+  await expect.poll(apart).toBeLessThan(2);
+
+  for (const width of [320, 390, 699, 700, 820, 1024, 1180, 2560]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => sideways(page), `${width} px wide`).toBe(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a slab shows the full picture, and a figure without a background stands over its edge', async ({ page }) => {
+  await lineUp(page);
+  // The small copy first, then the full one from the stored character.
+  await expect.poll(() => pixels(page, 'Brannoc')).toBe(320);
+  await expect.poll(() => pixels(page, 'Odalys')).toBe(320);
+  await expect(slab(page, 'Odalys')).toHaveClass(/\bcut\b/);
+  await expect(slab(page, 'Brannoc')).not.toHaveClass(/\bcut\b/);
+  await expect(slab(page, 'Wren').locator('img')).toHaveCount(0);
+  const edge = (await slab(page, 'Odalys').boundingBox())?.y ?? 0;
+  expect((await slab(page, 'Odalys').locator('img').boundingBox())?.y).toBeLessThan(edge);
+});
+
+test('"•••" backs up or deletes, and does not open the character', async ({ page }) => {
+  await lineUp(page);
+  await page.getByRole('button', { name: 'More for Wren' }).click();
+  const window = page.getByRole('dialog', { name: 'Wren' });
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    window.getByRole('button', { name: 'Back up' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toContain('wren');
+
+  await page.getByRole('button', { name: 'More for Wren' }).click();
+  await window.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('dialog', { name: 'Delete character?' }).getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator('.slab')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'Who are you playing?' })).toBeVisible();
+});
+
+test('the face picked in the portrait stays in view on the start page', async ({ page }) => {
+  await lineUp(page);
+  const top = () =>
+    slab(page, 'Brannoc')
+      .locator('img')
+      .evaluate((image: { offsetTop: number }) => image.offsetTop);
+  await expect.poll(() => pixels(page, 'Brannoc')).toBe(320);
+  const before = await top();
+
+  await slab(page, 'Brannoc').getByRole('link').click();
+  await page.getByRole('tab', { name: 'Profile' }).click({ timeout: STARTUP });
+  await page.getByRole('button', { name: 'Start page view' }).click();
+  const window = page.getByRole('dialog', { name: 'Picture on the start page' });
+  const portrait = window.getByRole('button', { name: 'Tap the face in the portrait' });
+  const box = await portrait.boundingBox();
+  // Near the picture's lower edge, far from the usual spot.
+  await portrait.click({ position: { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) * 0.8 } });
+  await expect(window.getByRole('slider', { name: 'Top to bottom' })).toHaveValue(/^0\.(79|8|81)$/);
+  await window.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+
+  await page.getByRole('link', { name: '← Characters' }).click();
+  await expect.poll(top).toBeLessThan(before);
+});

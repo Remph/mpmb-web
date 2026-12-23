@@ -11,6 +11,7 @@ import { copyHomebrew } from '../store/characters.ts';
 import type { UltCharges } from '../homebrew/ult.ts';
 import type { CharacterHomebrew } from '../store/characters.ts';
 import type { Effect } from '../play/effects.ts';
+import type { Face } from '../play/pictures.ts';
 import type { InForm } from '../play/wild-shapes.ts';
 import { readOnly } from './types.ts';
 import { SessionSheet } from './sheet.ts';
@@ -51,6 +52,13 @@ export abstract class SessionHomebrew extends SessionSheet {
   setWeaponEdge(weapon: string, mark: WeaponMark | null): Promise<void> {
     const marks = withWeaponMark(readWeaponMarks(this.current?.meta.homebrew?.weaponEdges), weapon, mark);
     return this.setHomebrew({ weaponEdges: Object.keys(marks).length ? marks : undefined });
+  }
+
+  /** Where the face is in the open character's portrait: the start page keeps that spot in view. */
+  async setFace(face: Face): Promise<void> {
+    // Another device can take the character over while the window with the portrait is open.
+    if (this.current && readOnly(this.current.status)) return;
+    await this.setHomebrew({ face: { ...face } });
   }
 
   /** Hides an action row MPMB filled from the Actions card, or shows it again (src/play/action-edit.ts). */

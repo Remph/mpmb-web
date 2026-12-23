@@ -39,10 +39,14 @@
   /**
    * With "Sheet colours" on, the open character's colour from its MPMB sheet replaces the accent (app.css,
    * #app[data-sheet]); on #app so popups and windows take it too. The start page keeps the theme's own.
+   * Until the sheet is read, the list's note of the colour stands in, so the top bar doesn't change from plain to coloured.
    */
-  const accent = $derived(
-    look.current.sheetColors && session.current ? sheetColor(session.current.fields['Color.Theme']?.value) : null,
-  );
+  const accent = $derived.by(() => {
+    const open = session.current;
+    if (!open || !look.current.sheetColors) return null;
+    const field = open.fields['Color.Theme'];
+    return field ? sheetColor(field.value) : (open.meta.color ?? null);
+  });
   $effect(() => {
     const app = document.getElementById('app');
     if (!app) return;
@@ -288,9 +292,7 @@
     {#if missing}
       <p class="missing">{t.notFound}</p>
     {/if}
-    <!-- MPMB's condition for this site: say plainly, at the top, that it is not MPMB's. -->
-    <p class="notice">{t.notAffiliated}</p>
-    <CharacterList {session} {t} {lang} />
+    <CharacterList {session} {t} />
 
     <section class="about" aria-labelledby="credits-title">
       <p class="status">{t.lead} {t.status}</p>
@@ -386,33 +388,32 @@
     text-decoration: none;
   }
 
+  /* The start page's slabs go to the edges of the window; its other parts keep their own distance from them. */
   main {
-    max-width: 64rem;
-    margin: 0 auto;
-    padding: clamp(1.25rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem) 3rem;
+    padding: clamp(1.25rem, 4vw, 2.5rem) 0 3rem;
   }
 
-  /* A plain box all round, no coloured stripe down one side. */
-  .notice {
-    margin: 0 0 1.5rem;
-    padding: 0.625rem 0.875rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-    border-radius: 0.75rem;
-    background: var(--accent-soft);
-    font-size: 0.9375rem;
+  .missing,
+  .about {
+    max-width: 74rem;
+    margin: 0 auto;
+    padding-inline: clamp(1rem, 4vw, 2rem);
   }
 
   .missing {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--danger);
-    border-radius: 0.5rem;
+    margin-bottom: 1.25rem;
+    color: var(--danger);
+    font-weight: 700;
   }
 
   .about {
     margin-top: 3rem;
-    max-width: 42rem;
     color: var(--ink-muted);
     font-size: 0.9375rem;
+  }
+
+  .about > * {
+    max-width: 42rem;
   }
 
   .about h2 {

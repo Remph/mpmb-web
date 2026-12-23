@@ -609,6 +609,8 @@
                 {disabled}
                 {change}
                 setImage={(slot, file) => session.setImage(slot, file)}
+                face={open.meta.homebrew?.face}
+                setFace={(face) => void session.setFace(face)}
                 {t}
               />
             {:else}
@@ -1001,7 +1003,7 @@
     padding: 0;
     border-color: transparent;
     background: none;
-    color: var(--accent);
+    color: var(--on-bar, var(--ink));
     font-size: 1.375rem;
   }
 

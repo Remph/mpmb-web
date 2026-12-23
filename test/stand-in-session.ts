@@ -114,6 +114,14 @@ export async function startSession(
     }
     if (command.type === 'addOns') return { result: NO_ADD_ONS };
     if (command.type === 'click') return { result: null };
+    if (command.type === 'setImage') {
+      const { slot, image } = command;
+      if (opened) {
+        const { [slot]: _old, ...others } = opened.images ?? {};
+        opened.images = image ? { ...others, [slot]: image } : others;
+      }
+      return { result: null };
+    }
     if (command.type === 'units') {
       if (opened) opened.fields['Unit System'] = { value: command.system };
       return { result: null };
