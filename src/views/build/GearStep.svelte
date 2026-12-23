@@ -366,9 +366,10 @@
     place-items: center;
     min-width: 4rem;
     padding: 0.25rem 0.5rem;
-    border: 2px solid var(--accent);
     border-radius: 0.75rem 0.75rem 1.5rem 1.5rem;
-    color: var(--accent);
+    /* The colours of the play view's AC tile. */
+    background: var(--stat-ac-soft);
+    color: var(--stat-ac);
     font-size: 1.5rem;
     font-weight: 800;
     line-height: 1.1;
