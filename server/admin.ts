@@ -166,7 +166,7 @@ const TEXT = {
     codeFor: (name: string) => `Sync-Code für ${name}`,
     codeNote: (name: string) =>
       `Nur jetzt zu sehen. Gib ihn an ${name} weiter: Eingetippt wird er auf der Startseite der App unter „Code eingeben“. Ein älterer Link oder Code für ${name} gilt nicht mehr.`,
-    valid: 'Gilt weiter',
+    valid: 'Bleibt gültig',
     everyDevice: 'auf jedem Gerät',
     playsIn: (names: string) => `Spielt in ${names}`,
     recodeTitle: (name: string) => `Neuen Code für ${name} machen?`,

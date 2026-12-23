@@ -223,8 +223,9 @@ export async function openInvites(db: Queries, now: number): Promise<Map<number,
 
 /**
  * Puts a new code in place of everything that let a player in before: an open invite, the old code, and the devices
- * that knew it. Always in this order, so a link opened while the admin makes a code can't block it, nor the other
- * way round.
+ * that knew it. Only inside a transaction, so all three count or none. A link opened while the admin makes a code can
+ * still meet it in a deadlock (each holds a lock on the invite that the other wants); db.ts then runs the one MySQL
+ * ended again.
  */
 async function replaceCode(tx: Queries, playerId: number, codeHash: string): Promise<void> {
   await tx.change('DELETE FROM invites WHERE player_id = ?', [playerId]);
