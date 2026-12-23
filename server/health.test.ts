@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
+import { de } from '../src/texts/de.ts';
+import { en } from '../src/texts/en.ts';
 import { adminPage, appUrlOf, langOf } from './admin.ts';
 import { errorCode, partsOf, service } from './app.ts';
 import { databaseDebug, health } from './health.ts';
@@ -218,6 +220,38 @@ describe('the admin page', () => {
     expect(first?.[0]).toContain('value="list"');
     expect(first?.index).toBeLessThan(page.indexOf('id="main"'));
     expect(page.slice(0, first?.index)).not.toContain('<button');
+  });
+
+  it('asks before a new code in a form of its own too, and says how many devices it signs out', () => {
+    const page = (devices: number, lang: 'de' | 'en' = 'en') =>
+      adminPage(lang, {
+        groups: [{ id: 1, name: 'Group', campaigns: [], players: [] }],
+        recoding: { id: 4, name: '<b>Cato</b>', devices },
+        password: 'pw',
+      });
+    const forms = page(1).split('<form').slice(1);
+    expect(forms.find((f) => f.includes('newCodeConfirmed'))).toContain('type="hidden" name="password" value="pw"');
+    expect(forms.find((f) => f.includes('id="main"'))).not.toContain('newCodeConfirmed');
+    expect(page(1)).toContain('&lt;b&gt;Cato&lt;/b&gt;’s device is signed out');
+    expect(page(3)).toContain('’s 3 devices are signed out');
+    expect(page(1, 'de')).toContain('Das Gerät von &lt;b&gt;Cato&lt;/b&gt; wird sofort abgemeldet');
+    expect(page(3, 'de')).toContain('Die 3 Geräte von &lt;b&gt;Cato&lt;/b&gt; werden sofort abgemeldet');
+  });
+
+  it('shows a new code with the way to type it, by the name the app’s button really has', () => {
+    const view = {
+      groups: [{ id: 1, name: 'Group', campaigns: [], players: [] }],
+      code: { name: '<b>Cato</b>', code: 'orbit-hazard-melt-ripple', campaigns: ['<i>Ash</i>', 'Elm'] },
+      password: 'pw',
+    };
+    const page = adminPage('en', view);
+    expect(page).toContain('orbit-hazard-melt-ripple');
+    expect(page).toContain('Plays in &lt;i&gt;Ash&lt;/i&gt;, Elm');
+    expect(page).toContain(`“${en.syncConnect}”`);
+    expect(adminPage('de', view)).toContain(`„${de.syncConnect}“`);
+    expect(page).not.toContain('<b>Cato');
+    // In no campaign yet: nothing about one.
+    expect(adminPage('en', { ...view, code: { ...view.code, campaigns: [] } })).not.toContain('Plays in ');
   });
 
   it('shows the sign-in page until the password was right, and the groups after', () => {
