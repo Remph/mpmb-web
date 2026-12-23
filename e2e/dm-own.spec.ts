@@ -103,6 +103,8 @@ test('the game master pastes a monster, changes it in the form, keeps it in a fi
   await page.getByLabel('Text', { exact: true }).last().fill('DC 15 Wisdom save or Frightened.');
   await expect(page.locator('.block .tile.ac')).toContainText('17');
   await page.getByRole('button', { name: 'Save monster' }).click();
+  // The form's own preview shows the same block: only the address tells that it is saved.
+  await expect(page).toHaveURL(OWN_URL);
   await expect(page.locator('.block .tile.ac')).toContainText('17');
   await expect(page.locator('.block .entry', { hasText: 'Shriek.' }).locator('.cond')).toHaveText('Frightened');
 

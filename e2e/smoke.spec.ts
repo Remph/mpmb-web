@@ -224,6 +224,13 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await ultWindow
     .getByRole('textbox', { name: 'Description' })
     .fill('You roar.\n\nEach enemy within 9 m is Frightened.');
+  // More charges than the meter can have: the window stays open and says so at the box.
+  const ultMax = ultWindow.getByRole('textbox', { name: 'Charges for the ult' });
+  await ultMax.fill('150');
+  await ultWindow.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(ultMax).toBeFocused();
+  await expect(ultMax).toHaveJSProperty('validationMessage', 'Type a whole number from 1 to 99.');
+  await ultMax.fill('30');
   await ultWindow.getByRole('button', { name: 'Apply', exact: true }).click();
   const ultTile = actionsCard.getByRole('button', { name: 'Battle Roar: show the rule' });
   await expect(actionsCard.locator('.group.bonus .chip').first()).toContainText('Battle Roar0/30');

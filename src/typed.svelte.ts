@@ -3,6 +3,11 @@
 // Back was used or the iPad threw the page away. Saving on every key would run MPMB's scripts on every key.
 //
 // And boxes that apply only when the player leaves them (leftBox): a number half typed is another number.
+//
+// A box with the focus can also be taken off the page (Back, another tab). Firefox and Safari say nothing then. Chrome
+// says `change` and `blur`, in the middle of Svelte's update of the page, where no state may change: a save right there
+// throws. So both kinds act on these events a microtask later: at once for a player who leaves the box, but after the
+// update for a box taken away. By then its `remove` has taken care of the text, and the event does nothing more.
 import type { Attachment } from 'svelte/attachments';
 
 /** A typed text is saved this long after the last key. */
@@ -67,7 +72,9 @@ export function typedBox(box: Box, stored: () => string, save: (text: string) =>
     timer = setTimeout(saveNow, TYPED_SAVE_MS);
     typing.add(box, saveNow);
   };
-  const onChange = (): void => {
+  let removed = false;
+  const left = (): void => {
+    if (removed) return;
     saveNow();
     typed = false;
     // Switched off meanwhile (another device took the character over): the save was dropped, and the text stays to be
@@ -77,14 +84,17 @@ export function typedBox(box: Box, stored: () => string, save: (text: string) =>
   // Typed and taken back again, the text is as it was when the player came, and the browser says no `change`: without
   // this the box would go on showing it over whatever is stored later, and write it back with the next key. The window
   // losing the focus says `blur` too, but then the player is still in the box.
-  const onBlur = (): void => {
-    if (typed && box.ownerDocument?.activeElement !== box) onChange();
+  const blurred = (): void => {
+    if (typed && box.ownerDocument?.activeElement !== box) left();
   };
+  const onChange = (): void => queueMicrotask(left);
+  const onBlur = (): void => queueMicrotask(blurred);
 
   box.addEventListener('input', onInput);
   box.addEventListener('change', onChange);
   box.addEventListener('blur', onBlur);
   const remove = (): void => {
+    removed = true;
     box.removeEventListener('input', onInput);
     box.removeEventListener('change', onChange);
     box.removeEventListener('blur', onBlur);
@@ -108,7 +118,7 @@ export function savesTyped(stored: () => string, save: (text: string) => void): 
 /**
  * Wires up a text box that applies when the player leaves it: `stored` is MPMB's text, `apply` takes a typed one and
  * says whether it can be used; if not, the box shows MPMB's again. Returns `show`, for when MPMB's text changed, and
- * `remove`, for when the box goes away.
+ * `remove`, for when the box goes away: with a typed text still in it, that is leaving it too.
  *
  * MPMB's answer to one change may come while the player already types the next. A plain `value` would put the answer
  * over what is typed; when the box then shows the same as when the player came, the browser says no `change` either,
@@ -130,24 +140,30 @@ export function leftBox(box: HTMLInputElement, stored: () => string, apply: (tex
   const onInput = (): void => {
     typed = true;
   };
+  let removed = false;
   const leave = (): void => {
+    if (removed) return;
     typed = false;
     last = stored();
     if (!apply(box.value)) box.value = stored();
   };
   // Typed back to the text the player came to: the browser says no `change`, but MPMB's may be another by now. The
   // window losing the focus says `blur` too, but then the player is still in the box.
-  const onBlur = (): void => {
+  const blurred = (): void => {
     if (typed && box.ownerDocument?.activeElement !== box) leave();
   };
+  const onChange = (): void => queueMicrotask(leave);
+  const onBlur = (): void => queueMicrotask(blurred);
 
   box.addEventListener('input', onInput);
-  box.addEventListener('change', leave);
+  box.addEventListener('change', onChange);
   box.addEventListener('blur', onBlur);
   const remove = (): void => {
+    removed = true;
     box.removeEventListener('input', onInput);
-    box.removeEventListener('change', leave);
+    box.removeEventListener('change', onChange);
     box.removeEventListener('blur', onBlur);
+    if (typed) apply(box.value);
   };
   return { show, remove };
 }

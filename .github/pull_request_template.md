@@ -17,6 +17,7 @@
 - [ ] `pnpm build`:
 - [ ] `pnpm format:check`:
 - [ ] `pnpm e2e`:
+- [ ] `pnpm e2e:chrome`:
 
 ## Screenshots
 

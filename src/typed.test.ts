@@ -20,8 +20,14 @@ class Box extends EventTarget {
     this.dispatchEvent(new Event('input'));
   }
 
-  /** The player leaves the box: the browser says `change` when its text did. */
-  leave(changed = true): void {
+  /** The player leaves the box: the browser says `change` when its text did. The box acts a microtask later. */
+  async leave(changed = true): Promise<void> {
+    this.unfocus(changed);
+    await Promise.resolve();
+  }
+
+  /** The same events, and nothing has acted on them yet: Chrome says them while a box is taken off the page. */
+  unfocus(changed = true): void {
     this.focused = false;
     if (changed) this.dispatchEvent(new Event('change'));
     this.dispatchEvent(new Event('blur'));
@@ -101,22 +107,22 @@ describe('a text box that saves by itself', () => {
     expect(saves).toEqual(['Camp ', 'Camp at']);
   });
 
-  it('saves at once when the player leaves it, and then shows what was stored', () => {
+  it('saves at once when the player leaves it, and then shows what was stored', async () => {
     const { box, saves } = boxOn('');
     box.type('Camp ');
-    box.leave();
+    await box.leave();
     expect(saves).toEqual(['Camp ']);
     expect(box.value).toBe('Camp');
     vi.advanceTimersByTime(TYPED_SAVE_MS * 2);
     expect(saves).toEqual(['Camp ']);
   });
 
-  it('typed and taken back: once left, it shows what is stored later instead of writing the old text over it', () => {
+  it('typed and taken back: once left, it shows what is stored later instead of writing the old text over it', async () => {
     const { box, saves, store } = boxOn('Camp');
     box.type('Camps');
     box.type('Camp');
     // As it was when the player came to it: no `change`.
-    box.leave(false);
+    await box.leave(false);
     expect(typing.unsaved).toBe(false);
     store('Camp at the river');
     expect(box.value).toBe('Camp at the river');
@@ -134,11 +140,11 @@ describe('a text box that saves by itself', () => {
     expect(saves).toEqual(['Camp ']);
   });
 
-  it('keeps showing what was typed when the box was switched off meanwhile', () => {
+  it('keeps showing what was typed when the box was switched off meanwhile', async () => {
     const { box } = boxOn('');
     box.type('Camp ');
     box.disabled = true;
-    box.leave();
+    await box.leave();
     expect(box.value).toBe('Camp ');
   });
 
@@ -159,6 +165,17 @@ describe('a text box that saves by itself', () => {
     remove();
     expect(saves).toEqual(['Camp']);
     expect(typing.unsaved).toBe(false);
+  });
+
+  it('taken off the page in Chrome: saves nothing while the page changes, and once when it is gone', async () => {
+    const { box, saves, remove } = boxOn('');
+    box.type('Camp');
+    box.unfocus();
+    expect(saves).toEqual([]);
+    remove();
+    await Promise.resolve();
+    vi.advanceTimersByTime(TYPED_SAVE_MS);
+    expect(saves).toEqual(['Camp']);
   });
 
   it('gone without a key typed saves nothing', () => {
@@ -202,37 +219,37 @@ describe('a text box that applies when the player leaves it', () => {
     expect(box.value).toBe('+9');
   });
 
-  it('applies nothing before the player leaves the box', () => {
+  it('applies nothing before the player leaves the box', async () => {
     const { box, applied } = numberBox('+8');
     box.type('+9');
     vi.advanceTimersByTime(TYPED_SAVE_MS * 2);
     expect(applied).toEqual([]);
-    box.leave();
+    await box.leave();
     expect(applied).toEqual(['+9']);
   });
 
-  it('keeps what is being typed when the answer to an earlier change comes in', () => {
+  it('keeps what is being typed when the answer to an earlier change comes in', async () => {
     const { box, applied, answer } = numberBox('+8');
     box.type('+1');
     answer('+9');
     expect(box.value).toBe('+1');
     box.type('+10');
-    box.leave();
+    await box.leave();
     expect(applied).toEqual(['+10']);
   });
 
-  it("shows MPMB's number of now again for a text it can't use", () => {
+  it("shows MPMB's number of now again for a text it can't use", async () => {
     const { box, answer } = numberBox('+8');
     box.type('lots');
     answer('+9');
-    box.leave();
+    await box.leave();
     expect(box.value).toBe('+9');
   });
 
-  it('keeps a text it can use until the answer to it comes in', () => {
+  it('keeps a text it can use until the answer to it comes in', async () => {
     const { box, answer } = numberBox('+8');
     box.type('+10');
-    box.leave();
+    await box.leave();
     // The answer to a change before this one: MPMB's number is still the old one.
     answer('+8');
     expect(box.value).toBe('+10');
@@ -242,19 +259,42 @@ describe('a text box that applies when the player leaves it', () => {
     expect(box.value).toBe('+11');
   });
 
-  it('applies a text that is the same as when the player came, though the number changed meanwhile', () => {
+  it('applies a text that is the same as when the player came, though the number changed meanwhile', async () => {
     const { box, applied, answer } = numberBox('+8');
     box.type('+7');
     answer('+9');
     box.type('+8');
     // As it was when the player came to it: no `change`.
-    box.leave(false);
+    await box.leave(false);
     expect(applied).toEqual(['+8']);
   });
 
-  it('left without a key typed, it applies nothing', () => {
+  it('applies a typed text when it goes away, once, also after the events Chrome says then', async () => {
+    const firefox = numberBox('+8');
+    firefox.box.type('+9');
+    firefox.remove();
+    expect(firefox.applied).toEqual(['+9']);
+
+    const chrome = numberBox('+8');
+    chrome.box.type('+9');
+    chrome.box.unfocus();
+    expect(chrome.applied).toEqual([]);
+    chrome.remove();
+    await Promise.resolve();
+    expect(chrome.applied).toEqual(['+9']);
+  });
+
+  it('gone after the player left it, it applies nothing more', async () => {
+    const { box, applied, remove } = numberBox('+8');
+    box.type('+9');
+    await box.leave();
+    remove();
+    expect(applied).toEqual(['+9']);
+  });
+
+  it('left without a key typed, it applies nothing', async () => {
     const { box, applied } = numberBox('+8');
-    box.leave(false);
+    await box.leave(false);
     expect(applied).toEqual([]);
   });
 });

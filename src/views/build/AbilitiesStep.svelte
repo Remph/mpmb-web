@@ -17,7 +17,6 @@
     canLower,
     canRaise,
     changesOf,
-    clampTyped,
     freeCanPick,
     freeColumnFor,
     freeDone,
@@ -32,11 +31,10 @@
     toArray,
     toPoints,
     totalsOf,
+    typedScore,
     withColumn,
     withScore,
     POINT_MIN,
-    TYPED_MAX,
-    TYPED_MIN,
   } from '../../build/abilities.ts';
   import type { FreeMode, Method } from '../../build/abilities.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
@@ -145,6 +143,13 @@
   }
 
   const writeBase = (scores: number[]) => write(withColumn(columns, 'base', scores));
+
+  /** A typed score. The box then shows the score there is, also when the text gave the same one or none. */
+  function typeBase(ability: number, box: HTMLInputElement) {
+    const score = typedScore(box.value, base[ability] ?? POINT_MIN);
+    box.value = String(score);
+    writeBase(withScore(base, ability, score));
+  }
 
   /** Runs MPMB's dialog with the columns as they are, so that it writes their totals onto the sheet. */
   function apply(): Promise<void> {
@@ -308,14 +313,12 @@
             </span>
           {:else}
             <input
-              type="number"
+              type="text"
               inputmode="numeric"
-              min={TYPED_MIN}
-              max={TYPED_MAX}
               aria-label={fill(t.buildBaseOf, { ability: name })}
               value={base[i]}
               {disabled}
-              onchange={(e) => writeBase(withScore(base, i, clampTyped(Number(e.currentTarget.value) || POINT_MIN)))}
+              onchange={(e) => typeBase(i, e.currentTarget)}
             />
           {/if}
         </span>

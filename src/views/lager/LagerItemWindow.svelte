@@ -12,6 +12,7 @@
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import { IN_LAGER, LAGER_LIMITS, placeKind, type Lager, type LagerItem, type Op } from '../../lager/lager.ts';
+  import { wholeNumber, wholeWithin } from '../../number-box.ts';
   import LagerField from './LagerField.svelte';
   import PlaceChips from './PlaceChips.svelte';
   import RaritySelect from './RaritySelect.svelte';
@@ -43,7 +44,7 @@
   let name = $state(start.name);
   let groupId = $state(start.group);
   let place = $state(start.place || IN_LAGER);
-  let count = $state(start.count);
+  let countText = $state(String(start.count));
   let note = $state(start.note);
   let rarity = $state(start.rarity);
   let sure = $state(false);
@@ -132,7 +133,8 @@
   function save(): void {
     if (readonly) return onclose();
     const ops = changed(edits());
-    const by = Number.isSafeInteger(count) ? Math.max(0, Math.min(count, LAGER_LIMITS.count)) - start.count : 0;
+    const count = wholeNumber(countText);
+    const by = count === null ? 0 : Math.min(count, LAGER_LIMITS.count) - start.count;
     if (kind === 'count' && by) ops.push({ op: 'count', id: start.id, by });
     if (ops.length) onsave(ops);
     else onclose();
@@ -185,13 +187,11 @@
     {:else}
       <LagerField label={t.lagerCount}>
         <input
-          type="number"
+          type="text"
           inputmode="numeric"
-          min="0"
-          max={LAGER_LIMITS.count}
-          step="1"
-          bind:value={count}
+          bind:value={countText}
           disabled={readonly}
+          {@attach wholeWithin(0, LAGER_LIMITS.count, fill(t.numberWithin, { min: 0, max: LAGER_LIMITS.count }))}
         />
       </LagerField>
     {/if}

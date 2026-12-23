@@ -1880,6 +1880,7 @@ export const de = {
   no: 'Nein',
   other: 'Weitere',
   close: 'Schließen',
+  numberWithin: 'Gib eine ganze Zahl von {min} bis {max} ein.',
   dlgApply: 'Übernehmen',
   dlgApplyChanges: 'Änderungen übernehmen',
   dlgCancelChanges: 'Änderungen verwerfen',

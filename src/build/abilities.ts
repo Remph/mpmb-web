@@ -89,7 +89,13 @@ export function canRaise(base: number[], ability: number): boolean {
 export const withScore = (scores: number[], ability: number, value: number): number[] =>
   scores.map((score, i) => (i === ability ? value : score));
 
-export const clampTyped = (value: number): number => Math.max(TYPED_MIN, Math.min(TYPED_MAX, Math.round(value)));
+const clampTyped = (value: number): number => Math.max(TYPED_MIN, Math.min(TYPED_MAX, Math.round(value)));
+
+/** The score a typed text stands for: within the limits; an emptied box starts over, a text that is no number keeps `old`. */
+export function typedScore(text: string, old: number): number {
+  const typed = Number(text.trim().replace(',', '.'));
+  return Number.isNaN(typed) ? old : clampTyped(typed || POINT_MIN);
+}
 
 /**
  * The background's increase as the 2024 rules give it: +2 to one ability and +1 to another, or +1 to

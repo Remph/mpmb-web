@@ -14,12 +14,15 @@ pnpm check          # type checks
 pnpm build          # static build in dist/
 pnpm format:check   # Prettier
 pnpm e2e            # browser smoke test (Playwright, Firefox; builds first)
+pnpm e2e:chrome     # the same tests in Chrome (the full Chromium)
 pnpm e2e:slow       # the same in slow mode, each test three times (below)
 pnpm test:db        # the sync service's tests on a real MariaDB/MySQL (server/README.md, "Tests")
 pnpm dlx knip       # code nothing uses (knip.json); not a check for every change
 ```
 
-The smoke test needs Firefox for Playwright once: `pnpm exec playwright install firefox`.
+The browser tests need their browsers once: `pnpm exec playwright install firefox` and
+`pnpm exec playwright install --no-shell chromium`. Both commands use the same port, so run one after the other. The
+deploy runs both.
 
 ### Slow mode
 
@@ -95,7 +98,7 @@ only the engine's answer or the opened store shows, never for a fixed time.
   with them. `test/browser/engine-check.html` runs one of them through the worker in a browser: open it
   under `pnpm dev`. `test/fake-sync.ts` is an in-memory stand-in for the service that the unit and browser
   tests use; `test/sync-real.test.ts` checks the app against the real one.
-- `e2e/`: the browser tests (Playwright, Firefox) against a test build: start page, Build screen, play view,
+- `e2e/`: the browser tests (Playwright, Firefox and Chrome) against a test build: start page, Build screen, play view,
   phones, dice, sync and the Lager (against `e2e/fake-service.ts`), offline use, the worker's lockdown.
 
 ## Sheet data

@@ -135,6 +135,8 @@ const tapTab = (row: string, tab: string): string => `(async () => {
   const ink = row.querySelector(':scope > span[aria-hidden="true"]');
   const lit = () => row.querySelector('[aria-current], [aria-pressed="true"]');
   const top = () => ink?.offsetTop ?? 0;
+  // A tab that just came may still have the line on its way. Tapped back at once, the line has not left yet: nothing slides.
+  await Promise.allSettled((ink?.getAnimations() ?? []).map((slide) => slide.finished));
   const tops = new Set([top()]);
   let slid = false;
   ink?.addEventListener('transitionrun', (event) => (slid ||= event.propertyName === 'left'));

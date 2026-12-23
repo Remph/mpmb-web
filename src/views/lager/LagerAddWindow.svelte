@@ -22,6 +22,7 @@
     type Op,
     type Rarity,
   } from '../../lager/lager.ts';
+  import { wholeNumber, wholeWithin } from '../../number-box.ts';
   import LagerField from './LagerField.svelte';
   import PlaceChips from './PlaceChips.svelte';
   import RaritySelect from './RaritySelect.svelte';
@@ -45,7 +46,8 @@
   let groupName = $state('');
   let kind = $state<GroupKind>('place');
   let place = $state(IN_LAGER);
-  let count = $state(1);
+  let countText = $state('1');
+  const count = $derived(wholeNumber(countText));
   let note = $state('');
   let rarity = $state<Rarity | ''>('');
 
@@ -53,7 +55,7 @@
   const kindNow = $derived(chosen?.kind ?? kind);
   /** Materials: the same name counts up the row that is there. */
   const same = $derived(chosen?.kind === 'count' && name.trim() ? sameItem(lager, chosen.id, name) : null);
-  const howMany = $derived(Number.isSafeInteger(count) && count > 0 ? Math.min(count, LAGER_LIMITS.count) : 1);
+  const howMany = $derived(count ? Math.min(count, LAGER_LIMITS.count) : 1);
   const ready = $derived(Boolean(name.trim()) && (groupId !== NEW_GROUP || Boolean(groupName.trim())));
 
   // Choosing from MPMB's list. The list is read each time the picker opens: another character can have other
@@ -212,7 +214,12 @@
       </fieldset>
     {:else}
       <LagerField label={t.lagerCount}>
-        <input type="number" inputmode="numeric" min="1" max={LAGER_LIMITS.count} step="1" bind:value={count} />
+        <input
+          type="text"
+          inputmode="numeric"
+          bind:value={countText}
+          {@attach wholeWithin(1, LAGER_LIMITS.count, fill(t.numberWithin, { min: 1, max: LAGER_LIMITS.count }))}
+        />
       </LagerField>
     {/if}
 
