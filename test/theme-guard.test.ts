@@ -10,9 +10,9 @@ import { expect, test } from 'vitest';
  * Files that may hold fixed colours, and why. app.css is where the tokens are made; it isn't scanned.
  * - LookWindow: the theme previews show each theme whatever theme is on (src/look.test.ts keeps them equal
  *   to app.css).
- * - PrintSheet: paper is white in every theme.
+ * - print.css: paper is white in every theme.
  */
-const FIXED_COLOURS_OK = new Set(['src/views/LookWindow.svelte', 'src/views/print/PrintSheet.svelte']);
+const FIXED_COLOURS_OK = new Set(['src/views/LookWindow.svelte', 'src/views/print/print.css']);
 
 // A component or a stylesheet by its name: "Modal.svelte" and "recursive-latin.css" match, "look.ts" doesn't.
 // Try it: https://regex101.com/?regex=%5C.(svelte%7Ccss)%24&testString=Modal.svelte

@@ -1,0 +1,344 @@
+/*
+ * What every part of the print sheet shares: its colours, headings and pencil marks. Everything is below .print-sheet,
+ * so nothing here reaches the screen. Paper is white in every theme, so the colours are fixed here and nowhere else.
+ */
+.print-sheet {
+  /* Hidden on screen should it ever be there outside printing; app.css hides the app when printing. */
+  display: none;
+  --p-paper: #fff;
+  --p-ink: #111;
+  --p-muted: #444;
+  --p-line: #999;
+  /* The character's colour from their sheet; without one, MPMB's purple. The same values as app.css has for the light
+     mode, whatever mode the screen is in (print-colours.test.ts keeps them equal). */
+  --p-accent: #4b3fa0;
+  /* One colour for each kind of number, defence and action, as on the play view. */
+  --p-ac: #2b5a8c;
+  --p-init: #8a5300;
+  --p-speed: #1e6e43;
+  --p-prof: #4b3fa0;
+  --p-dc: #8b2c79;
+  --p-pp: #0d6767;
+  --p-hp: #a3243b;
+  --p-temp: #22639e;
+  --p-pp-coin: #5b6b7a;
+  --p-gp: #8a5300;
+  --p-ep: #5f7050;
+  --p-sp: #5c5d5e;
+  --p-cp: #94431f;
+  --p-letters: 'Recursive Variable', var(--font);
+  color: var(--p-ink);
+  /* Browsers cut off what touches the margin: Chrome the last circle of a row on the right, Firefox the ring around the
+     dot of an expertise on the left. */
+  padding: 0 0.8mm;
+  background: var(--p-paper);
+  font-family: var(--font);
+  font-size: 8.5pt;
+  line-height: 1.32;
+  /* Browsers leave out backgrounds in print and Firefox turns grey text black, unless told. Told for the whole sheet:
+     only some cells keeping their greys made a list's first rows look different from the rest. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+@media print {
+  .print-sheet {
+    display: block;
+  }
+}
+
+.print-sheet[data-colour='aqua'] {
+  --p-accent: #1b65a3;
+}
+.print-sheet[data-colour='blue'] {
+  --p-accent: #006c8a;
+}
+.print-sheet[data-colour='brown'] {
+  --p-accent: #785c53;
+}
+.print-sheet[data-colour='gray'] {
+  --p-accent: #5c5d5e;
+}
+.print-sheet[data-colour='green'] {
+  --p-accent: #046633;
+}
+.print-sheet[data-colour='orange'] {
+  --p-accent: #ac3a0b;
+}
+.print-sheet[data-colour='pink'] {
+  --p-accent: #b91557;
+}
+.print-sheet[data-colour='red'] {
+  --p-accent: #bb1822;
+}
+.print-sheet[data-colour='teal'] {
+  --p-accent: #00726d;
+}
+.print-sheet[data-colour='yellow'] {
+  --p-accent: #905600;
+}
+
+.print-sheet :is(h1, h2, h3, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.print-sheet ul {
+  list-style: none;
+}
+
+.print-sheet small {
+  color: var(--p-muted);
+  font-size: 7.5pt;
+}
+
+.print-sheet :is(h1, h2, h3) {
+  color: var(--p-accent);
+  font-family: var(--p-letters);
+  font-weight: 900;
+  font-variation-settings: 'CASL' 1;
+  break-after: avoid;
+}
+
+.print-sheet h2 {
+  margin-bottom: 1.2mm;
+  font-size: 13pt;
+  line-height: 1.1;
+}
+
+.print-sheet :is(h2, h3) small {
+  margin-left: 2mm;
+  font-family: var(--font);
+  font-size: 8pt;
+  font-weight: 400;
+}
+
+/* A part's title with the character's name at the other end: sheets get mixed up on a table. */
+.print-sheet .part-title {
+  font-size: 19pt;
+}
+
+.print-sheet .part-title small {
+  /* A float: Firefox lets a flex box break in the middle, and with it the room below. */
+  float: right;
+  margin: 1.9mm 0 0 4mm;
+  color: var(--p-muted);
+  font-size: 9pt;
+}
+
+/* A heading never stands alone at a page's end. Firefox ignores break-after there, and what follows is too long for one
+   box around both. So the heading holds a float without width, as high as itself and its first lines: where that finds
+   no room, the heading goes to the next page with it. (Room made with a padding or a margin doesn't count in Firefox,
+   or makes it push the columns below to the next page without their heading.) --room: the height of what follows, where it
+   stays in one piece and may be long (play/print.ts, firstPiece). */
+.print-sheet :is(.part, .waiting) > h2 {
+  break-inside: avoid;
+}
+
+.print-sheet :is(.part, .waiting) > h2::before {
+  content: '';
+  float: left;
+  width: 0;
+  height: calc(8mm + max(11mm, var(--room, 0mm)));
+}
+
+/* The main page's two columns, where a character with much of everything goes on on a second sheet. */
+.print-sheet :is(.checks, .fight) > h2 {
+  break-inside: avoid;
+}
+
+.print-sheet :is(.checks, .fight) > h2::before {
+  content: '';
+  float: left;
+  width: 0;
+  height: 14mm;
+}
+
+/* More after a part's title: Firefox moves short columns on in one piece, and the title has to go with them. */
+.print-sheet .part > .part-title::before {
+  height: calc(10mm + max(28mm, var(--room, 0mm)));
+}
+
+/* Pencil marks: a box, a circle, a line to write on. */
+.print-sheet :is(.box, .circle) {
+  display: inline-block;
+  width: 3mm;
+  height: 3mm;
+  border: 0.75pt solid var(--p-ink);
+  vertical-align: -0.5mm;
+}
+
+.print-sheet .box {
+  border-radius: 0.6mm;
+}
+
+.print-sheet .circle {
+  margin-left: 0.9mm;
+  border-radius: 50%;
+}
+
+.print-sheet :is(.box, .circle).on {
+  background: var(--p-ink);
+}
+
+/* Dots that lead the eye from a name to its number. */
+.print-sheet .lead {
+  flex: 1;
+  min-width: 3mm;
+  align-self: flex-end;
+  border-bottom: 1pt dotted var(--p-line);
+  transform: translateY(-1mm);
+}
+
+/* The numbers in a row, a slanted stroke between them; each sets its --k. */
+.print-sheet .strip {
+  display: flex;
+}
+
+.print-sheet .strip > div {
+  position: relative;
+  flex: 1;
+  padding: 0 1mm 0 5mm;
+  color: var(--k, var(--p-ink));
+}
+
+.print-sheet .strip > div:first-child {
+  padding-left: 0;
+}
+
+.print-sheet .strip > div + div::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1.5mm;
+  height: 100%;
+  border-left: 0.75pt solid var(--p-accent);
+  transform: skewX(-14deg);
+}
+
+.print-sheet .strip dd {
+  font-size: 20pt;
+  font-weight: 800;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.print-sheet .strip dt {
+  font-size: 7.5pt;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The number stands over its name, which a screen reader or a copied text still gets first. */
+.print-sheet .strip > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+/* The kinds of action, on the main page, in the spells and in the middle of a text. */
+.print-sheet .action {
+  color: var(--p-prof);
+}
+
+.print-sheet .bonus {
+  color: var(--p-init);
+}
+
+.print-sheet .reaction {
+  color: var(--p-pp);
+}
+
+/* A picture in the start page's slant. */
+.print-sheet .picture {
+  overflow: hidden;
+  clip-path: polygon(9mm 0, 100% 0, calc(100% - 9mm) 100%, 0 100%);
+}
+
+.print-sheet .picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Long texts in two columns. A column or a page never ends right after a name (Firefox ignores break-after there, only
+   a box around both holds: RichText's .keep and the .keep of the lists). */
+.print-sheet .flow {
+  columns: 2;
+  column-gap: 7mm;
+}
+
+.print-sheet .keep {
+  break-inside: avoid;
+}
+
+/* RichText brings its own styles for the screen: .flow in front makes these the stronger ones, whatever their order. */
+.print-sheet :is(.name, .flow .name) {
+  color: var(--p-ink);
+  font-family: var(--p-letters);
+  font-size: 10.5pt;
+  font-weight: 900;
+  font-variation-settings: 'CASL' 1;
+  line-height: 1.15;
+}
+
+.print-sheet :is(.usage, .flow .usage) {
+  margin: 0 0 0 1mm;
+  color: var(--p-accent);
+  font-size: 8pt;
+  font-weight: 700;
+}
+
+.print-sheet .flow .source {
+  margin: 0 0 0 1mm;
+  color: var(--p-muted);
+  font-size: 7.3pt;
+}
+
+.print-sheet .flow p {
+  max-width: none;
+  margin: 0 0 0.8mm;
+  line-height: 1.25;
+}
+
+.print-sheet .flow h3 {
+  margin: 3.4mm 0 1mm;
+  padding: 0;
+  border: 0;
+  font-size: 13pt;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+/* A feature's name with its first line: a little air above. */
+.print-sheet .flow .keep {
+  margin-top: 1.7mm;
+}
+
+.print-sheet .flow > :first-child,
+.print-sheet .flow .block:first-child > .keep:first-child,
+.print-sheet .flow .keep > h3:first-child {
+  margin-top: 0;
+}
+
+.print-sheet .flow .block + .block {
+  margin-top: 3.4mm;
+}
+
+/* A player's empty line in the notes. */
+.print-sheet .flow .gap {
+  margin-top: 1.25em;
+}
+
+/* MPMB's tab tables. */
+.print-sheet .flow .tabs {
+  margin: 0 0 1mm;
+}
+
+.print-sheet .flow .tabs td {
+  padding: 0.3mm 2mm 0.3mm 0;
+  border-bottom: 0.5pt solid var(--p-line);
+  /* A cell is as wide as its longest word: a column's title broke off its last letter. */
+  overflow-wrap: normal;
+}

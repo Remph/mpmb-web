@@ -11,18 +11,32 @@
     /** The parts this character has something for (no Spells part for a fighter). */
     available: PrintPart[];
     parts: PrintPart[];
+    /** The character prepares spells: "Ready today" can stand first. */
+    prepares: boolean;
+    ready: boolean;
     blank: boolean;
-    onprint: (parts: PrintPart[], blank: boolean) => void;
+    onprint: (parts: PrintPart[], choices: { ready: boolean; blank: boolean }) => void;
     onclose: () => void;
     t: Texts;
   }
 
-  let { available, parts: start, blank: startBlank, onprint, onclose, t }: Props = $props();
+  let {
+    available,
+    parts: start,
+    prepares,
+    ready: startReady,
+    blank: startBlank,
+    onprint,
+    onclose,
+    t,
+  }: Props = $props();
   // The window's own copy: closing without printing changes nothing.
   // svelte-ignore state_referenced_locally
   let picked = $state<PrintPart[]>(start.filter((part) => available.includes(part)));
   // svelte-ignore state_referenced_locally
   let blank = $state(startBlank);
+  // svelte-ignore state_referenced_locally
+  let ready = $state(startReady);
 
   const LABELS = $derived<Record<PrintPart, [string, string]>>({
     main: [t.printMain, t.printMainLine],
@@ -45,10 +59,17 @@
   <fieldset>
     <legend>{t.printParts}</legend>
     {#each available as part (part)}
-      <label class="row">
+      <label class="row" class:over={part === 'spells' && prepares}>
         <input type="checkbox" checked={picked.includes(part)} onchange={() => toggle(part)} />
         <span>{LABELS[part][0]}<small>{LABELS[part][1]}</small></span>
       </label>
+      {#if part === 'spells' && prepares}
+        <!-- How the spells print, so it belongs to their row and means nothing without it. -->
+        <label class="row under" class:off={!picked.includes('spells')}>
+          <input type="checkbox" bind:checked={ready} disabled={!picked.includes('spells')} />
+          <span>{t.printReady}<small>{t.printReadyLine}</small></span>
+        </label>
+      {/if}
     {/each}
   </fieldset>
   <label class="row pencil">
@@ -58,7 +79,7 @@
 
   {#snippet actions()}
     <button type="button" onclick={onclose}>{t.cancel}</button>
-    <button type="button" class="primary" disabled={!picked.length} onclick={() => onprint(picked, blank)}>
+    <button type="button" class="primary" disabled={!picked.length} onclick={() => onprint(picked, { ready, blank })}>
       {t.printButton}
     </button>
   {/snippet}
@@ -91,6 +112,19 @@
     padding: 0.25rem 0.5rem;
     border-bottom: 1px solid var(--line);
     cursor: pointer;
+  }
+
+  .over {
+    border-bottom: 0;
+  }
+
+  .under {
+    margin-left: 2.125rem;
+  }
+
+  .under.off {
+    color: var(--ink-muted);
+    cursor: default;
   }
 
   .row input {

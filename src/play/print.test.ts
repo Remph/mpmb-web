@@ -3,8 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
 import type { ReferenceCharacter } from '../../test/characters.ts';
 import { viewsOf } from '../worker/views.ts';
-import { PRINT_PARTS, marks, poolLeft, printableParts, spellMarks } from './print.ts';
+import {
+  PRINT_PARTS,
+  choosesSpells,
+  firstPiece,
+  itemPiece,
+  listedNames,
+  marks,
+  paperSpells,
+  poolLeft,
+  printableParts,
+  spellMarks,
+} from './print.ts';
 import { readSpells } from './spells.ts';
+import type { SpellSource } from './spells.ts';
 
 describe('print parts', () => {
   it('offers every part for the paladin, who has spells and a notes page with the oath', () => {
@@ -65,5 +77,96 @@ describe('spell marks on paper', () => {
     const chosen = spellsOf('wizard10-evoker').find((s) => s.mark.prepared !== null && !s.mark.always);
     expect(chosen).toBeDefined();
     expect(spellMarks(chosen!.mark, true)).toEqual([{ kind: 'box', on: chosen!.mark.prepared }]);
+  });
+});
+
+describe('spells ready today', () => {
+  const fieldsOf = (name?: ReferenceCharacter) => viewsOf(openSheet(name && referenceSheet(name)).doc);
+  const names = (levels: ReturnType<typeof paperSpells>[number]['ready']) =>
+    levels.flatMap((level) => level.spells.map((spell) => spell.name));
+
+  it('is offered only to a character who prepares spells', () => {
+    expect(choosesSpells(fieldsOf('wizard10-evoker'))).toBe(true);
+    expect(choosesSpells(fieldsOf())).toBe(false);
+  });
+
+  it('puts the class that prepares first, then the feat, the species and the staff', () => {
+    const [first, ...others] = paperSpells(readSpells(fieldsOf('wizard10-evoker')));
+    expect(first?.source.title).toBe('Evoker Spells');
+    expect(first?.chosen).toBe(true);
+    expect(others.length).toBeGreaterThan(1);
+    expect(others.every((other) => !other.chosen && other.rest.length === 0)).toBe(true);
+  });
+
+  it('splits a list without losing a spell: cantrips are always ready, an unticked one waits', () => {
+    for (const { source, ready, rest } of paperSpells(readSpells(fieldsOf('wizard10-evoker')))) {
+      expect([...names(ready), ...names(rest)].toSorted()).toEqual(names(source.levels).toSorted());
+      expect(rest.every((level) => level.level > 0)).toBe(true);
+    }
+    const [evoker] = paperSpells(readSpells(fieldsOf('wizard10-evoker')));
+    expect(names(evoker!.ready)).toContain('Light');
+    expect(names(evoker!.rest)).toContain('Fireball');
+  });
+});
+
+describe('levels as headings in the spell lists', () => {
+  const sources = readSpells(viewsOf(openSheet(referenceSheet('wizard10-evoker')).doc));
+  /** The wizard's lists as a caster has them who knows every spell: nothing to tick. */
+  const known: SpellSource[] = sources.map((source) => ({
+    ...source,
+    levels: source.levels.map((level) => ({
+      ...level,
+      spells: level.spells.map((spell) => ({ ...spell, mark: { ...spell.mark, prepared: null, always: false } })),
+    })),
+  }));
+  const withLevels = (of: SpellSource[]) =>
+    paperSpells(of).flatMap((paper) => (paper.byLevel ? [paper.source.title] : []));
+
+  it('are for the class that prepares, not for its staff', () => {
+    expect(withLevels(sources)).toEqual(['Evoker Spells']);
+  });
+
+  it('are for every long list where nothing is prepared, not for a feat', () => {
+    const titles = withLevels(known);
+    expect(titles).toContain('Evoker Spells');
+    expect(titles).not.toContain('Magic Initiate');
+  });
+});
+
+describe('the room a title keeps below it', () => {
+  const sentence = 'The lamp went out and three ships ran aground. ';
+
+  it('grows with the first paragraph under a name, not with the text after it', () => {
+    const short = firstPiece('**◆ Lay on Hands** (Paladin 1)\nI heal.');
+    expect(firstPiece(`**◆ Lay on Hands** (Paladin 1)\nI heal.\n${sentence.repeat(20)}`)).toBe(short);
+    expect(firstPiece(`**◆ Lay on Hands** (Paladin 1)\n${sentence.repeat(20)}`)).toBeGreaterThan(short + 40);
+  });
+
+  it('holds a table that stays with its name', () => {
+    const rows = Array.from({ length: 20 }, (_, i) => `${i}\tLight`).join('\n');
+    expect(firstPiece(`**Charges**\n${rows}`)).toBeGreaterThan(80);
+  });
+
+  it('is nothing without a text and never more than a sheet', () => {
+    expect(firstPiece('')).toBe(0);
+    expect(firstPiece(sentence.repeat(500))).toBeLessThanOrEqual(200);
+    expect(itemPiece(sentence.repeat(500))).toBeLessThanOrEqual(200);
+    expect(itemPiece('')).toBeLessThan(itemPiece(sentence.repeat(5)));
+  });
+});
+
+describe('allies and enemies on paper', () => {
+  it('reads one name per line, with the note in brackets', () => {
+    expect(listedNames('Mira\r\rOld Tam (ferryman)\nThe Lantern Guild')).toEqual([
+      { name: 'Mira', note: '' },
+      { name: 'Old Tam', note: '(ferryman)' },
+      { name: 'The Lantern Guild', note: '' },
+    ]);
+  });
+
+  it('leaves a text a text', () => {
+    expect(listedNames('I owe the ferryman my life.')).toBeNull();
+    expect(listedNames(`Mira\n${'a long story '.repeat(9)}`)).toBeNull();
+    expect(listedNames('')).toBeNull();
   });
 });
