@@ -2,6 +2,7 @@
 // one weapon, on the SRD reference paladin: +2 Halberd +8 / 1d10+4, resistant to Cold, immune to Charmed.
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { kept } from './kept.ts';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
@@ -227,7 +228,7 @@ test('"Only +2 Halberd" marks that weapon alone', async ({ page }) => {
   await halberd.click();
   await expect(dice.locator('.die')).toHaveCount(2);
   // Kept after a reload, for that weapon only.
-  await settled(page);
+  await kept(page, '"weaponEdges"');
   await page.reload();
   await expect(halberd.locator('.edge')).toHaveText('▲ advantage', { timeout: STARTUP });
   await expect(breath.locator('.edge')).toHaveCount(0);
