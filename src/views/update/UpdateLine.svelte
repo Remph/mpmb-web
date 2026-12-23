@@ -14,7 +14,7 @@
     onshow: () => void;
     onkeep: () => void;
     onagain: () => void;
-    /** After an undo: "Not now", the Sheet menu keeps the offer (SheetMenu's tile). */
+    /** After an undo: "Not now", the Sheet menu keeps the offer (SheetMenu's update entry). */
     onlater: () => void;
   }
   let { update, t, onshow, onkeep, onagain, onlater }: Props = $props();

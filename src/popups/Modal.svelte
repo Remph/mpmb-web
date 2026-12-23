@@ -57,6 +57,10 @@
     title: string;
     /** A small line over the title: whose window it is ("MPMB asks"). Part of the window's name. */
     eyebrow?: string;
+    /** What the window is, read aloud before a title that only names whose it is (the Sheet menu). */
+    spoken?: string;
+    /** The sheet colour glows from the window's corner, as in the top bar, and the title is larger. */
+    glow?: boolean;
     /** A line under the title, at the top of the body. */
     sub?: string;
     /** Escape and the X: the pop-up's "cancel" answer. */
@@ -83,6 +87,8 @@
   let {
     title,
     eyebrow = '',
+    spoken = '',
+    glow = false,
     sub = '',
     onescape,
     closeLabel,
@@ -219,6 +225,7 @@
   class:widest
   class:above-bar={aboveTabBar}
   class:side
+  class:glow
   class:again
   class:takes-over={takesOver}
   aria-labelledby={titleId}
@@ -226,7 +233,9 @@
   onclose={closed}
 >
   <h2 id={titleId}>
-    {#if eyebrow}<span class="eyebrow">{eyebrow}</span>{/if}{title}
+    {#if spoken}<span class="sr-only">{spoken}: </span>{/if}{#if eyebrow}<span class="eyebrow">
+        {eyebrow}
+      </span>{/if}{title}
   </h2>
   <div class="body">
     {#if sub}<p class="sub">{sub}</p>{/if}
@@ -341,6 +350,33 @@
     color: var(--accent);
     font-size: 0.875rem;
     font-weight: 700;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Without a sheet colour (purple, or switched off) the window keeps its plain ground, like the top bar. */
+  :global([data-sheet]) dialog.glow {
+    background:
+      radial-gradient(
+        ellipse 38rem 26rem at 0 0,
+        color-mix(in srgb, var(--sheet) var(--window-glow), transparent),
+        transparent
+      ),
+      var(--surface);
+  }
+
+  .glow h2 {
+    padding-top: 1.25rem;
+    font-family: var(--font-display, var(--font));
+    font-size: 1.75rem;
+    line-height: 1.15;
   }
 
   .sub {

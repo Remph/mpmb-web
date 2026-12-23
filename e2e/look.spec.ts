@@ -75,8 +75,7 @@ test("a character's sheet colour picked in the Sheet menu colours the app and st
   await page.getByRole('button', { name: /Sheet menu/ }).click();
   const menu = page.getByRole('dialog', { name: 'Sheet menu' });
   await expect(menu.getByText('Purple (default)')).toBeVisible();
-  // Its own row under the character's settings; Weight and Spells have a Change button too.
-  await menu.locator('.setting', { hasText: 'Sheet colour' }).getByRole('button', { name: 'Change' }).click();
+  await menu.getByRole('button', { name: /^Sheet colour/ }).click();
   const colours = page.getByRole('dialog', { name: 'Sheet colour' });
   await colours.getByRole('button', { name: 'Teal' }).click();
   await expect(colours.getByRole('button', { name: 'Teal' })).toHaveAttribute('aria-pressed', 'true');
@@ -97,4 +96,37 @@ test("a character's sheet colour picked in the Sheet menu colours the app and st
   await look.getByRole('button', { name: 'Change', exact: true }).click();
   await expect(colours.getByText(/Sheet colours are off in Look/)).toBeVisible();
   await expect(colours.getByRole('button', { name: 'Teal' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the Sheet menu says on one page what everything does or is set to', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 700 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page
+    .getByRole('dialog', { name: 'Source selection' })
+    .getByRole('button', { name: 'Apply' })
+    .click({ timeout: 120_000 });
+  await expect(page.getByText('Saved')).toBeVisible();
+
+  // The Build screen's menu has nothing to print from.
+  await page.getByRole('button', { name: /Sheet menu/ }).click();
+  const menu = page.getByRole('dialog', { name: 'Sheet menu' });
+  await expect(menu.getByRole('button', { name: /^Level up Choose a class first/ })).toBeDisabled();
+  await expect(menu.getByRole('button', { name: /^Print/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('link', { name: 'Done: to the play view' }).click();
+  await page.getByRole('button', { name: /Sheet menu/ }).click();
+  await expect(menu.getByRole('button', { name: /^Print A4 pages/ })).toBeVisible();
+  await expect(menu.getByRole('button', { name: /^Sheet colour Purple \(default\)/ })).toBeVisible();
+  await expect(menu.getByRole('button', { name: /^Start over clears the character/ })).toBeVisible();
+  // On a laptop the whole menu fits, the folded full menu included.
+  await expect(menu.getByText('MPMB’s full menu')).toBeInViewport({ ratio: 1 });
+
+  // A value changes where it stands: the language at once, the menu stays open.
+  await menu.getByRole('button', { name: /^Language English/ }).click();
+  const language = page.getByRole('dialog', { name: 'Bogenmenü' }).getByRole('button', { name: /^Sprache Deutsch/ });
+  await expect(language).toBeVisible();
+  // The same button in the other language: someone on the keyboard stays where they are.
+  await expect(language).toBeFocused();
 });

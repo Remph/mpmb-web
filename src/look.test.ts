@@ -19,6 +19,8 @@ import {
 
 /** WCAG AA for normal text. */
 const READABLE = 4.5;
+/** The same for large letters: from 24 px, or from about 19 px in bold. */
+const READABLE_LARGE = 3;
 /** The share of --ok in the tint behind a full spell count (SpellsStep's `.chip.full`). */
 const OK_TINT = 0.18;
 
@@ -264,6 +266,16 @@ describe('theme colours in app.css', () => {
             expect(contrast(ink, glow), `${what} on ${sheet}`).toBeGreaterThanOrEqual(READABLE),
           );
         }
+      }
+    });
+    // The Sheet menu's window: its large bold words in the accent and the lines under them, on its glow's brightest part.
+    it(`keeps the Sheet menu readable on the glow of every sheet colour (${theme}, ${mode})`, () => {
+      const strength = parseInt(tokens['--window-glow'] ?? '', 10) / 100;
+      for (const sheet of SHEET_COLORS) {
+        const glow = mix(c(`sheet-${sheet}`), strength, c('surface'));
+        expect(contrast(c(`sheet-${sheet}`), glow), `words on ${sheet}`).toBeGreaterThanOrEqual(READABLE_LARGE);
+        const line = mix(c('ink'), 0.5, c('ink-muted'));
+        expect(contrast(line, glow), `lines on ${sheet}`).toBeGreaterThanOrEqual(READABLE);
       }
     });
     // A magic item's rarity tag in the Lager: its word on its own ground.

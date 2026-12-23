@@ -379,6 +379,8 @@
 :root {
   --glow: 34%;
   --on-glow-muted: #4b4557;
+  /* The same glow in a window's corner (Modal.svelte), paler: the accent's large words stand on it. */
+  --window-glow: 24%;
 }
 :root[data-mode='dark'] {
   --glow: 80%;
