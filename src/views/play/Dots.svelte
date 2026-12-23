@@ -13,7 +13,7 @@
     name: string;
     disabled?: boolean;
     onchange: (used: number) => void;
-    t: Texts;
+    t: Pick<Texts, 'useDot'>;
   }
 
   let { total, used, name, disabled = false, onchange, t }: Props = $props();

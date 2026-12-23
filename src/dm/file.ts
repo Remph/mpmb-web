@@ -1,8 +1,8 @@
-// The campaign file: one of the game master's campaigns (name, party, setting) with its encounters (with their NPCs
-// and treasure) and its sessions, and all the own monsters, which every campaign shares. A copy to keep (the browser's
+// The campaign file: one of the game master's campaigns (name, party, setting) with its encounters (with their NPCs,
+// treasure and terrain) and its sessions, and all the own monsters, which every campaign shares. A copy to keep (the browser's
 // storage can be cleared) and the way to bring a campaign to another device. JSON with a name and a version: version 1
-// held the own monsters only, version 2 the encounters and one party without a campaign, version 3 no sessions; all
-// still load. A loaded file is read field by field: whatever else it holds is dropped, and a monster or encounter that
+// held the own monsters only, version 2 the encounters and one party without a campaign, version 3 no sessions,
+// version 4 no terrain; all still load. A loaded file is read field by field: whatever else it holds is dropped, and a monster or encounter that
 // isn't one is counted, not stored. The running fight stays out: it belongs to the device it runs on.
 import { isUntouched, partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
 import { partyFrom, TREASURE_KINDS } from './encounter.ts';
@@ -10,11 +10,12 @@ import type { Encounter, EncounterMonster, Npc, Treasure } from './encounter.ts'
 import { LAGER_LIMITS } from '../lager/lager.ts';
 import { localDay } from '../local-day.ts';
 import { aboutId, MAX_NOTES, type DmSession, type SessionPart } from './session.ts';
+import { TERRAIN_LIMITS, TERRAIN_WHEN, type Terrain } from './terrain.ts';
 import { ABILITIES, DEFENCES, GROUP_KINDS } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
 
 const FILE_FORMAT = 'mpmb-web-dm';
-const FILE_VERSION = 4;
+const FILE_VERSION = 5;
 
 interface DmFile {
   format: typeof FILE_FORMAT;
@@ -201,6 +202,22 @@ function treasureOf(value: unknown): Treasure | null {
   return { id, name, kind, count, from: text(value.from) || null };
 }
 
+function terrainOf(value: unknown): Terrain | null {
+  if (!isObj(value)) return null;
+  const id = text(value.id);
+  const name = text(value.name).trim();
+  const at = num(value.at);
+  if (!id || !name || at === null || !Number.isInteger(at) || Math.abs(at) > TERRAIN_LIMITS.count) return null;
+  return {
+    id,
+    name,
+    at,
+    when: TERRAIN_WHEN.find((when) => when === value.when) ?? 'every',
+    round: whole(value.round, TERRAIN_LIMITS.round) ?? 1,
+    text: text(value.text),
+  };
+}
+
 /** Names from a file, read like the ones typed in: split at commas, trimmed, each once. */
 const namesOf = (value: unknown): string[] => partyFrom(list(value).map(text).join(','));
 
@@ -245,6 +262,7 @@ function encounterIn(value: unknown, campaignId: string): Encounter | null {
     monsters: unique(list(value.monsters).map(encounterMonsterOf), (m) => m.monsterId),
     npcs: unique(list(value.npcs).map(npcOf), (npc) => npc.id),
     treasure: unique(list(value.treasure).map(treasureOf), (t) => t.id),
+    terrain: unique(list(value.terrain).map(terrainOf), (t) => t.id),
     changed: dateOf(value.changed),
   };
 }

@@ -7,6 +7,8 @@
 // and they take their turns one after another (DM view plan, "Claude's calls").
 import { partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
 import { initiativeOf, type Monster } from './monster.ts';
+import { comesUp, startsWith, type Terrain } from './terrain.ts';
+import { LEGENDARY } from './uses.ts';
 
 export interface EncounterMonster {
   monsterId: string;
@@ -46,6 +48,8 @@ export interface Encounter {
   monsters: EncounterMonster[];
   npcs: Npc[];
   treasure: Treasure[];
+  /** What the place does on an initiative count (terrain.ts). */
+  terrain: Terrain[];
   /** When it was last changed (ISO), so the list shows the newest first. */
   changed: string;
 }
@@ -89,17 +93,24 @@ export interface Combatant {
   hp: number | null;
   maxHp: number | null;
   conditions: Condition[];
+  /** Limited uses that are used, by their key in the stat block (uses.ts); one that isn't here wasn't touched yet. */
+  used: Record<string, number>;
 }
 
 /**
- * What a turn changed, so "Back" can undo it: where the turn was and the conditions that ran out with it. Only those:
- * a condition put on or taken off after the turn moved on stays as the game master left it.
+ * What a turn changed, so "Back" can undo it: where the turn was, the conditions that ran out with it, the legendary
+ * actions it gave back and the terrain it brought up. Only those: a condition, a use or a reminder changed by hand
+ * after the turn moved on stays as the game master left it.
  */
 interface FightStep {
   round: number;
   turn: number;
   /** By combatant key; only combatants who lost a condition. */
   expired: Record<string, Condition[]>;
+  /** By combatant key; how many legendary actions came back. */
+  refilled: Record<string, number>;
+  /** Ids of the terrain that wasn't up before. */
+  came: string[];
 }
 
 /** A row of the fight's loot pile, and whether it went to the Lager yet. */
@@ -129,6 +140,10 @@ export interface Fight {
   /** Treasure still carried by a monster kind: it drops when the first of them falls. */
   carried: Treasure[];
   loot: Loot[];
+  /** The encounter's terrain as the fight began. */
+  terrain: Terrain[];
+  /** Ids of the terrain that is up: its text shows until the game master is done with it, the first to come first. */
+  reminders: string[];
   /** Earlier steps, newest last; "Back" takes the newest off. */
   history: FightStep[];
 }
@@ -155,26 +170,34 @@ export const newEncounter = (
   monsters: [],
   npcs: [],
   treasure: [],
+  terrain: [],
   changed: now.toISOString(),
 });
 
 /**
- * An encounter as stored: one kept before NPCs and treasure existed gets empty lists, one from before campaigns had a
- * party of their own has everyone in it, as it did then.
+ * An encounter as stored: one kept before NPCs, treasure and terrain existed gets empty lists, one from before campaigns
+ * had a party of their own has everyone in it, as it did then.
  */
 export const encounterOf = (stored: Encounter): Encounter => ({
   ...stored,
   party: stored.party ?? partyOf({ start: 'all' }),
   npcs: stored.npcs ?? [],
   treasure: stored.treasure ?? [],
+  terrain: stored.terrain ?? [],
 });
 
-/** A fight as stored: one started before NPCs and loot existed gets empty lists. */
+const withUses = (c: Combatant): Combatant => ({ ...c, used: c.used ?? {} });
+
+/** A fight as stored: one started before NPCs, loot, limited uses and terrain existed gets empty lists. */
 export const fightOf = (stored: Fight): Fight => ({
   ...stored,
-  escorted: stored.escorted ?? [],
+  order: stored.order.map(withUses),
+  escorted: (stored.escorted ?? []).map(withUses),
   carried: stored.carried ?? [],
   loot: stored.loot ?? [],
+  terrain: stored.terrain ?? [],
+  reminders: stored.reminders ?? [],
+  history: stored.history.map((step) => ({ ...step, refilled: step.refilled ?? {}, came: step.came ?? [] })),
 });
 
 /** The encounter with `count` of a monster: added, changed, or taken out at 0. */
@@ -205,6 +228,7 @@ export function combatantsFor(
     hp: null,
     maxHp: null,
     conditions: [],
+    used: {},
   }));
   const monsters = encounter.monsters.flatMap(({ monsterId, count }) => {
     const monster = find(monsterId);
@@ -218,6 +242,7 @@ export function combatantsFor(
       hp: monster.hp,
       maxHp: monster.hp,
       conditions: [],
+      used: {},
     }));
   });
   const npcs = encounter.npcs
@@ -238,6 +263,7 @@ const npcCombatant = (npc: Npc, monster: Monster): Combatant => ({
   hp: monster.hp,
   maxHp: monster.hp,
   conditions: [],
+  used: {},
 });
 
 /**
@@ -314,16 +340,19 @@ export function startFight(
       const monster = find(npc.monsterId);
       return monster ? [npcCombatant(npc, monster)] : [];
     });
+  const order = sortOrder(combatants);
   return {
     id,
     encounterId: encounter.id,
     name: encounter.name,
     round: 1,
     turn: 0,
-    order: sortOrder(combatants),
+    order,
     escorted,
     carried: encounter.treasure.filter(carriedHere),
     loot: encounter.treasure.filter((t) => !carriedHere(t)).map((t) => lootOf(t, '')),
+    terrain: encounter.terrain,
+    reminders: startsWith(encounter.terrain, order).map((t) => t.id),
     history: [],
   };
 }
@@ -344,8 +373,11 @@ export function nextMonster(fight: Fight): Combatant | undefined {
   return after.find((c) => c.kind !== 'player' && !isDown(c));
 }
 
+const legendaryUsed = (c: Combatant): number => c.used[LEGENDARY] ?? 0;
+
 /**
  * The next turn. Passing the end of the order starts a new round, and conditions whose last round is over come off.
+ * Whoever's turn it is now has all legendary actions back, and terrain whose count was passed comes up.
  * The step before is kept for "Back".
  */
 export function nextTurn(fight: Fight): Fight {
@@ -353,34 +385,53 @@ export function nextTurn(fight: Fight): Fight {
   const round = turn <= fight.turn ? fight.round + 1 : fight.round;
   const lasts = (x: Condition) => x.untilRound === null || x.untilRound >= round;
   // Escorted NPCs have no turn, but their conditions run out with the rounds like everyone's.
+  const everyone = [...fight.order, ...fight.escorted];
   const expired = Object.fromEntries(
-    [...fight.order, ...fight.escorted].flatMap((c) => {
+    everyone.flatMap((c) => {
       const out = c.conditions.filter((x) => !lasts(x));
       return out.length ? [[c.key, out]] : [];
     }),
   );
-  const step: FightStep = { round: fight.round, turn: fight.turn, expired };
-  const keep = (c: Combatant) => ({ ...c, conditions: c.conditions.filter(lasts) });
+  // Without a turn, an escorted NPC gets its legendary actions back with the round.
+  const refreshed = [...fight.order.slice(turn, turn + 1), ...(round > fight.round ? fight.escorted : [])];
+  const refilled = Object.fromEntries(
+    refreshed.flatMap((c) => (legendaryUsed(c) > 0 ? [[c.key, legendaryUsed(c)]] : [])),
+  );
+  const came = comesUp(fight.terrain, fight.order, fight, { round, turn })
+    .map((terrain) => terrain.id)
+    .filter((id) => !fight.reminders.includes(id));
+  const step: FightStep = { round: fight.round, turn: fight.turn, expired, refilled, came };
+  const keep = (c: Combatant): Combatant => {
+    const { [LEGENDARY]: _spent, ...used } = c.used;
+    return { ...c, conditions: c.conditions.filter(lasts), used: Object.hasOwn(refilled, c.key) ? used : c.used };
+  };
   return {
     ...fight,
     round,
     turn,
     order: fight.order.map(keep),
     escorted: fight.escorted.map(keep),
+    reminders: [...fight.reminders, ...came],
     history: [...fight.history, step].slice(-HISTORY_LIMIT),
   };
 }
 
 /**
- * Undoes the last "Next turn": the turn, the round and any conditions that ran out with it, unless the same condition
- * was put on again since. Hit points and conditions changed since stay.
+ * Undoes the last "Next turn": the turn, the round, any conditions that ran out with it (unless the same condition
+ * was put on again since), the legendary actions it gave back and the terrain it brought up. Hit points, conditions and
+ * uses changed since stay.
  */
 export function previousTurn(fight: Fight): Fight {
   const step = fight.history.at(-1);
   if (!step) return fight;
-  const restore = (c: Combatant) => {
+  const restore = (c: Combatant): Combatant => {
     const back = (step.expired[c.key] ?? []).filter((x) => !c.conditions.some((now) => now.key === x.key));
-    return back.length ? { ...c, conditions: [...c.conditions, ...back] } : c;
+    const spent = step.refilled[c.key];
+    return {
+      ...c,
+      conditions: back.length ? [...c.conditions, ...back] : c.conditions,
+      used: spent === undefined ? c.used : { ...c.used, [LEGENDARY]: legendaryUsed(c) + spent },
+    };
   };
   return {
     ...fight,
@@ -388,6 +439,7 @@ export function previousTurn(fight: Fight): Fight {
     turn: step.turn,
     order: fight.order.map(restore),
     escorted: fight.escorted.map(restore),
+    reminders: fight.reminders.filter((id) => !step.came.includes(id)),
     history: fight.history.slice(0, -1),
   };
 }
@@ -475,6 +527,16 @@ export const withCondition = (fight: Fight, key: string, condition: ConditionKey
 
 export const withoutCondition = (fight: Fight, key: string, condition: ConditionKey): Fight =>
   changed(fight, key, (c) => ({ ...c, conditions: c.conditions.filter((x) => x.key !== condition) }));
+
+/** How many uses of an ability a creature has used, by the ability's key (uses.ts): a dot tapped, or given back. */
+export const withUsed = (fight: Fight, key: string, ability: string, used: number): Fight =>
+  changed(fight, key, (c) => ({ ...c, used: { ...c.used, [ability]: used } }));
+
+/** The game master is done with a terrain reminder, until its count comes again. */
+export const withoutReminder = (fight: Fight, id: string): Fight => ({
+  ...fight,
+  reminders: fight.reminders.filter((open) => open !== id),
+});
 
 /** Rounds left, counting this one: 1 in its last round. */
 export const roundsLeft = (condition: Condition, round: number): number | null =>

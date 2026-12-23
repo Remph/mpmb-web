@@ -6,7 +6,7 @@
   pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
   import {
     combatantIn,
@@ -21,6 +21,8 @@
     withFallen,
     withHarm,
     withoutCondition,
+    withoutReminder,
+    withUsed,
     type Combatant,
     type ConditionKey,
     type Fight,
@@ -29,7 +31,9 @@
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
+  import { linesAt, stillComes, type Terrain } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { inUnits } from '../../dm/units.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import { POLL_MS } from '../../news/feed.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
@@ -42,6 +46,8 @@
   import LootPile from './LootPile.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
+  import TerrainReminder from './TerrainReminder.svelte';
+  import { whenText } from './terrain-text.ts';
 
   interface Props {
     find: (id: string) => Monster | undefined;
@@ -170,9 +176,44 @@
         return `${name} · ${left === 1 ? d.roundOne : fill(d.roundMany, { count: left })}`;
       })
       .join(', ');
+  const use = (key: string, ability: string, used: number) => fight && change(withUsed(fight, key, ability, used));
+
+  /** The terrain that is up, the first to come first. */
+  const reminders = $derived(
+    fight ? fight.reminders.flatMap((id) => fight.terrain.find((terrain) => terrain.id === id) ?? []) : [],
+  );
+  /** The terrain's lines before a row of the order (after the last for its length), without what is over for good. */
+  const terrainAt = (index: number): Terrain[] =>
+    fight
+      ? linesAt(fight.terrain, fight.order, index).filter(
+          (terrain) => stillComes(terrain, fight.round) || fight.reminders.includes(terrain.id),
+        )
+      : [];
+  let screen: HTMLElement | undefined = $state();
+  async function doneWith(id: string) {
+    if (!fight) return;
+    change(withoutReminder(fight, id));
+    // The button goes with its reminder: on to the next one, or to "Next turn".
+    await tick();
+    const left = screen?.querySelector<HTMLElement>('.reminders button');
+    (left ?? screen?.querySelector<HTMLElement>('.turn .primary'))?.focus({ preventScroll: true });
+  }
+
   const PERCENT = 100;
   const filled = (c: Combatant) => (c.hp !== null && c.maxHp ? Math.round((c.hp / c.maxHp) * PERCENT) : 0);
 </script>
+
+{#snippet terrainLines(index: number)}
+  {#each terrainAt(index) as terrain (terrain.id)}
+    <li class="terrain" class:up={fight?.reminders.includes(terrain.id)}>
+      <b class="count">{terrain.at}</b>
+      <span>
+        <span class="sr">{d.terrain}: </span>{terrain.name}
+        {#if terrain.when !== 'every'}<small>{whenText(terrain, d)}</small>{/if}
+      </span>
+    </li>
+  {/each}
+{/snippet}
 
 {#if !encounters.ready}
   <!-- A moment while the fight is read. -->
@@ -181,7 +222,7 @@
     {d.noFight} <a href={dmHref({ place: 'encounters', id: fight?.encounterId ?? null })}>{d.encounters}</a>
   </p>
 {:else}
-  <div class="fight" class:all={dmSettings.current.blocks === 'all'}>
+  <div class="fight" class:all={dmSettings.current.blocks === 'all'} bind:this={screen}>
     <div class="side">
       <section class="panel turn" aria-label={d.round}>
         <div class="numbers">
@@ -196,10 +237,11 @@
         </div>
       </section>
 
-      <section class="panel" aria-label={d.order}>
+      <section class="panel line-up" aria-label={d.order}>
         <ol class="order">
           {#each fight.order as c, i (c.key)}
             {@const down = isDown(c)}
+            {@render terrainLines(i)}
             <li>
               <button
                 type="button"
@@ -233,11 +275,24 @@
               </button>
             </li>
           {/each}
+          {@render terrainLines(fight.order.length)}
         </ol>
       </section>
     </div>
 
     <div class="blocks">
+      <!-- Always there, so a screen reader hears what comes into it. -->
+      <div class="reminders" role="status">
+        {#each reminders as terrain (terrain.id)}
+          <TerrainReminder
+            {terrain}
+            text={inUnits(terrain.text, dmSettings.current.units, locale)}
+            dice={dmSettings.current.dice}
+            ondone={() => doneWith(terrain.id)}
+            {d}
+          />
+        {/each}
+      </div>
       <section class="panel main" class:turn-now={shown.key === current.key}>
         <div class="eyebrow">
           <p>{eyebrow}</p>
@@ -255,6 +310,11 @@
             {locale}
             units={dmSettings.current.units}
             dice={dmSettings.current.dice}
+            uses={{
+              counts: shown.used,
+              onuse: (ability, used) => use(shown.key, ability, used),
+              turn: `${shown.key} ${fight.round} ${fight.turn}`,
+            }}
           >
             {#snippet head()}
               <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
@@ -394,14 +454,6 @@
     }
   }
 
-  /* Phones: one column, the block after the order. */
-  @media (width < 760px) {
-    .fight {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'side' 'blocks' 'party';
-    }
-  }
-
   .side {
     display: grid;
     gap: 0.625rem;
@@ -508,6 +560,46 @@
 
   .row.shown {
     background: var(--hover);
+  }
+
+  /* Terrain between two turns: a thin line, never as strong as someone's turn. */
+  .terrain {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.125rem 0.5rem;
+    background: var(--stat-pp-soft);
+    color: var(--stat-pp);
+    font-size: 0.875rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .terrain.up {
+    box-shadow: inset 0 0 0 2px var(--stat-pp);
+  }
+
+  .terrain .count {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .terrain small {
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  .reminders {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 0.625rem;
+  }
+
+  /* Out of the grid while nothing is up, or its gap would show. */
+  .reminders:empty {
+    position: absolute;
   }
 
   .init {
@@ -697,5 +789,33 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* Phones: one column, the block after the order. Down here because it takes the columns' own grids away again. */
+  @media (width < 760px) {
+    .fight {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: none;
+    }
+
+    /* A reminder comes up right under "Next turn", not below the whole order, where nobody would see it come. */
+    .side,
+    .blocks,
+    .all .blocks {
+      display: contents;
+    }
+
+    .party {
+      grid-area: auto;
+      order: 3;
+    }
+
+    .line-up {
+      order: 1;
+    }
+
+    .blocks > .panel {
+      order: 2;
+    }
   }
 </style>

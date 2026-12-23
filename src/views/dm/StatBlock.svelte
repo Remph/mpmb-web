@@ -8,11 +8,13 @@
   import type { Snippet } from 'svelte';
   import { fill } from '../../i18n.ts';
   import { ABILITIES, DEFENCES, abilityMod, initiativeOf, saveOf, signed } from '../../dm/monster.ts';
-  import type { Group, Monster } from '../../dm/monster.ts';
+  import type { Entry, Group, Monster } from '../../dm/monster.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { inUnits, type Units } from '../../dm/units.ts';
   import { textLines } from '../../dm/marks.ts';
+  import { legendaryUses, listUses, usesOf, type Uses } from '../../dm/uses.ts';
   import MarkedText from './MarkedText.svelte';
+  import UseDots from './UseDots.svelte';
 
   interface Props {
     monster: Monster;
@@ -24,9 +26,17 @@
     head?: Snippet;
     /** In a fight: the creature's hit points now, with damage and healing, in place of the average (a whole row). */
     hp?: Snippet;
+    /** In a fight: the creature's limited uses, drawn as dots beside each ability that has some. */
+    uses?: {
+      /** Combatant.used. */
+      counts: Readonly<Record<string, number>>;
+      onuse: (key: string, used: number) => void;
+      /** Changes with the creature and the turn: a d6 rolled for one must not stand there for the next. */
+      turn: string;
+    };
   }
 
-  let { monster, d, locale, units, dice, head, hp }: Props = $props();
+  let { monster, d, locale, units, dice, head, hp, uses }: Props = $props();
 
   /**
    * Feet shown in the units picked: the SRD's monsters, and own ones pasted in feet (a 2014 book, a website).
@@ -45,6 +55,28 @@
   /** "9 m" as "9" and a smaller "m", like the play view's speed tile; longer speeds stay whole. */
   const speed = $derived(shown(monster.speed));
 </script>
+
+{#snippet dots(of: Uses)}
+  {#if uses}
+    {#key uses.turn}<UseDots uses={of} counts={uses.counts} onuse={uses.onuse} {d} {locale} />{/key}
+  {/if}
+{/snippet}
+
+<!-- A line of an ability's text; its uses are read from it as written, whatever the units shown. -->
+{#snippet words(group: Group, entry: Entry, written: string)}
+  {@const list = uses ? listUses(group.kind, entry, written) : null}
+  {#if list}
+    <span class="spells">
+      <span><MarkedText text={list.lead} {dice} /></span>
+      {#if list.shared}{@render dots(list.shared)}{/if}
+      {#each list.spells as spell, s (s)}
+        <span class="spell">
+          {shown(spell.text)}{#if spell.uses}{@render dots(spell.uses)}{/if}
+        </span>
+      {/each}
+    </span>
+  {:else}<MarkedText text={shown(written)} {dice} />{/if}
+{/snippet}
 
 <article class="block">
   <header class="head">
@@ -107,23 +139,33 @@
   {#if monster.groups.length}
     <div class="boxes">
       {#each monster.groups as group, g (g)}
+        {@const legendary = uses ? legendaryUses(group, d.legendary) : null}
         <section class="box {group.kind}">
-          <h3>
-            <span>{groupTitle(group)}</span>
-            {#if group.uses}<span class="uses">{fill(d.legendaryUses, { count: group.uses })}</span>{/if}
-          </h3>
+          <div class="title">
+            <h3>
+              <span>{groupTitle(group)}</span>
+              {#if group.uses && !legendary}<span class="uses">
+                  {fill(d.legendaryUses, { count: group.uses })}
+                </span>{/if}
+            </h3>
+            {#if legendary}{@render dots(legendary)}{/if}
+          </div>
           {#each group.entries as entry, e (e)}
-            {@const [first, ...more] = textLines(shown(entry.text))}
-            <div class="entry" lang={textLang}>
+            {@const [first, ...more] = textLines(entry.text)}
+            {@const limited = uses ? usesOf(group.kind, entry) : null}
+            <div class="entry" class:limited lang={textLang}>
+              {#if limited}<span class="count">{@render dots(limited)}</span>{/if}
               <p>
-                {#if entry.name}<b>{entry.name}.</b>{' '}{/if}<MarkedText text={first?.text ?? ''} {dice} />
+                {#if entry.name}<b>{entry.name}.</b>{' '}{/if}{@render words(group, entry, first?.text ?? '')}
               </p>
               <!-- A typed entry's further lines: a die table's rows ("1  Curdle. ...") or paragraphs of their own. -->
               {#each more as line, l (l)}
                 {#if line.roll !== null}
-                  <p class="row"><b class="roll">{line.roll}</b><span><MarkedText text={line.text} {dice} /></span></p>
+                  <p class="row">
+                    <b class="roll">{line.roll}</b><span><MarkedText text={shown(line.text)} {dice} /></span>
+                  </p>
                 {:else if line.text.trim()}
-                  <p><MarkedText text={line.text} {dice} /></p>
+                  <p>{@render words(group, entry, line.text)}</p>
                 {/if}
               {/each}
             </div>
@@ -348,8 +390,16 @@
     border-radius: 0.625rem;
   }
 
+  .title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 0.5rem;
+  }
+
   h3 {
     display: flex;
+    flex: 1;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -394,13 +444,43 @@
     line-height: 1.45;
   }
 
-  h3 + .entry {
+  .title + .entry {
     border-top: 0;
     padding-top: 0;
   }
 
   .entry p {
     margin: 0;
+  }
+
+  /* The dots stand at the end of the ability's first line; the text runs round them. The box holds them even when the
+     text is shorter, so the dots of two abilities never touch. */
+  .limited {
+    display: flow-root;
+  }
+
+  .count {
+    float: right;
+    max-width: 100%;
+    margin: -0.1875rem -0.5rem 0 0.25rem;
+  }
+
+  /* With "Roll 5–6" beside them: its frame clear of the line above. */
+  .count:has(:global(.roll)) {
+    margin-top: 0.125rem;
+  }
+
+  /* The spells of "1/Day Each", each with its dots. */
+  .spells {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5rem;
+  }
+
+  .spell {
+    display: inline-flex;
+    align-items: center;
   }
 
   .entry p + p {
