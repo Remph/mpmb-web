@@ -144,6 +144,25 @@ test('attacks: a late answer from MPMB leaves the number being typed alone', asy
   await expect(hit).toHaveValue('+12');
 });
 
+test('attacks: a tap on an arrow that leaves the cursor in the box: the number stays with its attack', async ({
+  page,
+}) => {
+  await openPaladin(page);
+  await card(page).getByRole('button', { name: 'Edit attacks' }).click();
+  const hit = card(page).locator('li.row').first().getByLabel('To hit');
+  await hit.fill('+9');
+  // As on an iPad: the button gets the tap and the box keeps the focus. (Playwright's own click moves the focus.)
+  await card(page)
+    .getByRole('button', { name: 'Move +2 Halberd down' })
+    .evaluate((button: { click: () => void }) => button.click());
+  await expect.poll(() => typedNames(page)).toEqual(['Breath Weapon', '+2 Halberd']);
+  const moved = card(page).locator('li.row').nth(1);
+  await expect(moved.getByText('your extra: +1 to hit')).toBeVisible();
+  await expect(moved.getByLabel('To hit')).toHaveValue('+9');
+  await expect(hit).toHaveValue('+0');
+  await expect(card(page).locator('li.row').first().getByText('your extra')).toHaveCount(0);
+});
+
 test('attacks Edit mode on a phone: big enough to tap and type, nothing sideways', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openPaladin(page);

@@ -64,6 +64,14 @@
   }
 
   /**
+   * A tap on an iPad leaves the cursor in the box. Blurs it, so what was typed applies now, to its own row: after a
+   * move another attack is in that row and would get it.
+   */
+  function leaveBox() {
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+  }
+
+  /**
    * Up or down past the next row in the list (empty rows between are skipped). The focus then goes with the
    * row to its new place, so a second press moves it on.
    */
@@ -71,6 +79,7 @@
     const from = attacks[index]?.row;
     const to = attacks[index + by]?.row;
     if (from === undefined || to === undefined) return;
+    leaveBox();
     moving = true;
     try {
       await onmove(from, to);
@@ -97,9 +106,8 @@
     input?.select();
   }
 
-  /** Leaving with a box still focused: blur it first, so what was typed applies (like the attack's window). */
   function done() {
-    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+    leaveBox();
     ondone();
   }
 </script>
