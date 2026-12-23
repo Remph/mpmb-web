@@ -87,8 +87,10 @@ export const SWEEP_EVERY_MS = MS_PER_HOUR;
 const MIB = 1_048_576;
 const BODY_MIB = 12;
 const BODY_LIMIT = BODY_MIB * MIB;
-/** The admin form is a few short fields; a /login body is a code and a device name. */
+/** A /login body is a code and a device name. */
 const FORM_LIMIT = 4096;
+/** The admin form sends every name on the page and a tick for each player at each table. */
+const ADMIN_FORM_LIMIT = 16_384;
 
 const FONT_SUFFIX = '.woff2';
 /** Paths may start with /api, in case the service ends up mounted under it. */
@@ -254,7 +256,7 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
   async function admin(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const lang = langOf(req.headers['accept-language']);
     if (req.method !== 'POST') return sendHtml(res, OK, adminPage(lang), ADMIN_HEADERS);
-    const form = new URLSearchParams(await readText(req, FORM_LIMIT));
+    const form = new URLSearchParams(await readText(req, ADMIN_FORM_LIMIT));
     if (!db) return sendHtml(res, OK, adminPage(lang, noDatabaseView(lang)), ADMIN_HEADERS);
     await ready();
     await maybeForget(db, clock());

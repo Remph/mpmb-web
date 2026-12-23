@@ -100,7 +100,9 @@ Environment variables the service reads:
    (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`): the limit on wrong codes counts per
    address.
 7. **Players:** open `https://sync.example.org/admin` and type the admin password. Each campaign is drawn as a
-   table: pick its game master at the head and tick the players who sit at it; each campaign has its own Lager.
+   table with only the people who play in it: pick its game master at the head, and tick the players in the window
+   that "Add player" (or any seat) opens. Players of other groups can join too, with the code they already have.
+   Each campaign has its own Lager.
    "Invite a player" makes an invite link, shown once: the player opens it, and the app makes their code on their
    own device (the admin never sees it). The link works once, for 7 days. "New link" does the same for a lost code
    and signs out all their devices once it is used. "Remove" asks once more, then deletes the player with their

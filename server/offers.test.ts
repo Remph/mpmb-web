@@ -88,7 +88,7 @@ const idOf = async (name: string) =>
 
 /** Campaign 1 saved on the admin page with these players, led by Anna. */
 async function seats(players: string[]): Promise<void> {
-  const form = new URLSearchParams({ saveCampaign: '1', 'name-1': 'Ashfall', 'gm-1': String(await idOf('Anna')) });
+  const form = new URLSearchParams({ savePlayers: '1', 'name-1': 'Ashfall', 'gm-1': String(await idOf('Anna')) });
   await Promise.all(players.map(async (name) => form.append('players-1', String(await idOf(name)))));
   await adminForm(form);
 }
