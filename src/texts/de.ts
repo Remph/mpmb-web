@@ -17,6 +17,8 @@ export const de = {
     'Regelinhalte aus dem System Reference Document 5.2.1 von Wizards of the Coast LLC, lizenziert unter CC\u2011BY\u20114.0.',
   creditsIcons: 'Symbole für die App, ihre Reiter, Klassen, Monster und Gegenstände von',
   creditsAppIcon: 'Das Symbol der App ist der W20 von Delapouite ohne seine Zahlen.',
+  creditsGear: 'Das Zahnrad auf dem Knopf für die Einstellungen ist von',
+  creditsGearLicence: 'MIT-Lizenz',
   source: 'Quellcode (GPL\u20113.0)',
   privacy: 'Datenschutz',
   version: 'Version {commit} vom {date}',

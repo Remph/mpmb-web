@@ -12,6 +12,8 @@ test('the About window opens from the start page and the sheet menu', async ({ p
   await expect(about.getByText(/To André, Cedric and Oliver,/)).toBeVisible();
   await expect(about.getByText('Not made or endorsed by MPMB')).toBeVisible();
   await expect(about.getByText('CC‑BY‑4.0')).toBeVisible();
+  await expect(about.getByRole('link', { name: 'Feather' })).toHaveAttribute('href', 'https://feathericons.com');
+  await expect(about.getByText('© 2013-2023 Cole Bemis')).toBeVisible();
   await expect(about.getByRole('link', { name: "MPMB's sheets (PDF)" })).toHaveAttribute(
     'href',
     /flapkan\.com\/download/,
