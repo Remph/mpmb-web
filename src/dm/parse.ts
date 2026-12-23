@@ -15,7 +15,7 @@
 // are hard to guess (what a heading of the monster's own looks like) are tested in parse.test.ts, with every SRD
 // monster written out and read back the same.
 import { ABILITIES, DEFENCES, averageOf, modifier, signed, plainDice } from './monster.ts';
-import type { Defence, Entry, Group, GroupKind, Monster } from './monster.ts';
+import type { Defence, Entry, Group, GroupKind, MonsterData } from './monster.ts';
 import { isTableRow, marked } from './marks.ts';
 
 /** What the reading found, for the line under the text box. */
@@ -29,8 +29,6 @@ interface ParseReport {
   /** Lines before the first heading it didn't know, kept in the muted line. */
   notes: string[];
 }
-
-export type MonsterData = Omit<Monster, 'id' | 'source'>;
 
 export interface Parsed {
   monster: MonsterData;

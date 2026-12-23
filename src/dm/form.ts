@@ -2,8 +2,7 @@
 // The form lists a monster's lines one under the other, each with the box it goes in, instead of box by box: adding a
 // line is one button, and moving one to another box is one choice. These helpers turn the boxes into lines and back.
 import { DEFENCES, GROUP_KINDS, averageOf, plainDice } from './monster.ts';
-import type { Defence, Group, GroupKind } from './monster.ts';
-import type { MonsterData } from './parse.ts';
+import type { Defence, Group, GroupKind, MonsterData } from './monster.ts';
 
 /** One line of the form: the box it goes in ("actions", or "other:Mill Sprites"), its name and text. */
 export interface FormRow {
