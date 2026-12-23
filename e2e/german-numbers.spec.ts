@@ -17,6 +17,8 @@ const HALVES: Record<string, string> = {
   'Attack.1.Range': 'Melee, 1.5 m',
   // Greater Potion of Healing: MPMB rounds a weight it converts to three decimals.
   'Adventuring Gear Weight 2': '0.125',
+  // Bless, a prepared spell.
+  'P6.SSfront.spells.range.1': '4.5 m',
   'P4.AScomp.Comp.Desc.Name': 'Rex',
   'P4.AScomp.Comp.Use.Speed': '13.5 m',
   'P4.AScomp.Comp.Use.Senses': 'Tremorsense 2.5 m',
@@ -61,10 +63,14 @@ async function expectNoPoints(page: Page, where: string): Promise<void> {
   expect.soft(await page.evaluate(FIND_POINTS), `numbers with a decimal point: ${where}`).toEqual([]);
 }
 
-async function openInGerman(page: Page): Promise<void> {
+async function openInGerman(
+  page: Page,
+  character: Parameters<typeof currentCharacter>[0] = 'paladin8-warlock2',
+  halves = HALVES,
+): Promise<void> {
   const day = '2026-12-14T00:00:00.000Z';
-  const data = currentCharacter('paladin8-warlock2');
-  for (const [field, value] of Object.entries(HALVES)) data.fields[field] = { ...data.fields[field], value };
+  const data = currentCharacter(character);
+  for (const [field, value] of Object.entries(halves)) data.fields[field] = { ...data.fields[field], value };
   const backup = {
     format: 'mpmb-web-backup',
     version: 1,
@@ -108,6 +114,8 @@ test('the German play view writes decimals with a comma', async ({ page }) => {
     await expectNoPoints(page, tab);
   }
 
+  await page.getByRole('tab', { name: 'Zauber' }).click();
+  await expect(page.locator('.spell', { hasText: 'Bless' }).first()).toContainText('4,5 m');
   await page.getByRole('tab', { name: 'Inventar' }).click();
   await expect(page.getByText('4,95 kg von 105 kg').first()).toBeVisible();
   await expect(page.getByText('je 0,25 kg').first()).toBeVisible();
@@ -189,4 +197,13 @@ test('the German Build screen writes decimals with a comma', async ({ page }) =>
   // The SRD's Goliath moves 35 feet.
   await expect(page.getByText('Bewegungsrate 10,5 m').first()).toBeVisible();
   await expectNoPoints(page, 'the species list');
+});
+
+test('the German Build screen writes the range of a spell with a comma', async ({ page }) => {
+  // The ranges here come from MPMB's spell list, not from the sheet; the wizard knows Burning Hands, a cone of 15 feet.
+  await openInGerman(page, 'wizard10-evoker', {});
+  await page.goto(`${page.url()}/build`);
+  const rail = page.getByRole('navigation', { name: 'Schritte' });
+  await rail.getByRole('button', { name: /Zauber/ }).click({ timeout: STARTUP });
+  await expect(page.getByText('Selbst, 4,5-m cone').first()).toBeVisible();
 });
