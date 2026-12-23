@@ -85,8 +85,8 @@
     <p class="pre">{looks}</p>
   {/if}
 
-  {#if people.length}
-    <div class="people" class:alone={people.length === 1}>
+  {#if people.length || pictures.symbol}
+    <div class="people" class:alone={people.length < 2} class:marked={pictures.symbol}>
       {#each people as group (group.label)}
         {@const names = listedNames(group.value)}
         <div>
@@ -98,9 +98,9 @@
           {:else}<p class="pre">{group.value}</p>{/if}
         </div>
       {/each}
+      {#if pictures.symbol}<div class="symbol" {@attach put(pictures.symbol)}></div>{/if}
     </div>
   {/if}
-  {#if pictures.symbol}<div class="symbol" {@attach put(pictures.symbol)}></div>{/if}
 
   {#if story.length}
     <h2>{t.backstory}</h2>
@@ -156,8 +156,17 @@
     grid-template-columns: 1fr;
   }
 
+  /* The organisation's symbol at the end of the row. */
+  .people.marked {
+    grid-template-columns: 2fr 1fr 28mm;
+  }
+
+  .people.alone.marked {
+    grid-template-columns: 1fr 28mm;
+  }
+
   /* Names, one per line on the sheet, need a third of the width at most. */
-  .people > div:first-child ul {
+  .people > :first-child ul {
     columns: 2;
     column-gap: 7mm;
   }
@@ -172,8 +181,8 @@
   }
 
   .symbol {
-    width: 40mm;
-    margin-top: 3mm;
+    width: 28mm;
+    margin-top: 3.5mm;
   }
 
   .symbol :global(img) {

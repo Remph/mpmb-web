@@ -587,7 +587,12 @@
   }
 
   .dice {
+    margin-right: 1.5mm;
     white-space: nowrap;
+  }
+
+  .dice:last-child {
+    margin-right: 0;
   }
 
   .attacks > div {

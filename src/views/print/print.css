@@ -126,30 +126,23 @@
 }
 
 /* A heading never stands alone at a page's end. Firefox ignores break-after there, and what follows is too long for one
-   box around both. So the heading holds an empty block as high as its first lines, and what follows moves up over it.
-   (Not a padding, and not a margin of the heading's own: Firefox counts neither as room the heading needs.) */
+   box around both. So the heading holds a float without width, as high as itself and its first lines: where that finds
+   no room, the heading goes to the next page with it. (Room made with a padding or a margin doesn't count in Firefox,
+   or makes it push the columns below to the next page without their heading.) */
 .print-sheet :is(.part, .waiting) > h2 {
-  margin-bottom: 0;
   break-inside: avoid;
 }
 
-.print-sheet :is(.part, .waiting) > h2::after {
+.print-sheet :is(.part, .waiting) > h2::before {
   content: '';
-  display: block;
-  height: 14.2mm;
+  float: left;
+  width: 0;
+  height: 19mm;
 }
 
-.print-sheet :is(.part, .waiting) > h2 + * {
-  margin-top: -13mm;
-}
-
-/* After a part's title comes a whole name with its first paragraph. */
-.print-sheet .part > .part-title::after {
-  height: 21.5mm;
-}
-
-.print-sheet .part > .part-title + * {
-  margin-top: -20mm;
+/* More after a part's title: Firefox moves short columns on in one piece, and the title has to go with them. */
+.print-sheet .part > .part-title::before {
+  height: 38mm;
 }
 
 /* Pencil marks: a box, a circle, a line to write on. */
