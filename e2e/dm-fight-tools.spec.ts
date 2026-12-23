@@ -101,7 +101,7 @@ test('a pasted monster has its dots: spells that share their uses, boxes of its 
   page,
 }) => {
   await page.goto('./#/dm/monsters');
-  await page.getByRole('button', { name: '+ New monster' }).click();
+  await page.getByRole('link', { name: '+ New monster' }).click();
   await page
     .locator('textarea')
     .first()
