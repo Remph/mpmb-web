@@ -351,8 +351,8 @@
 }
 
 /*
- * The sheet colours as a ground to write on: the start page's slabs, the name in the top bar, the chosen spell
- * source. One value for light and dark, dark enough for the cream letters (src/start/start.test.ts checks it).
+ * The sheet colours as a ground to write on: the start page's slabs, the chosen spell source, the glow in the top bar.
+ * One value for light and dark, dark enough for the cream letters (src/start/start.test.ts checks it).
  */
 :root {
   --fill-purple: #4b3fa0;
@@ -370,6 +370,23 @@
   --fill-dm: #2b1b52;
   --on-fill: #fff6e0;
   --on-fill-muted: #ffe9d2;
+}
+
+/*
+ * The glow in the top bar (TopBar.svelte): how much of the sheet colour it takes, and the small text on it. The usual
+ * muted letters are too close to the glow's brightest part (src/look.test.ts checks both).
+ */
+:root {
+  --glow: 34%;
+  --on-glow-muted: #4b4557;
+}
+:root[data-mode='dark'] {
+  --glow: 80%;
+  --on-glow-muted: #d9d3e6;
+}
+:root[data-theme='campfire'][data-mode='light'] {
+  --glow: 80%;
+  --on-glow-muted: #ece0fa;
 }
 
 /*

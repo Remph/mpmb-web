@@ -1003,7 +1003,7 @@
     padding: 0;
     border-color: transparent;
     background: none;
-    color: var(--bar-icon, var(--accent));
+    color: var(--on-bar, var(--ink));
     font-size: 1.375rem;
   }
 

@@ -49,23 +49,21 @@
 </script>
 
 <header class="top" class:compact>
-  <div class="plate">
-    {#if compact}
-      <a class="back" href={back.href} aria-label={back.label}><span aria-hidden="true">‹</span></a>
-    {:else}
-      <a class="back" href={back.href}>← {back.label}</a>
-    {/if}
-    <div class="who">
-      {#if afterName}
-        <div class="name-line">
-          <h1>{open.meta.name || t.unnamed}</h1>
-          {@render afterName()}
-        </div>
-      {:else}
+  {#if compact}
+    <a class="back" href={back.href} aria-label={back.label}><span aria-hidden="true">‹</span></a>
+  {:else}
+    <a class="back" href={back.href}>← {back.label}</a>
+  {/if}
+  <div class="who">
+    {#if afterName}
+      <div class="name-line">
         <h1>{open.meta.name || t.unnamed}</h1>
-      {/if}
-      <p>{[open.meta.classes, open.meta.species].filter(Boolean).join(' · ')}</p>
-    </div>
+        {@render afterName()}
+      </div>
+    {:else}
+      <h1>{open.meta.name || t.unnamed}</h1>
+    {/if}
+    <p>{[open.meta.classes, open.meta.species].filter(Boolean).join(' · ')}</p>
   </div>
   {#if waiting}
     <span class="status waiting" aria-live="polite">{compact ? t.waitingShort : t.waitingAnswer}</span>
@@ -104,71 +102,34 @@
     color: var(--on-bar, var(--ink));
   }
 
-  .plate {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: min-content;
-  }
-
   /*
-   * With sheet colours, the way back and the name stand on a slab in the character's colour, like theirs on the start
-   * page. It comes in from the window's edge; what sticks out there is cut off by #app (app.css).
+   * With sheet colours, the character's colour glows up from below the name and fades out into the theme's own bar.
+   * It starts where the bar's contents start, also on a wide screen. The way back takes the name's colour: the
+   * accent is hard to read on a glow of the same hue.
    */
-  :global([data-sheet]) .top:not(.compact) {
-    /* Where the buttons need a second row, it starts below the slab. */
-    row-gap: 0.625rem;
-  }
-
-  :global([data-sheet]) .top:not(.compact) .plate {
-    --slab-lean: 1.25rem;
-    position: relative;
-    isolation: isolate;
-    align-self: stretch;
-    max-width: 46rem;
-    margin-right: auto;
-    padding-right: calc(var(--slab-lean) + 0.5rem);
-    color: var(--on-fill);
-  }
-
-  :global([data-sheet]) .top:not(.compact) .plate::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -0.375rem 0 -0.375rem -100vmax;
-    background: var(--fill);
-    clip-path: polygon(0 0, 100% 0, calc(100% - var(--slab-lean)) 100%, 0 100%);
-  }
-
-  /* On a phone the bar is one row with hardly any room beside the name: all of it in the colour. */
-  :global([data-sheet]) .top.compact {
-    --bar-icon: var(--on-fill);
-    --hover: color-mix(in srgb, var(--on-fill) 18%, transparent);
-    background: var(--fill);
-  }
-
-  :global([data-sheet]) .top.compact,
-  :global([data-sheet]) .plate {
-    --on-bar: var(--on-fill);
-    --on-bar-muted: var(--on-fill-muted);
-    --on-bar-link: var(--on-fill);
+  :global([data-sheet]) .top {
+    --on-bar-link: var(--on-bar, var(--ink));
+    --on-bar-muted: var(--on-glow-muted);
+    background:
+      radial-gradient(
+        ellipse 46rem 14rem at max(0px, (100% - var(--page-max)) / 2) 130%,
+        color-mix(in srgb, var(--fill) var(--glow), transparent),
+        transparent
+      ),
+      var(--bar, var(--surface));
   }
 
   .back {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap);
-    white-space: nowrap;
     color: var(--on-bar-link, var(--accent));
     font-weight: 500;
     text-decoration: none;
   }
 
   .who {
-    flex: 1 1 auto;
-    /* From 0 up, so a long line of classes doesn't count as the least it needs. */
-    width: 0;
+    flex: 1;
     min-width: 12rem;
     line-height: 1.2;
   }
@@ -290,11 +251,6 @@
     flex-wrap: nowrap;
     gap: 0.25rem;
     padding: 0.25rem max(0.25rem, env(safe-area-inset-right)) 0.25rem max(0.25rem, env(safe-area-inset-left));
-  }
-
-  .compact .plate {
-    gap: 0.25rem;
-    min-width: 0;
   }
 
   .compact .back {

@@ -253,6 +253,19 @@ describe('theme colours in app.css', () => {
         });
       });
     }
+    // With sheet colours: the name, the way back and the small text on the glow at its strongest.
+    it(`keeps the top bar's letters readable on the glow of every sheet colour (${theme}, ${mode})`, () => {
+      const strength = parseInt(tokens['--glow'] ?? '', 10) / 100;
+      const letters = { name: tokens['--on-bar'] ?? c('ink'), small: c('on-glow-muted') };
+      for (const sheet of SHEET_COLORS) {
+        for (const ground of sky.length ? sky : [c('surface')]) {
+          const glow = mix(c(`fill-${sheet}`), strength, ground);
+          Object.entries(letters).forEach(([what, ink]) =>
+            expect(contrast(ink, glow), `${what} on ${sheet}`).toBeGreaterThanOrEqual(READABLE),
+          );
+        }
+      }
+    });
     // A magic item's rarity tag in the Lager: its word on its own ground.
     it(`keeps the rarity tags readable (${theme}, ${mode})`, () => {
       ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact'].forEach((rarity) =>
