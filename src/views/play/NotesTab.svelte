@@ -21,6 +21,8 @@
   import { valueOf } from '../../play/read.ts';
   import { savesTyped } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
+  import { tabInk } from '../tab-ink.ts';
+  import { tabPage } from '../tab-page.ts';
   import RichText from './RichText.svelte';
 
   interface Props {
@@ -95,7 +97,7 @@
   };
 </script>
 
-<div class="line-tabs pages" role="group" aria-label={t.notesPages}>
+<div class="line-tabs pages" role="group" aria-label={t.notesPages} use:tabInk>
   <button type="button" aria-pressed={on === MAIN} onclick={() => select(MAIN)}>{t.notes}</button>
   {#each pages as p, i (p.prefix)}
     <button type="button" aria-pressed={on === p.prefix} onclick={() => select(p.prefix)}>{titleOf(p, i)}</button>
@@ -103,99 +105,101 @@
   <button type="button" class="plus" {disabled} onclick={addPage}>+ {t.notesAddPage}</button>
 </div>
 
-{#if page}
-  {@const i = pages.indexOf(page)}
-  {@const f = notesFields(page.prefix)}
-  <section class="panel" aria-labelledby="page-title">
-    <header>
-      <h2 id="page-title">{titleOf(page, i)}</h2>
+<div use:tabPage={{ tab: on }}>
+  {#if page}
+    {@const i = pages.indexOf(page)}
+    {@const f = notesFields(page.prefix)}
+    <section class="panel" aria-labelledby="page-title">
+      <header>
+        <h2 id="page-title">{titleOf(page, i)}</h2>
+        {#if editing}
+          <button type="button" class="primary" onclick={() => (editing = false)}>{t.notesDone}</button>
+        {:else}
+          <button type="button" {disabled} onclick={() => (editing = true)}>{t.notesEdit}</button>
+          <button type="button" class="quiet danger" {disabled} onclick={() => removePage(page)}>
+            {t.notesRemovePage}
+          </button>
+        {/if}
+      </header>
       {#if editing}
-        <button type="button" class="primary" onclick={() => (editing = false)}>{t.notesDone}</button>
+        <p class="hint">{t.notesMarks}</p>
+        <label for="page-title-field">{t.notesPageTitle}</label>
+        <input
+          id="page-title-field"
+          type="text"
+          placeholder={titleOf(page, i)}
+          {disabled}
+          {@attach savesTyped(
+            () => (page.title === DEFAULT_NOTES_TITLE ? '' : page.title),
+            (text) => saveTitle(page, text),
+          )}
+        />
+        <div class="columns">
+          <div>
+            <label for="page-left">{t.notesLeft}</label>
+            <textarea
+              id="page-left"
+              rows="14"
+              {disabled}
+              {@attach savesTyped(
+                () => lines(page.left),
+                (text) => save(f.left, page.left, text),
+              )}></textarea>
+          </div>
+          <div>
+            <label for="page-right">{t.notesRight}</label>
+            <textarea
+              id="page-right"
+              rows="14"
+              {disabled}
+              {@attach savesTyped(
+                () => lines(page.right),
+                (text) => save(f.right, page.right, text),
+              )}></textarea>
+          </div>
+        </div>
       {:else}
-        <button type="button" {disabled} onclick={() => (editing = true)}>{t.notesEdit}</button>
-        <button type="button" class="quiet danger" {disabled} onclick={() => removePage(page)}>
-          {t.notesRemovePage}
-        </button>
+        <p class="hint">{t.notesPageLine}</p>
+        {#if page.left.trim() || page.right.trim()}
+          <div class="columns text">
+            {#if page.left.trim()}<div class="col"><RichText text={page.left} gaps /></div>{/if}
+            {#if page.right.trim()}<div class="col"><RichText text={page.right} gaps /></div>{/if}
+          </div>
+        {:else}
+          <p class="hint">{t.notesEmptyPage}</p>
+        {/if}
       {/if}
-    </header>
-    {#if editing}
-      <p class="hint">{t.notesMarks}</p>
-      <label for="page-title-field">{t.notesPageTitle}</label>
-      <input
-        id="page-title-field"
-        type="text"
-        placeholder={titleOf(page, i)}
+    </section>
+  {:else if mainEditing || !stored.trim()}
+    <section class="panel">
+      <header>
+        <label for="notes">{t.notes}</label>
+        {#if mainEditing && stored.trim()}
+          <button type="button" class="primary" onclick={() => (mainEditing = false)}>{t.notesDone}</button>
+        {/if}
+      </header>
+      <p class="hint">{stored.trim() ? t.notesMarks : t.notesHint}</p>
+      <textarea
+        id="notes"
+        rows="16"
         {disabled}
+        onfocus={() => (mainEditing = true)}
         {@attach savesTyped(
-          () => (page.title === DEFAULT_NOTES_TITLE ? '' : page.title),
-          (text) => saveTitle(page, text),
-        )}
-      />
-      <div class="columns">
-        <div>
-          <label for="page-left">{t.notesLeft}</label>
-          <textarea
-            id="page-left"
-            rows="14"
-            {disabled}
-            {@attach savesTyped(
-              () => lines(page.left),
-              (text) => save(f.left, page.left, text),
-            )}></textarea>
-        </div>
-        <div>
-          <label for="page-right">{t.notesRight}</label>
-          <textarea
-            id="page-right"
-            rows="14"
-            {disabled}
-            {@attach savesTyped(
-              () => lines(page.right),
-              (text) => save(f.right, page.right, text),
-            )}></textarea>
-        </div>
-      </div>
-    {:else}
-      <p class="hint">{t.notesPageLine}</p>
-      {#if page.left.trim() || page.right.trim()}
-        <div class="columns text">
-          {#if page.left.trim()}<div class="col"><RichText text={page.left} gaps /></div>{/if}
-          {#if page.right.trim()}<div class="col"><RichText text={page.right} gaps /></div>{/if}
-        </div>
-      {:else}
-        <p class="hint">{t.notesEmptyPage}</p>
-      {/if}
-    {/if}
-  </section>
-{:else if mainEditing || !stored.trim()}
-  <section class="panel">
-    <header>
-      <label for="notes">{t.notes}</label>
-      {#if mainEditing && stored.trim()}
-        <button type="button" class="primary" onclick={() => (mainEditing = false)}>{t.notesDone}</button>
-      {/if}
-    </header>
-    <p class="hint">{stored.trim() ? t.notesMarks : t.notesHint}</p>
-    <textarea
-      id="notes"
-      rows="16"
-      {disabled}
-      onfocus={() => (mainEditing = true)}
-      {@attach savesTyped(
-        () => stored,
-        (text) => save(FIELD, stored, text),
-      )}></textarea>
-  </section>
-{:else}
-  <section class="panel" aria-labelledby="notes-title">
-    <header>
-      <h2 id="notes-title">{t.notes}</h2>
-      <button type="button" {disabled} onclick={() => (mainEditing = true)}>{t.notesEdit}</button>
-    </header>
-    <p class="hint">{t.notesHint}</p>
-    <div class="text"><RichText text={stored} gaps /></div>
-  </section>
-{/if}
+          () => stored,
+          (text) => save(FIELD, stored, text),
+        )}></textarea>
+    </section>
+  {:else}
+    <section class="panel" aria-labelledby="notes-title">
+      <header>
+        <h2 id="notes-title">{t.notes}</h2>
+        <button type="button" {disabled} onclick={() => (mainEditing = true)}>{t.notesEdit}</button>
+      </header>
+      <p class="hint">{t.notesHint}</p>
+      <div class="text"><RichText text={stored} gaps /></div>
+    </section>
+  {/if}
+</div>
 
 <style>
   .pages {

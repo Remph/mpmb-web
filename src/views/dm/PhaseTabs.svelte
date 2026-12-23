@@ -6,6 +6,7 @@
   import type { Snippet } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { tabInk } from '../tab-ink.ts';
 
   interface Props {
     /** How many there are, the monster's first block counted. */
@@ -25,7 +26,7 @@
     fill(names[index] ? d.phaseNamed : d.phase, { number: index + 1, name: names[index] ?? '' });
 </script>
 
-<div class="line-tabs phases" role="group" aria-label={d.phases}>
+<div class="line-tabs phases" role="group" aria-label={d.phases} use:tabInk>
   {#each { length: count }, index (index)}
     <button type="button" aria-pressed={at === index} onclick={() => onpick(index)}>{label(index)}</button>
   {/each}

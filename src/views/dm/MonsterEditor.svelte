@@ -33,6 +33,7 @@
   import { leave } from '../../leave.svelte.ts';
   import { goOnFrom } from './go-on.ts';
   import Modal from '../../popups/Modal.svelte';
+  import { tabPage } from '../tab-page.ts';
   import PhaseTabs from './PhaseTabs.svelte';
   import Picture from './Picture.svelte';
   import StatBlock from './StatBlock.svelte';
@@ -182,184 +183,188 @@
         {#if canAdd}{@render add()}{/if}
       </PhaseTabs>
     {/if}
-    {#if draft.phase}
-      <div class="grid two phase">
-        <label class="field">
-          <span>{d.phaseName}</span>
-          <input bind:value={draft.phase.name} bind:this={phaseName} autocomplete="off" />
-        </label>
-        <div class="start">
+    <div class="one-block" use:tabPage={{ tab: at }}>
+      {#if draft.phase}
+        <div class="grid two phase">
           <label class="field">
-            <span>{d.phaseHp}</span>
-            <select bind:value={draft.phase.hp}>
-              {#each ['stay', 'full', 'own'] as const as choice (choice)}
-                <option value={choice}>{d[`hp_${choice}`]}</option>
-              {/each}
-            </select>
+            <span>{d.phaseName}</span>
+            <input bind:value={draft.phase.name} bind:this={phaseName} autocomplete="off" />
           </label>
-          {#if draft.phase.hp === 'own'}
-            <label class="field number">
-              <span>{d.phaseHpNumber}</span>
-              <input bind:value={draft.phase.number} inputmode="numeric" autocomplete="off" />
-            </label>
-          {/if}
-        </div>
-      </div>
-      <p class="hint">{fill(d.phaseHint, { number: at + 1, before: at })}</p>
-    {/if}
-    <div class="seg" role="group" aria-label={d.modeLabel}>
-      {#each modes as choice (choice.value)}
-        <button type="button" aria-pressed={draft.mode === choice.value} onclick={() => pick(choice.value)}>
-          {d[choice.label]}
-        </button>
-      {/each}
-    </div>
-
-    {#if draft.mode === 'paste'}
-      <label class="field">
-        <span>{d.statBlock}</span>
-        <textarea bind:value={draft.text} rows="18" spellcheck="false" aria-describedby="paste-hint paste-report"
-        ></textarea>
-      </label>
-      <p class="hint" id="paste-hint">{d.pasteHint}</p>
-      <div class="report" id="paste-report" aria-live="polite">
-        {#if empty}
-          <p>
-            {d.nothingYet}
-            <button type="button" class="inline" onclick={() => (draft.text = templateText())}>{d.template}</button>
-          </p>
-        {:else}
-          <p>
-            <b class="ok">{d.understood}</b>
-            {data.name || '–'} · {counted(d.boxOne, d.boxMany, parsed.report.boxes)} · {counted(
-              d.lineOne,
-              d.lineMany,
-              parsed.report.entries,
-            )} · {counted(d.markOne, d.markMany, parsed.report.marks)}.
-            {#if parsed.report.empty.length}
-              <b>{d.leftOut}</b>
-              {parsed.report.empty.map((name) => fill(d.emptyBox, { name })).join(', ')}.
-            {/if}
-          </p>
-          {#if parsed.report.notes.length}
-            <p><b>{d.keptNote}</b> {parsed.report.notes.join(' · ')}</p>
-          {/if}
-        {/if}
-      </div>
-    {:else}
-      <label class="field">
-        <span>{d.name}</span>
-        <input bind:value={draft.form.name} autocomplete="off" />
-      </label>
-
-      <fieldset>
-        <legend>{d.basics}</legend>
-        <div class="grid basics">
-          <label class="field wide"><span>{d.kindField}</span><input bind:value={draft.form.kind} /></label>
-          <label class="field">
-            <span>{d.challenge}</span><input bind:value={draft.form.cr} inputmode="decimal" />
-          </label>
-          <label class="field"><span>{d.acField}</span><input bind:value={draft.form.ac} inputmode="numeric" /></label>
-          <label class="field"><span>{d.initiative}</span><input bind:value={draft.form.initiative} /></label>
-          <label class="field"><span>{d.speed}</span><input bind:value={draft.form.speed} /></label>
-          <label class="field wide">
-            <span>{d.hpField}</span>
-            <input bind:value={draft.form.hp} />
-          </label>
-          <p class="average" aria-live="polite">
-            {#if hpAverage !== null}{fill(d.average, { value: hpAverage })}{/if}
-          </p>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>{d.abilities}</legend>
-        <div class="grid six">
-          {#each ABILITIES as ability, i (ability)}
+          <div class="start">
             <label class="field">
-              <span title={d[`${ability}Name`]}>{d[ability]}</span>
-              <input bind:value={draft.form.scores[i]} inputmode="numeric" aria-label={d[`${ability}Name`]} />
-            </label>
-          {/each}
-        </div>
-        <p class="sub">{d.savesField}</p>
-        <div class="grid six">
-          {#each ABILITIES as ability, i (ability)}
-            <label class="field">
-              <span aria-hidden="true">{d[ability]}</span>
-              <input bind:value={draft.form.saves[i]} aria-label={`${d.saves}: ${d[`${ability}Name`]}`} />
-            </label>
-          {/each}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>{d.defencesTitle}</legend>
-        <div class="grid two">
-          {#each DEFENCES as key (key)}
-            <label class="field">
-              <span>{key === 'never' ? d.neverField : d[key]}</span>
-              <input bind:value={draft.form.defences[key]} />
-            </label>
-          {/each}
-        </div>
-        <label class="field">
-          <span>{d.notesField}</span>
-          <textarea bind:value={draft.form.notes} rows="3"></textarea>
-        </label>
-      </fieldset>
-
-      <fieldset>
-        <legend>{d.linesTitle}</legend>
-        {#each draft.form.rows as row, i (i)}
-          <div class="row">
-            <label class="field">
-              <span>{d.box}</span>
-              <select bind:value={row.box}>
-                {#each boxes as box (box.key)}<option value={box.key}>{box.label}</option>{/each}
+              <span>{d.phaseHp}</span>
+              <select bind:value={draft.phase.hp}>
+                {#each ['stay', 'full', 'own'] as const as choice (choice)}
+                  <option value={choice}>{d[`hp_${choice}`]}</option>
+                {/each}
               </select>
             </label>
-            <label class="field"><span>{d.name}</span><input bind:value={row.name} /></label>
-            <button
-              type="button"
-              class="quiet remove"
-              aria-label={fill(d.removeLine, { number: i + 1 })}
-              onclick={() => removeLine(i)}
-            >
-              ✕
-            </button>
-            <label class="field text">
-              <span>{d.entryText}</span>
-              <!-- As high as its lines (a die table's rows), so nothing typed hides behind a scroll bar. -->
-              <textarea bind:value={row.text} rows={Math.max(2, row.text.split('\n').length)}></textarea>
-            </label>
+            {#if draft.phase.hp === 'own'}
+              <label class="field number">
+                <span>{d.phaseHpNumber}</span>
+                <input bind:value={draft.phase.number} inputmode="numeric" autocomplete="off" />
+              </label>
+            {/if}
           </div>
+        </div>
+        <p class="hint">{fill(d.phaseHint, { number: at + 1, before: at })}</p>
+      {/if}
+      <div class="seg" role="group" aria-label={d.modeLabel}>
+        {#each modes as choice (choice.value)}
+          <button type="button" aria-pressed={draft.mode === choice.value} onclick={() => pick(choice.value)}>
+            {d[choice.label]}
+          </button>
         {/each}
-        <div class="adds">
-          <button type="button" class="plus" onclick={addLine}>{d.addLine}</button>
-          {#if hasLegendary}
-            <label class="field uses">
-              <span>{d.usesField}</span>
-              <input bind:value={draft.form.uses} inputmode="numeric" />
-            </label>
+      </div>
+
+      {#if draft.mode === 'paste'}
+        <label class="field">
+          <span>{d.statBlock}</span>
+          <textarea bind:value={draft.text} rows="18" spellcheck="false" aria-describedby="paste-hint paste-report"
+          ></textarea>
+        </label>
+        <p class="hint" id="paste-hint">{d.pasteHint}</p>
+        <div class="report" id="paste-report" aria-live="polite">
+          {#if empty}
+            <p>
+              {d.nothingYet}
+              <button type="button" class="inline" onclick={() => (draft.text = templateText())}>{d.template}</button>
+            </p>
+          {:else}
+            <p>
+              <b class="ok">{d.understood}</b>
+              {data.name || '–'} · {counted(d.boxOne, d.boxMany, parsed.report.boxes)} · {counted(
+                d.lineOne,
+                d.lineMany,
+                parsed.report.entries,
+              )} · {counted(d.markOne, d.markMany, parsed.report.marks)}.
+              {#if parsed.report.empty.length}
+                <b>{d.leftOut}</b>
+                {parsed.report.empty.map((name) => fill(d.emptyBox, { name })).join(', ')}.
+              {/if}
+            </p>
+            {#if parsed.report.notes.length}
+              <p><b>{d.keptNote}</b> {parsed.report.notes.join(' · ')}</p>
+            {/if}
           {/if}
         </div>
-      </fieldset>
-    {/if}
+      {:else}
+        <label class="field">
+          <span>{d.name}</span>
+          <input bind:value={draft.form.name} autocomplete="off" />
+        </label>
 
-    {#if draft.phase}
-      <div class="remove-phase">
-        {#if removing}
-          <p id="remove-ask">{fill(d.removePhaseAsk, { number: at + 1 })}</p>
-          <button type="button" class="danger" onclick={removePhase}>{d.delete}</button>
-          <button type="button" onclick={() => (removing = false)}>{d.keep}</button>
-        {:else}
-          <button type="button" class="quiet" onclick={() => (removing = true)}>
-            {fill(d.removePhase, { number: at + 1 })}
-          </button>
-        {/if}
-      </div>
-    {/if}
+        <fieldset>
+          <legend>{d.basics}</legend>
+          <div class="grid basics">
+            <label class="field wide"><span>{d.kindField}</span><input bind:value={draft.form.kind} /></label>
+            <label class="field">
+              <span>{d.challenge}</span><input bind:value={draft.form.cr} inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>{d.acField}</span><input bind:value={draft.form.ac} inputmode="numeric" />
+            </label>
+            <label class="field"><span>{d.initiative}</span><input bind:value={draft.form.initiative} /></label>
+            <label class="field"><span>{d.speed}</span><input bind:value={draft.form.speed} /></label>
+            <label class="field wide">
+              <span>{d.hpField}</span>
+              <input bind:value={draft.form.hp} />
+            </label>
+            <p class="average" aria-live="polite">
+              {#if hpAverage !== null}{fill(d.average, { value: hpAverage })}{/if}
+            </p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>{d.abilities}</legend>
+          <div class="grid six">
+            {#each ABILITIES as ability, i (ability)}
+              <label class="field">
+                <span title={d[`${ability}Name`]}>{d[ability]}</span>
+                <input bind:value={draft.form.scores[i]} inputmode="numeric" aria-label={d[`${ability}Name`]} />
+              </label>
+            {/each}
+          </div>
+          <p class="sub">{d.savesField}</p>
+          <div class="grid six">
+            {#each ABILITIES as ability, i (ability)}
+              <label class="field">
+                <span aria-hidden="true">{d[ability]}</span>
+                <input bind:value={draft.form.saves[i]} aria-label={`${d.saves}: ${d[`${ability}Name`]}`} />
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>{d.defencesTitle}</legend>
+          <div class="grid two">
+            {#each DEFENCES as key (key)}
+              <label class="field">
+                <span>{key === 'never' ? d.neverField : d[key]}</span>
+                <input bind:value={draft.form.defences[key]} />
+              </label>
+            {/each}
+          </div>
+          <label class="field">
+            <span>{d.notesField}</span>
+            <textarea bind:value={draft.form.notes} rows="3"></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>{d.linesTitle}</legend>
+          {#each draft.form.rows as row, i (i)}
+            <div class="row">
+              <label class="field">
+                <span>{d.box}</span>
+                <select bind:value={row.box}>
+                  {#each boxes as box (box.key)}<option value={box.key}>{box.label}</option>{/each}
+                </select>
+              </label>
+              <label class="field"><span>{d.name}</span><input bind:value={row.name} /></label>
+              <button
+                type="button"
+                class="quiet remove"
+                aria-label={fill(d.removeLine, { number: i + 1 })}
+                onclick={() => removeLine(i)}
+              >
+                ✕
+              </button>
+              <label class="field text">
+                <span>{d.entryText}</span>
+                <!-- As high as its lines (a die table's rows), so nothing typed hides behind a scroll bar. -->
+                <textarea bind:value={row.text} rows={Math.max(2, row.text.split('\n').length)}></textarea>
+              </label>
+            </div>
+          {/each}
+          <div class="adds">
+            <button type="button" class="plus" onclick={addLine}>{d.addLine}</button>
+            {#if hasLegendary}
+              <label class="field uses">
+                <span>{d.usesField}</span>
+                <input bind:value={draft.form.uses} inputmode="numeric" />
+              </label>
+            {/if}
+          </div>
+        </fieldset>
+      {/if}
+
+      {#if draft.phase}
+        <div class="remove-phase">
+          {#if removing}
+            <p id="remove-ask">{fill(d.removePhaseAsk, { number: at + 1 })}</p>
+            <button type="button" class="danger" onclick={removePhase}>{d.delete}</button>
+            <button type="button" onclick={() => (removing = false)}>{d.keep}</button>
+          {:else}
+            <button type="button" class="quiet" onclick={() => (removing = true)}>
+              {fill(d.removePhase, { number: at + 1 })}
+            </button>
+          {/if}
+        </div>
+      {/if}
+    </div>
 
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     <div class="actions">
@@ -371,7 +376,7 @@
 
   <section class="preview" aria-label={d.preview}>
     <p class="eyebrow" aria-hidden="true">{d.preview}</p>
-    <div class="panel">
+    <div class="panel" use:tabPage={{ tab: at }}>
       <StatBlock monster={preview} {d} {locale} units={dmSettings.current.units} dice={dmSettings.current.dice}>
         {#snippet face()}
           <Picture picture={monsterPictures.of(pictureOf)} icon={monsterIcon(monster.name, monster.kind)} />
@@ -407,7 +412,8 @@
     min-width: 0;
   }
 
-  .work {
+  .work,
+  .one-block {
     display: grid;
     gap: 0.625rem;
   }

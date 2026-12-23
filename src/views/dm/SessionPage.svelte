@@ -18,6 +18,8 @@
   import { localDay } from '../../local-day.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import { savesTyped, typing } from '../../typed.svelte.ts';
+  import { tabInk } from '../tab-ink.ts';
+  import { tabPage } from '../tab-page.ts';
   import CampaignFile from './CampaignFile.svelte';
   import PartyPart from './PartyPart.svelte';
   import SessionPart from './SessionPart.svelte';
@@ -327,7 +329,7 @@
           {/if}
         </section>
 
-        <nav class="line-tabs" aria-label={d.parts}>
+        <nav class="line-tabs" aria-label={d.parts} use:tabInk>
           {#if onAbout}<a href={hrefOf(page)} aria-current={part ? undefined : 'page'}>{d.partyTab}</a>{/if}
           {#each page.parts as one (one.id)}
             <a href={hrefOf(page, one.id)} aria-current={part?.id === one.id ? 'page' : undefined}>
@@ -337,41 +339,43 @@
           <button type="button" class="plus" onclick={createPart}>{d.addPart}</button>
         </nav>
 
-        {#if part}
-          {#key part.id}
-            {@const shown = part.id}
-            <SessionPart
-              pageId={id}
-              {part}
-              first={page.parts[0]?.id === shown}
-              last={page.parts.at(-1)?.id === shown}
-              {campaign}
-              editing={editing === shown}
-              fresh={fresh === shown}
-              {find}
-              {d}
-              onedit={(on) => {
-                editing = on ? shown : null;
-                fresh = null;
-              }}
-              onmove={(by) => void encounters.changeSession(id, (now) => movedPart(now, shown, by))}
-              ondelete={() => removePart(shown)}
-            />
-          {/key}
-        {:else if onAbout}
-          <PartyPart {campaign} {campaigns} {d} />
-          <div class="foot">
-            {#if deleting === campaignId}
-              <p role="alert">{askFor(campaign)}</p>
-              <button type="button" class="danger" onclick={() => removeCampaign(campaignId)}>{d.delete}</button>
-              <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
-            {:else}
-              <button type="button" class="quiet" onclick={() => (deleting = campaignId)}>{d.deleteCampaign}</button>
-            {/if}
-          </div>
-        {:else}
-          <p class="panel hint">{d.noParts}</p>
-        {/if}
+        <div class="part" use:tabPage={{ tab: part?.id ?? '' }}>
+          {#if part}
+            {#key part.id}
+              {@const shown = part.id}
+              <SessionPart
+                pageId={id}
+                {part}
+                first={page.parts[0]?.id === shown}
+                last={page.parts.at(-1)?.id === shown}
+                {campaign}
+                editing={editing === shown}
+                fresh={fresh === shown}
+                {find}
+                {d}
+                onedit={(on) => {
+                  editing = on ? shown : null;
+                  fresh = null;
+                }}
+                onmove={(by) => void encounters.changeSession(id, (now) => movedPart(now, shown, by))}
+                ondelete={() => removePart(shown)}
+              />
+            {/key}
+          {:else if onAbout}
+            <PartyPart {campaign} {campaigns} {d} />
+            <div class="foot">
+              {#if deleting === campaignId}
+                <p role="alert">{askFor(campaign)}</p>
+                <button type="button" class="danger" onclick={() => removeCampaign(campaignId)}>{d.delete}</button>
+                <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
+              {:else}
+                <button type="button" class="quiet" onclick={() => (deleting = campaignId)}>{d.deleteCampaign}</button>
+              {/if}
+            </div>
+          {:else}
+            <p class="panel hint">{d.noParts}</p>
+          {/if}
+        </div>
       </div>
     {/key}
   </div>
@@ -385,7 +389,8 @@
     align-items: start;
   }
 
-  .main {
+  .main,
+  .part {
     display: grid;
     gap: 0.625rem;
     min-width: 0;
