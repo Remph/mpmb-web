@@ -139,18 +139,26 @@
     gap: 0.75rem;
     min-height: 72px;
     padding: 0.5rem 0.75rem;
-    border-radius: 0.75rem;
+    border-color: transparent;
     text-align: left;
   }
 
-  /* The chosen one: in the accent, with a heavier border, so it doesn't rely on colour alone. */
-  .theme[aria-pressed='true'] {
-    border: 2px solid var(--accent);
-    background: var(--accent-soft);
+  /* The bold words are the names: the lines under them stay as light as on the others. */
+  .theme small {
+    font-weight: 400;
   }
 
-  .theme[aria-pressed='true'] b {
-    color: var(--accent);
+  /* Under each other they are rows of a list, with a line between them. */
+  @media (max-width: 599px) {
+    .themes {
+      gap: 0;
+    }
+
+    .theme:not([aria-pressed='true']) {
+      border-bottom-color: var(--line);
+      border-radius: 0;
+      background: none;
+    }
   }
 
   .text {
@@ -231,10 +239,7 @@
   }
 
   .settings {
-    margin-top: 1rem;
-    padding: 0.25rem 0.875rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    margin-top: 0.75rem;
   }
 
   .setting {

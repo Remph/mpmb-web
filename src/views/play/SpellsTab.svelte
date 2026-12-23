@@ -515,7 +515,6 @@
 
   .seg button[aria-pressed='true'] {
     position: relative;
-    border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -747,10 +746,16 @@
     font-weight: 700;
   }
 
+  /* Spent: pressed for a screen reader, but without the ground of something chosen. */
   .free.used {
     border-color: var(--line);
+    background: var(--surface);
     color: var(--ink-muted);
     text-decoration: line-through;
+  }
+
+  .free.used:not(:disabled):hover {
+    background: var(--hover);
   }
 
   /* Quiet, under the level's list: the spells are the point of the block, not adding rows. */

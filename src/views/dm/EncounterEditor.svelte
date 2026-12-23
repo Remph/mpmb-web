@@ -195,203 +195,206 @@
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="enc-monsters">
-    <div class="panel-head">
-      <h2 id="enc-monsters">{d.monsters}</h2>
-      <button type="button" class="plus" onclick={() => (picking = 'monsters')}>{d.addMonsters}</button>
-    </div>
-    {#if rows.length}
-      <ul class="rows">
-        {#each rows as { monster, count } (monster.id)}
-          <li>
-            <PictureButton
-              name={monster.name}
-              picture={monsterPictures.of(monster.id)}
-              icon={iconOf(monster)}
-              onopen={() => openPicture('monster', monster.id)}
-              {d}
-            />
-            <div class="who">
-              <a href={dmHref({ place: 'monsters', id: monster.id })}>{monster.name}</a>
-              <span class="sub">
-                {#if monster.cr}{d.crShort} {monster.cr} ·{' '}{/if}{monster.hp ?? '–'}
-                {d.hpUnit} · {d.acShort}
-                {monster.ac ?? '–'} · {d.initiative}
-                {signed(initiativeOf(monster) ?? 0)}
-              </span>
-            </div>
-            <div class="stepper">
-              <button
-                type="button"
-                class="boxed"
-                aria-label={fill(d.fewer, { name: monster.name })}
-                onclick={() => setCount(monster.id, count - 1)}
-              >
-                −
-              </button>
-              <b aria-live="polite">{count}</b>
-              <button
-                type="button"
-                class="boxed"
-                aria-label={fill(d.more, { name: monster.name })}
-                onclick={() => setCount(monster.id, count + 1)}
-              >
-                +
-              </button>
-            </div>
-          </li>
-        {/each}
-      </ul>
-      <p class="hint">{d.hpAverage}</p>
-    {:else}
-      <p class="hint">{d.noMonstersYet}</p>
-    {/if}
-  </section>
-
-  <section class="panel" aria-labelledby="enc-party">
-    <div class="panel-head">
-      <h2 id="enc-party">{d.withParty}</h2>
-      <button type="button" class="plus" onclick={() => (picking = 'npc')}>{d.addNpc}</button>
-    </div>
-    {#if campaign}<PlayerSwitches {encounter} {campaign} {d} />{/if}
-    {#if encounter.npcs.length}
-      <ul class="rows npcs">
-        {#each encounter.npcs as npc (npc.id)}
-          {@const monster = find(npc.monsterId)}
-          <li>
-            <PictureButton
-              name={npc.name}
-              picture={npcPicture(npc)}
-              icon={iconOf(monster)}
-              onopen={() => openPicture('npc', npc.id)}
-              {d}
-            />
-            <div class="who">
-              <input
-                aria-label={d.npcName}
-                autocomplete="off"
-                spellcheck="false"
-                {@attach savesTyped(
-                  () => npc.name,
-                  (text) => setNpc(npc.id, { name: text.trim() || monster?.name || '' }),
-                )}
+  <div class="column">
+    <section class="panel" aria-labelledby="enc-monsters">
+      <div class="panel-head">
+        <h2 id="enc-monsters">{d.monsters}</h2>
+        <button type="button" class="plus" onclick={() => (picking = 'monsters')}>{d.addMonsters}</button>
+      </div>
+      {#if rows.length}
+        <ul class="rows">
+          {#each rows as { monster, count } (monster.id)}
+            <li>
+              <PictureButton
+                name={monster.name}
+                picture={monsterPictures.of(monster.id)}
+                icon={iconOf(monster)}
+                onopen={() => openPicture('monster', monster.id)}
+                {d}
               />
-              {#if monster}<span class="sub">
-                  {monster.name} · {monster.hp ?? '–'}
+              <div class="who">
+                <a href={dmHref({ place: 'monsters', id: monster.id })}>{monster.name}</a>
+                <span class="sub">
+                  {#if monster.cr}{d.crShort} {monster.cr} ·{' '}{/if}{monster.hp ?? '–'}
                   {d.hpUnit} · {d.acShort}
-                  {monster.ac ?? '–'}
-                </span>{/if}
-            </div>
-            <select
-              aria-label={fill(d.roleOf, { name: npc.name })}
-              value={npc.role}
-              onchange={(event) => setNpc(npc.id, { role: event.currentTarget.value as Npc['role'] })}
-            >
-              <option value="fights">{d.roleFights}</option>
-              <option value="escorted">{d.roleEscorted}</option>
-            </select>
-            <button
-              type="button"
-              class="boxed x"
-              aria-label={fill(d.removeNamed, { name: npc.name })}
-              onclick={() => removeNpc(npc.id)}
-            >
-              ×
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <p class="hint">{d.npcNone}</p>
-    {/if}
-  </section>
+                  {monster.ac ?? '–'} · {d.initiative}
+                  {signed(initiativeOf(monster) ?? 0)}
+                </span>
+              </div>
+              <div class="stepper">
+                <button
+                  type="button"
+                  class="boxed"
+                  aria-label={fill(d.fewer, { name: monster.name })}
+                  onclick={() => setCount(monster.id, count - 1)}
+                >
+                  −
+                </button>
+                <b aria-live="polite">{count}</b>
+                <button
+                  type="button"
+                  class="boxed"
+                  aria-label={fill(d.more, { name: monster.name })}
+                  onclick={() => setCount(monster.id, count + 1)}
+                >
+                  +
+                </button>
+              </div>
+            </li>
+          {/each}
+        </ul>
+        <p class="hint">{d.hpAverage}</p>
+      {:else}
+        <p class="hint">{d.noMonstersYet}</p>
+      {/if}
+    </section>
 
-  <section class="panel" aria-labelledby="enc-treasure">
-    <div class="panel-head">
-      <h2 id="enc-treasure">{d.treasure}</h2>
-      <button type="button" class="plus" onclick={addTreasure}>{d.addTreasure}</button>
-    </div>
-    {#if encounter.treasure.length}
-      <ul class="rows treasure">
-        {#each encounter.treasure as row (row.id)}
-          <li>
-            <PictureButton
-              name={row.name}
-              picture={row.picture ?? null}
-              icon={treasureIcon(row.name, row.kind)}
-              onopen={() => openPicture('treasure', row.id)}
-              {d}
-            />
-            <label class="grow">
-              <span>{d.treasureName}</span>
-              <input
-                maxlength={LAGER_LIMITS.itemName}
-                autocomplete="off"
-                {@attach savesTyped(
-                  () => row.name,
-                  (text) => setTreasure(row.id, { name: text.trim() || d.newTreasure }),
-                )}
+    <section class="panel" aria-labelledby="enc-party">
+      <div class="panel-head">
+        <h2 id="enc-party">{d.withParty}</h2>
+        <button type="button" class="plus" onclick={() => (picking = 'npc')}>{d.addNpc}</button>
+      </div>
+      {#if campaign}<PlayerSwitches {encounter} {campaign} {d} />{/if}
+      {#if encounter.npcs.length}
+        <ul class="rows npcs">
+          {#each encounter.npcs as npc (npc.id)}
+            {@const monster = find(npc.monsterId)}
+            <li>
+              <PictureButton
+                name={npc.name}
+                picture={npcPicture(npc)}
+                icon={iconOf(monster)}
+                onopen={() => openPicture('npc', npc.id)}
+                {d}
               />
-            </label>
-            <label>
-              <span>{d.treasureKind}</span>
+              <div class="who">
+                <input
+                  aria-label={d.npcName}
+                  autocomplete="off"
+                  spellcheck="false"
+                  {@attach savesTyped(
+                    () => npc.name,
+                    (text) => setNpc(npc.id, { name: text.trim() || monster?.name || '' }),
+                  )}
+                />
+                {#if monster}<span class="sub">
+                    {monster.name} · {monster.hp ?? '–'}
+                    {d.hpUnit} · {d.acShort}
+                    {monster.ac ?? '–'}
+                  </span>{/if}
+              </div>
               <select
-                value={row.kind}
-                onchange={(event) => setTreasure(row.id, { kind: event.currentTarget.value as TreasureKind })}
+                aria-label={fill(d.roleOf, { name: npc.name })}
+                value={npc.role}
+                onchange={(event) => setNpc(npc.id, { role: event.currentTarget.value as Npc['role'] })}
               >
-                {#each TREASURE_KINDS as kind (kind)}<option value={kind}>{d[`kind_${kind}`]}</option>{/each}
+                <option value="fights">{d.roleFights}</option>
+                <option value="escorted">{d.roleEscorted}</option>
               </select>
-            </label>
-            <label class="count">
-              <span>{d.treasureCount}</span>
-              <input
-                value={row.count}
-                inputmode="numeric"
-                onchange={(event) => setTreasure(row.id, { count: countFrom(event.currentTarget.value, row.count) })}
+              <button
+                type="button"
+                class="boxed x"
+                aria-label={fill(d.removeNamed, { name: npc.name })}
+                onclick={() => removeNpc(npc.id)}
+              >
+                ×
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="hint">{d.npcNone}</p>
+      {/if}
+    </section>
+  </div>
+  <div class="column">
+    <section class="panel" aria-labelledby="enc-treasure">
+      <div class="panel-head">
+        <h2 id="enc-treasure">{d.treasure}</h2>
+        <button type="button" class="plus" onclick={addTreasure}>{d.addTreasure}</button>
+      </div>
+      {#if encounter.treasure.length}
+        <ul class="rows treasure">
+          {#each encounter.treasure as row (row.id)}
+            <li>
+              <PictureButton
+                name={row.name}
+                picture={row.picture ?? null}
+                icon={treasureIcon(row.name, row.kind)}
+                onopen={() => openPicture('treasure', row.id)}
+                {d}
               />
-            </label>
-            <label class="grow">
-              <span>{d.treasureFrom}</span>
-              <select
-                value={fromOf(row)}
-                onchange={(event) => setTreasure(row.id, { from: event.currentTarget.value || null })}
+              <label class="grow">
+                <span>{d.treasureName}</span>
+                <input
+                  maxlength={LAGER_LIMITS.itemName}
+                  autocomplete="off"
+                  {@attach savesTyped(
+                    () => row.name,
+                    (text) => setTreasure(row.id, { name: text.trim() || d.newTreasure }),
+                  )}
+                />
+              </label>
+              <label>
+                <span>{d.treasureKind}</span>
+                <select
+                  value={row.kind}
+                  onchange={(event) => setTreasure(row.id, { kind: event.currentTarget.value as TreasureKind })}
+                >
+                  {#each TREASURE_KINDS as kind (kind)}<option value={kind}>{d[`kind_${kind}`]}</option>{/each}
+                </select>
+              </label>
+              <label class="count">
+                <span>{d.treasureCount}</span>
+                <input
+                  value={row.count}
+                  inputmode="numeric"
+                  onchange={(event) => setTreasure(row.id, { count: countFrom(event.currentTarget.value, row.count) })}
+                />
+              </label>
+              <label class="grow">
+                <span>{d.treasureFrom}</span>
+                <select
+                  value={fromOf(row)}
+                  onchange={(event) => setTreasure(row.id, { from: event.currentTarget.value || null })}
+                >
+                  {#each rows as { monster } (monster.id)}
+                    <option value={monster.id}>{fill(d.dropsIt, { name: monster.name })}</option>
+                  {/each}
+                  <option value="">{d.foundAfter}</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                class="boxed x"
+                aria-label={fill(d.removeNamed, { name: row.name })}
+                onclick={() => removeTreasure(row.id)}
               >
-                {#each rows as { monster } (monster.id)}
-                  <option value={monster.id}>{fill(d.dropsIt, { name: monster.name })}</option>
-                {/each}
-                <option value="">{d.foundAfter}</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              class="boxed x"
-              aria-label={fill(d.removeNamed, { name: row.name })}
-              onclick={() => removeTreasure(row.id)}
-            >
-              ×
-            </button>
-          </li>
-        {/each}
-      </ul>
-      <p class="hint">{d.treasureHint}</p>
-    {:else}
-      <p class="hint">{d.treasureNone}</p>
-    {/if}
-  </section>
+                ×
+              </button>
+            </li>
+          {/each}
+        </ul>
+        <p class="hint">{d.treasureHint}</p>
+      {:else}
+        <p class="hint">{d.treasureNone}</p>
+      {/if}
+    </section>
 
-  <TerrainPanel terrain={encounter.terrain} onchange={(terrain) => save({ terrain })} {d} />
+    <TerrainPanel terrain={encounter.terrain} onchange={(terrain) => save({ terrain })} {d} />
 
-  <section class="panel">
-    <label class="notes">
-      <span>{d.notes}</span>
-      <textarea
-        rows="4"
-        {@attach savesTyped(
-          () => encounter.notes,
-          (text) => save({ notes: text }),
-        )}></textarea>
-    </label>
-  </section>
+    <section class="panel">
+      <label class="notes">
+        <span>{d.notes}</span>
+        <textarea
+          rows="4"
+          {@attach savesTyped(
+            () => encounter.notes,
+            (text) => save({ notes: text }),
+          )}></textarea>
+      </label>
+    </section>
+  </div>
 
   <div class="foot">
     {#if deleting}
@@ -457,6 +460,13 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.625rem;
     align-items: start;
+  }
+
+  /* Each column closes up on its own: a short box beside a long one leaves no hole under it. */
+  .column {
+    display: grid;
+    gap: 0.625rem;
+    min-width: 0;
   }
 
   .head,

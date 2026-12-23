@@ -106,9 +106,18 @@ test('the game master pastes a monster, changes it in the form, keeps it in a fi
   await expect(page.locator('.block .tile.ac')).toContainText('17');
   await expect(page.locator('.block .entry', { hasText: 'Shriek.' }).locator('.cond')).toHaveText('Frightened');
 
-  // Kept over a reload.
+  // Kept over a reload; no other monster's block flashes up while the own ones are still being read.
+  // As a string: this file has no page types.
+  await page.addInitScript(`
+    window.seenBlocks = [];
+    new MutationObserver(() => {
+      const name = document.querySelector('.block h2')?.textContent;
+      if (name && window.seenBlocks.at(-1) !== name) window.seenBlocks.push(name);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  `);
   await page.reload();
   await expect(page.locator('.block').getByRole('heading', { name: 'Mother Grist' })).toBeVisible();
+  expect(await page.evaluate('window.seenBlocks')).toEqual(['Mother Grist']);
 
   // Saved to a file, deleted after asking, loaded back.
   const [saved] = await Promise.all([

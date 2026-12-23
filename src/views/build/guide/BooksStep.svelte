@@ -181,13 +181,6 @@
     font-size: 0.9375rem;
   }
 
-  /* The picked answer: a thicker accent border (padding one pixel less, so nothing moves) and a tick. */
-  .choice[aria-pressed='true'] {
-    padding: calc(0.875rem - 1px) calc(1rem - 1px);
-    border: 2px solid var(--accent);
-    background: var(--accent-soft);
-  }
-
   .choice[aria-pressed='true'] b::before {
     content: '✓ ';
     color: var(--accent);

@@ -89,15 +89,7 @@
     white-space: nowrap;
   }
 
-  .chips button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .chips .gone[aria-pressed='true'] {
-    border-color: var(--ink-muted);
     background: var(--paper);
     color: var(--ink-muted);
   }

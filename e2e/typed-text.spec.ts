@@ -154,10 +154,10 @@ test('an encounter deleted right after typing in it stays deleted', async ({ pag
   await page.keyboard.type('Two archers');
   await tapOnly(page, 'Delete encounter');
   await tapOnly(page, 'Delete');
-  await expect(page.getByText('Pick an encounter from the list')).toBeVisible();
+  await expect(page.getByText('No encounters yet')).toBeVisible();
   await expect(page.getByRole('link', { name: /Ambush at the ford/ })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('button', { name: '+ New' })).toBeVisible();
-  await expect(page.getByText('Pick an encounter from the list')).toBeVisible();
+  await expect(page.getByText('No encounters yet')).toBeVisible();
   await expect(page.getByRole('link', { name: /Ambush at the ford/ })).toHaveCount(0);
 });

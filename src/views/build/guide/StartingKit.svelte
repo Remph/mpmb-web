@@ -149,7 +149,7 @@
   }
 
   .option.on {
-    border: 2px solid var(--accent);
+    border-color: transparent;
     background: var(--accent-soft);
   }
 

@@ -337,7 +337,7 @@
   --sheet-gray: #b0b1b1;
   --sheet-gray-soft: #2e2e2e;
   --sheet-green: #6fcf98;
-  --sheet-green-soft: #1c402d;
+  --sheet-green-soft: #193a29;
   --sheet-orange: #e3997a;
   --sheet-orange-soft: #40261c;
   --sheet-pink: #e68ab0;
@@ -345,7 +345,7 @@
   --sheet-red: #e78c92;
   --sheet-red-soft: #401c1e;
   --sheet-teal: #2dd2ca;
-  --sheet-teal-soft: #1c403f;
+  --sheet-teal-soft: #193938;
   --sheet-yellow: #ddac62;
   --sheet-yellow-soft: #40321c;
 }
@@ -393,8 +393,8 @@
 
 /*
  * A magic item's rarity in the Lager: the colours the game's books and tools use for it (grey common, green uncommon,
- * blue rare, purple very rare, orange legendary, red artifact), as a small tag: its word in --rarity-x on
- * --rarity-x-soft. The same in every theme, like the sheet colours: the tag brings its own ground.
+ * blue rare, purple very rare, orange legendary, red artifact), as a word in --rarity-x; a picked filter chip has
+ * --rarity-x-soft as its ground. The same in every theme, like the sheet colours.
  */
 :root {
   --rarity-common: #5c5d5e;
@@ -426,7 +426,7 @@
   --rarity-artifact-soft: #401c1e;
 }
 
-/* The Lager's tags and filter chips name their rarity by class; the components paint with --rarity and its ground. */
+/* The Lager's words and filter chips name their rarity by class; the components paint with --rarity and its ground. */
 .rarity.common {
   --rarity: var(--rarity-common);
   --rarity-soft: var(--rarity-common-soft);
@@ -618,6 +618,21 @@ button:where(.boxed, [aria-pressed], [aria-checked], [role='menuitem'], [role='t
   background: var(--hover);
 }
 
+/*
+ * The one chosen among several looks the same everywhere: a ground in the accent and its words in the accent, no
+ * outline. The bold words say it too, for whoever can't tell the ground's colour. A switch shows it by its knob.
+ */
+button:where([aria-pressed='true'], [aria-checked='true']:not([role='switch'])) {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+button:where([aria-pressed='true'], [aria-checked='true']:not([role='switch'])):not(:disabled):hover {
+  background: var(--accent-soft);
+}
+
 :is(button, .button):is(.primary, .hurt, .heal, .temp-hp) {
   padding: 0 1rem;
   background: var(--fill-button);
@@ -690,7 +705,7 @@ button:where(.boxed, [aria-pressed], [aria-checked], [role='menuitem'], [role='t
  * One option of a list to pick from: a row with a line under it, not a box of its own. Only the picked one (pressed) has a
  * ground; its line stays, see-through, so picking moves no text.
  */
-button.option-row {
+:is(button, label).option-row {
   width: 100%;
   min-height: 56px;
   padding: 0.375rem 0.75rem;
@@ -701,11 +716,40 @@ button.option-row {
   text-align: left;
 }
 
-button.option-row[aria-pressed='true'],
-button.option-row[aria-pressed='true']:hover {
+label.option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+label.option-row:hover {
+  background: var(--hover);
+}
+label.option-row > input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+label.option-row > span {
+  display: grid;
+  min-width: 0;
+}
+/* Never bold, on the picked row either: wider letters could wrap the line and push the rows below down. */
+.option-row small {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+:is(button.option-row[aria-pressed='true'], label.option-row:has(input:checked)),
+:is(button.option-row[aria-pressed='true'], label.option-row:has(input:checked)):hover {
   border-bottom-color: transparent;
   border-radius: 0.5rem;
   background: var(--accent-soft);
+}
+/* Not for the hovered row above: that rule is stronger than a component's, whose own colour (green, red) must stay. */
+:is(button.option-row[aria-pressed='true'], label.option-row:has(input:checked)) {
+  color: var(--accent);
 }
 
 /* Words that start a line: pulled out by their own padding and border, so they stand under the text above them. */

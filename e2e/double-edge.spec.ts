@@ -55,6 +55,15 @@ test('a skill marked with double advantage shows two arrows, also after a reload
   // Plain advantage takes the double away; the window shows it as the one picked.
   await page.locator('button.skill', { hasText: 'Stealth' }).click();
   await expect(window.getByRole('button', { name: /Double Advantage/ })).toHaveAttribute('aria-pressed', 'true');
+  // The picked row keeps its green under the pointer, too.
+  const picked = window.getByRole('button', { name: /Double Advantage/ });
+  await page.mouse.move(0, 0);
+  const green = await page.evaluate(
+    "getComputedStyle(document.querySelector('.choice.adv[aria-pressed=false]')).color",
+  );
+  await expect(picked).toHaveCSS('color', String(green));
+  await picked.hover();
+  await expect(picked).toHaveCSS('color', String(green));
   await window.getByRole('button', { name: 'Advantage', exact: true }).click();
   await expect(page.locator('button.skill', { hasText: 'Stealth' }).locator('.edge > [aria-hidden="true"]')).toHaveText(
     '▲Adv',

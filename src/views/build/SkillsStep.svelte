@@ -468,6 +468,7 @@
   }
 
   .name small {
+    font-weight: 400;
     color: var(--ink-muted);
     font-size: 0.8125rem;
   }
@@ -569,7 +570,6 @@
   }
 
   .chip[aria-pressed='true'] {
-    border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
   }

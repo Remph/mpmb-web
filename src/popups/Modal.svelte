@@ -310,7 +310,6 @@
   dialog.loot > h2 {
     padding-top: 1.25rem;
     font-size: 1.75rem;
-    font-weight: 800;
     line-height: 1.15;
   }
 
@@ -364,8 +363,10 @@
     align-self: center;
     margin: 0;
     padding: 1rem 0.25rem 0.5rem 1.25rem;
-    font-size: 1.125rem;
-    line-height: 1.3;
+    font-family: var(--font-display, var(--font));
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.2;
     /* A typed name can be one long word, wider than a phone's window. */
     overflow-wrap: anywhere;
   }
@@ -396,13 +397,6 @@
         transparent
       ),
       var(--surface);
-  }
-
-  .glow h2 {
-    padding-top: 1.25rem;
-    font-family: var(--font-display, var(--font));
-    font-size: 1.75rem;
-    line-height: 1.15;
   }
 
   .sub {

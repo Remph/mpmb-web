@@ -99,6 +99,10 @@ test('a condition goes on in the window and comes off with a tap on its tile', a
   await reaction.click();
   await expect(reaction).toHaveAttribute('aria-pressed', 'true');
   await expect(reaction).toContainText('Used');
+  // Spent, so it looks like the other tile that is off, not like something chosen.
+  await page.mouse.move(0, 0);
+  const off = await page.evaluate("getComputedStyle(document.querySelector('.now-tile.gold')).backgroundColor");
+  await expect(reaction).toHaveCSS('background-color', String(off));
   await reaction.click();
   await expect(reaction).toContainText('Ready');
 });

@@ -503,7 +503,7 @@
 
   .list a[aria-current] {
     background: var(--accent-soft);
-    box-shadow: inset 0 0 0 2px var(--accent);
+    color: var(--accent);
   }
 
   .list small {

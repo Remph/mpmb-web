@@ -332,13 +332,6 @@
     overflow-wrap: anywhere;
   }
 
-  .chips button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   /* A rarity's chip in its colour, so the list's tags and the choices match. */
   .chips button.rarity:not(.none) {
     border-color: var(--rarity-line);
@@ -346,7 +339,7 @@
   }
 
   .chips button.rarity:not(.none)[aria-pressed='true'] {
-    border-color: var(--rarity);
+    border-color: transparent;
     background: var(--rarity-soft);
   }
 
@@ -375,7 +368,6 @@
     gap: 0.25rem;
     max-width: 100%;
     padding: 0 0.5rem 0 0.75rem;
-    border-color: var(--accent);
     border-radius: 0.5rem;
     background: var(--accent-soft);
     color: var(--accent);

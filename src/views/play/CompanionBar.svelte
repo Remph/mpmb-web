@@ -288,16 +288,14 @@
     font-size: 0.8125rem;
   }
 
-  .pick[aria-pressed='true'] {
-    border-color: var(--accent);
+  /* On the bar the page shown is filled: the usual ground of a chosen one is the bar's own, and wouldn't show. */
+  .bar .pick[aria-pressed='true'] {
     background: var(--accent);
     color: var(--on-accent);
-    font-weight: 700;
   }
 
-  .pick[aria-pressed='true'] small {
+  .bar .pick[aria-pressed='true'] small {
     color: inherit;
-    opacity: 0.85;
   }
 
   .pick.gone:not([aria-pressed='true']) {
@@ -308,6 +306,11 @@
   /* While the character is in a form the bar is tinted a step stronger, so nobody misses it. */
   .bar.in-form {
     background: color-mix(in srgb, var(--accent-soft), var(--accent) 12%);
+  }
+
+  /* On that tint the muted ink is too weak in dark mode. */
+  .bar.in-form :is(.now, .group) small {
+    color: var(--ink);
   }
 
   .forms {

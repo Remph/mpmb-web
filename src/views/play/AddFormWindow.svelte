@@ -147,7 +147,7 @@
   /* Known: ticked and marked, not a dimmed "can't" button, since it is the good state. */
   .beast.known,
   .beast.known:disabled {
-    border: 2px solid var(--accent);
+    border-color: transparent;
     background: var(--accent-soft);
     color: var(--ink);
     font-weight: 700;

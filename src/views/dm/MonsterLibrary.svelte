@@ -3,6 +3,7 @@
   right. The list is the address: a row is a link, so a reload, Back and a bookmark open the same monster.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { below, BREAKPOINTS } from '../../breakpoints.ts';
   import { fill } from '../../i18n.ts';
   import { blockAt } from '../../dm/phases.ts';
@@ -20,6 +21,7 @@
   import PictureWindow from './PictureWindow.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
+  import UnitsChoice from './UnitsChoice.svelte';
   import { goOnFrom } from './go-on.ts';
 
   interface Props {
@@ -59,18 +61,35 @@
         (!type || typeOf(m.kind) === type),
     ),
   );
-  const current = $derived(monsters.find((m) => m.id === picked) ?? null);
+  const named = $derived(monsters.find((m) => m.id === picked));
+  const last = $derived(monsters.find((m) => m.id === dmSettings.current.openMonster));
+  /**
+   * The one in the address; without one (or with one that is gone) the last looked at, else the list's first. Until the
+   * own monsters are read, one of them can't be found yet: nothing shows for that moment, rather than another monster.
+   */
+  const current = $derived.by(() => {
+    if (named) return named;
+    const unread = picked !== null || (dmSettings.current.openMonster !== null && !last);
+    if (unread && !ownMonsters.ready) return null;
+    return last ?? monsters[0] ?? null;
+  });
+  /** The address's monster by its id, a string: the list is made anew with every change to an own monster. */
+  const namedId = $derived(named?.id ?? null);
+  $effect(() => {
+    if (namedId && untrack(() => dmSettings.current.openMonster) !== namedId) dmSettings.set({ openMonster: namedId });
+  });
   const filtered = $derived(shown.length !== monsters.length);
 
   let blockPanel: HTMLElement | undefined = $state();
 
+  const pickedId = $derived(current?.id ?? null);
   /**
    * One column (below 700 px): the stat block sits under the long list, so a picked monster scrolls it into view.
-   * Two columns show both already. Keyed on the id, a string, so a new list with the same monster doesn't scroll.
+   * Two columns show both already. Only for the address's own: the one shown without a pick leaves the page at its
+   * top. Keyed on the id, so a new list with the same monster doesn't scroll.
    */
-  const pickedId = $derived(current?.id ?? null);
   $effect(() => {
-    if (pickedId && blockPanel && matchMedia(below(BREAKPOINTS.phone)).matches) {
+    if (namedId && blockPanel && matchMedia(below(BREAKPOINTS.phone)).matches) {
       blockPanel.scrollIntoView({ block: 'start' });
     }
   });
@@ -132,7 +151,7 @@
           <li>
             <a
               href={dmHref({ place: 'monsters', id: monster.id })}
-              aria-current={monster.id === picked ? 'true' : undefined}
+              aria-current={monster.id === pickedId ? 'true' : undefined}
             >
               <span class="name" lang={monster.source === 'srd' ? 'en' : undefined}>{monster.name}</span>
               <span class="sub">
@@ -198,6 +217,7 @@
           />
         {/snippet}
         {#snippet head()}
+          <UnitsChoice {d} />
           <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
         {/snippet}
       </StatBlock>
@@ -232,8 +252,6 @@
         />
       {/if}
       {#if current.source === 'srd'}<p class="note">{d.srdNote}</p>{/if}
-    {:else}
-      <p class="empty">{d.pickOne}</p>
     {/if}
   </section>
 </div>
@@ -351,7 +369,7 @@
   .list a[aria-current] {
     border-radius: 0.5rem;
     background: var(--accent-soft);
-    box-shadow: inset 0 0 0 2px var(--accent);
+    color: var(--accent);
   }
 
   .list li:has(a[aria-current]) + li a {

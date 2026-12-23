@@ -290,9 +290,9 @@
     gap: 0.625rem;
     min-width: 0;
     margin: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
+    padding: 0.75rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
   }
 
   .sr {
@@ -358,31 +358,14 @@
     border-radius: 0.5rem;
   }
 
-  .choice[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-
   .add {
     justify-self: start;
     min-height: var(--tap);
   }
 
-  /* The "More changes" fold in each effect, and the quick change's outlined box at the top. */
+  /* The "More changes" fold in each effect, and the quick change at the top. */
   .fold {
     border-top: 1px solid var(--line);
-  }
-
-  .fold.quick {
-    padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-  }
-
-  .fold.quick[open] {
-    padding-bottom: 0.75rem;
   }
 
   summary {
@@ -435,10 +418,6 @@
 
   .against .mark.dis {
     color: var(--ok);
-  }
-
-  .mark[aria-pressed='true'] {
-    border-color: currentColor;
   }
 
   .mark.adv[aria-pressed='true'],

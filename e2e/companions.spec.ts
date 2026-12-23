@@ -71,5 +71,12 @@ test('a steed is summoned, disappears at 0 HP and comes back when cast again', a
   await expect(bar).toContainText('Otherworldly Steed 25/25 HP', { timeout: STARTUP });
   await expect(page.getByText('Steed · Large Celestial')).toBeVisible();
   await expect(page.getByText('Otherworldly Slam')).toBeVisible();
+
+  // The page shown stands out from the bar, which has a tinted ground of its own.
+  await bar.locator('button[aria-expanded]').click();
+  const shown = bar.getByRole('button', { name: /^Otherworldly Steed/, pressed: true });
+  await expect(shown).toBeVisible();
+  const barGround = await page.evaluate("getComputedStyle(document.querySelector('nav.bar')).backgroundColor");
+  await expect(shown).not.toHaveCSS('background-color', String(barGround));
   expect(errors).toEqual([]);
 });
