@@ -63,9 +63,20 @@ only the engine's answer or the opened store shows, never for a fixed time.
 - `src/worker/`: the engine in a Web Worker, with pop-ups that wait for the user. That needs a
   cross-origin isolated page: `pnpm dev` and `pnpm preview` send the headers, the live site gets them
   from `public/.htaccess`.
-- `src/store/`: characters in the browser (IndexedDB), their restore points, and backup files.
+- `src/store/`: characters in the browser (IndexedDB), their restore points, and backup files. `idb.ts` has the
+  requests and transactions as promises, for every database the app keeps.
 - `src/build/` and `src/play/`: what the Build screen and the play view read from the sheet and write
   back, as plain functions with their tests; the `.svelte` files in `src/views/` show them.
+- `src/views/print/`: the app's own print layout (the character on A4, in the app's look) and "Fill MPMB PDF". What goes
+  on paper is worked out in `src/play/print.ts`.
+- `src/guide/`: the guide for new players on the Build screen: which steps a character gets, when one counts as done,
+  what the browser remembers. Its cards are in `src/views/build/guide/`.
+- `src/dm/`: the DM view, the game master's area at `#/dm`: campaigns with their party, sessions, encounters (NPCs,
+  treasure, terrain), own monsters with phases and pictures, and the fight. The rules are plain functions with their
+  tests (`campaign.ts`, `session.ts`, `encounter.ts`, `terrain.ts`, `phases.ts`, …), the `.svelte.ts` files are the
+  area's state, and `src/views/dm/` shows it. It has databases of its own: `store.ts` for what is prepared and the
+  running fight, `picture-store.ts`, `script-store.ts`; `file.ts` is the campaign file. `src/dm/data/` holds the SRD's
+  monsters.
 - `src/offline/`: the service worker that keeps the built app usable without network: it stores the
   build's files after the first visit, loads the page from the network first (so a new version shows at
   once) and from its copy when there is none. `tools/offline-plugin.ts` builds it into `dist/sw.js` with
@@ -96,6 +107,8 @@ only the engine's answer or the opened store shows, never for a fixed time.
 - `src/look.ts`, `src/app.css`: the themes. Every colour is a token in `app.css`, set by `data-theme` and
   `data-mode` on `<html>` (`public/look.js` sets them before the first paint); components use the tokens,
   never their own colours.
+- `test/stored-campaigns/`: campaigns exactly as the app stored them, one sample per format, and what to do when the
+  format changes (`README.md` there). `node tools/make-dm-samples.ts` makes the samples of a new one.
 - `test/`: the reference characters (made in Acrobat, SRD only) and the tests that compare the engine
   with them. `test/browser/engine-check.html` runs one of them through the worker in a browser: open it
   under `pnpm dev`. `test/fake-sync.ts` is an in-memory stand-in for the service that the unit and browser

@@ -25,16 +25,17 @@ const ATTRIBUTE = /\[([\w-]+)='([\w-]+)'\]/g;
 // Try it: https://regex101.com/?regex=%5E%23%5B0-9a-f%5D%7B6%7D%24&testString=%231d1a26
 const HEX = /^#[0-9a-f]{6}$/i;
 
-const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8').replace(COMMENT, '');
-
-/** Every innermost block of app.css: its selector and its custom properties, in file order. */
 // Runs of white space, to write a selector on one line: "h1,\n  h2" becomes "h1, h2".
 const SPACES = /\s+/g;
 
-const blocks = [...css.matchAll(BLOCK)].map(([, selector, body]) => ({
-  selector: selector!.trim().replace(SPACES, ' '),
-  tokens: Object.fromEntries([...body!.matchAll(TOKEN)].map(([, name, value]) => [name!, value!.trim()])),
-}));
+/** Every innermost block of a style sheet: its selector and its custom properties, in file order. */
+export const blocksOf = (css: string): { selector: string; tokens: Record<string, string> }[] =>
+  [...css.replace(COMMENT, '').matchAll(BLOCK)].map(([, selector, body]) => ({
+    selector: selector!.trim().replace(SPACES, ' '),
+    tokens: Object.fromEntries([...body!.matchAll(TOKEN)].map(([, name, value]) => [name!, value!.trim()])),
+  }));
+
+const blocks = blocksOf(readFileSync(new URL('../src/app.css', import.meta.url), 'utf8'));
 
 /** The blocks that set tokens on <html>: ":root" alone or with attributes. */
 const rootBlocks = blocks.filter((block) => block.selector.startsWith(':root'));

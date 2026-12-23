@@ -17,6 +17,7 @@ import { readFace, type Face } from '../play/pictures.ts';
 import type { InForm } from '../play/wild-shapes.ts';
 import { sheetColor, type SheetColor } from '../look.ts';
 import { textOf } from './field-text.ts';
+import { committed, done } from './idb.ts';
 import { pointNeeded, surplus } from './restore-points.ts';
 import type { PointReason, RestorePoint } from './restore-points.ts';
 import type { SyncRecord } from '../sync/plan.ts';
@@ -125,21 +126,6 @@ const POINTS = 'points';
 const BY_CHARACTER = 'character';
 /** What this browser knows of each character at the sync service (src/sync/plan.ts), by id. */
 const SYNC = 'sync';
-
-/** A request as a promise. */
-const done = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    request.addEventListener('success', () => resolve(request.result));
-    request.addEventListener('error', () => reject(request.error ?? new Error('IndexedDB request failed')));
-  });
-
-/** Resolves when the transaction is written, so a reload right after can't lose it. */
-const committed = (tx: IDBTransaction): Promise<void> =>
-  new Promise((resolve, reject) => {
-    tx.addEventListener('complete', () => resolve());
-    tx.addEventListener('error', () => reject(tx.error ?? new Error('IndexedDB transaction failed')));
-    tx.addEventListener('abort', () => reject(tx.error ?? new Error('IndexedDB transaction aborted')));
-  });
 
 /**
  * Another tab and this one disagree on the database's version (a deploy came between them). Without
