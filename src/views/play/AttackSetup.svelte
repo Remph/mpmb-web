@@ -11,6 +11,7 @@
   import type { AttackAbility, AttackSetup } from '../../play/attack-setup.ts';
   import { ABILITIES, shown } from '../../play/read.ts';
   import type { Step } from '../../session.svelte.ts';
+  import { appliesOnLeaving } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
 
   interface Props {
@@ -59,11 +60,13 @@
     open = true;
   }
 
-  /**
-   * A bonus box applies on its change event, which a browser fires on blur. The X takes the focus first, but
-   * Escape closes with the focus still in the box and the typed bonus would be lost: blur it before closing,
-   * so both ways keep what was typed, like every other choice in this window.
-   */
+  function setBonus(typed: { hit?: string; damage?: string }): boolean {
+    const steps = bonusSteps(fields, row, typed);
+    change(steps);
+    return steps.length > 0;
+  }
+
+  /** Escape closes with the focus still in a bonus box: what was typed is kept, like every other choice here. */
   function close() {
     if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     open = false;
@@ -128,9 +131,11 @@
             autocorrect="off"
             spellcheck="false"
             placeholder="0"
-            value={bonuses.hit}
             {disabled}
-            onchange={(e) => change(bonusSteps(fields, row, { hit: e.currentTarget.value }))}
+            {@attach appliesOnLeaving(
+              () => bonuses.hit,
+              (typed) => setBonus({ hit: typed }),
+            )}
           />
         </label>
         <label>
@@ -141,9 +146,11 @@
             autocorrect="off"
             spellcheck="false"
             placeholder="0"
-            value={bonuses.damage}
             {disabled}
-            onchange={(e) => change(bonusSteps(fields, row, { damage: e.currentTarget.value }))}
+            {@attach appliesOnLeaving(
+              () => bonuses.damage,
+              (typed) => setBonus({ damage: typed }),
+            )}
           />
         </label>
       </div>

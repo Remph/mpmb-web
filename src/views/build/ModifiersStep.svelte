@@ -22,6 +22,7 @@
   import type { Texts } from '../../i18n.ts';
   import { shown, valueOf } from '../../play/read.ts';
   import type { Step } from '../../session.svelte.ts';
+  import { appliesOnLeaving } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
 
   interface Props {
@@ -40,9 +41,10 @@
   /** MPMB's empty value is "0" for most blue fields: shown as an empty box with "+0" in it. */
   const valueIn = (modifier: Modifier): string => (isSet(fields, modifier) ? valueOf(fields, modifier.field) : '');
 
-  function write(field: string, text: string) {
-    if (text.trim() === valueOf(fields, field).trim()) return;
+  function write(field: string, text: string): boolean {
+    if (text.trim() === valueOf(fields, field).trim()) return false;
     change([{ edit: field, text: text.trim() }]);
+    return true;
   }
 </script>
 
@@ -67,9 +69,11 @@
       autocomplete="off"
       spellcheck="false"
       placeholder="+0"
-      value={valueIn(modifier)}
       disabled={disabled || Boolean(opts.locked)}
-      onchange={(e) => write(modifier.field, e.currentTarget.value)}
+      {@attach appliesOnLeaving(
+        () => valueIn(modifier),
+        (typed) => write(modifier.field, typed),
+      )}
     />
     {#if modifier.name}
       <input
@@ -78,9 +82,11 @@
         autocomplete="off"
         aria-label={fill(t.buildModNameOf, { what: label })}
         placeholder={t.buildModNamePlaceholder}
-        value={valueOf(fields, modifier.name)}
         {disabled}
-        onchange={(e) => write(modifier.name, e.currentTarget.value)}
+        {@attach appliesOnLeaving(
+          () => valueOf(fields, modifier.name),
+          (typed) => write(modifier.name, typed),
+        )}
       />
     {/if}
   </div>

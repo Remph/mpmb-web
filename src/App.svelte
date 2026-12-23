@@ -198,20 +198,26 @@
     session.reportError(err);
   }
 
-  /** Leaving the page or switching to another app (the iPad freezes the page then): saves what isn't saved. */
-  function saveAll() {
+  /** The page is left (a reload, another address): the boxes on it are too. */
+  function leavePage() {
     typing.flush();
     session.flush();
   }
 
+  /**
+   * Switching to another app (the iPad freezes the page then): saves what isn't saved. Not a number half typed: the
+   * player may come back and type the rest.
+   */
   function hidden() {
-    if (document.visibilityState === 'hidden') saveAll();
+    if (document.visibilityState !== 'hidden') return;
+    typing.save();
+    session.flush();
   }
 </script>
 
 <svelte:window
   onhashchange={route}
-  onpagehide={saveAll}
+  onpagehide={leavePage}
   onerror={(event) => uncaught(event instanceof ErrorEvent ? (event.error ?? event.message) : null)}
   onunhandledrejection={(event) => uncaught(event.reason)}
 />

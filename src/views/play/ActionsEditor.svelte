@@ -11,6 +11,7 @@
   import type { ActionKind, ActionRow, HiddenAction } from '../../play/action-edit.ts';
   import { actionItem } from '../../play/actions.ts';
   import type { Step } from '../../session.svelte.ts';
+  import { appliesOnLeaving, typing } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
 
   interface Props {
@@ -43,10 +44,14 @@
   const hiddenRow = (kind: ActionKind, row: ActionRow): boolean => isHidden(hidden, kind, actionItem(row.text));
 
   /** A name box the player left: an empty one removes the row, as emptying it in the PDF does. */
-  function rename(row: ActionRow, input: HTMLInputElement) {
-    if (!input.value.trim()) return remove(row);
-    const steps = renameSteps(fields, row.field, input.value);
+  function rename(row: ActionRow, typed: string): boolean {
+    if (!typed.trim()) {
+      remove(row);
+      return true;
+    }
+    const steps = renameSteps(fields, row.field, typed);
     if (steps.length) change(steps);
+    return steps.length > 0;
   }
 
   function remove(row: ActionRow) {
@@ -95,16 +100,23 @@
               </span>
             {:else}
               <input
-                value={row.text}
                 aria-label={fill(t.actionEditName, { name: row.text })}
                 {disabled}
-                onchange={(ev) => rename(row, ev.currentTarget)}
+                {@attach appliesOnLeaving(
+                  () => row.text,
+                  (typed) => rename(row, typed),
+                )}
               />
               <button
                 type="button"
                 aria-label={fill(t.actionEditRemoveOf, { name: row.text })}
                 {disabled}
-                onclick={() => remove(row)}
+                onclick={() => {
+                  // On an iPad the tap leaves the cursor in the box: applied only as the box goes, what was typed there
+                  // would bring the row back.
+                  typing.flush();
+                  remove(row);
+                }}
               >
                 {t.actionEditRemove}
               </button>
