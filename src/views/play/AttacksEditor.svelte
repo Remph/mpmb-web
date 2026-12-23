@@ -64,11 +64,12 @@
   }
 
   /**
-   * A tap on an iPad leaves the cursor in the box. Blurs it, so what was typed applies now, to its own row: after a
-   * move another attack is in that row and would get it.
+   * A tap on an iPad leaves the cursor in the box. Blurs it and waits until what was typed has applied (a microtask
+   * later, src/typed.svelte.ts), to its own row: after a move another attack is in that row and would get it.
    */
-  function leaveBox() {
+  async function leaveBox() {
     if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+    await tick();
   }
 
   /**
@@ -79,9 +80,9 @@
     const from = attacks[index]?.row;
     const to = attacks[index + by]?.row;
     if (from === undefined || to === undefined) return;
-    leaveBox();
     moving = true;
     try {
+      await leaveBox();
       await onmove(from, to);
     } finally {
       moving = false;
@@ -106,8 +107,8 @@
     input?.select();
   }
 
-  function done() {
-    leaveBox();
+  async function done() {
+    await leaveBox();
     ondone();
   }
 </script>
@@ -187,7 +188,7 @@
   {#if emptyRow !== null}
     <button type="button" class="own plus flush" {disabled} onclick={() => void addOwn()}>{t.attackEditOwn}</button>
   {/if}
-  <button type="button" class="primary done" onclick={done}>{t.attackEditDone}</button>
+  <button type="button" class="primary done" onclick={() => void done()}>{t.attackEditDone}</button>
 </div>
 
 <style>

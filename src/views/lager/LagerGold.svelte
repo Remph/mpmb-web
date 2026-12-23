@@ -3,6 +3,8 @@
 -->
 <script lang="ts">
   import type { Texts } from '../../i18n.ts';
+  import type { Attachment } from 'svelte/attachments';
+  import { savesTyped } from '../../typed.svelte.ts';
   import { goldText, LAGER_LIMITS, parseGold, type Lager, type Op } from '../../lager/lager.ts';
 
   interface Props {
@@ -29,6 +31,7 @@
    * Safe to run twice (Enter, then the blur): afterwards the box holds the new total, which changes nothing.
    */
   function goldChanged(input: HTMLInputElement): void {
+    goldTyped = false;
     const entry = parseGold(input.value);
     goldBadAt = entry === null && input.value.trim() !== '' ? lager.copper : null;
     if (goldBadAt !== null) return;
@@ -36,6 +39,33 @@
     if (by) send([{ op: 'gold', by }]);
     // The new total at once ("+50" becomes the sum): the store shows a change before the service answers.
     input.value = goldText(lager.copper, t.locale);
+  }
+
+  /** Something is typed in the gold box that hasn't been looked at yet. */
+  let goldTyped = false;
+
+  /**
+   * The gold box taken off the page with the cursor still in it (Escape, the browser's Back) counts as left, once.
+   * Only Chrome says `blur` then, in the middle of the page's update: it waits a microtask, as in src/typed.svelte.ts,
+   * and finds the box gone.
+   */
+  const goldLeft: Attachment<HTMLInputElement> = (input) => {
+    let gone = false;
+    const onBlur = () =>
+      queueMicrotask(() => {
+        if (!gone) goldChanged(input);
+      });
+    input.addEventListener('blur', onBlur);
+    return () => {
+      gone = true;
+      input.removeEventListener('blur', onBlur);
+      if (goldTyped) goldChanged(input);
+    };
+  };
+
+  function saveNote(text: string): void {
+    const note = text.trim();
+    if (note !== lager.goldNote) send([{ op: 'goldNote', note }]);
   }
 </script>
 
@@ -48,11 +78,14 @@
       disabled={readonly}
       aria-invalid={goldBad}
       aria-describedby={goldBad ? 'lager-gold-bad' : undefined}
-      oninput={() => (goldBadAt = null)}
+      oninput={() => {
+        goldTyped = true;
+        goldBadAt = null;
+      }}
       onkeydown={(event) => {
         if (event.key === 'Enter') goldChanged(event.currentTarget);
       }}
-      onblur={(event) => goldChanged(event.currentTarget)}
+      {@attach goldLeft}
     />
     <span>{t.lagerGold}</span>
   </label>
@@ -61,10 +94,9 @@
     <input
       type="text"
       placeholder={t.lagerGoldNote}
-      value={lager.goldNote}
       maxlength={LAGER_LIMITS.goldNote}
       disabled={readonly}
-      onchange={(event) => send([{ op: 'goldNote', note: event.currentTarget.value }])}
+      {@attach savesTyped(() => lager.goldNote, saveNote)}
     />
   </label>
   {#if goldBad}<p class="gold-bad" id="lager-gold-bad" role="alert">{t.lagerGoldBad}</p>{/if}

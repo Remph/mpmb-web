@@ -97,7 +97,15 @@ test('the top bar keeps its height on an upright iPad, whatever it says about sa
   expect(await heights()).toEqual(saved);
 });
 
+/** What the page threw meanwhile. An error in the app shows as a red note, but the text may be kept all the same. */
+function pageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  return errors;
+}
+
 test("the browser's Back right after typing keeps the text", async ({ page }) => {
+  const errors = pageErrors(page);
   await openNotes(page);
   const box = await notesBox(page);
   await box.click();
@@ -107,6 +115,21 @@ test("the browser's Back right after typing keeps the text", async ({ page }) =>
   await page.getByRole('link', { name: /Test Wizard/ }).click();
   await page.locator('.tiles').first().waitFor({ timeout: STARTUP });
   await expect(await notesBox(page)).toHaveValue(/^Typed before Back\. /);
+  expect(errors).toEqual([]);
+});
+
+test("a name typed in Build and the browser's Back: the character has it", async ({ page }) => {
+  const errors = pageErrors(page);
+  await openNotes(page);
+  await page.goto(`./#/character/${ID}/build`);
+  const name = page.getByRole('textbox', { name: 'Name', exact: true });
+  await name.fill('Renamed Wizard');
+  await page.goBack();
+  await expect(page.locator('.top h1')).toHaveText('Renamed Wizard');
+  await expect(page.locator('header.top .status')).toHaveText('Saved');
+  await page.reload();
+  await expect(page.locator('.top h1')).toHaveText('Renamed Wizard', { timeout: STARTUP });
+  expect(errors).toEqual([]);
 });
 
 test("an encounter's name and notes are saved while the game master types", async ({ page }) => {
@@ -130,6 +153,7 @@ const tapOnly = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).evaluate((button: { click: () => void }) => button.click());
 
 test('a tap that leaves the cursor in the box: the text goes to the page it was typed on', async ({ page }) => {
+  const errors = pageErrors(page);
   await openNotes(page);
   await page.getByRole('tab', { name: 'Notes' }).click();
   const shown = page.getByRole('region', { name: /^Notes page/ });
@@ -144,6 +168,24 @@ test('a tap that leaves the cursor in the box: the text goes to the page it was 
   await expect(shown).not.toContainText('Second page.');
   await page.getByRole('button', { name: 'Notes page 2', exact: true }).click();
   await expect(shown).toContainText('Second page.');
+  expect(errors).toEqual([]);
+});
+
+test('an attack edited, then a tap on another tab that leaves the cursor in the box: the number is kept', async ({
+  page,
+}) => {
+  const errors = pageErrors(page);
+  await openNotes(page);
+  await page.getByRole('tab', { name: 'Combat' }).click();
+  await page.getByRole('button', { name: 'Edit attacks' }).click();
+  const names = page.locator('li.row input.name');
+  await names.first().fill('Walking Stick');
+  await page.getByRole('tab', { name: 'Notes' }).evaluate((tab: { click: () => void }) => tab.click());
+  await expect(names).toHaveCount(0);
+  await expect(page.locator('header.top .status')).toHaveText('Saved');
+  await page.getByRole('tab', { name: 'Combat' }).click();
+  await expect(page.locator('.attack').first()).toContainText('Walking Stick');
+  expect(errors).toEqual([]);
 });
 
 test('an encounter deleted right after typing in it stays deleted', async ({ page }) => {

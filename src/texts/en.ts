@@ -1835,6 +1835,8 @@ export const en = {
   no: 'No',
   other: 'Other',
   close: 'Close',
+  /** At a box for a whole number, when the form can't take what is typed. */
+  numberWithin: 'Type a whole number from {min} to {max}.',
   dlgApply: 'Apply',
   dlgApplyChanges: 'Apply changes',
   dlgCancelChanges: 'Cancel changes',

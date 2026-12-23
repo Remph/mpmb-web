@@ -20,6 +20,8 @@ function workerLikeScope(): Record<string, unknown> {
     WebSocket: class {},
     FontFace: class {},
     caches: {},
+    // Chrome only: its old file system.
+    webkitRequestFileSystem: () => undefined,
     postMessage: () => undefined,
     setTimeout: () => 0,
   });
@@ -27,6 +29,10 @@ function workerLikeScope(): Record<string, unknown> {
   const navigatorPrototype = {
     get storage() {
       return { getDirectory: () => undefined };
+    },
+    // Chrome only.
+    get storageBuckets() {
+      return { open: () => undefined };
     },
     get locks() {
       return {};

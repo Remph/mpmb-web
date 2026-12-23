@@ -22,6 +22,7 @@ import {
   toArray,
   toPoints,
   totalsOf,
+  typedScore,
 } from './abilities.ts';
 import type { ScoreColumn } from '../engine/scores.ts';
 
@@ -42,6 +43,12 @@ describe('base scores', () => {
     expect([8, 9, 10, 11, 12, 13, 14, 15].map(pointCost)).toEqual([0, 1, 2, 3, 4, 5, 7, 9]);
     expect(pointCost(16)).toBeNull();
     expect(pointsUsed([14, 9, 15, 8, 9, 15])).toBe(27);
+  });
+
+  test('a typed score keeps to 1 to 30; an emptied box starts over, and no number changes nothing', () => {
+    expect(['14', ' 9 ', '99', '-2', '12,4'].map((text) => typedScore(text, 11))).toEqual([14, 9, 30, 1, 12]);
+    expect(['', '0'].map((text) => typedScore(text, 11))).toEqual([8, 8]);
+    expect(typedScore('lots', 11)).toBe(11);
   });
 
   test('how scores look made', () => {

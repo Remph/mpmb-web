@@ -11,7 +11,8 @@
 
 /**
  * The worker's ways out: network, other workers, and the site's storage. FontFace and fonts load a
- * font from any address (the address can carry data); the engine draws nothing, so it needs neither.
+ * font from any address (the address can carry data); the engine draws nothing, so it needs neither. The webkit names
+ * are Chrome's old file system, which keeps files for the site as `navigator.storage` below does.
  */
 export const REMOVED_GLOBALS = [
   'fetch',
@@ -28,17 +29,22 @@ export const REMOVED_GLOBALS = [
   'BroadcastChannel',
   'indexedDB',
   'caches',
+  'webkitRequestFileSystem',
+  'webkitRequestFileSystemSync',
+  'webkitResolveLocalFileSystemURL',
+  'webkitResolveLocalFileSystemSyncURL',
 ] as const;
 
 /**
  * What the worker's `navigator` offers beyond plain facts about the browser. `storage` holds the origin
  * private file system (`getDirectory()`): no network, but files there outlive the worker, so one sheet's
- * add-on script could leave something for the next character's scripts to read. `locks` would let a script hold the
+ * add-on script could leave something for the next character's scripts to read. `storageBuckets` (Chrome) opens more
+ * such storage, each bucket with an IndexedDB, caches and files of its own. `locks` would let a script hold the
  * page's per-character locks (see store/tab-lock.ts).
  * `serviceWorker`: Firefox gives workers the site's service worker registrations (Chromium doesn't); a script
  * could unregister the app's own and so take away offline use.
  */
-export const REMOVED_FROM_NAVIGATOR = ['storage', 'locks', 'serviceWorker'] as const;
+export const REMOVED_FROM_NAVIGATOR = ['storage', 'storageBuckets', 'locks', 'serviceWorker'] as const;
 
 /**
  * Removes the globals from the scope and from the prototypes it inherits from (browsers put some on

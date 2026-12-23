@@ -73,14 +73,14 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   await add.getByRole('combobox', { name: 'Group' }).selectOption({ label: 'New group …' });
   await add.getByRole('textbox', { name: 'The new group’s name' }).fill('Materials');
   await add.getByRole('radio', { name: 'a count' }).check();
-  await add.getByRole('spinbutton', { name: 'How many' }).fill('3');
+  await add.getByRole('textbox', { name: 'How many' }).fill('3');
   await add.getByRole('button', { name: 'Add to the Lager' }).click();
   await panel.getByRole('button', { name: '+ Add' }).click();
   add = page.getByRole('dialog', { name: 'Add to the Lager' });
   await add.getByRole('combobox', { name: 'Group' }).selectOption({ label: 'Materials' });
   await add.getByRole('textbox', { name: 'Name', exact: true }).fill('iron ore');
   await expect(add.getByText('Iron Ore is in this group already (3).')).toBeVisible();
-  await add.getByRole('spinbutton', { name: 'How many' }).fill('2');
+  await add.getByRole('textbox', { name: 'How many' }).fill('2');
   await add.getByRole('button', { name: 'Add 2 to Iron Ore' }).click();
   const materials = panel.getByRole('region', { name: 'Materials' });
   await expect(materials.getByRole('listitem')).toHaveCount(1);
