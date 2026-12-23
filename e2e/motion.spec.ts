@@ -2,7 +2,7 @@
 // these switch it back on and check that each movement ends where the app without motion would be, and that a device
 // set to reduce motion gets none of it. The SRD reference paladin, 92 hit points, +2 Halberd +8 / 1d10+4.
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
@@ -16,6 +16,15 @@ const SETTLED = 1_200;
 const EDGE_PX = 1.5;
 const PRESS_MS = 150;
 const HALF = 0.5;
+
+async function pressAtEdge(page: Page, button: Locator): Promise<void> {
+  const box = await button.boundingBox();
+  if (!box) throw new Error('no such button on screen');
+  await page.mouse.move(box.x + EDGE_PX, box.y + box.height * HALF);
+  await page.mouse.down();
+  await page.waitForTimeout(PRESS_MS);
+  await page.mouse.up();
+}
 
 /** The paladin as a backup file, restored on the start page. */
 async function restorePaladin(page: Page): Promise<void> {
@@ -224,16 +233,15 @@ test.describe('with motion', () => {
 
     // The press animation shrinks the button: a press held 1.5 px inside its edge ends outside it, and the click
     // went to the card around it. src/press.ts hands it back to the button.
-    const heal = await page.getByRole('button', { name: 'Heal', exact: true }).boundingBox();
-    if (!heal) throw new Error('no Heal button');
-    const middleY = heal.y + heal.height * HALF;
-    await page.mouse.move(heal.x + EDGE_PX, middleY);
-    await page.mouse.down();
-    await page.waitForTimeout(PRESS_MS);
-    await page.mouse.up();
-    await expect(page.getByRole('dialog', { name: 'Heal' })).toBeVisible();
+    await pressAtEdge(page, page.getByRole('button', { name: 'Heal', exact: true }));
+    const pad = page.getByRole('dialog', { name: 'Heal' });
+    await expect(pad).toBeVisible();
+    // Inside a window too: only a window that opens during the press takes it away from the button.
+    await page.waitForTimeout(SETTLED);
+    await pressAtEdge(page, pad.getByRole('button', { name: '7', exact: true }));
+    await expect(pad.locator('output')).toHaveText('7');
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Heal' })).toBeHidden();
+    await expect(pad).toBeHidden();
 
     // The dice: a few numbers, then the real total (the die plus the halberd's bonus).
     await page.getByRole('button', { name: '+2 Halberd attack roll +8', exact: true }).click();
