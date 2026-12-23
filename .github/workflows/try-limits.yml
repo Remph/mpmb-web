@@ -1,0 +1,79 @@
+# Temporary, removed again before the merge: what do jobs do that run out of time? No secrets, no upload.
+name: Try the time limits
+on:
+  push:
+    branches: [feature/deploy-time-limits]
+permissions:
+  contents: read
+jobs:
+  # A machine without an answer hands over; the next one runs into its job limit during the "upload"; nobody follows.
+  upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    outputs: &out
+      answers: ${{ steps.server.outputs.answers }}
+    env: { ANSWERS: 'no' }
+    steps: &steps
+      - id: server
+        run: echo "answers=$ANSWERS" >> "$GITHUB_OUTPUT"
+      - name: Upload
+        if: ${{ steps.server.outputs.answers == 'yes' }}
+        run: sleep 300
+  upload-2:
+    needs: upload
+    if: ${{ needs.upload.outputs.answers == 'no' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    env: { ANSWERS: 'yes' }
+    outputs: *out
+    steps: *steps
+  upload-3:
+    needs: upload-2
+    if: ${{ needs.upload-2.outputs.answers == 'no' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    env: { ANSWERS: 'yes' }
+    outputs: *out
+    steps: *steps
+  # One part of three with a stuck step (step limit), another with a stuck job (job limit).
+  parts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { shard: green, step: 5, job: 5, wait: 1 }
+          - { shard: step-limit, step: 1, job: 5, wait: 300 }
+    steps:
+      - name: Browser tests
+        timeout-minutes: ${{ matrix.step }}
+        run: mkdir test-results && echo kept > test-results/a.txt && sleep ${{ matrix.wait }}
+      - name: Keep the error files
+        if: ${{ failure() }}
+        run: cat test-results/a.txt
+  stuck-job:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - run: sleep 300
+      - name: Keep the error files
+        if: ${{ failure() }}
+        run: echo kept
+  after-step-limit:
+    needs: [parts]
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "this upload must not start"
+  after-job-limit:
+    needs: [stuck-job]
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "this upload must not start"
+  results:
+    needs: [upload, upload-2, upload-3, parts, stuck-job, after-step-limit, after-job-limit]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - env: { NEEDS: '${{ toJSON(needs) }}' }
+        run: echo "$NEEDS"
