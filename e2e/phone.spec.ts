@@ -105,6 +105,9 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
     .getByRole('dialog')
     .getByRole('button', { name: /^Wizard/ })
     .click();
+  // MPMB says what the class changed once the engine has worked it out, and only then the top bar names the class. A tap
+  // that pop-up opens in the middle of doesn't count.
+  await expect(page.getByRole('banner')).toContainText('Wizard 1');
   await picker.getByRole('button', { name: /of 10/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Steps' });
   await expect(sheet.getByRole('button', { name: /^Class & level/ })).toContainText('Wizard 1');
