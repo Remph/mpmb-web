@@ -24,10 +24,11 @@ RequiredSheetVersion("24.0.0");
   var nav = scope.navigator || {};
   var open = [];
   ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "importScripts", "indexedDB", "caches", "Worker",
-    "SharedWorker", "BroadcastChannel"].forEach(function (name) {
+    "SharedWorker", "BroadcastChannel", "webkitRequestFileSystem", "webkitRequestFileSystemSync",
+    "webkitResolveLocalFileSystemURL", "webkitResolveLocalFileSystemSyncURL"].forEach(function (name) {
     if (typeof scope[name] !== "undefined") open.push(name);
   });
-  ["storage", "locks", "serviceWorker"].forEach(function (name) {
+  ["storage", "storageBuckets", "locks", "serviceWorker"].forEach(function (name) {
     if (typeof nav[name] !== "undefined") open.push("navigator." + name);
   });
   Value("PC Name", "Probe: " + (open.length ? "open " + open.join(" ") : "all blocked"));

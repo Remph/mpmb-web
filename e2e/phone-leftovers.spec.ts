@@ -160,6 +160,9 @@ test('on a phone, weapon rows keep their buttons clear and the companions switch
   await switcher.click();
   await expect(sheet).toBeVisible();
   await page.setViewportSize(LAPTOP);
+  // Turned back within one frame, the page never hears of the wide size.
+  await expect(sheet).toHaveCount(0);
   await page.setViewportSize(PHONE);
+  await expect(switcher).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

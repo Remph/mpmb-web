@@ -12,7 +12,12 @@ const openName = (page: Page) => campaigns(page).locator('option:checked');
 /** A new encounter with a name, in the campaign that is open. */
 async function encounter(page: Page, name: string): Promise<void> {
   await go(page, 'Encounters');
+  // For a moment after the tap the name box still belongs to the encounter that was open: the address tells when the
+  // new one is there.
+  await expect(page).toHaveURL(/#\/dm\/encounters/);
+  const before = page.url();
   await page.getByRole('button', { name: '+ New' }).click();
+  await expect(page).not.toHaveURL(before);
   await nameField(page).fill(name);
   await nameField(page).press('Tab');
 }

@@ -23,6 +23,7 @@
   import type { Texts } from '../../i18n.ts';
   import { ABILITIES, numberOf, shown, valueOf } from '../../play/read.ts';
   import type { Step } from '../../session.svelte.ts';
+  import { savesTyped } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import { addExperienceSteps } from '../../play/experience.ts';
   import NumberPad from '../play/NumberPad.svelte';
@@ -45,6 +46,11 @@
   }
 
   let { info, fields, disabled, change, onlevelup, confirmRemove, guided = false, t }: Props = $props();
+
+  const name = $derived(valueOf(fields, 'PC Name'));
+  function rename(text: string) {
+    if (text.trim() !== name) change([{ edit: 'PC Name', text }]);
+  }
 
   /** Rows written but not yet read back from MPMB: shown meanwhile, so quick taps count from them. */
   let pending: ClassRow[] | null = $state(null);
@@ -159,12 +165,7 @@
 <section class="card">
   <label class="name">
     <span class="lbl">{t.buildName}</span>
-    <input
-      type="text"
-      value={valueOf(fields, 'PC Name')}
-      {disabled}
-      onchange={(e) => change([{ edit: 'PC Name', text: e.currentTarget.value }])}
-    />
+    <input type="text" {disabled} {@attach savesTyped(() => name, rename)} />
   </label>
 </section>
 

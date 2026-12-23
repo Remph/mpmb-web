@@ -10,8 +10,9 @@
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
-  import { MAX_TEXT, ULT_KINDS, withCharges, withMax } from '../../homebrew/ult.ts';
+  import { MAX_CHARGES, MAX_TEXT, ULT_KINDS, withCharges, withMax } from '../../homebrew/ult.ts';
   import type { UltCharges, UltKind } from '../../homebrew/ult.ts';
+  import { wholeNumber, wholeWithin } from '../../number-box.ts';
   import Modal from '../../popups/Modal.svelte';
   import NumberPad from './NumberPad.svelte';
 
@@ -63,9 +64,8 @@
 
   function save() {
     editing = false;
-    const n = Number(max);
     const next = { ...ult, name: name.trim().slice(0, 60), kind, text: text.trim().slice(0, MAX_TEXT) };
-    onchange(withMax(next, Number.isFinite(n) && n > 0 ? n : ult.max));
+    onchange(withMax(next, wholeNumber(max) || ult.max));
   }
 </script>
 
@@ -150,7 +150,13 @@
       </label>
       <label>
         {t.ultMax}
-        <input type="number" inputmode="numeric" min="1" max="99" required bind:value={max} />
+        <input
+          type="text"
+          inputmode="numeric"
+          required
+          bind:value={max}
+          {@attach wholeWithin(1, MAX_CHARGES, fill(t.numberWithin, { min: 1, max: MAX_CHARGES }))}
+        />
       </label>
       <fieldset>
         <legend>{t.ultShowAs}</legend>

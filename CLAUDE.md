@@ -16,7 +16,8 @@ TypeScript, built with pnpm. Public repo, GPL-3.0-or-later.
 
 In the repo root: `pnpm install`, `pnpm test` (Vitest), `pnpm check` (svelte-check and tsc),
 `pnpm build`, `pnpm format:check` (`pnpm format` fixes; Prettier, config in `.prettierrc.json`).
-`pnpm e2e` runs the browser tests (Playwright, Firefox; it builds first); `pnpm e2e:slow` runs them in slow mode (below).
+`pnpm e2e` runs the browser tests (Playwright, Firefox; it builds first), `pnpm e2e:chrome` the same ones in Chrome;
+`pnpm e2e:slow` runs them in slow mode (below).
 `pnpm test:db` runs the tests that need
 a MySQL or MariaDB (`server/README.md`, "Tests"). `pnpm dev` serves the app locally.
 
@@ -41,10 +42,10 @@ a MySQL or MariaDB (`server/README.md`, "Tests"). `pnpm dev` serves the app loca
 ## Checks (no CI on pull requests)
 
 GitHub doesn't check pull requests here. Before reporting done, run `pnpm test`, `pnpm check`,
-`pnpm build`, `pnpm format:check` and `pnpm e2e`, and list each with its result in the PR description (and
-anything that could not run, with the reason). A review runs them again on the branch. `pnpm e2e` needs
-Firefox for Playwright once (`pnpm exec playwright install firefox`); the deploy runs it too, so a red
-browser test stops the upload.
+`pnpm build`, `pnpm format:check`, `pnpm e2e` and `pnpm e2e:chrome`, and list each with its result in the PR description (and
+anything that could not run, with the reason). A review runs them again on the branch. They need
+their browsers once (`pnpm exec playwright install firefox` and `pnpm exec playwright install --no-shell chromium`);
+the deploy runs both too, so a red browser test in either stops the upload.
 
 For any change in `server/`, `src/sync/`, `src/lager/` or `test/fake-sync.ts`, also run `pnpm test:db` (`pnpm test`
 skips those tests without a database, so it stays green without them). In a cloud session it needs MariaDB once:
