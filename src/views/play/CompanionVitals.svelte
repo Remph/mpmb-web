@@ -5,6 +5,7 @@
   (`gone`, the spell's name): its hit points give way to the way to cast the spell again.
 -->
 <script lang="ts">
+  import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
@@ -66,8 +67,8 @@
   );
   const lines = $derived(
     [
-      { label: t.speed, value: companion.speed, kind: 'speed' as StatKind },
-      { label: t.companionSenses, value: companion.senses, kind: null },
+      { label: t.speed, value: localMeasures(companion.speed, t.locale), kind: 'speed' as StatKind },
+      { label: t.companionSenses, value: localMeasures(companion.senses, t.locale), kind: null },
     ].filter((line) => line.value !== ''),
   );
 </script>

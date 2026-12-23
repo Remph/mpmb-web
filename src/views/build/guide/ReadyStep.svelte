@@ -4,6 +4,7 @@
   character starts with the guide (ticked for a first character).
 -->
 <script lang="ts">
+  import { localMeasures } from '../../../decimals.ts';
   import { fill } from '../../../i18n.ts';
   import type { Texts } from '../../../i18n.ts';
   import { readAttacks, readHitPoints, readNumbers, valueOf } from '../../../play/read.ts';
@@ -37,7 +38,7 @@
       { label: t.hpTitle, value: hp === null ? '' : String(hp), kind: 'hp' },
       { label: t.acLabel, value: numbers.armorClass, kind: 'ac' },
       { label: t.initiative, value: numbers.initiative, kind: 'init' },
-      { label: t.speed, value: numbers.speed, kind: 'speed' },
+      { label: t.speed, value: localMeasures(numbers.speed, t.locale), kind: 'speed' },
       { label: t.tileProficiency, value: numbers.proficiency, kind: 'prof' },
     ].map((tile) => ({ ...tile, value: tile.value || '–' })),
   );

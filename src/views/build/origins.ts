@@ -1,5 +1,6 @@
 // Small helpers the species and background steps share.
 import type { SpeciesFacts } from '../../engine/origins.ts';
+import { localMeasures } from '../../decimals.ts';
 import { fill } from '../../i18n.ts';
 import type { Texts } from '../../i18n.ts';
 
@@ -18,6 +19,10 @@ function sizeText(sizes: number[], t: Texts): string {
 
 /** "Medium · speed 9 m · Darkvision 18 m" (the senses in MPMB's English). */
 export const factsLine = (facts: SpeciesFacts, t: Texts): string =>
-  [sizeText(facts.size, t), facts.speed && fill(t.buildSpeed, { speed: facts.speed }), ...facts.vision]
+  [
+    sizeText(facts.size, t),
+    facts.speed && fill(t.buildSpeed, { speed: localMeasures(facts.speed, t.locale) }),
+    ...facts.vision.map((sense) => localMeasures(sense, t.locale)),
+  ]
     .filter(Boolean)
     .join(' · ');
