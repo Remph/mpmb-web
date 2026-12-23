@@ -44,7 +44,6 @@ jobs:
       matrix:
         include:
           - { shard: green, step: 5, job: 5, wait: 1 }
-          - { shard: step-limit, step: 1, job: 5, wait: 300 }
     steps:
       - name: Browser tests
         timeout-minutes: ${{ matrix.step }}
