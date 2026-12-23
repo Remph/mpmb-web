@@ -157,6 +157,15 @@ test('the sheet is drawn while the browser holds the page still for printing', a
   expect(drawn.pictures).toEqual([true, true]);
 });
 
+test('the fonts of the sheet are there before it prints', async ({ page }) => {
+  // Chrome loads no font file while it prints, so a letter only the paper shows would come out in another font.
+  await page.setViewportSize(LAPTOP);
+  await openWizard(page);
+  const missing = `[400, 700, 800].filter((weight) =>
+    !document.fonts.check(weight + ' 1em "Atkinson Hyperlegible Next"', 'a\u0160'))`;
+  await expect.poll(() => page.evaluate(missing)).toEqual([]);
+});
+
 test('a spell list looks the same from its first row to its last', async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await openWizard(page);
