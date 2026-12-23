@@ -10,6 +10,8 @@
 // Buffer layout: Int32 [0] state (0 empty, 1 piece ready), [1] piece length in bytes, [2] 1 when more
 // pieces follow; then the piece, UTF-8 JSON.
 
+import { sleepWhile } from './sleep.ts';
+
 const STATE = 0;
 const LENGTH = 1;
 const MORE = 2;
@@ -44,7 +46,7 @@ export function sendReply(link: Link, text: string): void {
   // At least one piece, also for an empty answer.
   const pieces = Math.max(1, Math.ceil(encoded.length / body.length));
   Array.from({ length: pieces }, (_, i) => i).forEach((i) => {
-    Atomics.wait(header, STATE, READY);
+    sleepWhile(header, STATE, READY);
     const piece = encoded.subarray(i * body.length, (i + 1) * body.length);
     body.set(piece);
     Atomics.store(header, LENGTH, piece.length);
@@ -62,7 +64,7 @@ export function waitForReply(link: Link, timeout = REPLY_TIMEOUT_MS): string {
   const header = new Int32Array(link.buffer, 0, HEADER_INTS);
   const pieces: Uint8Array[] = [];
   const takePiece = (): boolean => {
-    if (Atomics.wait(header, STATE, EMPTY, timeout) === 'timed-out')
+    if (!sleepWhile(header, STATE, EMPTY, timeout))
       throw new LinkTimeout(`No answer from the other worker within ${timeout} ms`);
     const length = Atomics.load(header, LENGTH);
     const more = Atomics.load(header, MORE) === 1;
