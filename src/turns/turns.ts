@@ -30,13 +30,14 @@ export function turnToSend(fight: Fight, cast: Cast): TurnSend {
 }
 
 /**
- * Who plays whom, filled in where the game master hasn't said: a party name that is also a player's name (any case)
- * is that player. The rest stay nobody's.
+ * Who plays whom, filled in where the game master hasn't said: a character from Sync is its player's (`known`), and a
+ * party name that is also a player's name (any case) is that player. The rest stay nobody's.
  */
-export function castFor(party: readonly string[], players: readonly string[], saved: Cast): Cast {
+export function castFor(party: readonly string[], players: readonly string[], saved: Cast, known: Cast = {}): Cast {
   return Object.fromEntries(
     party.map((name) => {
-      if (Object.hasOwn(saved, name)) return [name, players.includes(saved[name]!) ? saved[name]! : ''];
+      const said = [saved, known].find((cast) => Object.hasOwn(cast, name));
+      if (said) return [name, players.includes(said[name]!) ? said[name]! : ''];
       return [name, players.find((player) => player.toLowerCase() === name.toLowerCase()) ?? ''];
     }),
   );
