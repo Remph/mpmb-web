@@ -234,6 +234,8 @@
       offers={session.offers}
       campaigns={session.campaigns}
       turns={session.turns}
+      characterScripts={() => session.otherScripts()}
+      {t}
     />
   {:catch err}
     <p class="load-failed" role="alert">

@@ -1,5 +1,5 @@
 // Messages between the page and the engine worker.
-import type { AddOns, ScriptChanges } from '../engine/add-ons.ts';
+import type { AddOns, ScriptChanges, ScriptFile } from '../engine/add-ons.ts';
 import type { UnitSystem } from '../engine/builder.ts';
 import type { ScoreChange } from '../engine/scores.ts';
 import type { SpellPicks, SpellSheetPicks } from '../engine/spells.ts';
@@ -115,6 +115,11 @@ export type Command =
   | { type: 'wildShapeOptions' }
   /** One magic item's entry from MPMB's list, by its name or a version's name (MagicItemDetail, or null). */
   | { type: 'magicItem'; name: string }
+  /**
+   * Every magic item MPMB and these add-on scripts know (ScriptItems), read from a blank sheet that opens for it and
+   * asks nobody anything; only for a worker of its own.
+   */
+  | { type: 'scriptItems'; files: ScriptFile[] }
   /**
    * The Spells step's picks into MPMB's spell dialogs, then MPMB's "(Re)generate a Spell Sheet" with the app
    * pressing OK in those dialogs.

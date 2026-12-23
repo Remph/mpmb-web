@@ -5,7 +5,9 @@
   change is kept at once; names and notes a moment after the last key (typed.svelte.ts).
 -->
 <script lang="ts">
-  import { fill } from '../../i18n.ts';
+  import { fill, type Texts } from '../../i18n.ts';
+  import ItemPicker from './ItemPicker.svelte';
+  import ScriptsWindow from './ScriptsWindow.svelte';
   import { monsterIcon, treasureIcon, type IconKey } from '../../dm/icons.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { crValue, initiativeOf, signed, type Monster } from '../../dm/monster.ts';
@@ -42,12 +44,13 @@
     monsters: Monster[];
     find: (id: string) => Monster | undefined;
     d: DmTexts;
+    t: Texts;
     locale: string;
   }
 
-  let { encounter, campaign, monsters, find, d, locale }: Props = $props();
+  let { encounter, campaign, monsters, find, d, t, locale }: Props = $props();
 
-  let picking: 'monsters' | 'npc' | null = $state(null);
+  let picking: 'monsters' | 'npc' | 'item' | 'scripts' | null = $state(null);
   let starting = $state(false);
   let deleting = $state(false);
 
@@ -93,9 +96,9 @@
     save({ npcs: encounter.npcs.filter((npc) => npc.id !== id) });
   }
 
-  function addTreasure() {
+  function addTreasure(name = d.newTreasure) {
     const first = encounter.monsters[0]?.monsterId ?? null;
-    const row: Treasure = { id: crypto.randomUUID(), name: d.newTreasure, kind: 'magic', count: 1, from: first };
+    const row: Treasure = { id: crypto.randomUUID(), name, kind: 'magic', count: 1, from: first };
     save({ treasure: [...encounter.treasure, row] });
   }
   const setTreasure = (id: string, change: Partial<Treasure>) =>
@@ -314,7 +317,11 @@
     <section class="panel" aria-labelledby="enc-treasure">
       <div class="panel-head">
         <h2 id="enc-treasure">{d.treasure}</h2>
-        <button type="button" class="plus" onclick={addTreasure}>{d.addTreasure}</button>
+        <span class="adds">
+          <button type="button" class="quiet" onclick={() => (picking = 'scripts')}>{d.scripts}</button>
+          <button type="button" class="plus" onclick={() => (picking = 'item')}>{d.chooseItem}</button>
+          <button type="button" class="plus" onclick={() => addTreasure()}>{d.addTreasure}</button>
+        </span>
       </div>
       {#if encounter.treasure.length}
         <ul class="rows treasure">
@@ -435,6 +442,19 @@
     onclose={() => (picking = null)}
   />
 {/if}
+{#if picking === 'item'}
+  <ItemPicker
+    onpick={(name) => {
+      picking = null;
+      addTreasure(name);
+    }}
+    onclose={() => (picking = null)}
+    {d}
+    {t}
+  />
+{:else if picking === 'scripts'}
+  <ScriptsWindow onclose={() => (picking = null)} {d} {t} />
+{/if}
 {#if subject}
   <PictureWindow
     name={subject.name}
@@ -460,6 +480,12 @@
 {/if}
 
 <style>
+  .adds {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
   .editor {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

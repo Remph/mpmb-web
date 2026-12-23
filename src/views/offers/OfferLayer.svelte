@@ -22,10 +22,12 @@
   import { rarityWord } from '../lager/rarity.ts';
   import { slow } from '../../slow.svelte.ts';
   import { placeName } from '../../lager/take-store.ts';
+  import { GOES_ON } from '../../lager/mpmb-item.ts';
   import RadioList from '../RadioList.svelte';
   import ItemPicture from './ItemPicture.svelte';
   import { putIn, type PutInResult } from './put-in.ts';
   import RollOffDie from './RollOffDie.svelte';
+  import RulesText from './RulesText.svelte';
 
   interface Props {
     session: Session;
@@ -64,10 +66,11 @@
     });
   });
 
-  // What the item does, before Want or Pass and once won, and its rarity for every window: the game master sends only
-  // its name, so it is looked up in MPMB's list of the character open here (its sources, its imported scripts). An
-  // offer that carries its own note shows that instead.
-  const lookFor = $derived(shown && !shown.offer.note ? shown.offer.name : null);
+  // What the item does, before Want or Pass and once won, and its rarity for every window: the note the game master's
+  // app sent along. Without one (an item it didn't know), or with one cut short, it is looked up in MPMB's list of the
+  // character open here (its sources, its imported scripts).
+  const whole = (offer: Offer): boolean => offer.note !== '' && !offer.note.endsWith(GOES_ON);
+  const lookFor = $derived(shown && !whole(shown.offer) ? shown.offer.name : null);
   const lookIn = $derived(session.current && !readOnly(session.current.status) ? session.current.meta.id : null);
   const opening = $derived(session.current?.status === 'opening');
   let looked: { name: string; id: string; found: OfferItemText | null } | null = $state(null);
@@ -90,6 +93,8 @@
    */
   const lookup = (offer: Offer): OfferItemText | null | undefined =>
     looked?.name === offer.name && (looked.found || looked.id === lookIn) ? looked.found : undefined;
+  /** The note, unless it was cut short and the open character's list has all of it. */
+  const noteOf = (offer: Offer): string => (whole(offer) || !lookup(offer)?.text ? offer.note : '');
   /** Whether the window can only ask the player to open a character. */
   const nowhereToLook = (offer: Offer): boolean =>
     !offer.note && !offer.rarity && lookup(offer) === undefined && lookIn === null && !opening;
@@ -118,7 +123,7 @@
   });
 
   /** The item's rarity, for the window's glow: the game master's word, else what the open character's list says. */
-  const rarityOf = (offer: Offer) => offer.rarity || (!offer.note && lookup(offer)?.rarity) || '';
+  const rarityOf = (offer: Offer) => offer.rarity || (!noteOf(offer) && lookup(offer)?.rarity) || '';
   const glowOf = (offer: Offer): string => {
     const rarity = rarityOf(offer);
     return rarity ? `rarity ${rarity.replace(' ', '-')}` : 'plain';
@@ -216,7 +221,7 @@
 
 <!-- What it is: its drawing beside the text, its rarity in the rarity's colour, and who can use it. -->
 {#snippet item(offer: Offer)}
-  {@const found = offer.note ? null : lookup(offer)}
+  {@const found = noteOf(offer) ? null : lookup(offer)}
   {@const rarity = rarityOf(offer)}
   {@const said = found ? /attunement/i.test(found.prerequisite) : false}
   {@const needs = found
@@ -233,8 +238,9 @@
 
 {#snippet lookedUp(offer: Offer)}
   {@const found = lookup(offer)}
-  {#if offer.note}
-    <p class="text">{offer.note}</p>
+  {@const note = noteOf(offer)}
+  {#if note}
+    <RulesText text={note} label={t.offerRules} />
   {:else if nowhereToLook(offer)}
     <p class="hint first">{t.offerOpenToRead}</p>
   {:else if offer.rarity && !found}
@@ -244,8 +250,7 @@
   {:else if found === null}
     <p class="hint first">{fill(t.offerUnknownItem, { gm: gmOf(offer) })}</p>
   {:else if found.text}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="rules" tabindex="0" role="region" aria-label={t.offerRules}>{found.text}</div>
+    <RulesText text={found.text} label={t.offerRules} />
   {/if}
 {/snippet}
 
@@ -413,7 +418,6 @@
     closeLabel={t.close}
   >
     {@render item(offer)}
-    {#if offer.note}<p class="text">{offer.note}</p>{/if}
     {@render replies(offer)}
     <p class="hint" role="status">
       {#if offer.state === 'open'}
@@ -432,6 +436,8 @@
         {t.offerStateCancelled}
       {/if}
     </p>
+    <!-- Below the answers: they are what this window is for. -->
+    {#if offer.note}<div class="below"><RulesText text={offer.note} label={t.offerRules} /></div>{/if}
     <!-- Once won too: the winner may never put it into a character. -->
     {#if deciding || offer.state === 'won'}
       <div class="more">
@@ -545,14 +551,8 @@
     color: var(--ink-muted);
   }
 
-  /* Rules text can run to several paragraphs and a table: it scrolls on its own, so Want and Pass stay in view. */
-  .rules {
-    max-height: min(16rem, 40dvh);
-    margin: 0 0 0.75rem;
-    overflow-y: auto;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
+  .below {
+    margin-top: 0.75rem;
   }
 
   .asking:empty {
@@ -669,11 +669,6 @@
     .picture:not(.small) {
       width: 5.5rem;
       height: 5.5rem;
-    }
-
-    /* Beside the drawing, a rules text would have half a phone's width, down to its last line. */
-    .rules {
-      clear: both;
     }
 
     .dice {

@@ -25,7 +25,8 @@ The full list. The short version is in the [README](../README.md).
   initiative count, NPCs who fight along or are escorted, and the loot pile. Everyone and everything has a
   picture: an icon by its name and kind, another of the 151, or one of your own. With sync, take the party from
   a campaign there (only each character's name and who plays it), hand items out (every player answers Want or
-  Pass, a roll-off settles it) and show players when it is their turn;
+  Pass, a roll-off settles it; a magic item brings its rarity and text, also one of your add-on scripts that the
+  player's device doesn't have) and show players when it is their turn;
 - print them on A4 or Letter in a look made for paper (white ground, little ink), with the spells ready today large
   and first if you like, or fill a blank MPMB PDF you supply;
 - keep them in the browser, with or without sync, and save backup files. Each character keeps three restore

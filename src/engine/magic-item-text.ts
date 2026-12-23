@@ -32,13 +32,8 @@ export interface MagicItemDetail extends MagicItemFields {
   version: string | null;
 }
 
-/**
- * Runs in the sheet and returns the entry whose name (or one of whose versions' names) is `name`, ignoring case,
- * among the items the chosen sources allow, as JSON; "null" when there is none. ES5, next to MPMB's scripts.
- */
-export const magicItemScript = (name: string): string => `(function () {
-  var wanted = String(${JSON.stringify(name)}).toLowerCase();
-  var text = function (v) { return typeof v === "string" ? v : undefined; };
+/** ES5, next to MPMB's scripts: `detail` makes a MagicItemDetail from an entry of MagicItemsList. */
+const DETAIL = `  var text = function (v) { return typeof v === "string" ? v : undefined; };
   var full = function (v) {
     if (typeof v === "string") return v;
     if (!isArray(v)) return undefined;
@@ -80,7 +75,15 @@ export const magicItemScript = (name: string): string => `(function () {
       out.versions[choice] = v && typeof v === "object" ? fields(v) : {};
     }
     return out;
-  };
+  };`;
+
+/**
+ * Runs in the sheet and returns the entry whose name (or one of whose versions' names) is `name`, ignoring case,
+ * among the items the chosen sources allow, as JSON; "null" when there is none. ES5, next to MPMB's scripts.
+ */
+export const magicItemScript = (name: string): string => `(function () {
+  var wanted = String(${JSON.stringify(name)}).toLowerCase();
+${DETAIL}
   var byVersion = null;
   for (var key in MagicItemsList) {
     var mi = MagicItemsList[key];
@@ -94,6 +97,34 @@ export const magicItemScript = (name: string): string => `(function () {
   }
   return JSON.stringify(byVersion);
 })()`;
+
+/**
+ * Runs in the sheet and returns every entry of the list as JSON, also those of sources the sheet leaves out: the game
+ * master, who reads the whole list, has no character whose sources would count.
+ */
+export const ALL_MAGIC_ITEMS_SCRIPT = `(function () {
+${DETAIL}
+  var out = [];
+  for (var key in MagicItemsList) {
+    var mi = MagicItemsList[key];
+    if (!mi || !mi.name) continue;
+    var item = detail(key, mi, null);
+    item.added = !Base_MagicItemsList[key];
+    out.push(item);
+  }
+  return JSON.stringify(out);
+})()`;
+
+/** An item of the whole list. */
+export interface ListedMagicItem extends MagicItemDetail {
+  /** An add-on script brought it; MPMB's own list doesn't have it. */
+  added: boolean;
+}
+
+export function readMagicItems(json: unknown): ListedMagicItem[] {
+  if (typeof json !== 'string') throw new Error('The sheet gave no magic items');
+  return JSON.parse(json) as ListedMagicItem[];
+}
 
 export function readMagicItem(json: unknown): MagicItemDetail | null {
   if (typeof json !== 'string') throw new Error('The sheet gave no magic item');
