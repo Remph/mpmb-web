@@ -7,10 +7,13 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newCampaign } from '../src/dm/campaign.ts';
-import { combatantsFor, newEncounter, nextTurn, startFight } from '../src/dm/encounter.ts';
+import { combatantsFor, newEncounter, nextTurn, startFight, withCondition } from '../src/dm/encounter.ts';
+import type { Encounter, EncounterMonster, Npc, Treasure } from '../src/dm/encounter.ts';
 import { fileText, readFile, type LoadedFile } from '../src/dm/file.ts';
-import type { Monster } from '../src/dm/monster.ts';
+import type { Monster, Phase } from '../src/dm/monster.ts';
 import { parseStatBlock, templateText } from '../src/dm/parse.ts';
+import { withPhase } from '../src/dm/phases.ts';
+import type { DmScript } from '../src/dm/script-store.ts';
 import { newSession } from '../src/dm/session.ts';
 import { DM_SETTINGS_KEY } from '../src/dm/settings.ts';
 import { newTerrain } from '../src/dm/terrain.ts';
@@ -103,29 +106,47 @@ function missing(old: unknown, fresh: unknown, at = ''): string[] {
   );
 }
 
-/** One of each as today's code makes it. */
+/**
+ * Rows the screens make themselves, so no function here gives one. Their types make a new field show up: `pnpm check`
+ * asks for it here, and once it is filled in, the tests below ask the samples for it.
+ */
+const { monster: BLOCK } = parseStatBlock(templateText());
+const PHASE: Phase = { id: 'phase:new', name: 'New', hp: 'stay', block: BLOCK };
+const MONSTER: Monster = { id: 'own:new', source: 'own', ...BLOCK };
+const ROW: EncounterMonster = { monsterId: MONSTER.id, count: 1 };
+const NPC: Npc = { id: 'npc:new', monsterId: MONSTER.id, name: 'New', role: 'fights' };
+const TREASURE: Treasure = { id: 'new', name: 'New', kind: 'coins', count: 1, from: null };
+const SCRIPT: DmScript = { id: 'new', name: 'New', text: '', added: NOW.toISOString() };
+
+/** One of each as today's code makes it, with something in every list. */
 function fresh() {
   const campaign = newCampaign('New', NOW, ['Mira']);
-  const encounter = { ...newEncounter('enc:new', 'New', NOW, campaign), terrain: [newTerrain('new', 'New')] };
-  const monster: Monster = { id: 'own:new', source: 'own', ...parseStatBlock(templateText()).monster };
-  const one = { ...encounter, monsters: [{ monsterId: monster.id, count: 1 }] };
-  const fight = nextTurn(
-    startFight(
-      'fight:new',
-      one,
-      combatantsFor(one, () => monster, ['Mira']),
-    ),
-  );
+  const encounter: Encounter = {
+    ...newEncounter('enc:new', 'New', NOW, campaign),
+    monsters: [ROW],
+    npcs: [NPC, { ...NPC, id: 'npc:beside', role: 'escorted' }],
+    treasure: [TREASURE, { ...TREASURE, id: 'carried', from: MONSTER.id }],
+    terrain: [newTerrain('new', 'New')],
+  };
+  const find = () => MONSTER;
+  const begun = startFight('fight:new', encounter, combatantsFor(encounter, find, []), find);
+  // The first in the order gets a condition and a phase: lists are compared by their first item.
+  const { key } = begun.order[0]!;
+  const fight = nextTurn(withPhase(withCondition(begun, key, 'prone', null), key, MONSTER, PHASE));
   // A turn's lists by creature say nothing about what an old one needs.
   const history = fight.history.map((step) => ({ ...step, expired: {}, refilled: {} }));
   return {
     campaigns: campaign,
     encounters: encounter,
     sessions: newSession('New', 'Notes', NOW, campaign.id),
-    monsters: monster,
+    monsters: MONSTER,
+    phases: PHASE,
     fights: { ...fight, history },
+    scripts: SCRIPT,
   };
 }
+
+const phasesIn = (monsters: readonly Monster[]): Phase[] => monsters.flatMap(({ phases }) => phases ?? []);
 
 describe.each(samples('browser'))("a browser's storage ($file)", ({ text }) => {
   const stored = JSON.parse(text) as StoredBrowser;
@@ -146,7 +167,8 @@ describe.each(samples('browser'))("a browser's storage ($file)", ({ text }) => {
 
   it('has every field that a new one has', async () => {
     await restore(stored);
-    const opened = shown(await area());
+    const here = await area();
+    const opened = { ...shown(here), phases: phasesIn(here.ownMonsters.list), scripts: here.dmItems.scripts };
     const lacking = Object.entries(fresh()).flatMap(([store, one]) =>
       opened[store as keyof typeof opened].flatMap((old) => missing(old, one).map((path) => `${store}: ${path}`)),
     );
@@ -185,11 +207,12 @@ describe.each(samples('campaign-file'))('a campaign file ($file)', ({ text }) =>
 
   it('has every field that a new one has', () => {
     const loaded = read();
-    const { campaigns, encounters, sessions, monsters } = fresh();
+    const { campaigns, encounters, sessions, monsters, phases } = fresh();
     expect(missing(loaded.campaign, campaigns)).toEqual([]);
     expect(missing(loaded.encounters, [encounters])).toEqual([]);
     expect(missing(loaded.sessions, [sessions])).toEqual([]);
     expect(missing(loaded.monsters, [monsters])).toEqual([]);
+    expect(missing(phasesIn(loaded.monsters), [phases])).toEqual([]);
   });
 
   it('comes into an empty browser whole, and out of it again', async () => {
@@ -223,6 +246,16 @@ describe.each(samples('campaign-file'))('a campaign file ($file)', ({ text }) =>
 });
 
 describe('the samples', () => {
+  it('are compared with something in every list', () => {
+    const { encounters, fights } = fresh();
+    const { monsters, npcs, treasure, terrain } = encounters;
+    const { order, escorted, carried, loot, reminders, history } = fights;
+    const [first] = order;
+    const lists = { monsters, npcs, treasure, terrain, order, escorted, carried, loot, reminders, history };
+    const all = { ...lists, conditions: first!.conditions, phases: first!.phases };
+    expect(Object.entries(all).flatMap(([name, list]) => (list.length ? [] : [name]))).toEqual([]);
+  });
+
   const HOW = 'What is stored has a new format: add its samples (test/stored-campaigns/README.md)';
 
   it('have one of the format a campaign file is saved in today', () => {
