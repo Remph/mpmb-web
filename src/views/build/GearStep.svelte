@@ -27,6 +27,7 @@
   import { readProficiencies } from '../../build/proficiencies.ts';
   import type { BuilderInfo } from '../../engine/builder.ts';
   import type { ArmourEntry, ArmourGroup, WeaponEntry, WeaponGroup } from '../../engine/gear.ts';
+  import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { shown, valueOf } from '../../play/read.ts';
@@ -93,7 +94,9 @@
   }
 
   const weaponLine = (entry: WeaponEntry): string =>
-    [damageText(entry.damage), entry.range, entry.properties, entry.mastery].filter(Boolean).join(' · ');
+    [damageText(entry.damage), localMeasures(entry.range, t.locale), entry.properties, entry.mastery]
+      .filter(Boolean)
+      .join(' · ');
 
   function groupsOf<E extends ArmourEntry | WeaponEntry>(
     entries: E[],
@@ -119,7 +122,10 @@
   function attackOf(row: number) {
     const name = valueOf(fields, weaponField(row));
     const entry = name ? weaponNamed(gear, name) : null;
-    const notes = [valueOf(fields, `Attack.${row}.Range`), valueOf(fields, `Attack.${row}.Description`)]
+    const notes = [
+      localMeasures(valueOf(fields, `Attack.${row}.Range`), t.locale),
+      valueOf(fields, `Attack.${row}.Description`),
+    ]
       .filter(Boolean)
       .join(', ');
     return {

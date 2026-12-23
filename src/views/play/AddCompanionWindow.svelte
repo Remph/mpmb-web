@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -156,7 +157,11 @@
               </div>
               {#if stats}
                 <p class="stats">
-                  {fill(t.companionSlotStats, { ac: stats.ac, hp: stats.hp ?? '–', speed: stats.speed })}
+                  {fill(t.companionSlotStats, {
+                    ac: stats.ac,
+                    hp: stats.hp ?? '–',
+                    speed: localMeasures(stats.speed, t.locale),
+                  })}
                 </p>
               {/if}
             </div>

@@ -8,6 +8,7 @@
 <script lang="ts">
   import { hasProficiencies, moreProficiencies, readProficiencies } from '../../build/proficiencies.ts';
   import type { SheetImages } from '../../engine/types.ts';
+  import { localMeasures, localNumber } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { DEFAULT_NOTES_TITLE } from '../../play/notes.ts';
@@ -94,7 +95,7 @@
   );
   const defenseRows = $derived(
     [
-      { label: t.senses, items: defenses.senses },
+      { label: t.senses, items: defenses.senses.map((sense) => localMeasures(sense, t.locale)) },
       { label: t.resistances, items: defenses.resistances },
       ...defenses.labelled.map((card) => ({
         label: card.title === 'Immunities' ? t.immunities : t.advantageAgainst,
@@ -191,7 +192,7 @@
         </small>{/if}
     </td>
     <td>{spell.time}</td>
-    <td>{spell.range}</td>
+    <td>{localMeasures(spell.range, t.locale)}</td>
     <td>{spell.components}</td>
     <td>{spell.duration}</td>
     <td class="small">{spell.summary}</td>
@@ -230,7 +231,7 @@
         </div>
         <div>
           <dt>{t.speed}</dt>
-          <dd>{numbers.speed}</dd>
+          <dd>{localMeasures(numbers.speed, t.locale)}</dd>
         </div>
         <div>
           <dt>{t.proficiency}</dt>
@@ -369,7 +370,9 @@
                   <td class="name">{attack.name}</td>
                   <td class="big to-hit">{attack.toHit}</td>
                   <td><span class="roll">{attack.damage}</span> <small>{attack.damageType}</small></td>
-                  <td class="small">{[attack.range, attack.description].filter(Boolean).join('; ')}</td>
+                  <td class="small">
+                    {[localMeasures(attack.range, t.locale), attack.description].filter(Boolean).join('; ')}
+                  </td>
                 </tr>
               {/each}
               <tr class="empty"><td></td><td></td><td></td><td></td></tr>
@@ -545,9 +548,12 @@
           {#if inventory.carried}<div class="wide">
               <dt>{t.printCarried}</dt>
               <dd>
-                {inventory.capacity
-                  ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
-                  : inventory.carried}
+                {localMeasures(
+                  inventory.capacity
+                    ? fill(t.carried, { carried: inventory.carried, capacity: inventory.capacity })
+                    : inventory.carried,
+                  t.locale,
+                )}
               </dd>
             </div>{/if}
         </dl>
@@ -573,7 +579,7 @@
             <tr>
               <td class="name">{item.name}</td>
               <td>{item.amount ?? ''}</td>
-              <td>{item.weight}</td>
+              <td>{localNumber(item.weight, t.locale)}</td>
               <td>{item.location}</td>
             </tr>
           {/each}

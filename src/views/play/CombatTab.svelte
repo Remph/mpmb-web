@@ -9,6 +9,7 @@
   import { arrowOf, edgeOf, edgeWord, isAttackRoll, isDouble, weaponMarkOf } from '../../play/edge.ts';
   import type { DoubleMarks, Edge, WeaponMark, WeaponMarks } from '../../play/edge.ts';
   import { gearHref } from '../../build/choose-link.ts';
+  import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { motionMs } from '../../motion.ts';
@@ -314,7 +315,9 @@
             {/if}
           {/if}
         </span>
-        <span class="muted">{[attack.range, attack.description].filter(Boolean).join(', ')}</span>
+        <span class="muted">
+          {[localMeasures(attack.range, t.locale), attack.description].filter(Boolean).join(', ')}
+        </span>
       </div>
     {:else}
       <p class="muted">{t.noAttacks}</p>
