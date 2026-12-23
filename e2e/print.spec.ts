@@ -107,7 +107,7 @@ test('the paper keeps its own colours, whatever theme the screen shows', async (
   // The print sheet's --p-accent; Campfire's own accent at night is a pale orange, unreadable on white paper.
   const purple = 'rgb(61, 50, 144)';
   await expect(features.locator('h3').first()).toHaveCSS('border-bottom-color', purple);
-  await expect(features.locator('b.name').first()).toHaveCSS('color', purple);
+  await expect(features.locator('.usage').first()).toHaveCSS('color', purple);
 });
 
 test('the paper size is left to the print dialog', async ({ page }) => {

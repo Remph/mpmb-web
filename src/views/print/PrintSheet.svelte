@@ -1064,6 +1064,7 @@
   }
 
   .flow :global(.usage) {
+    color: var(--accent);
     padding: 0 0.8mm;
     border: 0.5pt solid var(--p-line);
     border-radius: 1mm;
