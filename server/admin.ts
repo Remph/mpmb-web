@@ -1,7 +1,8 @@
 // The admin page at /admin, behind ADMIN_PASSWORD (Plesk's Secrets). The admin keeps the groups of players and their
 // campaigns (campaigns.ts): a campaign's name, game master and players, a Lager each. A new player gets an invite
-// link, shown once, that makes their code on their own device; "New link" replaces a lost code the same way. Removing
-// a player or a campaign takes a second press (no scripts, so no confirm() either).
+// link, shown once, that makes their code on their own device; "New link" replaces a lost code the same way. "New
+// code" is for a link that won't open: it shows the admin a code to pass on. Removing a player or a campaign, and a
+// new code that signs devices out, take a second press (no scripts, so no confirm() either).
 //
 // A plain page without scripts: every button posts the one main form, and the answer is the page again. Enter in a
 // text box presses the form's FIRST button, so that is always the harmless "Refresh" in the top bar, and a removal is
@@ -14,7 +15,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { ADMIN_FONT_FACES } from './admin-fonts.ts';
 import { ADMIN_ALL_KEY, ADMIN_OVERALL, clearTries, takeTry, triesKey } from './attempts.ts';
-import { newInvite, openInvites } from './campaigns.ts';
+import { newInvite, newPlayerCode, openInvites } from './campaigns.ts';
 import { hashCode, newCode } from './codes.ts';
 import type { Queries } from './db.ts';
 import { Refusal, TOO_MANY } from './http.ts';
@@ -59,6 +60,9 @@ const TEXT = {
     newLink: 'New link',
     newLinkNote: 'A new link signs out all of that player’s devices once it is used.',
     newLinkFor: (name: string) => `New link for ${name}`,
+    newCode: 'New code',
+    newCodeNote: 'A new code does so right away, and you see it too. Use it when a link won’t open.',
+    newCodeFor: (name: string) => `New code for ${name}`,
     removeName: (name: string) => `Remove ${name}`,
     inviteOpen: (until: string) => `Invite open until ${until}`,
     noDevice: 'No device signed in',
@@ -75,6 +79,16 @@ const TEXT = {
     once: 'Works once',
     until: (until: string) => `until ${until}`,
     joinsCampaigns: (names: string) => `Joins ${names}`,
+    codeFor: (name: string) => `Sync code for ${name}`,
+    codeNote: (name: string) =>
+      `Shown only now. Pass it on to ${name}, who types it with “Type your code” on the app’s start page. An older link or code for ${name} no longer works.`,
+    valid: 'Stays valid',
+    everyDevice: 'on every device',
+    playsIn: (names: string) => `Plays in ${names}`,
+    recodeTitle: (name: string) => `Make a new code for ${name}?`,
+    recodeNote: (name: string, devices: number) =>
+      `${name}’s ${devices === 1 ? 'device is' : `${devices} devices are`} signed out right away, and the old code stops working. The characters stay.`,
+    recodeYes: 'Yes, make a new code',
     noAppUrl: 'Set APP_URL (the app’s address, like https://example.org/mpmb/) on the Node.js page in Plesk.',
     wrong: 'Wrong password.',
     tooMany: 'Too many wrong tries. Wait a quarter of an hour.',
@@ -130,6 +144,9 @@ const TEXT = {
     newLink: 'Neuer Link',
     newLinkNote: 'Ein neuer Link meldet alle Geräte dieses Spielers ab, sobald er benutzt wird.',
     newLinkFor: (name: string) => `Neuer Link für ${name}`,
+    newCode: 'Neuer Code',
+    newCodeNote: 'Ein neuer Code macht das sofort, und du siehst ihn auch. Nimm ihn, wenn sich ein Link nicht öffnet.',
+    newCodeFor: (name: string) => `Neuer Code für ${name}`,
     removeName: (name: string) => `${name} entfernen`,
     inviteOpen: (until: string) => `Einladung offen bis ${until}`,
     noDevice: 'Kein Gerät angemeldet',
@@ -146,6 +163,16 @@ const TEXT = {
     once: 'Gilt einmal',
     until: (until: string) => `bis ${until}`,
     joinsCampaigns: (names: string) => `Spielt in ${names}`,
+    codeFor: (name: string) => `Sync-Code für ${name}`,
+    codeNote: (name: string) =>
+      `Nur jetzt zu sehen. Gib ihn an ${name} weiter: Eingetippt wird er auf der Startseite der App unter „Code eingeben“. Ein älterer Link oder Code für ${name} gilt nicht mehr.`,
+    valid: 'Bleibt gültig',
+    everyDevice: 'auf jedem Gerät',
+    playsIn: (names: string) => `Spielt in ${names}`,
+    recodeTitle: (name: string) => `Neuen Code für ${name} machen?`,
+    recodeNote: (name: string, devices: number) =>
+      `${devices === 1 ? `Das Gerät von ${name} wird` : `Die ${devices} Geräte von ${name} werden`} sofort abgemeldet, und der alte Code gilt nicht mehr. Die Charaktere bleiben.`,
+    recodeYes: 'Ja, neuen Code machen',
     noAppUrl: 'Lege APP_URL (die Adresse der App, etwa https://example.org/mpmb/) auf der Node.js-Seite in Plesk an.',
     wrong: 'Falsches Passwort.',
     tooMany: 'Zu viele falsche Versuche. Warte eine Viertelstunde.',
@@ -223,8 +250,12 @@ export interface AdminView {
   message?: string;
   /** An invite link just made: shown once, with the campaigns the player is in. */
   link?: { name: string; url: string; expires: number; campaigns?: string[] };
+  /** A code just made by the admin: shown once, with the campaigns the player is in. */
+  code?: { name: string; code: string; campaigns: string[] };
   /** The player or campaign a "Remove" press asks about; the second press removes it. */
   removing?: { kind: 'player' | 'campaign'; id: number; name: string };
+  /** The player a "New code" press asks about, because devices are signed in; the second press makes the code. */
+  recoding?: { id: number; name: string; devices: number };
   groups?: GroupView[];
   /** Kept in the form so the next button doesn't need it typed again. */
   password?: string;
@@ -417,6 +448,7 @@ const STYLE = `
   .ticket h2 { font-size: 1.25rem; }
   .ticket .url { margin: .375rem 0; padding: .625rem .875rem; border-radius: .5rem; background: rgb(255 255 255 / 14%);
     font-size: 1.0625rem; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+  .ticket .words { font-size: 1.5rem; }
   .ticket p { grid-column: 1; }
   .ticket p.say { font-size: .9375rem; opacity: .92; }
   .ticket .stub { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 8rem; padding-left: 1.5rem;
@@ -464,8 +496,10 @@ const STYLE = `
     .roster li > .av { align-self: start; }
   }
   @media (max-width: 40rem) {
-    .roster li { grid-template: 'av who' 'av in' 'av facts' 'av act' / auto minmax(0, 1fr); }
-    .roster .act { flex-wrap: wrap; margin-left: calc(-.5rem - 1px); }
+    .roster li { grid-template: 'av who' 'av in' 'av facts' 'av act' / auto minmax(0, 1fr); column-gap: .75rem; }
+    /* On one line at 390 px in German too: the words' own padding is gap enough. */
+    .roster .act { flex-wrap: wrap; gap: 0; margin-left: calc(-.5rem - 1px); }
+    .roster .act button { padding: 0 .4375rem; }
   }
   @media (max-width: 40rem) {
     .ticket { grid-template-columns: 1fr; }
@@ -539,6 +573,7 @@ function playerRow(player: PlayerRow, groups: GroupView[], lang: Lang, t: Texts)
     <div class="in">${campaignsOf(player, groups, t)}</div>
     ${facts ? `<small class="facts num">${facts}</small>` : ''}
     <div class="act"><button name="newLink" value="${id}" aria-label="${escapeHtml(t.newLinkFor(name))}">${t.newLink}</button>
+    <button name="newCode" value="${id}" aria-label="${escapeHtml(t.newCodeFor(name))}">${t.newCode}</button>
     <button class="danger" name="remove" value="${id}" aria-label="${escapeHtml(t.removeName(name))}">${t.remove}</button></div></li>`;
 }
 
@@ -642,7 +677,7 @@ function groupSection(group: GroupView, groups: GroupView[], lang: Lang, t: Text
         <input name="playerName-${g}" maxlength="80" autocomplete="off" placeholder="${t.name}"></label>
         ${joins ? `<fieldset class="chips"><legend class="l">${t.joins}</legend>${joins}</fieldset>` : ''}
         <button class="primary" name="addPlayer" value="${g}">${t.makeLink}</button></div>
-      ${players ? `<p class="muted">${t.newLinkNote}</p>` : ''}</section></section>`;
+      ${players ? `<p class="muted">${t.newLinkNote} ${t.newCodeNote}</p>` : ''}</section></section>`;
 }
 
 /** Git's short commit hash. */
@@ -671,6 +706,45 @@ function ticket(link: NonNullable<AdminView['link']>, lang: Lang, t: Texts): str
     <p class="stub"><b>${t.once}</b>${escapeHtml(t.until(shortDay(link.expires, lang)))}${joins}</p></section>`;
 }
 
+/** A code the admin just made, on the same ticket: the four words, how they get in, and that they don't run out. */
+function codeTicket(made: NonNullable<AdminView['code']>, t: Texts): string {
+  const plays = made.campaigns.length ? `<br>${escapeHtml(t.playsIn(made.campaigns.join(', ')))}` : '';
+  return `<section class="ticket" role="status"><h2>${escapeHtml(t.codeFor(made.name))}</h2>
+    <p class="url words">${escapeHtml(made.code)}</p>
+    <p class="say">${escapeHtml(t.codeNote(made.name))}</p>
+    <p class="stub"><b>${t.valid}</b>${t.everyDevice}${plays}</p></section>`;
+}
+
+/** What the page asks before the second press: `button` is that press's form name, `value` the id it is about. */
+interface Question {
+  title: string;
+  note: string;
+  button: string;
+  value: number;
+  yes: string;
+}
+
+function questionOf({ removing, recoding }: AdminView, t: Texts): Question | null {
+  if (removing) {
+    const player = removing.kind === 'player';
+    return {
+      title: t.removeTitle(removing.name),
+      note: player ? t.removeNote : t.removeCampaignNote,
+      button: player ? 'removeConfirmed' : 'removeCampaignConfirmed',
+      value: removing.id,
+      yes: t.removeYes(removing.name),
+    };
+  }
+  if (!recoding) return null;
+  return {
+    title: t.recodeTitle(recoding.name),
+    note: t.recodeNote(recoding.name, recoding.devices),
+    button: 'newCodeConfirmed',
+    value: recoding.id,
+    yes: t.recodeYes,
+  };
+}
+
 const head = (lang: Lang, t: Texts) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
     <title>${t.title}</title><style>${ADMIN_FONT_FACES}${STYLE}</style></head>`;
@@ -695,16 +769,15 @@ export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = B
   const t = TEXT[lang];
   if (!view.groups) return signIn(lang, view, build, t);
   const password = escapeHtml(view.password ?? '');
-  const removing = view.removing;
-  const confirm = removing?.kind === 'campaign' ? 'removeCampaignConfirmed' : 'removeConfirmed';
+  const question = questionOf(view, t);
   // A form of its own, with the password hidden in it: Enter in a text box presses its form's first button, and in
   // the main form that would be "Yes, remove" (typing the next name to add would remove this player).
-  const ask = removing
+  const ask = question
     ? `<form method="post" action="/admin" class="ask" role="alert">
-      <h2>${escapeHtml(t.removeTitle(removing.name))}</h2>
-      <p>${removing.kind === 'player' ? t.removeNote : t.removeCampaignNote}</p>
+      <h2>${escapeHtml(question.title)}</h2>
+      <p>${escapeHtml(question.note)}</p>
       <input type="hidden" name="password" value="${password}">
-      <div><button class="go" name="${confirm}" value="${removing.id}">${escapeHtml(t.removeYes(removing.name))}</button>
+      <div><button class="go" name="${question.button}" value="${question.value}">${escapeHtml(question.yes)}</button>
       <button class="quiet" name="action" value="list">${t.cancel}</button></div></form>`
     : '';
   const message = view.message ? `<p class="note" role="status">${escapeHtml(view.message)}</p>` : '';
@@ -713,7 +786,7 @@ export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = B
   return `${head(lang, t)}<body><header class="bar"><h1><small>${t.app}</small>${t.heading}</h1>
     <div class="tools"><button form="main" name="action" value="list">${t.refresh}</button>
     <a class="btn" href="/admin">${t.lock}</a></div></header>
-    <main class="page">${message}${view.link ? ticket(view.link, lang, t) : ''}${ask}
+    <main class="page">${message}${view.link ? ticket(view.link, lang, t) : ''}${view.code ? codeTicket(view.code, t) : ''}${ask}
     <form method="post" action="/admin" id="main"><input type="hidden" name="password" value="${password}">
       ${view.groups.map((group) => groupSection(group, view.groups ?? [], lang, t)).join('')}
       <details class="newGroup"><summary>+ ${t.newGroup}</summary><label for="groupName" class="sr">${t.newGroup}</label>
@@ -840,15 +913,25 @@ async function knownPlayers(db: Queries, ids: number[]): Promise<number[]> {
 
 type Act = (context: Context, form: URLSearchParams, t: Texts, appUrl: string | null) => Promise<Partial<AdminView>>;
 
-async function inviteView(context: Context, playerId: number, name: string, t: Texts, appUrl: string | null) {
-  if (!appUrl) return { message: t.noAppUrl };
-  const { token, expires } = await newInvite(context.db, playerId, context.now);
-  const campaigns = await context.db.rows<{ name: string }>(
+/** The campaigns a player leads or plays in, for the ticket. */
+async function campaignNames(db: Queries, playerId: number): Promise<string[]> {
+  const rows = await db.rows<{ name: string }>(
     `SELECT name FROM campaigns WHERE gm_player_id = ? OR id IN
        (SELECT campaign_id FROM campaign_players WHERE player_id = ?) ORDER BY id`,
     [playerId, playerId],
   );
-  return { link: { name, url: `${appUrl}#/join/${token}`, expires, campaigns: campaigns.map((c) => c.name) } };
+  return rows.map((row) => row.name);
+}
+
+async function inviteView(context: Context, playerId: number, name: string, t: Texts, appUrl: string | null) {
+  if (!appUrl) return { message: t.noAppUrl };
+  const { token, expires } = await newInvite(context.db, playerId, context.now);
+  const campaigns = await campaignNames(context.db, playerId);
+  return { link: { name, url: `${appUrl}#/join/${token}`, expires, campaigns } };
+}
+
+async function codeView({ db }: Context, playerId: number, name: string): Promise<Partial<AdminView>> {
+  return { code: { name, code: await newPlayerCode(db, playerId), campaigns: await campaignNames(db, playerId) } };
 }
 
 const nameOf = async (db: Queries, table: 'players' | 'campaigns', id: number) =>
@@ -968,6 +1051,20 @@ const ACTIONS: Record<string, Act> = {
     const id = idOf(form.get('newLink'));
     const name = id ? await nameOf(context.db, 'players', id) : undefined;
     return id && name !== undefined ? inviteView(context, id, name, t, appUrl) : {};
+  },
+  // At once for somebody without a device (their link won't open); with devices signed in, the page asks first.
+  newCode: async (context, form) => {
+    const id = idOf(form.get('newCode'));
+    const name = id ? await nameOf(context.db, 'players', id) : undefined;
+    if (!id || name === undefined) return {};
+    const [row] = await context.db.rows<{ n: number }>('SELECT COUNT(*) AS n FROM devices WHERE player_id = ?', [id]);
+    const devices = Number(row?.n ?? 0);
+    return devices ? { recoding: { id, name, devices } } : codeView(context, id, name);
+  },
+  newCodeConfirmed: async (context, form) => {
+    const id = idOf(form.get('newCodeConfirmed'));
+    const name = id ? await nameOf(context.db, 'players', id) : undefined;
+    return id && name !== undefined ? codeView(context, id, name) : {};
   },
   remove: async ({ db }, form) => {
     const id = idOf(form.get('remove'));

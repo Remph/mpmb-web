@@ -10,8 +10,9 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
 
 ## What it does
 
-- **Codes.** Whoever runs the service adds a player on the admin page and hands them a four-word code
-  ("orbit-hazard-melt-ripple"), and can remove a player there again.
+- **Codes.** Whoever runs the service adds a player on the admin page and sends them an invite link, which makes a
+  four-word code ("orbit-hazard-melt-ripple") on the player's device. When a link won't open, the admin makes the
+  code there and passes it on. A player can be removed there again.
   The database keeps only a slow hash of it (scrypt). A device types the code once and gets a token back; the
   token is what every later request carries. After 10 wrong codes from one address, it waits a quarter of an hour.
 - **Characters.** The app saves a character as two parts the service never reads: `meta` (what the character list
@@ -105,7 +106,10 @@ Environment variables the service reads:
    Each campaign has its own Lager.
    "Invite a player" makes an invite link, shown once: the player opens it, and the app makes their code on their
    own device (the admin never sees it). The link works once, for 7 days. "New link" does the same for a lost code
-   and signs out all their devices once it is used. "Remove" asks once more, then deletes the player with their
+   and signs out all their devices once it is used. "New code" is for a link that won't open: it shows the admin a
+   four-word code, once, to pass on, and the player types it on the app's start page ("Type your code"). It turns
+   off an open link and the old code and signs out the player's devices at once, so it asks first when there are
+   any. "Remove" asks once more, then deletes the player with their
    devices and characters at the service (each device keeps its own copies in its browser). Without a campaign, an
    older app's Lager is the player's oldest campaign.
 
