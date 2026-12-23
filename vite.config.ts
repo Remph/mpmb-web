@@ -54,6 +54,13 @@ const FONT_FILE = /\.woff2?$/;
  */
 const SCRIPT_WARNING_KB = 700;
 
+/**
+ * What the print sheet is made of (src/views/print/PrintSheet.svelte and the parts it uses). It is drawn while the
+ * browser prints, and Chrome pauses the page then: Svelte's usual way to build a component, from a piece of HTML that
+ * passes a Trusted Types callback, throws there and the paper stays empty. Built element by element, it needs no callback.
+ */
+const DRAWN_WHILE_PRINTING = ['/src/views/print/PrintSheet.svelte', '/src/views/play/RichText.svelte'];
+
 export default defineConfig({
   define: {
     __MPMB_WEB_COMMIT__: JSON.stringify(git('rev-parse', 'HEAD')),
@@ -65,7 +72,15 @@ export default defineConfig({
   // offline(): the service worker that keeps the built app usable without network (src/offline/sw.ts).
   // defaultTheme(): the host's default theme on index.html for public/look.js (VITE_DEFAULT_THEME).
   // smallPage(): index.html without its comments, small enough for the host to send its headers.
-  plugins: [svelte(), defaultTheme(), smallPage(), offline()],
+  plugins: [
+    svelte({
+      dynamicCompileOptions: ({ filename }) =>
+        DRAWN_WHILE_PRINTING.some((part) => filename.endsWith(part)) ? { fragments: 'tree' } : undefined,
+    }),
+    defaultTheme(),
+    smallPage(),
+    offline(),
+  ],
   server: { headers: ISOLATION_HEADERS },
   preview: { headers: { ...ISOLATION_HEADERS, 'Content-Security-Policy': sitePolicy() } },
   worker: { format: 'es' },

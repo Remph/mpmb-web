@@ -7,7 +7,6 @@
 -->
 <script lang="ts">
   import { hasProficiencies, moreProficiencies, readProficiencies } from '../../build/proficiencies.ts';
-  import type { SheetImages } from '../../engine/types.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { DEFAULT_NOTES_TITLE } from '../../play/notes.ts';
@@ -38,10 +37,12 @@
   import type { UltCharges } from '../../homebrew/ult.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import RichText from '../play/RichText.svelte';
+  import { put } from './pictures.ts';
+  import type { PrintPictures } from './pictures.ts';
 
   interface Props {
     fields: FieldViews;
-    images: SheetImages;
+    pictures: PrintPictures;
     parts: PrintPart[];
     blank: boolean;
     /** The ult charges (the group's house rule, app-only), or null while their homebrew switch is off. */
@@ -49,7 +50,7 @@
     t: Texts;
   }
 
-  let { fields, images, parts, blank, ult = null, t }: Props = $props();
+  let { fields, pictures, parts, blank, ult = null, t }: Props = $props();
   const has = (part: PrintPart): boolean => parts.includes(part);
 
   const name = $derived(valueOf(fields, 'PC Name') || t.unnamed);
@@ -202,7 +203,7 @@
   {#if has('main')}
     <section class="part main">
       <header class="who">
-        {#if images.portrait}<img class="portrait" src={images.portrait.src} alt="" />{/if}
+        {#if pictures.face}<div class="picture face" {@attach put(pictures.face)}></div>{/if}
         <div>
           <h1>{name}</h1>
           <p>{subline.join(' · ')}</p>
@@ -557,8 +558,16 @@
         <ul class="magic">
           {#each inventory.magicItems as item (item.row)}
             <li>
-              <b>{item.name}</b>{#if item.attuned}<small> · {t.attuned}</small>{/if}
-              {#if item.description}<span class="small"> {item.description}</span>{/if}
+              <b>{item.name}</b>
+              {#if item.attuned}<small>· {t.attuned}</small>{/if}
+              {#if item.description}<span class="small">
+                  {#if item.attuned}·{/if}
+                  {#each textRuns(item.description) as run, k (k)}{#if run.bold}<b>
+                        {run.text}
+                      </b>{:else if run.italic}<i>
+                        {run.text}
+                      </i>{:else}{run.text}{/if}{/each}
+                </span>{/if}
             </li>
           {/each}
         </ul>
@@ -592,7 +601,7 @@
       <div class="part-start">
         <h2 class="part-title">{t.tabProfile} <small>{name}</small></h2>
         <div class="profile-top">
-          {#if images.portrait}<img class="portrait-large" src={images.portrait.src} alt="" />{/if}
+          {#if pictures.portrait}<div class="picture portrait" {@attach put(pictures.portrait)}></div>{/if}
           <dl class="rows facts">
             {#each FACTS as [field, label] (field)}
               {#if text(field)}<div>
@@ -623,7 +632,7 @@
             <p class="pre">{text('Background_Enemies')}</p>
           </div>{/if}
       </div>
-      {#if images.symbol}<img class="symbol" src={images.symbol.src} alt="" />{/if}
+      {#if pictures.symbol}<div class="picture symbol" {@attach put(pictures.symbol)}></div>{/if}
       {#if text('Background_History')}<h3>{t.backstory}</h3>
         <p class="pre flow">{text('Background_History')}</p>{/if}
     </section>
@@ -661,6 +670,10 @@
     font-family: var(--font);
     font-size: 8.5pt;
     line-height: 1.3;
+    /* Browsers leave out backgrounds in print and Firefox turns grey text black, unless told. Told for the whole sheet:
+       only some cells keeping their greys made a list's first rows look different from the rest. */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   @media print {
@@ -790,7 +803,7 @@
     border-bottom: 1.5pt solid var(--p-accent);
   }
 
-  .who > div {
+  .who > div:not(.face) {
     flex: 1;
   }
 
@@ -800,10 +813,21 @@
     font-size: 9pt;
   }
 
-  .portrait {
+  .picture :global(img) {
+    display: block;
+    width: 100%;
+    border-radius: inherit;
+  }
+
+  .face {
+    flex: none;
     width: 18mm;
     height: 18mm;
     border-radius: 50%;
+  }
+
+  .face :global(img) {
+    height: 100%;
     object-fit: cover;
   }
 
@@ -883,9 +907,6 @@
   .on {
     background: var(--p-ink);
     border-color: var(--p-ink);
-    /* Browsers leave backgrounds out of print unless told; these are marks, not decoration. */
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
   }
 
   .prof.double {
@@ -1169,13 +1190,12 @@
   .list-start th,
   .list-start td {
     background: #fff;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
   }
 
-  /* The rest's titles are two rows (the list's name, then the columns), so it moves up by both. */
+  /* The rest's titles are two rows (the list's name, then the columns), so it moves up by both, and by the line under
+     them: it lies on the start's last line instead of making that one twice as thick. */
   .spell-table.more {
-    margin-top: calc(-2 * var(--spell-head));
+    margin-top: calc(-2 * var(--spell-head) - 0.5pt);
   }
 
   /* No line under the list's name: a line adds to the row's height, and the rest would then sit lower than
@@ -1255,7 +1275,8 @@
     align-items: flex-start;
   }
 
-  .portrait-large {
+  .portrait {
+    flex: none;
     width: 45mm;
     border-radius: 2mm;
   }

@@ -52,6 +52,7 @@
   import { dice, spokenOf } from '../play/dice.svelte.ts';
   import DiceCard from './play/DiceCard.svelte';
   import PrintSheet from './print/PrintSheet.svelte';
+  import { loadPictures, NO_PICTURES } from './print/pictures.ts';
   import { printableParts } from '../play/print.ts';
   import type { PrintPart } from '../play/print.ts';
   import PrintWindow from './print/PrintWindow.svelte';
@@ -253,6 +254,12 @@
     printWindow = false;
     window.print();
   }
+
+  // Loaded with the character, not when it prints: too late by then (views/print/pictures.ts).
+  let printPictures = $state.raw(NO_PICTURES);
+  $effect(() => {
+    printPictures = loadPictures(open.images);
+  });
 
   // The browser's own Print (Ctrl+P) works too: the sheet is drawn just before the browser lays out the pages.
   function beforePrint() {
@@ -796,7 +803,7 @@
 {#if printing}
   <PrintSheet
     fields={open.fields}
-    images={open.images}
+    pictures={printPictures}
     parts={(printParts ?? printable).filter((part) => printable.includes(part))}
     blank={printBlank}
     {ult}
