@@ -20,6 +20,8 @@
   } from '../../dm/drafts.ts';
   import { hpFrom, boxKey } from '../../dm/form.ts';
   import { newId } from '../../dm/file.ts';
+  import { monsterIcon } from '../../dm/icons.ts';
+  import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ABILITIES, DEFENCES, GROUP_KINDS, averageOf } from '../../dm/monster.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
@@ -31,6 +33,7 @@
   import { leave } from '../../leave.svelte.ts';
   import Modal from '../../popups/Modal.svelte';
   import PhaseTabs from './PhaseTabs.svelte';
+  import Picture from './Picture.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
 
@@ -41,13 +44,15 @@
     start: string;
     /** The own monster it starts from, for its phases; null for an SRD one, which has none, or an empty text. */
     from?: Monster | null;
+    /** The monster it starts from, also an SRD one: a copy begins with its picture. */
+    pictureOf?: string | null;
     /** Where Cancel goes. */
     back: string;
     d: DmTexts;
     locale: string;
   }
 
-  let { id, start, from = null, back, d, locale }: Props = $props();
+  let { id, start, from = null, pictureOf = null, back, d, locale }: Props = $props();
 
   // The editor starts with the copy or the monster changed, and is drawn again for another one.
   // svelte-ignore state_referenced_locally
@@ -141,6 +146,8 @@
     saving = true;
     const written = monsterFrom($state.snapshot(drafts), id ?? newId());
     const kept = await ownMonsters.save(written);
+    const picture = monsterPictures.of(pictureOf);
+    if (kept && !id && picture) await monsterPictures.set({ [written.id]: picture });
     saving = false;
     problem = kept ? null : d.saveFailed;
     saved = kept;
@@ -363,6 +370,9 @@
     <p class="eyebrow" aria-hidden="true">{d.preview}</p>
     <div class="panel">
       <StatBlock monster={preview} {d} {locale} units={dmSettings.current.units} dice={dmSettings.current.dice}>
+        {#snippet face()}
+          <Picture picture={monsterPictures.of(pictureOf)} icon={monsterIcon(monster.name, monster.kind)} />
+        {/snippet}
         {#snippet head()}
           <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
         {/snippet}

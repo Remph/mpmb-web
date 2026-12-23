@@ -13,6 +13,7 @@
   import srdCreatures from '../../dm/data/srd-creatures.json';
   import { campaignName } from '../../dm/campaign.ts';
   import type { Monster } from '../../dm/monster.ts';
+  import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { statBlockText } from '../../dm/parse.ts';
   import { ABOUT, dmHref, dmPlace, type DmPlace } from '../../dm/route.ts';
@@ -50,6 +51,7 @@
   // changed them).
   ownMonsters.load();
   encounters.load();
+  monsterPictures.load();
   const find = (id: string): Monster | undefined => monsters.find((m) => m.id === id);
 
   /** For a new or changed monster: the monster it starts from, its text and where Cancel goes. */
@@ -66,6 +68,7 @@
       id: place.place === 'edit' && from?.source === 'own' ? from.id : null,
       start,
       from: from?.source === 'own' ? from : null,
+      pictureOf: from?.id ?? null,
       back,
       // Until the own monsters are read, one of them can't be found yet: wait rather than start empty.
       waiting: Boolean(id) && !from && !ownMonsters.ready,
@@ -197,6 +200,7 @@
           id={editing.id}
           start={editing.start}
           from={editing.from}
+          pictureOf={editing.pictureOf}
           back={editing.back}
           {d}
           locale={lang}

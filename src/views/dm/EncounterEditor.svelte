@@ -6,6 +6,8 @@
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
+  import { monsterIcon, treasureIcon, type IconKey } from '../../dm/icons.ts';
+  import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { crValue, initiativeOf, signed, type Monster } from '../../dm/monster.ts';
   import { playersIn, type DmCampaign } from '../../dm/campaign.ts';
   import {
@@ -20,11 +22,14 @@
   } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { LAGER_LIMITS } from '../../lager/lager.ts';
+  import { iconPicture, type Picture } from '../../dm/pictures.ts';
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { savesTyped, typing } from '../../typed.svelte.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
   import MonsterPicker from './MonsterPicker.svelte';
+  import PictureButton from './PictureButton.svelte';
+  import PictureWindow from './PictureWindow.svelte';
   import PlayerSwitches from './PlayerSwitches.svelte';
   import TerrainPanel from './TerrainPanel.svelte';
 
@@ -105,6 +110,44 @@
   /** Where a treasure comes from as the select shows it: a kind no longer in the encounter is found afterwards. */
   const fromOf = (row: Treasure) => (rows.some(({ monster }) => monster.id === row.from) ? (row.from ?? '') : '');
 
+  /** What the picture window is open for: by id, so its row can change underneath. */
+  let picturing: { of: 'monster' | 'npc' | 'treasure'; id: string } | null = $state(null);
+  /** An NPC without a picture of its own looks like its monster. */
+  const npcPicture = (npc: Npc): Picture | null => npc.picture ?? monsterPictures.of(npc.monsterId);
+  const iconOf = (monster: Monster | undefined): IconKey => monsterIcon(monster?.name ?? '', monster?.kind ?? '');
+  /** The open picture window's subject as it is now, and how a choice is kept. */
+  const subject = $derived.by(() => {
+    if (!picturing) return null;
+    const { of, id } = picturing;
+    if (of === 'monster') {
+      const monster = find(id);
+      if (!monster) return null;
+      const keep = (picture: Picture | null) => monsterPictures.set({ [id]: picture });
+      const hint = fill(d.pictureEverywhere, { name: monster.name });
+      return { name: monster.name, picture: monsterPictures.of(id), usual: iconOf(monster), hint, keep, item: false };
+    }
+    if (of === 'npc') {
+      const npc = encounter.npcs.find((one) => one.id === id);
+      if (!npc) return null;
+      const usual = iconOf(find(npc.monsterId));
+      const monsters = monsterPictures.of(npc.monsterId);
+      // Its monster's picture is no picture of its own, and the usual icon is one where the monster has a picture.
+      const keep = (picture: Picture | null) =>
+        setNpc(id, { picture: picture === monsters ? undefined : (picture ?? iconPicture(usual)) });
+      return { name: npc.name, picture: npcPicture(npc), usual, hint: '', keep, item: false };
+    }
+    const row = encounter.treasure.find((one) => one.id === id);
+    if (!row) return null;
+    const keep = (picture: Picture | null) => setTreasure(id, { picture: picture ?? undefined });
+    const usual = treasureIcon(row.name, row.kind);
+    return { name: row.name, picture: row.picture ?? null, usual, hint: '', keep, item: true };
+  });
+  function openPicture(of: 'monster' | 'npc' | 'treasure', id: string) {
+    // A name just typed, its cursor still in the box on an iPad, names the window and picks the usual icon.
+    typing.flush();
+    picturing = { of, id };
+  }
+
   async function remove() {
     // A tap on a button leaves the cursor in the box on an iPad: saved only once the page goes, what was typed there
     // would bring the encounter back.
@@ -158,6 +201,13 @@
       <ul class="rows">
         {#each rows as { monster, count } (monster.id)}
           <li>
+            <PictureButton
+              name={monster.name}
+              picture={monsterPictures.of(monster.id)}
+              icon={iconOf(monster)}
+              onopen={() => openPicture('monster', monster.id)}
+              {d}
+            />
             <div class="who">
               <a href={dmHref({ place: 'monsters', id: monster.id })}>{monster.name}</a>
               <span class="sub">
@@ -204,6 +254,13 @@
         {#each encounter.npcs as npc (npc.id)}
           {@const monster = find(npc.monsterId)}
           <li>
+            <PictureButton
+              name={npc.name}
+              picture={npcPicture(npc)}
+              icon={iconOf(monster)}
+              onopen={() => openPicture('npc', npc.id)}
+              {d}
+            />
             <div class="who">
               <input
                 aria-label={d.npcName}
@@ -253,6 +310,13 @@
       <ul class="rows treasure">
         {#each encounter.treasure as row (row.id)}
           <li>
+            <PictureButton
+              name={row.name}
+              picture={row.picture ?? null}
+              icon={treasureIcon(row.name, row.kind)}
+              onopen={() => openPicture('treasure', row.id)}
+              {d}
+            />
             <label class="grow">
               <span>{d.treasureName}</span>
               <input
@@ -356,6 +420,19 @@
     {d}
     {locale}
     onclose={() => (picking = null)}
+  />
+{/if}
+{#if subject}
+  <PictureWindow
+    name={subject.name}
+    picture={subject.picture}
+    usual={subject.usual}
+    item={subject.item}
+    hint={subject.hint}
+    onpick={subject.keep}
+    onclose={() => (picturing = null)}
+    {d}
+    {locale}
   />
 {/if}
 {#if starting}
@@ -511,6 +588,7 @@
 
   .who {
     display: grid;
+    flex: 1;
     min-width: 0;
   }
 

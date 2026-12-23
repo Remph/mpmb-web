@@ -7,6 +7,7 @@
 // and they take their turns one after another (DM view plan, "Claude's calls").
 import { partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
 import { initiativeOf, type Monster } from './monster.ts';
+import type { Picture } from './pictures.ts';
 import { comesUp, startsWith, type Terrain } from './terrain.ts';
 import { LEGENDARY } from './uses.ts';
 
@@ -22,6 +23,8 @@ export interface Npc {
   name: string;
   /** Fights with the party (in the order, takes turns) or is escorted (beside the fight, hit points only). */
   role: 'fights' | 'escorted';
+  /** Its own picture; without one it has its monster's. */
+  picture?: Picture;
 }
 
 export const TREASURE_KINDS = ['magic', 'material', 'coins'] as const;
@@ -35,6 +38,8 @@ export interface Treasure {
   /** How many; for coins the gold pieces. */
   count: number;
   from: string | null;
+  /** Without one it has an icon. */
+  picture?: Picture;
 }
 
 export interface Encounter {
@@ -97,6 +102,8 @@ export interface Combatant {
   used: Record<string, number>;
   /** The phases it went into, the newest last (phases.ts); empty in its first. */
   phases: StartedPhase[];
+  /** An NPC's own picture. A monster's is looked up by its id (monster-pictures.svelte.ts). */
+  picture?: Picture;
 }
 
 /** A phase started in a fight, and what it changed, so that it can be taken back. */
@@ -137,6 +144,7 @@ export interface Loot {
   sent: boolean;
   /** Handed out to the players: the offer's id at the sync service (the row follows how it goes). */
   offer?: number;
+  picture?: Picture;
 }
 
 export interface Fight {
@@ -280,6 +288,7 @@ const npcCombatant = (npc: Npc, monster: Monster): Combatant => ({
   conditions: [],
   used: {},
   phases: [],
+  ...(npc.picture ? { picture: npc.picture } : {}),
 });
 
 /**
@@ -334,6 +343,7 @@ const lootOf = (treasure: Treasure, source: string): Loot => ({
   count: treasure.count,
   source,
   sent: false,
+  ...(treasure.picture ? { picture: treasure.picture } : {}),
 });
 
 /**

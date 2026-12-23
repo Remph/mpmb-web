@@ -2,7 +2,7 @@
 // treasure and terrain) and its sessions, and all the own monsters, which every campaign shares. A copy to keep (the browser's
 // storage can be cleared) and the way to bring a campaign to another device. JSON with a name and a version: version 1
 // held the own monsters only, version 2 the encounters and one party without a campaign, version 3 no sessions,
-// version 4 no terrain, version 5 monsters without phases; all still load. A loaded file is read field by field: whatever
+// version 4 no terrain, version 5 monsters without phases, version 6 no pictures; all still load. A loaded file is read field by field: whatever
 // else it holds is dropped, and a monster or encounter that isn't one is counted, not stored. The running fight stays
 // out: it belongs to the device it runs on.
 import { isUntouched, partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
@@ -15,9 +15,10 @@ import { TERRAIN_LIMITS, TERRAIN_WHEN, type Terrain } from './terrain.ts';
 import { ABILITIES, DEFENCES, GROUP_KINDS } from './monster.ts';
 import type { Defence, Entry, Group, GroupKind, Monster, MonsterData, Phase } from './monster.ts';
 import { MAX_PHASE_HP, MAX_PHASES } from './phases.ts';
+import { pictureFrom, type Picture } from './pictures.ts';
 
 const FILE_FORMAT = 'mpmb-web-dm';
-const FILE_VERSION = 6;
+const FILE_VERSION = 7;
 
 interface DmFile {
   format: typeof FILE_FORMAT;
@@ -27,6 +28,8 @@ interface DmFile {
   monsters: Monster[];
   encounters: Encounter[];
   sessions: DmSession[];
+  /** By the monster's id: of the own monsters and of the SRD's. */
+  pictures: Record<string, Picture>;
 }
 
 export interface LoadedFile {
@@ -41,6 +44,8 @@ export interface LoadedFile {
   sessions: DmSession[];
   /** A version 2 file's party, or null when the file has none: the names here stay. */
   party: string[] | null;
+  /** Monsters' pictures, by the monster's id. */
+  pictures: Record<string, Picture>;
   /** Monsters, encounters and sessions in the file (or its campaign) that couldn't be read. */
   skipped: number;
 }
@@ -61,6 +66,7 @@ export function fileText(
   encounters: readonly Encounter[],
   sessions: readonly DmSession[],
   monsters: readonly Monster[],
+  pictures: Readonly<Record<string, Picture>> = {},
   now = new Date(),
 ): string {
   const file: DmFile = {
@@ -71,6 +77,7 @@ export function fileText(
     monsters: monsters.filter((m) => m.source === 'own'),
     encounters: encounters.filter((e) => e.campaignId === campaign.id),
     sessions: sessions.filter((s) => s.campaignId === campaign.id),
+    pictures: { ...pictures },
   };
   return JSON.stringify(file, null, 1);
 }
@@ -198,11 +205,30 @@ function encounterMonsterOf(value: unknown): EncounterMonster | null {
   return monsterId && count !== null ? { monsterId, count } : null;
 }
 
+/** The picture of an NPC or an item, as a field to spread in. */
+function pictureIn(value: unknown): { picture?: Picture } {
+  const picture = pictureFrom(value);
+  return picture ? { picture } : {};
+}
+
+/** More monsters with a picture than anyone has; a hostile file must not fill the browser's storage. */
+const MAX_PICTURES = 1000;
+
+const picturesOf = (value: unknown): Record<string, Picture> =>
+  Object.fromEntries(
+    Object.entries(isObj(value) ? value : {})
+      .slice(0, MAX_PICTURES)
+      .flatMap(([id, kept]) => {
+        const picture = id.startsWith('own:') || id.startsWith('srd:') ? pictureFrom(kept) : null;
+        return picture ? [[id, picture]] : [];
+      }),
+  );
+
 function npcOf(value: unknown): Npc | null {
   if (!isObj(value)) return null;
   const npc = { id: text(value.id), monsterId: text(value.monsterId), name: text(value.name).trim() };
   if (!npc.id || !npc.monsterId || !npc.name) return null;
-  return { ...npc, role: value.role === 'escorted' ? 'escorted' : 'fights' };
+  return { ...npc, role: value.role === 'escorted' ? 'escorted' : 'fights', ...pictureIn(value.picture) };
 }
 
 function treasureOf(value: unknown): Treasure | null {
@@ -213,7 +239,7 @@ function treasureOf(value: unknown): Treasure | null {
   const count = whole(value.count, LAGER_LIMITS.count);
   const kind = TREASURE_KINDS.find((k) => k === value.kind);
   if (!id || !name || count === null || !kind) return null;
-  return { id, name, kind, count, from: text(value.from) || null };
+  return { id, name, kind, count, from: text(value.from) || null, ...pictureIn(value.picture) };
 }
 
 function terrainOf(value: unknown): Terrain | null {
@@ -351,6 +377,7 @@ export function readFile(source: string): LoadedFile | FileProblem {
     encounters,
     sessions,
     party: Array.isArray(parsed.party) ? namesOf(parsed.party) : null,
+    pictures: picturesOf(parsed.pictures),
     skipped: unread,
   };
 }

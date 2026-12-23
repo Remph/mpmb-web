@@ -10,6 +10,7 @@
   import { withOffer, withoutOffers, withSent, type Fight, type Loot } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { lootOps } from '../../dm/loot.ts';
+  import { treasureIcon } from '../../dm/icons.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
@@ -18,6 +19,7 @@
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import { slow } from '../../slow.svelte.ts';
   import HandOutWindow from './HandOutWindow.svelte';
+  import Picture from './Picture.svelte';
 
   interface Props {
     fight: Fight;
@@ -126,6 +128,7 @@
     <ul>
       {#each fight.loot as row (row.id)}
         <li>
+          <Picture picture={row.picture} icon={treasureIcon(row.name, row.kind)} />
           <div class="what">
             <b>
               {row.kind === 'coins'

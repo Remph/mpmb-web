@@ -27,7 +27,9 @@
     type Fight,
   } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { monsterIcon } from '../../dm/icons.ts';
   import type { Monster } from '../../dm/monster.ts';
+  import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { blockAt, blockOf, blocksIn, phaseAt, withoutPhase, withPhase } from '../../dm/phases.ts';
   import { dmHref } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
@@ -45,6 +47,7 @@
   import HitPoints from './HitPoints.svelte';
   import LootPile from './LootPile.svelte';
   import PhaseBar from './PhaseBar.svelte';
+  import Picture from './Picture.svelte';
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
   import TerrainReminder from './TerrainReminder.svelte';
@@ -206,6 +209,17 @@
   const filled = (c: Combatant) => (c.hp !== null && c.maxHp ? Math.round((c.hp / c.maxHp) * PERCENT) : 0);
 </script>
 
+<!-- An NPC's own picture, else its monster's; the icon speaks of the monster, not of the name it goes by here. -->
+{#snippet picture(c: Combatant)}
+  {@const monster = c.monsterId ? find(c.monsterId) : undefined}
+  <Picture
+    picture={c.picture ?? monsterPictures.of(c.monsterId)}
+    icon={monsterIcon(monster?.name ?? c.name, monster?.kind ?? '')}
+    player={c.kind === 'player' ? c.name : undefined}
+    down={isDown(c)}
+  />
+{/snippet}
+
 {#snippet terrainLines(index: number)}
   {#each terrainAt(index) as terrain (terrain.id)}
     <li class="terrain" class:up={fight?.reminders.includes(terrain.id)}>
@@ -257,6 +271,7 @@
                 onclick={() => (looking = i === fight.turn ? null : c.key)}
               >
                 <b class="init">{c.initiative ?? '–'}</b>
+                {@render picture(c)}
                 <span class="who">
                   <span class="name">{c.name}</span>
                   {#if down}
@@ -321,6 +336,7 @@
               turn: `${shown.key} ${fight.round} ${fight.turn} ${phase}`,
             }}
           >
+            {#snippet face()}{@render picture(shown)}{/snippet}
             {#snippet head()}
               <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
             {/snippet}
@@ -379,7 +395,12 @@
               {locale}
               units={dmSettings.current.units}
               dice={dmSettings.current.dice}
-            />
+            >
+              {#snippet face()}
+                {@const kind = find(monster.id) ?? monster}
+                <Picture picture={monsterPictures.of(kind.id)} icon={monsterIcon(kind.name, kind.kind)} />
+              {/snippet}
+            </StatBlock>
           </section>
         {/each}
       {/if}
@@ -408,6 +429,7 @@
                   aria-pressed={c.key === shown.key}
                   onclick={() => (looking = c.key === current.key ? null : c.key)}
                 >
+                  {@render picture(c)}
                   <span class="who">
                     <span class="name">{c.name}</span>
                     <small>{npcSub(c)}</small>
@@ -554,7 +576,7 @@
 
   .row {
     display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    grid-template-columns: 2.25rem auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem;
     width: 100%;
@@ -721,6 +743,10 @@
     font-weight: 700;
   }
 
+  .main :global(.face) {
+    margin-top: 0.25rem;
+  }
+
   /* The conditions under the hit points: what the creature is like right now, in one place. */
   .conds {
     margin-top: 0.5rem;
@@ -783,7 +809,37 @@
   }
 
   .row.npc {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .order,
+  .npcs {
+    container: rows / inline-size;
+  }
+
+  /* A narrow order (small laptops, iPads): the hit points go under the name, which needs the room more. */
+  @container rows (width < 17rem) {
+    .row {
+      --pic: 2rem;
+
+      grid-template-columns: 1.75rem auto minmax(0, 1fr);
+      gap: 0 0.5rem;
+    }
+
+    .row.npc {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .row > :global(:not(.who, .hp)) {
+      grid-row: 1 / span 2;
+    }
+
+    .row .hp {
+      display: flex;
+      grid-column: -2;
+      align-items: center;
+      gap: 0.5rem;
+    }
   }
 
   .player {

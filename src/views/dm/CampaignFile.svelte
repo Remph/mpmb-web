@@ -11,6 +11,7 @@
   import { fileName, fileText, readFile, type LoadedFile } from '../../dm/file.ts';
   import { readFoundry } from '../../dm/foundry.ts';
   import type { Monster } from '../../dm/monster.ts';
+  import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { isAbout } from '../../dm/session.ts';
@@ -43,7 +44,7 @@
     // A tap on a button leaves the cursor in the box on an iPad: what was just typed belongs in the file too.
     typing.flush();
     if (!campaign) return;
-    const text = fileText(campaign, encounters.list, encounters.sessions, ownMonsters.list);
+    const text = fileText(campaign, encounters.list, encounters.sessions, ownMonsters.list, monsterPictures.all);
     download(new Blob([text], { type: 'application/json' }), fileName(campaign.name));
   }
 
@@ -72,6 +73,7 @@
       loaded.campaign || loaded.encounters.length || loaded.sessions.length || loaded.party?.length
         ? await encounters.addFile(loaded)
         : true,
+      Object.keys(loaded.pictures).length ? await monsterPictures.set(loaded.pictures) : true,
     ].every(Boolean);
     const sessions = loaded.sessions.filter((session) => !isAbout(session)).length;
     const what = [

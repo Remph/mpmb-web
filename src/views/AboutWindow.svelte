@@ -7,6 +7,7 @@
 <script lang="ts">
   import { fill } from '../i18n.ts';
   import type { Texts } from '../i18n.ts';
+  import { ICON_ARTISTS, ICON_LICENCE, ICON_SOURCE } from '../dm/icon-artists.ts';
   import { MPMB_DOWNLOAD, MPMB_PATREON } from '../mpmb-links.ts';
   import Modal from '../popups/Modal.svelte';
   import { privacyUrl } from '../privacy.ts';
@@ -44,6 +45,11 @@
   <!-- creditsMpmb already says "not made or endorsed by MPMB"; the start page's own notice stays as it is. -->
   <p>{t.creditsMpmb}</p>
   <p>{t.creditsSrd}</p>
+  <p class="icons">
+    {t.creditsIcons}
+    <a href={ICON_SOURCE} target="_blank" rel="noopener">game-icons.net</a>: {ICON_ARTISTS.join(', ')}.
+    <a href={ICON_LICENCE} target="_blank" rel="noopener">CC BY 3.0</a>
+  </p>
 
   <ul class="links">
     <li><a href={MPMB_DOWNLOAD} target="_blank" rel="noopener">{t.aboutGetPdf}</a></li>
@@ -88,6 +94,15 @@
 
   .thanks h3 {
     margin-top: 0.5rem;
+    color: var(--accent);
+  }
+
+  .icons a {
+    /* A line of text high to look at, a finger high to tap. */
+    display: inline-block;
+    min-width: var(--tap);
+    margin: -0.75rem 0;
+    padding: 0.75rem 0;
     color: var(--accent);
   }
 
