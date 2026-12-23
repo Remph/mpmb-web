@@ -23,7 +23,7 @@ pnpm dlx knip       # code nothing uses (knip.json); not a check for every chang
 
 The browser tests need their browsers once: `pnpm exec playwright install firefox` and
 `pnpm exec playwright install --no-shell chromium`. All e2e commands use the same port, so run one after the other. For
-both browsers use `pnpm e2e:both`: about 14 minutes where the two commands one after the other take about 20 (4 processors).
+both browsers use `pnpm e2e:both`: about 15 minutes where the two commands one after the other take about 20 (4 processors).
 On a machine with fewer than 4, or one that is busy with other work, run them one after the other. The deploy runs both.
 
 ### Slow mode
