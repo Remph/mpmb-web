@@ -33,11 +33,9 @@
 </section>
 
 <style>
+  /* The step's title page: large on the bare ground, over the step's own card. */
   .card {
-    padding: 1rem 1.25rem;
-    border-radius: 0.75rem;
-    background: var(--accent-soft);
-    color: var(--ink);
+    padding: 0.5rem 0.25rem 0.75rem 1.25rem;
   }
 
   .eyebrow {
@@ -49,9 +47,10 @@
 
   h2 {
     margin: 0.125rem 0 0;
-    font-size: 1.375rem;
+    font-size: 2.25rem;
     font-weight: 800;
-    line-height: 1.2;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
   }
 
   /* The step's title gets the focus after Back or Next; the ring would only flash over the card. */
@@ -84,7 +83,11 @@
 
   @media (max-width: 699px) {
     .card {
-      padding: 0.875rem 1rem;
+      padding: 0.25rem 0.25rem 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.75rem;
     }
 
     .eyebrow {

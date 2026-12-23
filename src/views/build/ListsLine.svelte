@@ -42,9 +42,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 0.5rem;
-    padding: 0.375rem 0.5rem 0.375rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    padding: 0 0.25rem 0 1.25rem;
   }
 
   p {

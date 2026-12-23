@@ -351,7 +351,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -434,8 +434,6 @@
   }
 
   .weapons {
-    display: grid;
-    gap: 0.375rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -447,14 +445,12 @@
     gap: 0.75rem;
     align-items: center;
     min-height: 56px;
-    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
+    padding: 0.25rem 0;
+    border-top: 1px solid var(--line);
   }
 
   .weapon.empty {
     grid-template-columns: 1.75rem minmax(0, 1fr);
-    border-color: transparent;
   }
 
   .n {

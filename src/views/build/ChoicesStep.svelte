@@ -20,9 +20,11 @@
     disabled: boolean;
     pick: (field: string, answer: string) => Promise<void>;
     t: Texts;
+    /** In the guide for new players: its card above has the step's title already. */
+    guided?: boolean;
   }
 
-  let { info, wanted, disabled, pick, t }: Props = $props();
+  let { info, wanted, disabled, pick, t, guided = false }: Props = $props();
 
   /** From this many options a search field helps (weapon masteries: about 50). */
   const SEARCH_FROM = 12;
@@ -131,7 +133,7 @@
 
 <div class="split">
   <section class="card">
-    <h2>{t.buildChoices}</h2>
+    {#if !guided}<h2>{t.buildChoices}</h2>{/if}
     <p class="line">{t.buildChoicesLine}</p>
     {#each groups as group, g (g)}
       <p class="group">{group.owner}</p>
@@ -187,7 +189,7 @@
             <li>
               <button
                 type="button"
-                class="option"
+                class="option option-row"
                 class:chosen={option.chosen}
                 class:many={selected.many}
                 aria-pressed={option.chosen}
@@ -258,7 +260,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 
@@ -363,8 +365,6 @@
   }
 
   ul {
-    display: grid;
-    gap: 0.375rem;
     margin: 0.75rem 0 0;
     padding: 0;
     list-style: none;
@@ -378,7 +378,7 @@
   li {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.375rem;
+    border-bottom: 1px solid var(--line);
   }
 
   .option {
@@ -387,19 +387,13 @@
     align-items: center;
     gap: 0.75rem;
     min-width: 0;
-    min-height: 48px;
-    padding: 0.375rem 0.75rem;
-    text-align: left;
-  }
-
-  .option.chosen {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+    /* The line is the whole row's (li), under the arrow too. */
+    border-bottom: 0;
   }
 
   .option[aria-busy='true'] {
-    border-style: dashed;
-    border-color: var(--accent);
+    outline: 1px dashed var(--accent);
+    outline-offset: -1px;
   }
 
   /* A round mark where one is chosen, a square one where several are: as radio buttons and checkboxes. */
@@ -451,10 +445,11 @@
     place-items: center;
     width: var(--tap);
     padding: 0;
+    border: 0;
+    background: none;
   }
 
   .more[aria-expanded='true'] {
-    border-color: var(--accent);
     color: var(--accent);
   }
 

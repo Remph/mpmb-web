@@ -171,7 +171,7 @@
 <section class="card classes">
   <header class="head">
     <div>
-      <h2>{t.buildClassTitle}</h2>
+      {#if !guided}<h2>{t.buildClassTitle}</h2>{/if}
       <p>
         {[
           level ? fill(t.buildLevel, { level }) : t.buildNoClass,
@@ -335,7 +335,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 

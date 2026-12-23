@@ -18,9 +18,11 @@
     disabled: boolean;
     change: (steps: Step[]) => void;
     t: Texts;
+    /** In the guide for new players: its card above has the step's title already. */
+    guided?: boolean;
   }
 
-  let { info, disabled, change, t }: Props = $props();
+  let { info, disabled, change, t, guided = false }: Props = $props();
 
   const origins = $derived(info.origins);
   const current = $derived(origins.race);
@@ -63,6 +65,7 @@
 
 <CatalogStep
   title={t.buildSpecies}
+  {guided}
   line={fill(t.buildCatalogLine, { count: origins.species.length })}
   searchLabel={t.buildSearchSpecies}
   {items}

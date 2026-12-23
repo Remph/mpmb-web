@@ -34,7 +34,7 @@
       <li>
         <button
           type="button"
-          class:on={option.value === current}
+          class="option-row"
           aria-pressed={option.value === current}
           onclick={() => onpick(option.value)}
         >
@@ -65,8 +65,6 @@
   }
 
   ul {
-    display: grid;
-    gap: 0.375rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -76,16 +74,6 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    width: 100%;
-    min-height: 56px;
-    padding: 0.375rem 0.75rem;
-    border-radius: 0.625rem;
-    text-align: left;
-  }
-
-  button.on {
-    border-color: var(--accent);
-    background: var(--accent-soft);
   }
 
   .text {

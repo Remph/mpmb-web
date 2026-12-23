@@ -53,7 +53,10 @@
     change: (steps: Step[]) => void;
     setScores: (changes: ScoreChange[]) => Promise<void>;
     t: Texts;
-    /** In the guide for new players: the feats & level-ups column hides while it adds nothing. */
+    /**
+     * In the guide for new players: the feats & level-ups column hides while it adds nothing,
+     * and its card above has the step's title already.
+     */
     guided?: boolean;
   }
 
@@ -213,7 +216,7 @@
 <section class="card">
   <header class="head">
     <div>
-      <h2>{t.buildAbilities}</h2>
+      {#if !guided}<h2>{t.buildAbilities}</h2>{/if}
       <p>
         {t.buildScoresLine}{#if method === 'points' && used !== null}{' · '}<span class:over={used > POINT_BUDGET}>
             {used > POINT_BUDGET
@@ -442,7 +445,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
   }
 

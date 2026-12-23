@@ -162,6 +162,8 @@
     openSkillPicks(skillChoices(fields, readSkillSources(fields))) + openLangToolPicks(fields),
   );
   const filled = (names: string[]) => names.map((n) => valueOf(fields, n)).filter(Boolean);
+  /** Spells step picks not on the spell sheet yet: the player left the step before "Update spell sheet". */
+  const unsent = $derived(unsentFor(open.meta.id, open.meta.updated)?.changes ?? 0);
   const summaries = $derived<Record<BuildStep, string>>({
     class: info?.known.length
       ? info.known
@@ -187,20 +189,22 @@
         : t.buildChoicesDone,
     // The sources on the spell sheet ("Wizard · Magic Initiate"); the step itself reads MPMB's dialogs.
     // A trailing " Spells" goes: https://regex101.com/?regex=%5Cs%2BSpells%24&testString=Wizard%20Spells
-    spells:
-      readSpells(fields)
-        .map((source) => source.title.replace(/\s+Spells$/, ''))
-        .join(' · ') || t.buildNone,
+    spells: unsent
+      ? counted(t.buildSpellsUnsentOne, t.buildSpellsUnsent, unsent)
+      : readSpells(fields)
+          .map((source) => source.title.replace(/\s+Spells$/, ''))
+          .join(' · ') || t.buildNone,
     modifiers: modifiersSet ? fill(t.buildModSetCount, { n: String(modifiersSet) }) : t.buildNone,
   });
-  /** Spells step picks not on the spell sheet yet: the player left the step before "Update spell sheet". */
-  const unsent = $derived(unsentFor(open.meta.id, open.meta.updated)?.changes ?? 0);
-  /** Shown as a badge on the step: what still waits for the player. */
+  /** What still waits for the player: the step's line is red, and says it. */
   const badges = $derived<Partial<Record<BuildStep, number>>>({
     skills: skillsOpen,
     choices: openChoices,
     spells: unsent,
   });
+  /** What a step's station on the trail says. */
+  type Station = 'full' | 'open' | 'empty';
+  const waiting = (key: string) => Object.entries(badges).some(([step, count]) => step === key && count > 0);
   const stepTitles = $derived<Record<BuildStep, string>>({
     class: t.buildClassTitle,
     species: t.buildSpecies,
@@ -384,7 +388,7 @@
     const skillsAt = gSteps.indexOf('skills');
     const wait =
       said && skillsOpen && gIndex < skillsAt
-        ? counted(t.guideSkillsWaitOne, t.guideSkillsWait, skillsOpen, { n: skillsAt + 1 })
+        ? counted(t.guideSkillsWaitOne, t.guideSkillsWait, skillsOpen, { step: guideTitles.skills })
         : '';
     return [said, wait].filter(Boolean).join(' ');
   });
@@ -499,45 +503,41 @@
   {/if}
 </TopBar>
 
+<!--
+  One step: what it holds large under its small name, and a station of the trail that says done, open or nothing yet.
+  A step that holds nothing has it the other way round: on a new character "Not chosen yet" ten times would drown the
+  names. So has a done one ("Feats: None", which is a fine answer): its station is full, its name stays large.
+-->
+{#snippet station(name: string, holds: string, state: Station, on: boolean, pick: () => void)}
+  <li>
+    <button type="button" class="step" class:on aria-current={on ? 'step' : undefined} onclick={pick}>
+      <span class="dot {state}" aria-hidden="true"></span>
+      <span class="t">
+        {#if state === 'empty' || !notChosen(holds)}
+          <b>{name}</b>{#if holds}<small>{holds}</small>{/if}
+        {:else}
+          <small>{name}</small><b class={state}>{holds}</b>
+        {/if}
+      </span>
+      {#if guided && state === 'full'}<span class="sr">✓</span>{/if}
+    </button>
+  </li>
+{/snippet}
+
 {#snippet stepList()}
-  <ol>
-    {#each BUILD_STEPS as key, i (key)}
-      <li>
-        <button
-          type="button"
-          class="step"
-          class:on={step === key}
-          aria-current={step === key ? 'step' : undefined}
-          onclick={() => go(key)}
-        >
-          <span class="n">{i + 1}</span>
-          <span class="t"><b>{stepTitles[key]}</b><small>{summaries[key]}</small></span>
-          {#if badges[key]}<span class="badge" aria-hidden="true">{badges[key]}</span>{/if}
-        </button>
-      </li>
+  <ol class="stations">
+    {#each BUILD_STEPS as key (key)}
+      {@const state = waiting(key) ? 'open' : notChosen(summaries[key]) ? 'full' : 'empty'}
+      {@render station(stepTitles[key], summaries[key], state, step === key, () => go(key))}
     {/each}
   </ol>
 {/snippet}
 
-<!-- The guide's steps: a tick for each one that is done, what it holds so far, no red counts (the line says them). -->
 {#snippet guideList()}
-  <ol aria-label={t.guideSteps}>
-    {#each gSteps as key, i (key)}
-      {@const done = key !== gStep && key !== 'ready' && isDone(key)}
-      <li>
-        <button
-          type="button"
-          class="step"
-          class:on={gStep === key}
-          aria-current={gStep === key ? 'step' : undefined}
-          onclick={() => void goGuide(key)}
-        >
-          <span class="n" class:ticked={done}>{done ? '✓' : i + 1}</span>
-          <span class="t">
-            <b>{guideTitles[key]}</b>{#if guideSummaries[key]}<small>{guideSummaries[key]}</small>{/if}
-          </span>
-        </button>
-      </li>
+  <ol class="stations" aria-label={t.guideSteps}>
+    {#each gSteps as key (key)}
+      {@const state = waiting(key) ? 'open' : key !== 'ready' && isDone(key) ? 'full' : 'empty'}
+      {@render station(guideTitles[key], guideSummaries[key], state, gStep === key, () => void goGuide(key))}
     {/each}
   </ol>
 {/snippet}
@@ -656,9 +656,9 @@
         {t}
       />
     {:else if place === 'species'}
-      <SpeciesStep {info} {disabled} {change} {t} />
+      <SpeciesStep {info} {disabled} {change} guided={!!guided} {t} />
     {:else if place === 'background'}
-      <BackgroundStep {info} {disabled} {change} {t} />
+      <BackgroundStep {info} {disabled} {change} guided={!!guided} {t} />
     {:else if place === 'abilities'}
       <AbilitiesStep
         {info}
@@ -671,7 +671,7 @@
     {:else if place === 'skills'}
       <SkillsStep {info} {fields} {disabled} {change} {t} />
     {:else if place === 'feats'}
-      <FeatsStep {info} {fields} {disabled} {change} {t} />
+      <FeatsStep {info} {fields} {disabled} {change} guided={!!guided} {t} />
     {:else if place === 'gear'}
       {#if guided}
         <StartingKit
@@ -690,7 +690,7 @@
       {/if}
       <GearStep {info} {fields} {disabled} {change} onsetup={(row, set) => void session.setAttackSetup(row, set)} {t} />
     {:else if place === 'choices'}
-      <ChoicesStep {info} wanted={choice} {disabled} {pick} {t} />
+      <ChoicesStep {info} wanted={choice} {disabled} {pick} guided={!!guided} {t} />
     {:else if place === 'spells'}
       <SpellsStep
         load={() => session.spellsInfo()}
@@ -702,6 +702,7 @@
         characterId={open.meta.id}
         updated={open.meta.updated}
         {disabled}
+        guided={!!guided}
         {t}
       />
     {:else}
@@ -795,59 +796,83 @@
 
   ol {
     display: grid;
-    gap: 0.375rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  /* The trail: a line through the stations, from the first one's middle to the last one's. */
+  .stations li {
+    position: relative;
+  }
+
+  .stations li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(1rem - 1px);
+    width: 2px;
+    background: color-mix(in srgb, var(--accent) 45%, var(--line));
+    pointer-events: none;
+  }
+
+  .stations li:first-child::before {
+    top: 50%;
+  }
+
+  .stations li:last-child::before {
+    bottom: 50%;
+  }
+
+  /* The character so far: what was chosen is large, the step's name stands small above it. */
   .step {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     width: 100%;
     min-height: 56px;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.75rem;
+    padding: 0.375rem 0.75rem 0.375rem 0.5625rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
     text-align: left;
   }
 
-  /* The step you are on: the whole box in the accent, no stripe down one side. */
-  .step.on {
-    border-color: var(--accent);
+  .step.on,
+  .step.on:hover {
     background: var(--accent-soft);
   }
 
-  .n {
-    display: grid;
+  /* Full is done, an empty ring still waits: red for picks to make. In front of the line, so the ring stays empty. */
+  .dot {
+    position: relative;
+    z-index: 1;
     flex: none;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid var(--accent);
     border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: 0.875rem;
-    font-weight: 700;
+    background: var(--ground, var(--paper));
   }
 
-  .badge {
-    display: grid;
-    flex: none;
-    place-items: center;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    padding: 0 0.375rem;
-    border-radius: 0.75rem;
-    background: var(--danger);
-    color: var(--surface);
-    font-size: 0.8125rem;
-    font-weight: 700;
-  }
-
-  .step.on .n {
+  .dot.full {
     background: var(--accent);
-    color: var(--on-accent);
+  }
+
+  .dot.open {
+    border-color: var(--danger);
+  }
+
+  .dot.empty {
+    border-color: var(--ink-muted);
+  }
+
+  /* Where you are: a second ring around the station. */
+  .step.on .dot {
+    box-shadow:
+      0 0 0 3px var(--accent-soft),
+      0 0 0 5px var(--accent);
   }
 
   .t {
@@ -858,11 +883,37 @@
   }
 
   .t small {
-    overflow: hidden;
     color: var(--ink-muted);
     font-size: 0.875rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+
+  /* Two lines tell what a step holds; a fighter's five weapons would push the last steps off the screen. */
+  .t b {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .step.on .t > * {
+    color: var(--accent);
+  }
+
+  .t b.open,
+  .step.on .t b.open {
+    color: var(--danger);
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   /* "Done" is the screen's main way out: a link that looks like the primary button. */
@@ -901,12 +952,6 @@
     color: var(--accent);
   }
 
-  /* A done step of the guide: a tick in the step's circle. */
-  .n.ticked {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
   /* The suggestion next to the tip: a second choice, outlined; the step's own buttons stay the filled ones. */
   .suggest {
     border-color: var(--accent);
@@ -928,10 +973,6 @@
   @media (max-width: 1099px) {
     .build {
       grid-template-columns: 220px minmax(0, 1fr);
-    }
-
-    .t small {
-      white-space: normal;
     }
   }
 
@@ -1052,9 +1093,9 @@
     background: var(--accent);
   }
 
-  /* The steps as a sheet: the same rows as the laptop's list, tapped to go there. */
-  .sheet-steps ol {
-    gap: 0.25rem;
+  /* The empty stations are as light as the window they stand in. */
+  .sheet-steps {
+    --ground: var(--surface);
   }
 
   /* The way on: back to playing on the left, the next step on the right, both a full thumb wide. */

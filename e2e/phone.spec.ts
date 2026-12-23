@@ -107,7 +107,7 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
     .click();
   await picker.getByRole('button', { name: /of 10/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Steps' });
-  await expect(sheet.getByRole('button', { name: /^1 Class & level/ })).toContainText('Wizard 1');
+  await expect(sheet.getByRole('button', { name: /^Class & level/ })).toContainText('Wizard 1');
   await checkPhoneView(page, 'Steps sheet');
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
