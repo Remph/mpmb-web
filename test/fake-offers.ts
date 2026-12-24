@@ -65,6 +65,10 @@ export class FakeOffers {
     return this.host.campaign(campaign)?.gm === player;
   }
 
+  private plays(campaign: number, player: number): boolean {
+    return Boolean(this.host.campaign(campaign)?.players.includes(player));
+  }
+
   route(method: string, path: string, player: number, input: Record<string, unknown>): Answer {
     if (path === '/offers' && method === 'GET') return answer(OK, { offers: this.listFor(player) });
     if (path === '/offers' && method === 'POST') return this.make(player, input);
@@ -94,7 +98,8 @@ export class FakeOffers {
       .filter(
         (offer) =>
           this.leads(offer.campaign, player) ||
-          offer.replies.some((reply) => reply.player === this.host.nameOf(player)),
+          (this.plays(offer.campaign, player) &&
+            offer.replies.some((reply) => reply.player === this.host.nameOf(player))),
       )
       .map((offer) => structuredClone(offer));
   }
@@ -114,6 +119,8 @@ export class FakeOffers {
     if (input.request !== undefined && known) return answer(OK, structuredClone(known));
     const open = this.offers.filter((offer) => offer.campaign === campaign && DECIDABLE.includes(offer.state));
     if (open.length >= OFFER_LIMITS.open) return refuse(CONFLICT, 'too many offers');
+    const won = this.offers.filter((offer) => offer.campaign === campaign && offer.state === 'won');
+    if (won.length >= OFFER_LIMITS.won) return refuse(CONFLICT, 'too many offers');
     const offer: Offer = {
       id: this.offers.length + 1,
       campaign,
@@ -186,6 +193,9 @@ export class FakeOffers {
     const place = typeof input.place === 'string' ? input.place.trim() : '';
     if (!place || place.length > LAGER_LIMITS.place) return refuse(BAD_REQUEST, 'bad place');
     if (offer.state !== 'won' || offer.winner !== this.host.nameOf(player)) return refuse(CONFLICT, 'not yours');
+    if (!this.plays(offer.campaign, player) && !this.leads(offer.campaign, player)) {
+      return refuse(CONFLICT, 'not yours');
+    }
     Object.assign(offer, { state: 'taken', updated: this.host.clock() });
     this.took = { place, name: typeof input.name === 'string' && input.name.trim() ? input.name.trim() : offer.name };
     return null;

@@ -145,6 +145,17 @@ export function bearer(req: IncomingMessage): string | null {
   return header.startsWith(prefix) ? header.slice(prefix.length).trim() || null : null;
 }
 
+/** What BEHIND_PROXY may say for "no". */
+const NO: readonly string[] = ['0', 'no', 'false', 'off'];
+
+/**
+ * Whether a web server in front of the service passes the caller's address on: yes, unless BEHIND_PROXY says no. A
+ * wrong "no" would count all players as one address (the web server's), so it takes an explicit one.
+ */
+export function behindProxyOf(env: Readonly<Record<string, string | undefined>>): boolean {
+  return !NO.includes((env.BEHIND_PROXY ?? '').trim().toLowerCase());
+}
+
 /**
  * The caller's address. Passenger sits behind the webspace's web server, which passes the browser's address on
  * in X-Forwarded-For; the last entry is the one that server added (earlier ones the browser could fake).
@@ -153,9 +164,12 @@ export function bearer(req: IncomingMessage): string | null {
  * code still got "wait", an 81-character header still counted, and a phone on mobile data was counted apart from
  * the PC. So Plesk's nginx appends the real address, and the last entry is it. A hosting change (another proxy in
  * front, nginx off, a new webspace) must check this again: if a caller's own header reached the service unchanged,
- * every made-up address would get fresh tries. The admin page's overall ceiling (attempts.ts) still holds then.
+ * every made-up address would get fresh tries. The overall ceilings (attempts.ts) still hold then.
+ *
+ * `behindProxy` false (behindProxyOf) leaves the header out: the address is the connection's own.
  */
-export function addressOf(req: IncomingMessage): string {
+export function addressOf(req: IncomingMessage, behindProxy: boolean): string {
+  if (!behindProxy) return req.socket.remoteAddress ?? 'unknown';
   const forwarded = String(req.headers['x-forwarded-for'] ?? '')
     .split(',')
     .map((part) => part.trim())

@@ -4,10 +4,19 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_OVERALL, LONGEST_WINDOW_MS, MAX_FAILURES, WINDOW_MS } from './attempts.ts';
+import {
+  ADMIN_OVERALL,
+  LONGEST_WINDOW_MS,
+  MAX_FAILURES,
+  SIGN_IN_ALL_KEY,
+  SIGN_IN_OVERALL,
+  WIDE_NETWORK,
+  WINDOW_MS,
+} from './attempts.ts';
 import { CODE_WORDS } from './codes.ts';
 import { service, SWEEP_EVERY_MS } from './app.ts';
 import { connect, migrate, type Db } from './db.ts';
+import { REQUESTS_MAX } from './lager.ts';
 import { CAPS, LEASE_MS, META_LIMIT } from './sync.ts';
 
 const env = process.env;
@@ -62,6 +71,8 @@ let db: Db;
 let server: Server;
 let base: string;
 let now = START;
+/** Runs before each of the service's transactions starts: a test can let another request in first. */
+let beforeTransaction: () => Promise<void> = () => Promise.resolve();
 
 interface Answer {
   status: number;
@@ -147,6 +158,17 @@ async function signIn(code: string, device: string): Promise<string> {
   return body.token as string;
 }
 
+/** The addresses and networks with a count of their own (everyone's together left out), in order. */
+async function countedAddresses(): Promise<string[]> {
+  const rows = await db.rows<{ address: string }>('SELECT address FROM attempts WHERE address <> ?', [SIGN_IN_ALL_KEY]);
+  // Sorted here: MySQL and MariaDB order ":" differently.
+  return rows.map((row) => row.address).sort();
+}
+
+/** Sets a count as if that many tries had been made just now. */
+const counted = (key: string, failures: number) =>
+  db.change('REPLACE INTO attempts (address, failures, since) VALUES (?, ?, ?)', [key, failures, now]);
+
 const save = (token: string, version: number, data: string, id = ID) =>
   call('PUT', `/characters/${id}`, { version, meta: { name: 'Paladin' }, data }, token);
 
@@ -161,12 +183,20 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
 
   beforeEach(async () => {
     now = START;
+    beforeTransaction = () => Promise.resolve();
     // A clean database each time, and a new service whose migration builds the tables again on its first request.
     // One statement, children before the tables they point to (the pool's connections don't share settings).
     await db.change(`DROP TABLE IF EXISTS ${TABLES.join(', ')}`);
+    const watched: Db = {
+      ...db,
+      transaction: async (work) => {
+        await beforeTransaction();
+        return db.transaction(work);
+      },
+    };
     const { handle } = service(
       { ...settings, ADMIN_PASSWORD: ADMIN, ALLOWED_ORIGINS: APP_ORIGIN, APP_URL: `${APP_ORIGIN}/mpmb` },
-      db,
+      watched,
       () => now,
     );
     server = createServer((req, res) => void handle(req, res));
@@ -255,8 +285,7 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     await inTurn(MAX_FAILURES, () => loginFrom(WRONG, long));
     expect(await loginFrom(code, long)).toBe(TOO_MANY);
     // Cut to the column's length: the key it was counted under.
-    const rows = await db.rows<{ address: string }>('SELECT address FROM attempts');
-    expect(rows.map((row) => row.address.length)).toEqual([80]);
+    expect((await countedAddresses()).map((address) => address.length)).toEqual([80]);
   });
 
   it('forgets the address of a wrong code once its count can no longer matter', async () => {
@@ -265,13 +294,59 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     // Within the hour the count stays, so the lock-out still works.
     now += WINDOW_MS;
     expect(await loginFrom(WRONG, '203.0.113.21')).toBe(UNAUTHORIZED);
-    const kept = await db.rows<{ address: string }>('SELECT address FROM attempts ORDER BY address');
-    expect(kept.map((row) => row.address)).toEqual(['login:203.0.113.20', 'login:203.0.113.21']);
+    expect(await countedAddresses()).toEqual(['login:203.0.113.20', 'login:203.0.113.21']);
     // Past the longest window and the next sweep, the next request deletes both old counts.
     now += LONGEST_WINDOW_MS + SWEEP_EVERY_MS;
     expect(await loginFrom(WRONG, '203.0.113.22')).toBe(UNAUTHORIZED);
-    const left = await db.rows<{ address: string }>('SELECT address FROM attempts');
-    expect(left.map((row) => row.address)).toEqual(['login:203.0.113.22']);
+    expect(await countedAddresses()).toEqual(['login:203.0.113.22']);
+  });
+
+  it('counts an IPv6 caller by the network, not by the single address', async () => {
+    const code = await addPlayer('Aria');
+    await inTurn(MAX_FAILURES, (index) => loginFrom(WRONG, `2001:db8:1:2::${index}`));
+    expect(await loginFrom(code, '2001:db8:1:2:ffff::1')).toBe(TOO_MANY);
+    // The network next door still has its tries, and its right code forgets its own count only.
+    expect(await loginFrom(WRONG, '2001:db8:1:3::1')).toBe(UNAUTHORIZED);
+    expect(await loginFrom(code, '2001:db8:1:3::2')).toBe(OK);
+    expect(await countedAddresses()).toEqual(['login:2001:db8:1:2::/64', 'login:2001:db8:1::/48'].sort());
+    // An IPv4 address is the same one when it is written as IPv6.
+    await inTurn(MAX_FAILURES, () => loginFrom(WRONG, '::ffff:203.0.113.7'));
+    expect(await loginFrom(code, '203.0.113.7')).toBe(TOO_MANY);
+    expect(await loginFrom(code, '::ffff:203.0.113.8')).toBe(OK);
+  });
+
+  it('has a limit for a wide IPv6 network and one for everyone, each out of a single caller’s reach', async () => {
+    const code = await addPlayer('Aria');
+    expect(WIDE_NETWORK.max).toBeGreaterThan(MAX_FAILURES);
+    expect(SIGN_IN_OVERALL.max).toBeGreaterThanOrEqual(WIDE_NETWORK.max * MAX_FAILURES);
+    await counted('login:2001:db8:1::/48', WIDE_NETWORK.max);
+    expect(await loginFrom(code, '2001:db8:1:9::1')).toBe(TOO_MANY);
+    expect(await loginFrom(code, '2001:db8:2:9::1')).toBe(OK);
+    // The last one before everyone waits, then the first that does; it leaves no count of its own.
+    await counted(SIGN_IN_ALL_KEY, SIGN_IN_OVERALL.max - 1);
+    expect(await loginFrom(code, '203.0.113.30')).toBe(OK);
+    expect(await loginFrom(code, '203.0.113.31')).toBe(TOO_MANY);
+    expect(await countedAddresses()).not.toContain('login:203.0.113.31');
+    now += SIGN_IN_OVERALL.windowMs;
+    expect(await loginFrom(code, '203.0.113.31')).toBe(OK);
+  });
+
+  it('keeps the newest request ids of the Lager', async () => {
+    await call('GET', '/characters');
+    const extra = 5;
+    // Ids 1 … REQUESTS_MAX + extra, one a millisecond.
+    await db.change(
+      `INSERT INTO lager_requests (id, at) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+       SELECT CONCAT('r-', (a.i - 1) * 1000 + b.i), (a.i - 1) * 1000 + b.i FROM n a JOIN n b
+       WHERE (a.i - 1) * 1000 + b.i <= ?`,
+      [REQUESTS_MAX + extra],
+    );
+    now += SWEEP_EVERY_MS;
+    await call('GET', '/characters');
+    const [left] = await db.rows<{ n: number; first: number }>(
+      'SELECT COUNT(*) AS n, MIN(at) AS first FROM lager_requests',
+    );
+    expect([Number(left?.n), Number(left?.first)]).toEqual([REQUESTS_MAX, extra + 1]);
   });
 
   it('checks no more than the allowed codes from a burst sent at the same moment', async () => {
@@ -339,7 +414,7 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     expect(full.status).toBe(FORBIDDEN);
     expect(full.body).toEqual({ error: 'too many devices', max: CAPS.devices });
     // A right code that hit the cap still clears the address's wrong tries.
-    expect(await db.rows('SELECT * FROM attempts')).toEqual([]);
+    expect(await countedAddresses()).toEqual([]);
   });
 
   it('keeps each player under the cap for megabytes', async () => {
@@ -532,6 +607,28 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     const again = await signIn(code, 'Laptop');
     expect((await call('GET', '/characters', undefined, again)).body.characters).toHaveLength(1);
   });
+
+  it.each(['a new code from the admin', 'a new invite link, opened'])(
+    'signs a device in only for the code the player has now: %s comes between',
+    async (which) => {
+      const old = await addPlayer('Aria');
+      const id = between(await admin({ password: ADMIN, action: 'list' }), 'name="newCode" value="', '"');
+      const link = between(await admin({ password: ADMIN, newLink: id }), '#/join/', '<');
+      let code = '';
+      // The old code was checked and found right; before the device is added, the player gets another one.
+      beforeTransaction = async () => {
+        beforeTransaction = () => Promise.resolve();
+        code = which.startsWith('a new code')
+          ? codeOn(await admin({ password: ADMIN, newCodeConfirmed: id }))
+          : ((await call('POST', '/join', { invite: link, device: 'Phone' })).body.code as string);
+      };
+      const late = await call('POST', '/login', { code: old, device: 'Laptop' });
+      expect(late).toMatchObject({ status: UNAUTHORIZED, body: { error: 'wrong code' } });
+      const devices = await db.rows<{ name: string }>('SELECT name FROM devices');
+      expect(devices.map((device) => device.name)).toEqual(which.startsWith('a new code') ? [] : ['Phone']);
+      await signIn(code, 'Laptop');
+    },
+  );
 
   it('lets the admin’s code win when the link opens at the same moment', async () => {
     const link = await invite('Aria');

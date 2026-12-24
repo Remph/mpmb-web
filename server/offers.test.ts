@@ -308,6 +308,47 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     expect(JSON.stringify(preview.body)).not.toContain('Wren');
   });
 
+  it('reads the same names from a list entry with a picture, a very long name or odd values', async () => {
+    const { anna, bram, cora } = await table();
+    const long = 'Wren '.repeat(400);
+    const metas: Record<string, object> = {
+      a: { portrait: 'x'.repeat(100_000), name: 'Moss "the \\ Quiet" 🎲\nÄx', campaign: 1 },
+      b: { name: long, campaign: 1 },
+      c: { name: `${' '.repeat(600)}Pip` },
+      d: { name: 'Half a pair \ud83c' },
+      e: { name: { first: 'Not' }, campaign: 1 },
+      f: { name: null },
+      g: { nested: { name: 'Inside' } },
+      h: { name: 'Text campaign', campaign: '1' },
+      i: { name: 'Odd campaign', campaign: { id: 1 } },
+      j: { name: 'Elsewhere', campaign: 2 },
+      k: { name: 'Nowhere', campaign: 'none' },
+    };
+    await Promise.all(
+      Object.entries(metas).map(([id, meta]) => call('PUT', `/characters/${id}`, { version: 0, meta, data: '' }, bram)),
+    );
+    await call('PUT', '/characters/z', { version: 0, meta: { name: 'Ysolde' }, data: '' }, cora);
+    // What the app never writes, and no reader can open.
+    await db.change(
+      "INSERT INTO characters (player_id, id, version, meta, data, updated) SELECT id, 'x', 1, '{\"name\": \"Cut o', '', 0 FROM players WHERE name = 'Bram'",
+    );
+    const [led] = (await call('GET', '/campaigns', undefined, anna)).body.campaigns as {
+      characters: { name: string; player: string }[];
+    }[];
+    const names = led?.characters.filter(({ player: who }) => who === 'Bram').map(({ name }) => name);
+    expect(names?.sort()).toEqual(
+      [
+        'Moss "the \\ Quiet" 🎲\nÄx',
+        long.slice(0, 80),
+        'Pip',
+        'Half a pair \ud83c',
+        'Text campaign',
+        'Odd campaign',
+      ].sort(),
+    );
+    expect(led?.characters.at(-1)).toEqual({ name: 'Ysolde', player: 'Cora' });
+  });
+
   it('leaves a character without a choice in its player’s oldest campaign only', async () => {
     const { anna, bram } = await table();
     await db.change(
@@ -474,13 +515,90 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     expect((await list(anna)).find((entry) => entry.id === rolling.id)).toMatchObject({ state: 'won', winner: 'Bram' });
   });
 
-  it('keeps an item won by a player who left, for the game master to end', async () => {
+  it('keeps an item won by a player the admin removed, for the game master to end', async () => {
     const { anna } = await table();
     const { id } = (await offer(anna, { name: 'Wand of Web', to: 'Dana' })).body as unknown as Offer;
     await adminForm(new URLSearchParams({ removeConfirmed: String(await idOf('Dana')) }));
     expect(await list(anna)).toMatchObject([{ state: 'won', winner: null }]);
     expect((await decide(anna, id, { lager: true })).body).toMatchObject({ state: 'lager' });
     expect(await lagerItems(anna)).toHaveLength(1);
+  });
+
+  it('gives an item won by a player taken out of the campaign back to the game master', async () => {
+    const { anna, bram, cora } = await table();
+    // Bram also plays in a second campaign, where he has won something too.
+    await db.change(
+      "INSERT INTO campaigns (id, group_id, name, gm_player_id, created) SELECT 2, 1, 'Second', id, 0 FROM players WHERE name = 'Anna'",
+    );
+    await db.change(
+      "INSERT INTO campaign_players (campaign_id, player_id) SELECT 2, id FROM players WHERE name = 'Bram'",
+    );
+    const here = (await offer(anna, { name: 'Wand of Web', to: 'Bram' })).body as unknown as Offer;
+    const there = (await offer(anna, { campaign: 2, name: 'Rope', to: 'Bram' })).body as unknown as Offer;
+    const hers = (await offer(anna, { name: 'Cloak', to: 'Cora' })).body as unknown as Offer;
+    await seats(['Cora', 'Dana']);
+    expect((await list(bram)).map((entry) => entry.id)).toEqual([there.id]);
+    expect((await taken(bram, here.id, { place: 'Wren' })).status).toBe(CONFLICT);
+    expect(await lagerItems(anna)).toEqual([]);
+    // It stays in the game master's list until they end it, however long that takes.
+    now += OFFER_KEEP_MS + 1;
+    expect((await list(anna)).find((entry) => entry.id === here.id)).toMatchObject({ state: 'won', winner: null });
+    // Back in the campaign, Bram has no claim to it any more; what the others won is untouched.
+    await seats(['Bram', 'Cora', 'Dana']);
+    expect((await taken(bram, here.id, { place: 'Wren' })).status).toBe(CONFLICT);
+    expect((await decide(anna, here.id, { cancel: true })).body).toMatchObject({ state: 'cancelled' });
+    expect((await taken(bram, there.id, { place: 'Wren' })).status).toBe(OK);
+    expect((await taken(cora, hers.id, { place: 'Ysolde' })).status).toBe(OK);
+  });
+
+  it('lets a player who now leads the campaign keep what they won, but nobody without a seat in it', async () => {
+    const { anna, bram } = await table();
+    const { id } = (await offer(anna, { name: 'Wand of Web', to: 'Bram' })).body as unknown as Offer;
+    const form = new URLSearchParams({ savePlayers: '1', 'name-1': 'Ashfall', 'gm-1': String(await idOf('Bram')) });
+    form.append('players-1', String(await idOf('Cora')));
+    await adminForm(form);
+    expect(await list(bram)).toMatchObject([{ id, state: 'won', winner: 'Bram' }]);
+    // A seat gone without the admin page, as in a database from before a leaver's items went back.
+    await db.change('UPDATE campaigns SET gm_player_id = NULL WHERE id = 1');
+    expect(await list(bram)).toEqual([]);
+    expect((await taken(bram, id, { place: 'Wren' })).status).toBe(CONFLICT);
+    await db.change(
+      "INSERT INTO campaign_players (campaign_id, player_id) SELECT 1, id FROM players WHERE name = 'Bram'",
+    );
+    expect((await taken(bram, id, { place: 'Wren' })).status).toBe(OK);
+  });
+
+  it('deletes offers that ended a month ago, and never one that still runs', async () => {
+    const { anna } = await table();
+    const made = async (body: Record<string, unknown>) => ((await offer(anna, body)).body as unknown as Offer).id;
+    const ended = await made({ name: 'Wand of Web' });
+    await decide(anna, ended, { cancel: true });
+    const open = await made({ name: 'Rope' });
+    const won = await made({ name: 'Cloak', to: 'Bram' });
+    const ids = async () => (await db.rows<{ id: number }>('SELECT id FROM offers ORDER BY id')).map((row) => row.id);
+    const DAY = 24 * 60 * 60 * 1000;
+    now += 29 * DAY;
+    await list(anna);
+    expect(await ids()).toEqual([ended, open, won]);
+    now += 2 * DAY;
+    await list(anna);
+    expect(await ids()).toEqual([open, won]);
+    expect((await list(anna)).map((entry) => entry.id)).toEqual([open, won]);
+  });
+
+  it('refuses more won items than a campaign may leave lying', async () => {
+    const { anna } = await table();
+    const { id } = (await offer(anna, { name: 'Wand of Web', to: 'Bram' })).body as unknown as Offer;
+    await db.change(
+      `INSERT INTO offers (campaign_id, name, note, state, created, updated) VALUES ${Array.from(
+        { length: OFFER_LIMITS.won - 1 },
+        () => "(1, 'x', '', 'won', 0, 0)",
+      ).join(', ')}`,
+    );
+    expect((await offer(anna, { name: 'One too many', to: 'Bram' })).status).toBe(CONFLICT);
+    // Ending one makes room again.
+    expect((await decide(anna, id, { lager: true })).status).toBe(OK);
+    expect((await offer(anna, { name: 'Fits now', to: 'Bram' })).status).toBe(OK);
   });
 
   it('keeps ended offers in the list for an hour, running ones for good', async () => {

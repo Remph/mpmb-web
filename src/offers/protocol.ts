@@ -10,7 +10,7 @@ import type { Rarity } from '../lager/protocol.ts';
 /**
  * open: waiting for answers. contested: everyone answered and several want it; the game master picks or starts a
  * roll-off. rolling: those who want it roll a d20, the highest takes it. won: one player has it and puts it into a
- * character (then taken). lager: nobody wanted it, it is in the Lager. cancelled: the game master took it back.
+ * character (then taken); with no winner, they left the campaign and the game master ends it. lager: nobody wanted it, it is in the Lager. cancelled: the game master took it back.
  */
 export type OfferState = 'open' | 'contested' | 'rolling' | 'won' | 'taken' | 'lager' | 'cancelled';
 
@@ -49,8 +49,13 @@ const NAME_MAX = 80;
 const NOTE_MAX = 4000;
 /** Offers a campaign may have waiting at once: a stuck device can't fill the table. */
 const OPEN_MAX = 20;
+/**
+ * Won items of a campaign that nobody has put into a character yet. More than a group collects by forgetting some
+ * (written in by hand, say), few enough to read every few seconds; the game master can end each of them.
+ */
+const WON_MAX = 100;
 
-export const OFFER_LIMITS = { name: NAME_MAX, note: NOTE_MAX, open: OPEN_MAX } as const;
+export const OFFER_LIMITS = { name: NAME_MAX, note: NOTE_MAX, open: OPEN_MAX, won: WON_MAX } as const;
 
 /** The die of a roll-off. */
 export const ROLL_SIDES = 20;

@@ -39,15 +39,16 @@ import { forgetOldTries } from './attempts.ts';
 import { campaignFor, campaignParam, campaignsWithCast, invitePreview, join } from './campaigns.ts';
 import { endTurns, myTurns, sendTurn } from './turns.ts';
 import { news } from './news.ts';
-import { answerOffer, decideOffer, listOffers, makeOffer, rollOffer, takeOffer } from './offers.ts';
+import { answerOffer, decideOffer, forgetEndedOffers, listOffers, makeOffer, rollOffer, takeOffer } from './offers.ts';
 import { connect, migrate, type Db } from './db.ts';
-import { changeLager, readLager, sinceOf } from './lager.ts';
+import { changeLager, forgetOldRequests, readLager, sinceOf } from './lager.ts';
 import { databaseDebug, health, type ConnectedDebug, type DatabaseDebug, type DatabaseState } from './health.ts';
 import {
   addressOf,
   allowedOrigins,
   BAD_REQUEST,
   bearer,
+  behindProxyOf,
   corsHeaders,
   NO_CONTENT,
   NOT_FOUND,
@@ -81,7 +82,7 @@ import {
 /** Passenger hands the port in; by hand it is this one (`node dist/app.cjs`, then open localhost:3000/health). */
 const DEFAULT_PORT = 3000;
 const MS_PER_HOUR = 3_600_000;
-/** Old wrong-try counts are deleted with a request at most this often (maybeForget). */
+/** What no longer counts is deleted with a request at most this often (maybeForget). */
 export const SWEEP_EVERY_MS = MS_PER_HOUR;
 /** The largest body: a character with a portrait is a few megabytes; MySQL's default packet limit is 16 MB. */
 const MIB = 1_048_576;
@@ -200,6 +201,7 @@ async function signedIn(context: Context, device: Device, req: IncomingMessage, 
 
 export function service(env: Env, db: Db | null, clock: () => number = Date.now): Service {
   const origins = allowedOrigins(env);
+  const behindProxy = behindProxyOf(env);
   // The tables are brought up to date once; after a failure (database down), the next request tries again.
   let migrated: Promise<void> | null = null;
   const ready = (): Promise<void> => {
@@ -216,8 +218,8 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
     return migrated;
   };
 
-  // When old wrong-try counts were last deleted (attempts.ts forgetOldTries): with a request, at most once an hour,
-  // so the webspace needs no cron job. Passenger may run more than one process; each sweeps on its own, which is
+  // When what no longer counts was last deleted (old wrong tries, ended hand-outs, the Lager's old request ids): with
+  // a request, at most once an hour, so the webspace needs no cron job. Passenger may run more than one process; each sweeps on its own, which is
   // harmless.
   let swept = Number.NEGATIVE_INFINITY;
   async function maybeForget(database: Db, now: number): Promise<void> {
@@ -225,6 +227,8 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
     swept = now;
     try {
       await forgetOldTries(database, now);
+      await forgetEndedOffers(database, now);
+      await forgetOldRequests(database);
     } catch (error) {
       // The request goes on; the next hour tries again.
       console.error(error);
@@ -261,7 +265,14 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
     await ready();
     await maybeForget(db, clock());
     const context = { db, now: clock() };
-    const view = await adminPost(context, form, addressOf(req), env.ADMIN_PASSWORD ?? '', lang, env.APP_URL);
+    const view = await adminPost(
+      context,
+      form,
+      addressOf(req, behindProxy),
+      env.ADMIN_PASSWORD ?? '',
+      lang,
+      env.APP_URL,
+    );
     return sendHtml(res, OK, adminPage(lang, view), ADMIN_HEADERS);
   }
 
@@ -290,17 +301,17 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
       if (parts[0] === 'login' && parts.length === 1 && req.method === 'POST') {
         // Anyone may call /login, so it reads no more than a sign-in needs.
         const body = await readJson(req, FORM_LIMIT);
-        return sendJson(res, OK, await login(context, body, addressOf(req)), cors);
+        return sendJson(res, OK, await login(context, body, addressOf(req, behindProxy)), cors);
       }
       if (parts[0] === 'invite' && parts.length === 1 && req.method === 'POST') {
         // Anyone may ask what an invite link is for; the link itself is the secret.
         const body = await readJson(req, FORM_LIMIT);
-        return sendJson(res, OK, await invitePreview(context, body, addressOf(req)), cors);
+        return sendJson(res, OK, await invitePreview(context, body, addressOf(req, behindProxy)), cors);
       }
       if (parts[0] === 'join' && parts.length === 1 && req.method === 'POST') {
         // Anyone may call /join too: an invite link and a device name.
         const body = await readJson(req, FORM_LIMIT);
-        return sendJson(res, OK, await join(context, body, addressOf(req)), cors);
+        return sendJson(res, OK, await join(context, body, addressOf(req, behindProxy)), cors);
       }
       const device = await deviceOf(context, bearer(req));
       const answer = await signedIn(context, device, req, parts);
