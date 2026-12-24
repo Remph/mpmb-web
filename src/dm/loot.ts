@@ -38,6 +38,18 @@ export function offerOf(row: Loot, offers: Pick<OfferStore, 'find'> | null): Off
   return offer.state === 'cancelled' ? null : offer;
 }
 
+/**
+ * Whether a row has no owner yet, so that it outlives its fight: free, or handed out with the answers still to come. A
+ * hand-out that the service hasn't been asked about counts as such: "gone" only means over once it has answered.
+ */
+export function hasNoOwner(row: Loot, offers: Pick<OfferStore, 'find' | 'status'> | null): boolean {
+  if (row.sent) return false;
+  const offer = offerOf(row, offers);
+  if (offer === null) return true;
+  if (offer === 'gone') return offers?.status !== 'ready';
+  return offer.state !== 'taken' && offer.state !== 'lager' && (offer.state !== 'won' || offer.winner === null);
+}
+
 /** Still in the pile: neither in the Lager nor handed out. */
 export const isFree = (row: Loot, offers: Pick<OfferStore, 'find'> | null): boolean =>
   !row.sent && offerOf(row, offers) === null;

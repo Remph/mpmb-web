@@ -30,7 +30,7 @@ it('is not asked for a look around', async () => {
 
 it.each<[string, () => Promise<void>]>([
   ['a campaign', async () => (await dm()).change({ campaigns: [campaign] })],
-  ['a fight', async () => (await dm()).putFight(fight)],
+  ['a fight', async () => (await dm()).change({ fight })],
   ['a monster', async () => (await dm()).put({ id: 'own:1', name: 'Grist' } as never)],
   [
     'a monster’s picture',
@@ -52,7 +52,7 @@ it.each<[string, () => Promise<void>]>([
 it('is asked once a visit, not after each save', async () => {
   const store = await dm();
   await store.change({ campaigns: [campaign] });
-  await store.putFight(fight);
+  await store.change({ fight });
   await store.change({ campaigns: [campaign] });
   await vi.waitFor(() => expect(persist).toHaveBeenCalled());
   await new Promise((resolve) => setTimeout(resolve, 10));

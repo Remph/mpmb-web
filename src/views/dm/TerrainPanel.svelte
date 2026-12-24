@@ -8,6 +8,7 @@
   import { newTerrain, TERRAIN_LIMITS, TERRAIN_WHEN, type Terrain, type TerrainWhen } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { appliesOnLeaving, savesTyped, typing } from '../../typed.svelte.ts';
+  import { afterRow, pickText } from './row-focus.ts';
 
   interface Props {
     terrain: Terrain[];
@@ -17,14 +18,22 @@
 
   let { terrain, onchange, d }: Props = $props();
 
-  const add = () => onchange([...terrain, newTerrain(crypto.randomUUID(), d.newTerrain)]);
+  let list: HTMLElement | undefined = $state();
+  let addButton: HTMLButtonElement | undefined = $state();
+
+  function add() {
+    onchange([...terrain, newTerrain(crypto.randomUUID(), d.newTerrain)]);
+    void pickText(() => list?.querySelector('li:last-child input'));
+  }
   const set = (id: string, change: Partial<Terrain>) =>
     onchange(terrain.map((row) => (row.id === id ? { ...row, ...change } : row)));
   function remove(id: string) {
     // On an iPad the tap on × leaves the cursor in the box: saved only as the box goes, what was typed there would
     // bring the row back.
     typing.flush();
+    const at = terrain.findIndex((row) => row.id === id);
     onchange(terrain.filter((row) => row.id !== id));
+    void afterRow(list, at, () => addButton);
   }
 
   /** A typed whole number, kept within what is allowed; what isn't one changes nothing. */
@@ -47,10 +56,10 @@
 <section class="panel" aria-labelledby="enc-terrain">
   <div class="head">
     <h2 id="enc-terrain">{d.terrain}</h2>
-    <button type="button" class="plus" onclick={add}>{d.addTerrain}</button>
+    <button type="button" class="plus" bind:this={addButton} onclick={add}>{d.addTerrain}</button>
   </div>
   {#if terrain.length}
-    <ul>
+    <ul bind:this={list}>
       {#each terrain as row (row.id)}
         <li>
           <label class="name">

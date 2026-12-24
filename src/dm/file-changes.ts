@@ -32,7 +32,8 @@ export interface Joined {
 /**
  * A file with its campaign adds or replaces that one; the empty campaign of a first visit makes room for it. An older
  * file has no campaign: its encounters and names go into the open one, but an encounter that is here already stays in
- * its campaign, with who is in it. So do the sessions of a file whose campaign can't be read.
+ * its campaign, with who is in it. So do the sessions of a file whose campaign can't be read. Loot left at an encounter
+ * here stays: no file says anything about it.
  */
 export function joinedWith(
   file: Pick<LoadedFile, 'campaign' | 'encounters' | 'sessions' | 'party'>,
@@ -43,11 +44,13 @@ export function joinedWith(
     campaign,
     room: file.campaign && open.id !== campaign.id && isUntouched(open, encounters, sessions) ? [open.id] : [],
     encounters: file.encounters.map((encounter): Encounter => {
-      const here = file.campaign ? undefined : encounters.find((e) => e.id === encounter.id);
+      const old = encounters.find((e) => e.id === encounter.id);
+      const here = file.campaign ? undefined : old;
       return {
         ...encounter,
         campaignId: here?.campaignId ?? campaign.id,
         party: here?.party ?? encounter.party,
+        left: old?.left ?? [],
       };
     }),
     sessions: file.sessions.map((session): DmSession => {

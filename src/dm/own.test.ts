@@ -1,8 +1,8 @@
 // The game master's own monsters: kept in their own database (on a stand-in IndexedDB), saved to a file and loaded
 // back, and a file that isn't one read safely.
 /* eslint-disable ts-patterns/no-magic-numbers -- the invented test monster's numbers */
-import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
+import { IDBDatabase, IDBFactory } from 'fake-indexeddb';
+import { describe, expect, it, vi } from 'vitest';
 import { newEncounter, startFight, type Encounter } from './encounter.ts';
 import { fileName, fileText, monsterOf, newId, readFile } from './file.ts';
 import { LAGER_LIMITS } from '../lager/lager.ts';
@@ -62,10 +62,27 @@ describe('the own monster store', () => {
 
     expect(await store.fight()).toBeNull();
     const fight = startFight('fight:1', mill, []);
-    await store.putFight(fight);
-    await store.putFight({ ...fight, id: 'fight:2' });
+    await store.change({ fight });
+    await store.change({ fight: { ...fight, id: 'fight:2' } });
     expect((await store.fight())?.id).toBe('fight:2');
-    await store.endFight();
+    await store.change({ fight: null });
+    expect(await store.fight()).toBeNull();
+    store.close();
+  });
+
+  it('writes the end of a fight and the loot it leaves in one go: a reload in between can’t bring the fight back', async () => {
+    const factory = new IDBFactory();
+    const store = await DmStore.open(factory);
+    const mill = newEncounter('enc:mill', 'The mill', new Date('2026-12-01'), CAMPAIGN);
+    await store.change({ encounters: [mill], fight: startFight('fight:1', mill, []) });
+    const transaction = vi.spyOn(IDBDatabase.prototype, 'transaction');
+    const left = [
+      { id: 't', name: 'Bell', kind: 'magic' as const, count: 1, source: '', sent: false, fight: 'fight:1' },
+    ];
+    await store.change({ encounters: [{ ...mill, left }], fight: null });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    transaction.mockRestore();
+    expect((await store.encounters())[0]?.left).toEqual(left);
     expect(await store.fight()).toBeNull();
     store.close();
   });
@@ -109,8 +126,16 @@ describe('the campaign file', () => {
       { id: 'g1', name: 'Rising water', at: 20, when: 'every', round: 1, text: 'DC 13 Strength save.' },
       { id: 'g2', name: 'Falling stones', at: -1, when: 'from', round: 3, text: '' },
     ],
+    left: [],
     changed: '2026-12-09T20:00:00.000Z',
   };
+
+  it('leaves out the loot a fight left here', () => {
+    const left = [{ ...mill.treasure[0]!, source: '', sent: false, fight: 'fight:1' }];
+    const text = fileText(CAMPAIGN, [{ ...mill, left }], [], [], {}, [], NOW);
+    expect(text).not.toContain('fight:1');
+    expect(readFile(text)).toMatchObject({ encounters: [mill] });
+  });
 
   it('holds one campaign with its encounters and the own monsters, and reads them back the same', () => {
     const srd: Monster = { ...grist, id: 'srd:wolf', source: 'srd', name: 'Wolf' };

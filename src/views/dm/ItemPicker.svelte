@@ -9,7 +9,6 @@
   import type { MagicItemEntry } from '../../engine/gear.ts';
   import type { ListedMagicItem } from '../../engine/magic-item-text.ts';
   import type { Texts } from '../../i18n.ts';
-  import Modal from '../../popups/Modal.svelte';
   import GearPick from '../build/GearPick.svelte';
 
   interface Props {
@@ -44,20 +43,17 @@
   });
 </script>
 
-{#if dmItems.items}
-  <GearPick
-    title={d.chooseItemTitle}
-    line={d.chooseItemLine}
-    {groups}
-    current=""
-    magic={false}
-    placeholder={t.magicItemPlaceholder}
-    ontake={(name) => onpick(name)}
-    {onclose}
-    {t}
-  />
-{:else}
-  <Modal title={d.chooseItemTitle} onescape={onclose} closeLabel={d.close} wide>
-    <p role="status">{dmItems.failed ? d.itemsFailed : d.itemsReading}</p>
-  </Modal>
-{/if}
+<!-- One window from the first moment on, at its final size, also while the items are still read. -->
+<GearPick
+  title={d.chooseItemTitle}
+  line={d.chooseItemLine}
+  {groups}
+  current=""
+  magic={false}
+  placeholder={t.magicItemPlaceholder}
+  steady
+  waiting={dmItems.items ? '' : dmItems.failed ? d.itemsFailed : d.itemsReading}
+  ontake={(name) => onpick(name)}
+  {onclose}
+  {t}
+/>

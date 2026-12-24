@@ -176,16 +176,25 @@
   </nav>
 </header>
 
-<main class="page" class:wide={place.place === 'fight'} use:tabPage={{ tab: openTab }}>
+<main class="page dm-area" class:wide={place.place === 'fight'} use:tabPage={{ tab: openTab }}>
   {#if encounters.failed && !onMonsters}
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
   {#if place.place === 'session'}
-    <SessionPage session={place.session} part={place.part} {find} {campaigns} {d} {lang} />
+    <SessionPage
+      session={place.session}
+      part={place.part}
+      {find}
+      {offers}
+      {campaigns}
+      syncHere={Boolean(lager?.available)}
+      {d}
+      {lang}
+    />
   {:else if place.place === 'fight'}
     <FightScreen {find} {lager} {offers} {campaigns} {turns} {d} {t} locale={lang} />
   {:else if place.place === 'encounters'}
-    <EncountersPage {monsters} {find} picked={place.id} {d} {t} locale={lang} />
+    <EncountersPage {monsters} {find} picked={place.id} {lager} {offers} {campaigns} {d} {t} locale={lang} />
   {:else if editing}
     {#if editing.waiting}
       <!-- A moment while the own monsters are read. -->
@@ -283,6 +292,17 @@
     .tabs a {
       min-height: var(--tap);
       padding-inline: 0.5rem;
+    }
+  }
+
+  /*
+   * The scroll bar's room is always taken: a long page brought the bar and a short one took it away, and each time the
+   * tabs and the right column moved sideways. Not with `scrollbar-gutter`, which leaves a bare strip beside a painted
+   * top bar. Without any weight, so that an open window can still hold the page (Modal.svelte).
+   */
+  @media screen {
+    :global(:where(html:has(main.dm-area))) {
+      overflow-y: scroll;
     }
   }
 

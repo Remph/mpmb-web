@@ -91,7 +91,7 @@ test('the game master prepares an encounter and runs the fight', async ({ page }
   await page.getByLabel('Rounds, this one counted').fill('1');
   await page.getByRole('button', { name: 'Put on' }).click();
   await expect(order.filter({ hasText: 'Bo' })).toContainText('Frightened · 1 round left');
-  await page.getByRole('button', { name: 'Back to Ana' }).click();
+  await page.getByRole('button', { name: 'Up next: Goblin Warrior 2' }).click();
   await expect(page.locator('.main h2')).toHaveText('Goblin Warrior 2');
 
   // A reload keeps the fight; "All" shows the wolf's block beside it.

@@ -1027,7 +1027,8 @@ export const de = {
   otherHoldings: 'Weiterer Besitz',
   // The way into the game master's area, on the start page.
   dmLineTitle: 'Spielleitung',
-  dmLineText: 'Die Monster des SRD und deine eigenen, für alle, die das Spiel leiten. Bleibt auf diesem Gerät.',
+  dmLineText:
+    'Bereite den Abend vor, leite die Kämpfe, verteile die Beute. Mit 331 Monstern und deinen eigenen. Bleibt auf diesem Gerät.',
   // The group's Lager: a line at the end of the Inventory tab and its side panel.
   lagerTitle: 'Lager',
   lagerLine: 'Das Lager der Kampagne: {items} im Lager, {gold} Gold.',

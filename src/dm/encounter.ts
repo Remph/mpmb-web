@@ -55,6 +55,8 @@ export interface Encounter {
   treasure: Treasure[];
   /** What the place does on an initiative count (terrain.ts). */
   terrain: Terrain[];
+  /** Loot of its fights that nobody had when they ended (withLeft). On this device only: a campaign file leaves it out. */
+  left: LeftLoot[];
   /** When it was last changed (ISO), so the list shows the newest first. */
   changed: string;
 }
@@ -149,6 +151,11 @@ export interface Loot {
   picture?: Picture;
 }
 
+/** A loot row with the fight it comes from, which its hand-out is named after also once the fight is over. */
+export interface LeftLoot extends Loot {
+  fight: string;
+}
+
 export interface Fight {
   id: string;
   encounterId: string | null;
@@ -196,12 +203,13 @@ export const newEncounter = (
   npcs: [],
   treasure: [],
   terrain: [],
+  left: [],
   changed: now.toISOString(),
 });
 
 /**
- * An encounter as stored: one kept before NPCs, treasure and terrain existed gets empty lists, one from before campaigns
- * had a party of their own has everyone in it, as it did then.
+ * An encounter as stored: one kept before NPCs, treasure, terrain and left loot existed gets empty lists, one from before
+ * campaigns had a party of their own has everyone in it, as it did then.
  */
 export const encounterOf = (stored: Encounter): Encounter => ({
   ...stored,
@@ -209,6 +217,7 @@ export const encounterOf = (stored: Encounter): Encounter => ({
   npcs: stored.npcs ?? [],
   treasure: stored.treasure ?? [],
   terrain: stored.terrain ?? [],
+  left: stored.left ?? [],
 });
 
 const filledIn = (c: Combatant): Combatant => ({ ...c, used: c.used ?? {}, phases: c.phases ?? [] });
@@ -542,27 +551,55 @@ export function withDrops(after: Fight, key: string): Fight {
   };
 }
 
+/** A change to the rows of a loot pile, in the fight or left at its encounter. */
+export type LootChange = <T extends Loot>(rows: readonly T[]) => T[];
+
 /** A loot row marked as handed out, by its offer's id. */
-export const withOffer = (fight: Fight, id: string, offer: number): Fight => ({
-  ...fight,
-  loot: fight.loot.map((row) => (row.id === id ? { ...row, offer } : row)),
-});
+export const withOffer =
+  (id: string, offer: number): LootChange =>
+  (rows) =>
+    rows.map((row) => (row.id === id ? { ...row, offer } : row));
 
 /** Loot rows whose hand-out was taken back: free to go anywhere again. */
-export const withoutOffers = (fight: Fight, ids: readonly string[]): Fight => ({
-  ...fight,
-  loot: fight.loot.map((row) => {
-    if (!ids.includes(row.id)) return row;
-    const { offer: _offer, ...free } = row;
-    return free;
-  }),
-});
+export const withoutOffers =
+  (ids: readonly string[]): LootChange =>
+  (rows) =>
+    rows.map((row) => {
+      if (!ids.includes(row.id)) return row;
+      const free = { ...row };
+      delete free.offer;
+      return free;
+    });
 
-/** A loot row marked as gone to the Lager. */
-export const withSent = (fight: Fight, id: string, lager?: string): Fight => ({
-  ...fight,
-  loot: fight.loot.map((row) => (row.id === id ? { ...row, sent: true, ...(lager && { lager }) } : row)),
-});
+/** Loot rows marked as gone to the Lager. */
+export const withSent =
+  (ids: readonly string[], lager?: string): LootChange =>
+  (rows) =>
+    rows.map((row) => (ids.includes(row.id) ? { ...row, sent: true, ...(lager && { lager }) } : row));
+
+/**
+ * The encounter once its fight is over: loot that nobody has yet (`open`) stays with it. An earlier fight here may have
+ * left the same treasure: the newer fight's row takes its place, also when that one found its owner.
+ */
+export function withLeft(encounter: Encounter, fight: Fight, open: (row: Loot) => boolean): Encounter {
+  const again = new Set(fight.loot.map((row) => row.id));
+  const left = fight.loot.filter(open).map((row): LeftLoot => ({ ...row, fight: fight.id }));
+  return { ...encounter, left: [...encounter.left.filter((row) => !again.has(row.id)), ...left] };
+}
+
+/**
+ * Gold pieces as people type them; null when it isn't an amount.
+ * Matches "250", "250 gp", "1,250", "1.250 GM", "1 250 Goldstücke", "250 gold pieces"; doesn't match "a purse",
+ * "3 rubies", "2.5", "12,50".
+ * Try it: https://regex101.com/?flags=iu&regex=%5E%28%5Cd%7B1%2C3%7D%28%3F%3A%5B.%2C%27%E2%80%99%5Cs%5D%5Cd%7B3%7D%29%2B%7C%5Cd%2B%29%5Cs%2A%28%3F%3Ag%7Cgp%7Cgm%7Cgold%5Cp%7BL%7D%2A%28%3F%3A%5Cs%2B%28%3F%3Apieces%3F%7Ccoins%3F%29%29%3F%29%3F%24&testString=1%2C250+gp
+ */
+const GOLD = /^(\d{1,3}(?:[.,'’\s]\d{3})+|\d+)\s*(?:g|gp|gm|gold\p{L}*(?:\s+(?:pieces?|coins?))?)?$/iu;
+export function goldFrom(typed: string): number | null {
+  const amount = GOLD.exec(typed.trim())?.[1];
+  // Without what separates the thousands: read as it stands, "1,250" would be 1.
+  const value = amount ? Number(amount.replace(/\D/g, '')) : 0;
+  return value > 0 ? value : null;
+}
 
 /**
  * A condition put on: for `rounds` rounds counting this one ("2 rounds" in round 3 lasts to the end of round 4), or

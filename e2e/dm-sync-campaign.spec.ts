@@ -65,17 +65,12 @@ async function fight(page: Page, first: string, ...treasure: string[]): Promise<
     await page.getByRole('button', { name: '+ Add treasure' }).click();
     // An amount of coins: "50 gold" matches, "Silver key" doesn't. Try it: https://regex101.com/?regex=%5E%28%5Cd%2B%29%20gold%24&testString=50%20gold
     const gold = /^(\d+) gold$/.exec(what)?.[1];
-    await page
-      .getByLabel('What')
-      .nth(at)
-      .fill(gold ? 'Gold' : what);
-    await page.getByLabel('What').nth(at).press('Tab');
-    if (gold) {
-      await page.getByLabel('Kind').nth(at).selectOption('coins');
-      await page.getByLabel('How many').nth(at).fill(gold);
-      await page.getByLabel('How many').nth(at).press('Tab');
-    }
-    await page.getByLabel('Where from').nth(at).selectOption('');
+    const row = page.locator('.treasure > li').nth(at);
+    if (gold) await row.getByLabel('Kind').selectOption('coins');
+    const box = row.getByLabel(gold ? 'How much' : 'What');
+    await box.fill(gold ?? what);
+    await box.press('Tab');
+    await row.getByLabel('Where from').selectOption('');
   }, Promise.resolve());
   await page.getByRole('button', { name: 'Start the fight' }).click();
   const initiative = page.getByRole('dialog', { name: 'Initiative' });
@@ -109,7 +104,9 @@ test('loot goes to the campaign the fight belongs to, not to the first one the g
 
   // The end of the fight names what nobody has yet.
   await page.getByRole('button', { name: 'End the fight' }).click();
-  await expect(page.getByRole('alert')).toContainText('Still in the loot pile: Silver key.');
+  await expect(page.getByRole('alert')).toContainText(
+    'Still in the loot pile: Silver key. It all stays with the encounter.',
+  );
   await page.getByRole('button', { name: 'Keep', exact: true }).click();
   await pile(page).getByRole('button', { name: 'To the Lager', exact: true }).click();
   await expect(pile(page).locator('.sent')).toHaveCount(2);
@@ -150,7 +147,7 @@ test('Your turn goes to the players of the campaign that is being played, each w
   await party.getByRole('button', { name: 'Who plays whom' }).click();
   await page.getByRole('dialog').getByRole('switch', { name: 'Show it on players’ devices' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-  await expect(party).toContainText('Not shown on players’ devices.');
+  await expect(party).toContainText('Players don’t see on their devices whose turn it is.');
   await expect.poll(() => service.turns.turns).toEqual([]);
   expect(await page.evaluate(`JSON.parse(localStorage.getItem('mpmb-web.dm')).turns.by`)).toEqual({
     '1': true,

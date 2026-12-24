@@ -36,7 +36,7 @@
   });
 </script>
 
-<Modal {title} onescape={onclose} closeLabel={d.close} wide>
+<Modal {title} onescape={onclose} closeLabel={d.close} wide steady>
   <label class="search">
     <span>{d.search}</span>
     <!-- svelte-ignore a11y_autofocus -->
@@ -72,9 +72,15 @@
 </Modal>
 
 <style>
+  /* It stays while the list scrolls under it: the next name can be typed at once. */
   .search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     display: grid;
     gap: 0.25rem;
+    padding-bottom: 0.5rem;
+    background: var(--surface);
   }
 
   .search span {
@@ -96,7 +102,7 @@
   }
 
   .rows {
-    margin: 0.5rem 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
   }

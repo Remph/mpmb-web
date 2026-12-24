@@ -21,12 +21,28 @@
     /** Weapons get a magic bonus before the name ("+1 Longsword"); armour doesn't need one here. */
     magic: boolean;
     placeholder: string;
+    /** Always at its full height (Modal.svelte). */
+    steady?: boolean;
+    /** Says why there is no list yet, in its place. */
+    waiting?: string;
     ontake: (name: string, bonus: number) => void;
     onclose: () => void;
     t: Texts;
   }
 
-  let { title, line, groups, current, magic, placeholder, ontake, onclose, t }: Props = $props();
+  let {
+    title,
+    line,
+    groups,
+    current,
+    magic,
+    placeholder,
+    steady = false,
+    waiting = '',
+    ontake,
+    onclose,
+    t,
+  }: Props = $props();
   let query = $state('');
   let typed = $state('');
 
@@ -58,7 +74,7 @@
   }
 </script>
 
-<Modal {title} onescape={onclose} closeLabel={t.close} wide>
+<Modal {title} onescape={onclose} closeLabel={t.close} wide {steady}>
   <p class="line">{line}</p>
   <div class="tools">
     {#if magic}
@@ -98,7 +114,7 @@
         </ul>
       </section>
     {:else}
-      <p class="line">{t.buildNothingFound}</p>
+      <p class="line" role={waiting ? 'status' : undefined}>{waiting || t.buildNothingFound}</p>
     {/each}
   </div>
   <h3>{t.gearOtherName}</h3>

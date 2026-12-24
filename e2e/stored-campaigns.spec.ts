@@ -2,7 +2,13 @@
 // browser: once as the browser's own storage with a fight in progress, once as a campaign file on a new device. Every
 // page of the game master's area shows them, and the fight goes on. Made-up names only.
 import { expect, test, type Page } from '@playwright/test';
-import { samples } from '../test/stored-campaigns/stored.ts';
+import { recordsIn, samples, type StoredBrowser } from '../test/stored-campaigns/stored.ts';
+
+interface StoredEncounter {
+  name: string;
+  treasure?: { kind: string }[];
+  left?: { name: string }[];
+}
 
 const go = (page: Page, place: string) => page.locator('.top').getByRole('link', { name: place, exact: true }).click();
 const openName = (page: Page) => page.getByLabel('Campaign', { exact: true }).locator('option:checked');
@@ -150,6 +156,17 @@ samples('browser').forEach(({ file, text }) => {
     await go(page, 'Encounters');
     await page.getByRole('link', { name: /^The mail coach/ }).click();
     await expect(page.getByRole('switch', { checked: true })).toHaveText(['Fenn']);
+    // Loot its fight left there, and its coins as they were, also with a name of their own: only the newer ones have them.
+    const encounters = recordsIn(JSON.parse(text) as StoredBrowser, 'mpmb-web-dm', 'encounters');
+    const { left = [], treasure = [] } = (encounters as unknown as StoredEncounter[]).find(
+      ({ name }) => name === 'The mail coach',
+    )!;
+    await expect(page.getByRole('region', { name: 'Loot pile' }).getByRole('listitem').locator('b')).toHaveText(
+      left.map(({ name }) => name),
+    );
+    const coins = page.locator('.treasure > li').getByLabel('How much');
+    await expect(coins).toHaveCount(treasure.filter(({ kind }) => kind === 'coins').length);
+    if (treasure.length) await expect(coins).toHaveValue('4');
     expect(errors).toEqual([]);
   });
 });

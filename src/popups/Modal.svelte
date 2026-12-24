@@ -69,6 +69,11 @@
     closeLabel: string;
     /** Wide windows for lists (the sheet menu), narrow ones for questions. */
     wide?: boolean;
+    /**
+     * Always at its full height: a window as high as its list moves its search box away under the finger with every
+     * letter typed.
+     */
+    steady?: boolean;
     /** MPMB's own dialogs: as wide as the screen allows, up to 96 rem. */
     widest?: boolean;
     /** Phones: sits on top of the play view's tab bar instead of covering it (the More sheet). */
@@ -98,6 +103,7 @@
     onescape,
     closeLabel,
     wide = false,
+    steady = false,
     widest = false,
     aboveTabBar = false,
     side = false,
@@ -229,6 +235,7 @@
   bind:this={dialog}
   class={loot && `loot ${loot}`}
   class:wide
+  class:steady
   class:widest
   class:above-bar={aboveTabBar}
   class:side
@@ -298,6 +305,10 @@
 
   dialog.wide {
     width: min(56rem, calc(100vw - 2rem));
+  }
+
+  dialog.steady {
+    height: min(44rem, calc(100svh - 2rem));
   }
 
   /* The item's colour comes in from its drawing's corner and fades out into the window, as the sheet's in the top bar. */
@@ -475,6 +486,10 @@
       border-width: 1px 0 0;
       border-radius: 1.125rem 1.125rem 0 0;
       box-shadow: 0 -0.5rem 2rem rgb(0 0 0 / 0.25);
+    }
+
+    dialog.steady {
+      height: calc(100svh - 2.5rem);
     }
 
     h2 {

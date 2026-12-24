@@ -9,6 +9,7 @@ import { expect, test } from 'vitest';
 const NEEDS_NO_ROOM: Record<string, string> = {
   'src/views/turns/TurnBar.svelte .turn': 'the strip itself',
   'src/views/CharacterView.svelte .tabbar': 'phones only, below the strip: the strip sits on it',
+  'src/views/dm/MonsterPicker.svelte .search': 'inside a window, where the list scrolls',
   'src/views/play/HitPoints.svelte .strip': 'phones only, at the top: the strip is at the bottom there',
   'src/views/build/BuildView.svelte .picker': 'phones only, at the top: the strip is at the bottom there',
   'src/views/build/FeatPicker.svelte .detail': 'inside a window, over the strip',

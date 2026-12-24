@@ -997,7 +997,9 @@ export const en = {
   otherHoldings: 'Other holdings',
   // The way into the game master's area, on the start page.
   dmLineTitle: 'Game master',
-  dmLineText: "The SRD's monsters and your own, for whoever leads the game. Stays on this device.",
+  // How many monsters come with the app: test/dm-line.test.ts counts them.
+  dmLineText:
+    'Prepare your evening, run the fights, hand out the loot. With 331 monsters and your own. Stays on this device.',
   // The group's Lager: a line at the end of the Inventory tab and its side panel.
   lagerTitle: 'Lager',
   lagerLine: 'The campaign’s storage: {items} in the Lager, {gold} gold.',

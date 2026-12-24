@@ -11,12 +11,15 @@
   import { dmItems } from '../../dm/items.svelte.ts';
   import { handOutText } from '../../dm/items.ts';
   import type { Loot } from '../../dm/encounter.ts';
+  import { dmSettings } from '../../dm/settings.svelte.ts';
+  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { Offer } from '../../offers/protocol.ts';
   import Modal from '../../popups/Modal.svelte';
   import { slow } from '../../slow.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
+  import { castFor } from '../../turns/turns.ts';
   import { rarityWord } from '../lager/rarity.ts';
   import RadioList from '../RadioList.svelte';
   import ItemPicture from '../offers/ItemPicture.svelte';
@@ -31,6 +34,8 @@
     campaigns: CampaignList;
     /** The fight's campaign: the one picked when the window opens. 'ask' or null: none is. */
     led: number | 'ask' | null;
+    /** The characters there are, which name the players: the fight's, or the campaign's once it is over. */
+    party: readonly string[];
     /** The row went out: its offer. */
     onhanded: (offer: Offer) => Promise<void>;
     /** "To the Lager instead". */
@@ -40,7 +45,7 @@
     t: Texts;
   }
 
-  let { row, key, offers, campaigns, led: start, onhanded, onlager, onclose, d, t }: Props = $props();
+  let { row, key, offers, campaigns, led: start, party, onhanded, onlager, onclose, d, t }: Props = $props();
 
   // Read once when the window opens (an $effect would read again after every answer).
   void untrack(() => campaigns.refresh());
@@ -62,6 +67,18 @@
   const campaign = $derived(led.find((entry) => entry.id === (pickedCampaign ?? start)) ?? null);
   /** The players at the table, without the game master. */
   const players = $derived((campaign?.players ?? []).filter((name) => name !== campaign?.gm));
+  /** Under the names the fight shows: the characters each plays, from "Who plays whom". */
+  const choices = $derived.by(() => {
+    if (!campaign) return [];
+    const { id } = campaign;
+    const cast = castFor(party, players, dmSettings.current.turns.cast[String(id)] ?? {}, syncParty.players(id));
+    return players.map((player) => {
+      const played = party.filter((name) => cast[name] === player && name !== player);
+      return played.length
+        ? { value: player, title: played.join(' · '), line: fill(d.handOutOneNamed, { player }) }
+        : { value: player, title: player, line: d.handOutOne };
+    });
+  });
   /** null: everyone. */
   let to = $state<string | null>(null);
   const shownTo = $derived(to !== null && players.includes(to) ? to : null);
@@ -135,10 +152,7 @@
         <RadioList
           legend={d.handOutTo}
           name="handout-to"
-          options={[
-            { value: null, title: d.handOutEveryone, line: d.handOutEveryoneLine },
-            ...players.map((name) => ({ value: name, title: name, line: d.handOutOne })),
-          ]}
+          options={[{ value: null, title: d.handOutEveryone, line: d.handOutEveryoneLine }, ...choices]}
           value={shownTo}
           onpick={(player) => (to = player)}
         />

@@ -128,7 +128,7 @@
       {:else}
         <p class="hint">{d.castNoParty}</p>
       {/each}
-      <h3>{d.monstersRolled}</h3>
+      <h3>{combatants.some((c) => c.kind === 'npc') ? d.monstersNpcsRolled : d.monstersRolled}</h3>
       {#each monsterFields as field (field.keys.join())}
         <label class="row">
           <span>{field.name}</span>

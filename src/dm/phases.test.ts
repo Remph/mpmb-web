@@ -163,7 +163,7 @@ describe('starting a phase', () => {
   it('leaves dropped loot alone that went on, or that another of its kind may have dropped', () => {
     const risen = phase('a', { hp: 'full' });
     const slain = withHarm(fight(), KEEPER, 200);
-    expect(start(withOffer(slain, 'bell', 7), risen).loot).toHaveLength(1);
+    expect(start({ ...slain, loot: withOffer('bell', 7)(slain.loot) }, risen).loot).toHaveLength(1);
     const both = withHarm(withHarm(fight(2), KEEPER, 200), 'm:own:keeper:2', 200);
     expect(start(both, risen).loot).toHaveLength(1);
     // A slain NPC with the same stat block dropped nothing.
@@ -182,7 +182,7 @@ describe('starting a phase', () => {
   it('leaves loot in the pile that is on its way to the Lager or a player, so it can’t drop and be sent again', () => {
     const slain = withHarm(fight(), KEEPER, 200);
     const risen = withPhase(slain, KEEPER, keeper, phase('a', { hp: 'full' }), ['bell']);
-    const answered = withSent(risen, 'bell');
+    const answered = { ...risen, loot: withSent(['bell'])(risen.loot) };
     expect(withHarm(answered, KEEPER, 200).loot).toMatchObject([{ id: 'bell', sent: true }]);
   });
 

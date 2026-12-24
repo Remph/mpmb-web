@@ -8,41 +8,38 @@
   import { playersIn } from '../../dm/campaign.ts';
   import { canStart, type Encounter, type Fight } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { hasNoOwner } from '../../dm/loot.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import type { OfferStore } from '../../offers/offers.svelte.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
+  import { monstersText } from './encounter-text.ts';
   import { goOnFrom } from './go-on.ts';
 
   interface Props {
     encounter: Encounter;
     campaign: DmCampaign;
     find: (id: string) => Monster | undefined;
+    /** Which loot of a fight that ends here is handed out; null where the app has none (tests). */
+    offers?: OfferStore | null;
     d: DmTexts;
     /** Takes it out of the part; null while the part is only read. */
     onout: (() => void) | null;
   }
 
-  let { encounter, campaign, find, d, onout }: Props = $props();
+  let { encounter, campaign, find, offers = null, d, onout }: Props = $props();
   let starting = $state(false);
 
   const startable = $derived(canStart(encounter, find));
   const running = $derived(encounters.fight?.encounterId === encounter.id);
-  /** "4 × Bandit, Bandit Captain". */
-  const monsters = $derived(
-    encounter.monsters
-      .flatMap(({ monsterId, count }) => {
-        const name = find(monsterId)?.name;
-        return name ? [`${count > 1 ? `${count} × ` : ''}${name}`] : [];
-      })
-      .join(', '),
-  );
+  const monsters = $derived(monstersText(encounter, find));
 
   async function begin(fight: Fight) {
     starting = false;
     const goOn = goOnFrom();
-    await encounters.setFight(fight);
+    await encounters.startFight(fight, (row) => hasNoOwner(row, offers));
     goOn(dmHref({ place: 'fight' }));
   }
 </script>

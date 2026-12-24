@@ -2,9 +2,10 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- counts and gold of the test Lager */
 import { describe, expect, it } from 'vitest';
 import { applyOps, EMPTY_LAGER } from '../lager/lager.ts';
+import type { OfferStore } from '../offers/offers.svelte.ts';
 import type { Offer } from '../offers/protocol.ts';
 import type { Loot } from './encounter.ts';
-import { isFree, lootOps, offerOf } from './loot.ts';
+import { hasNoOwner, isFree, lootOps, offerOf } from './loot.ts';
 
 const lager = applyOps(
   EMPTY_LAGER,
@@ -82,5 +83,26 @@ describe('a loot row and its hand-out', () => {
     expect(offerOf({ ...bell, offer: 8 }, offers('open'))).toBe('gone');
     expect(offerOf({ ...bell, offer: 8 }, null)).toBe('gone');
     expect(isFree({ ...bell, offer: 8 }, offers('open'))).toBe(false);
+  });
+
+  it('outlives its fight until someone has it', () => {
+    const handed = { ...bell, offer: 7 };
+    const said = (state: Offer['state'], winner: string | null = null, status: OfferStore['status'] = 'ready') => ({
+      find: (id: number) => (id === 7 ? ({ id, state, winner } as Offer) : undefined),
+      status,
+    });
+    expect(hasNoOwner(bell, null)).toBe(true);
+    expect(hasNoOwner({ ...bell, sent: true }, null)).toBe(false);
+    const waiting: Offer['state'][] = ['open', 'contested', 'rolling', 'cancelled'];
+    expect(waiting.filter((state) => !hasNoOwner(handed, said(state)))).toEqual([]);
+    expect(hasNoOwner(handed, said('won', 'Bram'))).toBe(false);
+    // Its winner left the table: it is back with the game master.
+    expect(hasNoOwner(handed, said('won'))).toBe(true);
+    expect(hasNoOwner(handed, said('taken', 'Bram'))).toBe(false);
+    expect(hasNoOwner(handed, said('lager'))).toBe(false);
+    // Unknown means over only once the service was asked.
+    expect(hasNoOwner({ ...bell, offer: 8 }, said('open'))).toBe(false);
+    expect(hasNoOwner({ ...bell, offer: 8 }, said('open', null, 'offline'))).toBe(true);
+    expect(hasNoOwner({ ...bell, offer: 8 }, null)).toBe(true);
   });
 });

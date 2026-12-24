@@ -6,6 +6,9 @@
 -->
 <script lang="ts">
   import { fill, type Texts } from '../../i18n.ts';
+  import type { LagerStore } from '../../lager/lager.svelte.ts';
+  import type { OfferStore } from '../../offers/offers.svelte.ts';
+  import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import ItemPicker from './ItemPicker.svelte';
   import ScriptsWindow from './ScriptsWindow.svelte';
   import { monsterIcon, treasureIcon, type IconKey } from '../../dm/icons.ts';
@@ -14,6 +17,7 @@
   import { playersIn, type DmCampaign } from '../../dm/campaign.ts';
   import {
     canStart,
+    goldFrom,
     monsterCount,
     TREASURE_KINDS,
     withCount,
@@ -25,19 +29,23 @@
   } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { LAGER_LIMITS } from '../../lager/lager.ts';
+  import { hasNoOwner, isFree } from '../../dm/loot.ts';
   import { iconPicture, type Picture } from '../../dm/pictures.ts';
   import { dmHref } from '../../dm/route.ts';
   import { MAX_NOTES } from '../../dm/session.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
-  import type { DmTexts } from '../../dm/texts.ts';
+  import { isUnnamed, type DmTexts } from '../../dm/texts.ts';
   import { appliesOnLeaving, savesTyped, typing } from '../../typed.svelte.ts';
   import InitiativeWindow from './InitiativeWindow.svelte';
+  import LeftLoot from './LeftLoot.svelte';
   import MonsterPicker from './MonsterPicker.svelte';
   import PictureButton from './PictureButton.svelte';
   import PictureWindow from './PictureWindow.svelte';
   import PlayerSwitches from './PlayerSwitches.svelte';
   import TerrainPanel from './TerrainPanel.svelte';
   import { goOnFrom } from './go-on.ts';
+  import { lootText } from './loot-text.ts';
+  import { afterRow, pickText } from './row-focus.ts';
 
   interface Props {
     encounter: Encounter;
@@ -45,16 +53,55 @@
     campaign: DmCampaign | undefined;
     monsters: Monster[];
     find: (id: string) => Monster | undefined;
+    /** For the loot its last fights left; null where the app has none (tests). */
+    lager?: LagerStore | null;
+    offers?: OfferStore | null;
+    campaigns?: CampaignList | null;
     d: DmTexts;
     t: Texts;
     locale: string;
   }
 
-  let { encounter, campaign, monsters, find, d, t, locale }: Props = $props();
+  let {
+    encounter,
+    campaign,
+    monsters,
+    find,
+    lager = null,
+    offers = null,
+    campaigns = null,
+    d,
+    t,
+    locale,
+  }: Props = $props();
 
   let picking: 'monsters' | 'npc' | 'item' | 'scripts' | null = $state(null);
   let starting = $state(false);
+  /** The question before the running fight of this encounter is started anew. */
+  let again = $state(false);
   let deleting = $state(false);
+  let head: HTMLElement | undefined = $state();
+  let npcList: HTMLElement | undefined = $state();
+  let npcAdd: HTMLButtonElement | undefined = $state();
+  let treasureList: HTMLElement | undefined = $state();
+  let treasureAdd: HTMLButtonElement | undefined = $state();
+
+  /** Its own fight runs: then the way there is what this page is for, not a second start. */
+  const running = $derived(encounters.fight?.encounterId === encounter.id);
+  const unclaimed = $derived(encounter.left.filter((row) => isFree(row, offers)));
+
+  /** To "Start the fight", or to the name while there is nothing to fight. */
+  function focusHead() {
+    const button = head?.querySelector<HTMLElement>('.go button:not(:disabled)');
+    (button ?? head?.querySelector('input'))?.focus({ preventScroll: true });
+  }
+
+  // Just made: its name is picked, to be typed over.
+  $effect(() => {
+    if (encounters.fresh !== encounter.id) return;
+    encounters.fresh = null;
+    void pickText(() => head?.querySelector('input'));
+  });
 
   const rows = $derived(
     encounter.monsters.flatMap(({ monsterId, count }) => {
@@ -96,7 +143,9 @@
   // the box goes, would bring the row back.
   function removeNpc(id: string) {
     typing.flush();
+    const at = encounter.npcs.findIndex((npc) => npc.id === id);
     save({ npcs: encounter.npcs.filter((npc) => npc.id !== id) });
+    void afterRow(npcList, at, () => npcAdd);
   }
 
   function addTreasure(name = d.newTreasure) {
@@ -106,13 +155,32 @@
   }
   const setTreasure = (id: string, change: Partial<Treasure>) =>
     save({ treasure: encounter.treasure.map((t) => (t.id === id ? { ...t, ...change } : t)) });
+  function addNamed() {
+    addTreasure();
+    void pickText(() => treasureList?.querySelector('li:last-child input'));
+  }
   function removeTreasure(id: string) {
     typing.flush();
+    const at = encounter.treasure.findIndex((t) => t.id === id);
     save({ treasure: encounter.treasure.filter((t) => t.id !== id) });
+    void afterRow(treasureList, at, () => treasureAdd);
   }
+  /** Coins have no name, only how much: an amount typed as the name before the kind was picked is that. */
+  function setKind(id: string, kind: TreasureKind) {
+    typing.flush();
+    const row = encounter.treasure.find((t) => t.id === id);
+    const gold = kind === 'coins' && row?.count === 1 ? goldFrom(row.name) : null;
+    setTreasure(
+      id,
+      gold === null ? { kind } : { kind, count: Math.min(gold, LAGER_LIMITS.count), name: d.newTreasure },
+    );
+  }
+  /** What a row is called on its buttons: coins by their amount. */
+  const treasureText = (row: Treasure) => (row.kind === 'coins' ? lootText(row, d) : row.name);
   /** A whole number of at least 1, at most what the Lager takes; what isn't one keeps the old count. */
   function setTreasureCount(row: Treasure, typed: string): boolean {
-    const value = Math.min(Number.parseInt(typed, 10), LAGER_LIMITS.count);
+    const number = row.kind === 'coins' ? (goldFrom(typed) ?? 0) : Number.parseInt(typed, 10);
+    const value = Math.min(number, LAGER_LIMITS.count);
     if (Number.isNaN(value) || value < 1 || value === row.count) return false;
     setTreasure(row.id, { count: value });
     return true;
@@ -150,7 +218,7 @@
     if (!row) return null;
     const keep = (picture: Picture | null) => setTreasure(id, { picture: picture ?? undefined });
     const usual = treasureIcon(row.name, row.kind);
-    return { name: row.name, picture: row.picture ?? null, usual, hint: '', keep, item: true };
+    return { name: treasureText(row), picture: row.picture ?? null, usual, hint: '', keep, item: true };
   });
   function openPicture(of: 'monster' | 'npc' | 'treasure', id: string) {
     // A name just typed, its cursor still in the box on an iPad, names the window and picks the usual icon.
@@ -170,19 +238,20 @@
   function start() {
     // On an iPad the tap leaves the cursor in the box, and the fight takes the encounter as it is saved.
     typing.flush();
+    again = false;
     starting = true;
   }
 
   async function begin(fight: Fight) {
     starting = false;
     const goOn = goOnFrom();
-    await encounters.setFight(fight);
+    await encounters.startFight(fight, (row) => hasNoOwner(row, offers));
     goOn(dmHref({ place: 'fight' }));
   }
 </script>
 
 <div class="editor">
-  <section class="panel head">
+  <section class="panel head" bind:this={head}>
     <label class="title">
       <span>{d.name}</span>
       <input
@@ -197,13 +266,40 @@
     </label>
     <p class="summary">{summary}</p>
     <div class="go">
-      {#if encounters.fight}
-        <p class="warn">{fill(d.fightRunning, { name: encounters.fight.name })}</p>
+      {#if running}
+        <button
+          type="button"
+          class="quiet"
+          disabled={!startable}
+          aria-expanded={again}
+          onclick={() => (again = !again)}
+        >
+          {d.startOver}
+        </button>
+        <a class="button primary" href={dmHref({ place: 'fight' })}>{d.toFight}</a>
+      {:else}
+        <button type="button" class="primary" disabled={!startable} onclick={start}>{d.startFight}</button>
       {/if}
-      <button type="button" class="primary" disabled={!startable} onclick={start}>{d.startFight}</button>
       {#if !startable}<p class="hint">{d.addFirst}</p>{/if}
     </div>
+    <!-- In a row of its own: beside the name it took the name's room. -->
+    {#if running && again}
+      <div class="ask" role="alert">
+        <p>{d.startOverAsk}</p>
+        <button type="button" class="danger" onclick={start}>{d.startOver}</button>
+        <button type="button" onclick={() => (again = false)}>{d.keep}</button>
+      </div>
+    {:else if encounters.fight && !running}
+      <p class="ask warn">{fill(d.fightRunning, { name: encounters.fight.name })}</p>
+    {/if}
   </section>
+
+  <!-- While a fight of this encounter runs, its own pile on the Fight page is the one that counts. -->
+  {#if encounter.left.length && !running}
+    <div class="left-loot">
+      <LeftLoot {encounter} {lager} {offers} {campaigns} oncleared={focusHead} {d} {t} />
+    </div>
+  {/if}
 
   <div class="column">
     <section class="panel" aria-labelledby="enc-monsters">
@@ -262,11 +358,11 @@
     <section class="panel" aria-labelledby="enc-party">
       <div class="panel-head">
         <h2 id="enc-party">{d.withParty}</h2>
-        <button type="button" class="plus" onclick={() => (picking = 'npc')}>{d.addNpc}</button>
+        <button type="button" class="plus" bind:this={npcAdd} onclick={() => (picking = 'npc')}>{d.addNpc}</button>
       </div>
       {#if campaign}<PlayerSwitches {encounter} {campaign} {d} />{/if}
       {#if encounter.npcs.length}
-        <ul class="rows npcs">
+        <ul class="rows npcs" bind:this={npcList}>
           {#each encounter.npcs as npc (npc.id)}
             {@const monster = find(npc.monsterId)}
             <li>
@@ -323,73 +419,98 @@
       <div class="panel-head">
         <h2 id="enc-treasure">{d.treasure}</h2>
         <span class="adds">
-          <button type="button" class="quiet" onclick={() => (picking = 'scripts')}>{d.scripts}</button>
           <button type="button" class="plus" onclick={() => (picking = 'item')}>{d.chooseItem}</button>
-          <button type="button" class="plus" onclick={() => addTreasure()}>{d.addTreasure}</button>
+          <button type="button" class="plus" bind:this={treasureAdd} onclick={addNamed}>{d.addTreasure}</button>
+          <button type="button" class="quiet" onclick={() => (picking = 'scripts')}>{d.scripts}</button>
         </span>
       </div>
       {#if encounter.treasure.length}
-        <ul class="rows treasure">
+        <ul class="rows treasure" bind:this={treasureList}>
           {#each encounter.treasure as row (row.id)}
             <li>
               <PictureButton
-                name={row.name}
+                name={treasureText(row)}
                 picture={row.picture ?? null}
                 icon={treasureIcon(row.name, row.kind)}
                 onopen={() => openPicture('treasure', row.id)}
                 {d}
               />
-              <label class="grow">
-                <span>{d.treasureName}</span>
-                <input
-                  maxlength={LAGER_LIMITS.itemName}
-                  autocomplete="off"
-                  {@attach savesTyped(
-                    () => row.name,
-                    (text) => setTreasure(row.id, { name: text.trim() || d.newTreasure }),
-                    true,
-                  )}
-                />
-              </label>
+              {#if row.kind === 'coins'}
+                <label class="grow">
+                  <span>{d.amount}</span>
+                  <span class="gold">
+                    <input
+                      inputmode="numeric"
+                      autocomplete="off"
+                      {@attach appliesOnLeaving(
+                        () => String(row.count),
+                        (typed) => setTreasureCount(row, typed),
+                      )}
+                    />
+                    {d.goldUnit}
+                  </span>
+                </label>
+              {:else}
+                <label class="grow">
+                  <span>{d.treasureName}</span>
+                  <input
+                    maxlength={LAGER_LIMITS.itemName}
+                    autocomplete="off"
+                    {@attach savesTyped(
+                      () => row.name,
+                      (text) => setTreasure(row.id, { name: text.trim() || d.newTreasure }),
+                      true,
+                    )}
+                  />
+                </label>
+              {/if}
               <label>
                 <span>{d.treasureKind}</span>
                 <select
                   value={row.kind}
-                  onchange={(event) => setTreasure(row.id, { kind: event.currentTarget.value as TreasureKind })}
+                  onchange={(event) => setKind(row.id, event.currentTarget.value as TreasureKind)}
                 >
                   {#each TREASURE_KINDS as kind (kind)}<option value={kind}>{d[`kind_${kind}`]}</option>{/each}
                 </select>
               </label>
-              <label class="count">
-                <span>{d.treasureCount}</span>
-                <input
-                  inputmode="numeric"
-                  {@attach appliesOnLeaving(
-                    () => String(row.count),
-                    (typed) => setTreasureCount(row, typed),
-                  )}
-                />
-              </label>
-              <label class="grow">
-                <span>{d.treasureFrom}</span>
-                <select
-                  value={fromOf(row)}
-                  onchange={(event) => setTreasure(row.id, { from: event.currentTarget.value || null })}
+              {#if row.kind !== 'coins'}
+                <label class="count">
+                  <span>{d.treasureCount}</span>
+                  <input
+                    inputmode="numeric"
+                    {@attach appliesOnLeaving(
+                      () => String(row.count),
+                      (typed) => setTreasureCount(row, typed),
+                    )}
+                  />
+                </label>
+              {/if}
+              <div class="from">
+                <label class="grow">
+                  <span>{d.treasureFrom}</span>
+                  <select
+                    value={fromOf(row)}
+                    onchange={(event) => setTreasure(row.id, { from: event.currentTarget.value || null })}
+                  >
+                    {#each rows as { monster } (monster.id)}
+                      <option value={monster.id}>{fill(d.dropsIt, { name: monster.name })}</option>
+                    {/each}
+                    <option value="">{d.foundAfter}</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  class="boxed x"
+                  aria-label={fill(d.removeNamed, { name: treasureText(row) })}
+                  onclick={() => removeTreasure(row.id)}
                 >
-                  {#each rows as { monster } (monster.id)}
-                    <option value={monster.id}>{fill(d.dropsIt, { name: monster.name })}</option>
-                  {/each}
-                  <option value="">{d.foundAfter}</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                class="boxed x"
-                aria-label={fill(d.removeNamed, { name: row.name })}
-                onclick={() => removeTreasure(row.id)}
-              >
-                ×
-              </button>
+                  ×
+                </button>
+              </div>
+              {#if row.kind === 'coins' && !isUnnamed(row.name, 'newTreasure') && goldFrom(row.name) !== row.count}
+                <!-- From when coins had a name too: perhaps the amount, typed there. -->
+                <p class="hint old">{d.treasureName}: {row.name}</p>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -418,7 +539,12 @@
 
   <div class="foot">
     {#if deleting}
-      <p role="alert">{fill(d.deleteAsk, { name: encounter.name })}</p>
+      <p role="alert">
+        {fill(d.deleteAsk, { name: encounter.name })}
+        {#if unclaimed.length}
+          {fill(d.leftLoot, { items: unclaimed.map((row) => lootText(row, d)).join(', ') })}
+        {/if}
+      </p>
       <button type="button" class="danger" onclick={remove}>{d.delete}</button>
       <button type="button" onclick={() => (deleting = false)}>{d.keep}</button>
     {:else}
@@ -509,6 +635,7 @@
   }
 
   .head,
+  .left-loot,
   .foot {
     grid-column: 1 / -1;
   }
@@ -526,7 +653,7 @@
   .head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'title go' 'summary go';
+    grid-template-areas: 'title go' 'summary go' 'ask ask';
     gap: 0.25rem 1rem;
     align-items: center;
   }
@@ -534,7 +661,7 @@
   @media (width < 700px) {
     .head {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'title' 'summary' 'go';
+      grid-template-areas: 'title' 'summary' 'go' 'ask';
     }
   }
 
@@ -564,15 +691,33 @@
 
   .go {
     grid-area: go;
-    display: grid;
-    justify-items: end;
-    gap: 0.25rem;
-    max-width: 22rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 0.5rem;
   }
 
   .go p {
+    width: 100%;
     margin: 0;
     text-align: right;
+  }
+
+  .ask {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: ask;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ask p {
+    margin: 0;
+    font-weight: 600;
   }
 
   .warn {
@@ -762,6 +907,32 @@
 
   .treasure .grow {
     flex: 1 1 10rem;
+  }
+
+  /* The × never stands in a line of its own. */
+  .treasure .from {
+    display: flex;
+    flex: 1 1 13.25rem;
+    align-items: end;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .treasure label .gold {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 1rem;
+  }
+
+  .treasure .gold input {
+    max-width: 8rem;
+  }
+
+  .treasure .old {
+    width: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .treasure .count input {

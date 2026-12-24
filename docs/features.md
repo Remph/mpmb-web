@@ -132,7 +132,8 @@ Preparing and running a fight work on one device, without sync.
 - **Dots for limited uses:** Recharge, so many a day, legendary actions.
 - **Terrain** that reminds you on its initiative count.
 - **NPCs** who fight along or need an escort.
-- **A loot pile** for what the party finds.
+- **A loot pile** for what the party finds. What nobody has yet when the fight ends stays with its encounter.
+- **Your notes** on the encounter beside the fight.
 
 **With sync**
 

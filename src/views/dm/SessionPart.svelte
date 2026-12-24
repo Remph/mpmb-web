@@ -14,9 +14,11 @@
   import { dmHref } from '../../dm/route.ts';
   import { MAX_NOTES, plannedIn, withPart, type SessionPart } from '../../dm/session.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import type { OfferStore } from '../../offers/offers.svelte.ts';
   import { savesTyped, typing } from '../../typed.svelte.ts';
   import PlannedEncounter from './PlannedEncounter.svelte';
   import SessionNotes from './SessionNotes.svelte';
+  import { encounterText } from './encounter-text.ts';
   import { goOnFrom } from './go-on.ts';
 
   interface Props {
@@ -32,13 +34,28 @@
     /** Just added: its title is picked, to be typed over. */
     fresh: boolean;
     find: (id: string) => Monster | undefined;
+    offers?: OfferStore | null;
     d: DmTexts;
     onedit: (on: boolean) => void;
     onmove: (by: -1 | 1) => void;
     ondelete: () => void;
   }
 
-  let { pageId, part, first, last, campaign, editing, fresh, find, d, onedit, onmove, ondelete }: Props = $props();
+  let {
+    pageId,
+    part,
+    first,
+    last,
+    campaign,
+    editing,
+    fresh,
+    find,
+    offers = null,
+    d,
+    onedit,
+    onmove,
+    ondelete,
+  }: Props = $props();
 
   let titleBox: HTMLInputElement | undefined = $state();
   let box: HTMLTextAreaElement | undefined = $state();
@@ -115,6 +132,7 @@
     choosing = false;
     const encounter = newEncounter(`enc:${crypto.randomUUID()}`, d.untitled, new Date(), campaign);
     const goOn = goOnFrom();
+    encounters.fresh = encounter.id;
     await Promise.all([encounters.save(encounter), plan(encounter.id)]);
     goOn(dmHref({ place: 'encounters', id: encounter.id }));
   }
@@ -180,27 +198,32 @@
   {/if}
 
   {#each planned as encounter (encounter.id)}
-    <PlannedEncounter {encounter} {campaign} {find} {d} onout={editing ? () => void takeOut(encounter.id) : null} />
+    <PlannedEncounter
+      {encounter}
+      {campaign}
+      {find}
+      {offers}
+      {d}
+      onout={editing ? () => void takeOut(encounter.id) : null}
+    />
   {/each}
 
-  {#if editing || !planned.length}
-    <button
-      type="button"
-      class="add plus flush"
-      bind:this={addButton}
-      aria-expanded={others.length ? choosing : undefined}
-      onclick={() => (others.length ? (choosing = !choosing) : void create())}
-    >
-      {d.encounterHere}
-    </button>
-    {#if choosing}
-      <div class="choose" role="group" aria-label={d.whichEncounter}>
-        <button type="button" class="plus" onclick={create}>{d.aNewEncounter}</button>
-        {#each others as encounter (encounter.id)}
-          <button type="button" class="boxed" onclick={() => add(encounter.id)}>{encounter.name}</button>
-        {/each}
-      </div>
-    {/if}
+  <button
+    type="button"
+    class="add plus flush"
+    bind:this={addButton}
+    aria-expanded={others.length ? choosing : undefined}
+    onclick={() => (others.length ? (choosing = !choosing) : void create())}
+  >
+    {d.encounterHere}
+  </button>
+  {#if choosing}
+    <div class="choose" role="group" aria-label={d.whichEncounter}>
+      <button type="button" class="plus" onclick={create}>{d.aNewEncounter}</button>
+      {#each others as encounter (encounter.id)}
+        <button type="button" class="boxed" onclick={() => add(encounter.id)}>{encounterText(encounter, find)}</button>
+      {/each}
+    </div>
   {/if}
 
   {#if editing}

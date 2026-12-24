@@ -4,7 +4,8 @@
 // held the own monsters only, version 2 the encounters and one party without a campaign, version 3 no sessions,
 // version 4 no terrain, version 5 monsters without phases, version 6 no pictures, version 7 typed names only; all still load. A loaded file is read
 // field by field: whatever else it holds is dropped, and a monster or encounter that isn't one is counted, not stored.
-// The running fight stays out: it belongs to the device it runs on.
+// The running fight stays out, and so does the loot a fight left: they belong to the device it ran on. In a file kept as a
+// copy, loot that found its owner since would come back.
 import { isUntouched, partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
 import type { CastMember } from '../sync/api.ts';
 import { partyFrom, TREASURE_KINDS } from './encounter.ts';
@@ -27,7 +28,7 @@ interface DmFile {
   saved: string;
   campaign: DmCampaign;
   monsters: Monster[];
-  encounters: Encounter[];
+  encounters: Omit<Encounter, 'left'>[];
   sessions: DmSession[];
   /** By the monster's id: of the own monsters and of the SRD's. */
   pictures: Record<string, Picture>;
@@ -94,7 +95,9 @@ export function fileText(
     saved: now.toISOString(),
     campaign,
     monsters: monsters.filter((m) => m.source === 'own'),
-    encounters: encounters.filter((e) => e.campaignId === campaign.id),
+    encounters: encounters
+      .filter((e) => e.campaignId === campaign.id)
+      .map(({ left: _left, ...encounter }) => encounter),
     sessions: sessions.filter((s) => s.campaignId === campaign.id),
     pictures: { ...pictures },
     characters: campaign.sync ? [...characters] : [],
@@ -352,6 +355,7 @@ function encounterIn(value: unknown, campaignId: string): Encounter | null {
     npcs: unique(list(value.npcs).map(npcOf), (npc) => npc.id),
     treasure: unique(list(value.treasure).map(treasureOf), (t) => t.id),
     terrain: unique(list(value.terrain).map(terrainOf), (t) => t.id),
+    left: [],
     changed: dateOf(value.changed),
   };
 }

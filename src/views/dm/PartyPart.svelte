@@ -17,10 +17,12 @@
     campaign: DmCampaign;
     /** The sync service's campaigns; null where the app has none (tests). */
     campaigns?: CampaignList | null;
+    /** Whether this copy of the app has a sync service, also before there is a code for it. */
+    syncHere?: boolean;
     d: DmTexts;
   }
 
-  let { campaign, campaigns = null, d }: Props = $props();
+  let { campaign, campaigns = null, syncHere = false, d }: Props = $props();
   let party: HTMLElement | undefined = $state();
 
   const starts: { value: PartyStart; title: string; line: string }[] = $derived([
@@ -44,6 +46,17 @@
     // Led, but without names: a service from before it sent them.
     const leads = campaigns.named(campaign.sync.id)?.leads;
     return campaigns.status === 'ready' && !leads ? d.syncNotLed : d.syncStale;
+  });
+
+  /** Where names can come from besides typing them, by what this device can do about it; '' while that isn't known. */
+  const hint = $derived.by(() => {
+    if (campaign.sync) return d.syncHint;
+    if (sources.length) return d.partyPick;
+    if (!campaigns || !syncHere) return d.partyHint;
+    if (campaigns.status === 'off') return d.partyCode;
+    if (campaigns.status !== 'ready') return '';
+    // Led, but without names: a service from before it sent them.
+    return campaigns.list?.some((one) => one.leads) ? d.partyHint : d.partyLead;
   });
 
   function takeFrom(value: string) {
@@ -117,7 +130,7 @@
       <p class="hint">{campaign.sync ? d.syncEmpty : d.partyNone}</p>
     {/if}
     {#if stale}<p class="hint" role="status">{stale}</p>{/if}
-    <p class="hint">{campaign.sync ? d.syncHint : d.partyHint}</p>
+    {#if hint}<p class="hint">{hint}</p>{/if}
   </div>
   <div>
     <RadioList

@@ -10,6 +10,7 @@ are what the tests open to prove it: `test/stored-campaigns.test.ts` (the stores
   sessions, own monsters, a fight in its second round, pictures, add-on scripts) and its settings. The number is the
   version of the database `mpmb-web-dm`. `browser-4.1.json` is version 4 too, with fields that came without a new
   version: the fight's campaign, whose Lager a loot row went to, and in the settings which campaign on Sync is which.
+  `browser-4.2.json` too, with the loot that a fight left at its encounter.
 
 Every field the app can store is filled in. All names and texts are made up, the monsters are from the SRD.
 

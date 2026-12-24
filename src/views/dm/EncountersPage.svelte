@@ -13,6 +13,9 @@
   import { dmHref } from '../../dm/route.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import type { Texts } from '../../i18n.ts';
+  import type { LagerStore } from '../../lager/lager.svelte.ts';
+  import type { OfferStore } from '../../offers/offers.svelte.ts';
+  import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import EncounterEditor from './EncounterEditor.svelte';
   import { goOnFrom } from './go-on.ts';
 
@@ -20,12 +23,16 @@
     monsters: Monster[];
     find: (id: string) => Monster | undefined;
     picked: string | null;
+    /** For the loot fights left at their encounter; null where the app has none (tests). */
+    lager?: LagerStore | null;
+    offers?: OfferStore | null;
+    campaigns?: CampaignList | null;
     d: DmTexts;
     t: Texts;
     locale: string;
   }
 
-  let { monsters, find, picked, d, t, locale }: Props = $props();
+  let { monsters, find, picked, lager = null, offers = null, campaigns = null, d, t, locale }: Props = $props();
 
   const named = $derived(picked ? encounters.list.find((e) => e.id === picked) : undefined);
   const shown = $derived(encounters.campaign ? encounters.of(encounters.campaign.id) : []);
@@ -54,6 +61,7 @@
     if (!encounters.campaign) return;
     const encounter = newEncounter(`enc:${crypto.randomUUID()}`, d.untitled, new Date(), encounters.campaign);
     const goOn = goOnFrom();
+    encounters.fresh = encounter.id;
     await encounters.save(encounter);
     goOn(dmHref({ place: 'encounters', id: encounter.id }));
   }
@@ -95,6 +103,9 @@
         campaign={encounters.campaigns.find((c) => c.id === open.campaignId)}
         {monsters}
         {find}
+        {lager}
+        {offers}
+        {campaigns}
         {d}
         {t}
         {locale}
