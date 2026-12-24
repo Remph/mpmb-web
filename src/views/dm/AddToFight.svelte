@@ -183,7 +183,7 @@
       </label>
       <ul class="found">
         {#each found as monster (monster.id)}
-          {@const there = inFight(monster.id)}
+          {const there = $derived(inFight(monster.id))}
           <li>
             <span class="who">
               <b>{monster.name}</b>

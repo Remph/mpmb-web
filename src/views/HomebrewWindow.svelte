@@ -31,7 +31,7 @@
   <p class="intro">{t.homebrewIntro}</p>
   <ul>
     {#each HOMEBREW_KEYS as key (key)}
-      {@const on = homebrew.switches[key]}
+      {const on = $derived(homebrew.switches[key])}
       <li>
         <span class="text" id={`homebrew-${key}`}><b>{texts(key).title}</b><small>{texts(key).line}</small></span>
         <OnOffSwitch {on} labelledby={`homebrew-${key}`} onchange={(next) => homebrew.set(key, next)} {t} />

@@ -282,7 +282,7 @@
         </span>
         <span class="hit">
           {#if isAttackRoll(attack.toHit)}
-            {@const mark = markOf(attack)}
+            {const mark = $derived(markOf(attack))}
             <button
               type="button"
               class="boxed badge"
@@ -300,7 +300,7 @@
             <span class="badge">{attack.toHit}</span>
           {/if}
           {#if attack.damage}
-            {@const damage = damageOf(attack)}
+            {const damage = $derived(damageOf(attack))}
             {#if damage}
               <button
                 type="button"
@@ -378,7 +378,7 @@
       <span class="muted">{anyFeatureRule ? t.featuresTapToRead : t.tapToUse}</span>
     </div>
     {#each features as feature (feature.row)}
-      {@const rule = featureRules.get(feature.row)}
+      {const rule = $derived(featureRules.get(feature.row))}
       <div class="uses">
         {#if rule}
           <button
@@ -475,8 +475,8 @@
       />
     {:else}
       {#each groups as group (group.kind)}
-        {@const shown = group.items.findIndex((_, i) => ruleOpen === ruleKey(group, i))}
-        {@const rule = shown >= 0 ? group.items[shown]?.rule : null}
+        {const shown = $derived(group.items.findIndex((_, i) => ruleOpen === ruleKey(group, i)))}
+        {const rule = $derived(shown >= 0 ? group.items[shown]?.rule : null)}
         <div class="group {group.kind}">
           <span class="kind">{group.label}</span>
           <div class="chips">
@@ -484,9 +484,7 @@
               {#if itemRule}
                 <button
                   type="button"
-                  class="boxed chip"
-                  class:ult={isUlt}
-                  class:ready={isUlt && ultTile?.full}
+                  class={['boxed chip', { ult: isUlt, ready: isUlt && ultTile?.full }]}
                   aria-expanded={ruleOpen === ruleKey(group, i)}
                   aria-controls={`rule-${group.kind}`}
                   aria-label={fill(t.actionRuleOf, {
@@ -498,7 +496,7 @@
                   {item.name}{#if item.note}<small>{item.note}</small>{/if}
                 </button>
               {:else}
-                <span class="chip" class:ult={isUlt} class:ready={isUlt && ultTile?.full}>
+                <span class={['chip', { ult: isUlt, ready: isUlt && ultTile?.full }]}>
                   {item.name}{#if item.note}<small>{item.note}</small>{/if}
                 </span>
               {/if}
@@ -535,7 +533,7 @@
 <!-- A rule's text, opened under its name. -->
 {#snippet ruleText(rule: ActionRule, id: string, ofFeature = false)}
   <div class="room" {id} transition:slide={{ duration: motionMs(SLIDE_MS) }}>
-    <div class="rule" class:feature-rule={ofFeature}>
+    <div class={['rule', { 'feature-rule': ofFeature }]}>
       <b>
         {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
       </b>

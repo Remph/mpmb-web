@@ -1,27 +1,14 @@
 // The number pad with a keyboard: type a number and Enter applies it, but Enter on a button reached with Tab is that
 // button's own. In a browser because only a real page moves the focus and turns Enter into a button's click.
 import { expect, test } from '@playwright/test';
-import { currentCharacter, CURRENT_SHEET } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
 
 test('Enter applies the typed damage, but not from Cancel, the delete key or a digit', async ({ page }) => {
-  const day = '2026-11-14T00:00:00.000Z';
-  const meta = { id: 'pad', name: 'Test Wizard', classes: '', species: '', addOns: { files: [], manual: false } };
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [{ meta: { ...meta, created: day, updated: day }, data: currentCharacter('wizard10-evoker') }],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await page.getByRole('link', { name: /Test Wizard/ }).click();
+  await openRestored(page, { id: 'pad', name: 'Test Wizard', data: currentCharacter('wizard10-evoker') });
   const damage = page.getByRole('button', { name: 'Damage', exact: true });
   await expect(damage).toBeEnabled({ timeout: STARTUP });
   const hp = page.locator('.numbers .now');

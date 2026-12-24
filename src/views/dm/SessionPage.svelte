@@ -253,7 +253,7 @@
 {/snippet}
 
 {#if campaign && page}
-  <div class="session" class:first={firstSteps}>
+  <div class={['session', { first: firstSteps }]}>
     {#if firstSteps}
       <div class="steps">
         <FirstSteps
@@ -305,8 +305,8 @@
 
     <!-- Drawn afresh for another page and after a file: a text half typed belongs to the page it was typed in. -->
     {#key `${page.id}:${encounters.loads}`}
-      {@const id = page.id}
-      {@const campaignId = campaign.id}
+      {const id = $derived(page.id)}
+      {const campaignId = $derived(campaign.id)}
       <div class="main">
         <section class="panel title">
           {#if onAbout}
@@ -368,7 +368,7 @@
               {/if}
             </div>
           {:else}
-            {@const line = lineOf(page, d.plannedOne, d.plannedMany)}
+            {const line = $derived(lineOf(page, d.plannedOne, d.plannedMany))}
             <div class="head">
               <div class="named">
                 <h2 class="big">{page.title || d.unnamedSession}</h2>
@@ -381,7 +381,7 @@
           {/if}
         </section>
 
-        <nav class="line-tabs" aria-label={d.parts} use:tabInk>
+        <nav class="line-tabs" aria-label={d.parts} {@attach tabInk()}>
           {#if onAbout}<a href={hrefOf(page)} aria-current={part ? undefined : 'page'}>{d.partyTab}</a>{/if}
           {#each page.parts as one (one.id)}
             <a href={hrefOf(page, one.id)} aria-current={part?.id === one.id ? 'page' : undefined}>
@@ -391,10 +391,10 @@
           <button type="button" class="plus" onclick={createPart}>{d.addPart}</button>
         </nav>
 
-        <div class="part" use:tabPage={{ tab: part?.id ?? '' }}>
+        <div class="part" {@attach tabPage(() => ({ tab: part?.id ?? '' }))}>
           {#if part}
             {#key part.id}
-              {@const shown = part.id}
+              {const shown = $derived(part.id)}
               <SessionPart
                 pageId={id}
                 {part}

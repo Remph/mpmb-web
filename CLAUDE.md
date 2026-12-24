@@ -14,7 +14,7 @@ TypeScript, built with pnpm. Public repo, GPL-3.0-or-later.
 
 ## Commands
 
-In the repo root: `pnpm install`, `pnpm test` (Vitest), `pnpm check` (svelte-check and tsc),
+In the repo root: `pnpm install`, `pnpm test` (Vitest), `pnpm check` (svelte-check, where a warning fails too, and tsc),
 `pnpm build`, `pnpm format:check` (`pnpm format` fixes; Prettier, config in `.prettierrc.json`).
 `pnpm e2e` runs the browser tests (Playwright, Firefox; it builds first), `pnpm e2e:chrome` the same ones in Chrome;
 `pnpm e2e:both` runs both side by side, `pnpm e2e:slow` runs them in slow mode (below).

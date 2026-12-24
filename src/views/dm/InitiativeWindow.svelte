@@ -172,7 +172,7 @@
       <h3>{d.sortedOrder}</h3>
       <ol>
         {#each preview as line (line.key)}
-          <li class:waiting={line.c.initiative === null}>
+          <li class={{ waiting: line.c.initiative === null }}>
             <b class="init">{line.c.initiative ?? '–'}</b>
             <span class="who">
               <span class="name">{lineName(line)}</span>

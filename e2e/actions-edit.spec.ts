@@ -3,7 +3,8 @@
 // on the sheet; a row MPMB filled from a feature is hidden by the app. All of it stays after a reload.
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
@@ -15,37 +16,15 @@ const MIN_CONTROLS = 5;
 
 /** The paladin as a backup file with two rows typed in, restored on the start page. */
 async function openPaladin(page: Page): Promise<void> {
-  const day = '2026-12-21T00:00:00.000Z';
   const data = currentCharacter('paladin8-warlock2');
   data.fields['Reaction 3'] = { value: 'Hellish Rebuke' };
   data.fields['Bonus Action 6'] = { value: 'Shield of Faith (old)' };
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [
-      {
-        meta: {
-          id: 'actions-paladin',
-          name: 'Test Actions Paladin',
-          classes: 'Paladin 8, Warlock 2',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
-        data,
-      },
-    ],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await page.getByRole('link', { name: 'Test Actions Paladin' }).first().click();
-  await expect(page.locator('button.badge').first()).toBeVisible({ timeout: STARTUP });
+  await openRestored(page, {
+    id: 'actions-paladin',
+    name: 'Test Actions Paladin',
+    classes: 'Paladin 8, Warlock 2',
+    data,
+  });
 }
 
 const card = (page: Page) => page.locator('section.panel', { has: page.locator('#actions-title') });

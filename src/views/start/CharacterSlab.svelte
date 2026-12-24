@@ -90,11 +90,10 @@
 </script>
 
 <div
-  class="slab"
-  class:big
-  class:wide={!stacked && width >= WIDE_FROM}
-  class:cut={thumb && kind !== 'photo'}
-  class:bust={thumb && kind === 'bust'}
+  class={[
+    'slab',
+    { big, wide: !stacked && width >= WIDE_FROM, cut: thumb && kind !== 'photo', bust: thumb && kind === 'bust' },
+  ]}
   role="listitem"
   data-sheet={look.current.sheetColors ? character.color : undefined}
   style:--slab-width="{width}px"
@@ -114,9 +113,9 @@
       {#if character.species}<span class="line">{character.species}</span>{/if}
       <!-- "Opening …" lies over the line, which keeps its room: nothing moves under a finger, also where the line
            needs two rows. -->
-      <span class="state" class:opening>
+      <span class={['state', { opening }]}>
         <span class="was">
-          {changedText(character.updated, t)}{#if synced}, <span class:strong={mark !== 'synced' || lease}>
+          {changedText(character.updated, t)}{#if synced}, <span class={{ strong: mark !== 'synced' || lease }}>
               {synced}
             </span>{/if}
         </span>

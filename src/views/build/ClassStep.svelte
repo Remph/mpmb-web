@@ -265,9 +265,7 @@
   {#if !guided || !rows.length}
     <button
       type="button"
-      class="add flush"
-      class:plus={rows.length}
-      class:primary={!rows.length}
+      class={['add flush', { plus: rows.length, primary: !rows.length }]}
       disabled={disabled || level >= MAX_LEVEL}
       onclick={() => (picking = { kind: 'add', index: rows.length })}
     >

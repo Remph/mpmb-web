@@ -46,7 +46,7 @@
       {#each inventory.coins as coin (coin.key)}
         <div class={coin.key}>
           <dt>{COINS[coin.key]}</dt>
-          <dd class:none={!has(coin.amount)}>{has(coin.amount) ? coin.amount : ''}</dd>
+          <dd class={{ none: !has(coin.amount) }}>{has(coin.amount) ? coin.amount : ''}</dd>
         </div>
       {/each}
       {#if inventory.carried}<div class="carried">

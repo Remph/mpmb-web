@@ -137,8 +137,7 @@
     {#each companions as c (c.prefix)}
       <button
         type="button"
-        class="pick"
-        class:gone={gone.includes(c.prefix)}
+        class={['pick', { gone: gone.includes(c.prefix) }]}
         aria-pressed={shown === c.prefix}
         onclick={then(() => onshow(c.prefix))}
       >
@@ -156,8 +155,7 @@
       {#each forms as f (formKey(f))}
         <button
           type="button"
-          class="pick"
-          class:in={formKey(f) === inFormKey}
+          class={['pick', { in: formKey(f) === inFormKey }]}
           aria-pressed={shownForm === formKey(f)}
           onclick={then(() => onshowform(formKey(f)))}
         >
@@ -170,7 +168,7 @@
 {/snippet}
 
 {#if !phone || current || currentForm || inForm}
-  <nav class="bar" class:in-form={inForm !== null} aria-label={wildShape ? t.barListForms : t.companionsList}>
+  <nav class={['bar', { 'in-form': inForm !== null }]} aria-label={wildShape ? t.barListForms : t.companionsList}>
     <div class="inner">
       <div class="line">
         {#if current}

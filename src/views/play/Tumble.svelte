@@ -43,7 +43,7 @@
   });
 </script>
 
-<span class="shown" class:rolling={rolling !== null} class:landed aria-hidden={rolling !== null ? 'true' : undefined}>
+<span class={['shown', { rolling: rolling !== null, landed }]} aria-hidden={rolling !== null ? 'true' : undefined}>
   {prefix}{rolling ?? total}
 </span>
 

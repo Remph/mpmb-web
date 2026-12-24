@@ -48,7 +48,7 @@
   );
 </script>
 
-<header class="top" class:compact>
+<header class={['top', { compact }]}>
   {#if compact}
     <a class="back" href={back.href} aria-label={back.label}><span aria-hidden="true">‹</span></a>
   {:else}
@@ -69,9 +69,13 @@
     <span class="status waiting" aria-live="polite">{compact ? t.waitingShort : t.waitingAnswer}</span>
   {:else if statusText}
     <span
-      class="status"
-      class:busy={open.status !== 'saved' && open.status !== 'readonly'}
-      class:synced={open.status === 'saved' && !unsaved && sync === 'synced'}
+      class={[
+        'status',
+        {
+          busy: open.status !== 'saved' && open.status !== 'readonly',
+          synced: open.status === 'saved' && !unsaved && sync === 'synced',
+        },
+      ]}
       aria-live={unsaved ? 'off' : 'polite'}
     >
       {statusText}

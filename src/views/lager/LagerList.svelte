@@ -87,8 +87,8 @@
   {#if (items.length || (!query && !filtering)) && !(several && group.kind === 'place')}
     <!-- A search or the filter opens folded groups: what it found must show. The filter hides the materials
          (shownGroups), and their folding stays as it was for when it's off. -->
-    {@const finding = Boolean(query) || filtering}
-    {@const open = !folded.has(group.id) || finding}
+    {const finding = $derived(Boolean(query) || filtering)}
+    {const open = $derived(!folded.has(group.id) || finding)}
     <section class="group" aria-label={group.name}>
       <div class="group-head">
         <h3>
@@ -116,8 +116,8 @@
       {#if open}
         <ul>
           {#each items as item (item.id)}
-            {@const end = draftEnd(item, draft)}
-            <li class="row" class:picked={several && end !== item.count}>
+            {const end = $derived(draftEnd(item, draft))}
+            <li class={['row', { picked: several && end !== item.count }]}>
               <button type="button" class="boxed name" onclick={() => onitem(item.id)}>
                 <span>
                   {item.name}{#if item.rarity}

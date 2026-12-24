@@ -121,11 +121,10 @@
   </header>
   <div class="skills">
     {#each saves as save (save.key)}
-      {@const line = saveLine(save)}
+      {const line = $derived(saveLine(save))}
       <button
         type="button"
-        class="skill"
-        class:on={save.on}
+        class={['skill', { on: save.on }]}
         aria-pressed={save.on}
         {disabled}
         onclick={() => change([{ click: save.field }])}
@@ -155,15 +154,15 @@
   {#if sources.length}
     <ul class="sources">
       {#each sources as source, i (i)}
-        {@const choice = choices.filter((c) => c.source === source.source)[0]}
-        {@const text = skillText(source, t)}
+        {const choice = $derived(choices.filter((c) => c.source === source.source)[0])}
+        {const text = $derived(skillText(source, t))}
         <li>
           <b>{source.source}</b>
           <span class="text" lang={text.text === source.text ? 'en' : undefined}>
             {text.text}{#if text.rest}<small lang="en">{text.rest}</small>{/if}
           </span>
           {#if choice}
-            <span class="count" class:done={choice.chosen >= choice.choose}>
+            <span class={['count', { done: choice.chosen >= choice.choose }]}>
               {fill(t.skillsChosen, { n: String(choice.chosen), of: String(choice.choose) })}
             </span>
           {/if}
@@ -175,13 +174,10 @@
   <p class="at-once">{t.buildTicksAtOnce}</p>
   <div class="skills">
     {#each SKILLS as [key] (key)}
-      {@const line = skillLine(key)}
+      {const line = $derived(skillLine(key))}
       <button
         type="button"
-        class="skill"
-        class:on={isOn(fields, `${key} Prof`)}
-        class:exp={isOn(fields, `${key} Exp`)}
-        class:can={canPick(key)}
+        class={['skill', { on: isOn(fields, `${key} Prof`), exp: isOn(fields, `${key} Exp`), can: canPick(key) }]}
         aria-pressed={isOn(fields, `${key} ${mode}`)}
         {disabled}
         onclick={() => change([{ click: `${key} ${mode}` }])}
@@ -202,7 +198,7 @@
       <h3>{title}</h3>
       <ul class="pills">
         {#each rows as row (row.field)}
-          <li class="pill" class:own={!row.sources.length} class:open={row.open}>
+          <li class={['pill', { own: !row.sources.length, open: row.open }]}>
             <span><b>{row.open ? openLabel(row, kind) : row.name}</b> <small>{sourceLine(row)}</small></span>
             {#if row.open}
               <button

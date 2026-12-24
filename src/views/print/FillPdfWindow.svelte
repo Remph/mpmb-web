@@ -83,7 +83,7 @@
 
   {#snippet actions()}
     {#if phase.step === 'done'}
-      {@const done = phase}
+      {const done = $derived(phase)}
       <button type="button" onclick={() => input?.click()}>{t.fillPdfOther}</button>
       <button type="button" onclick={() => session.download(done.pdf, done.file)}>{t.fillPdfAgain}</button>
       <button type="button" class="primary" onclick={onclose}>{t.close}</button>

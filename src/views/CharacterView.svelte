@@ -373,7 +373,7 @@
   {/if}
 {/snippet}
 
-<div class="screen-only" class:tab-moved={tabMoved}>
+<div class={['screen-only', { 'tab-moved': tabMoved }]}>
   {#if !barFolded}
     <TopBar
       {open}
@@ -454,9 +454,7 @@
   {#if !elsewhereOnly}
     {#if companion}
       <div
-        class="play"
-        class:gone={companions.gone.includes(companion.prefix)}
-        class:rolling={!!dice.shown}
+        class={['play', { gone: companions.gone.includes(companion.prefix), rolling: !!dice.shown }]}
         style:--card-room={cardRoom}
       >
         <div class="side left">
@@ -494,7 +492,7 @@
         {/if}
       </div>
     {:else if shownForm && formShape}
-      <div class="play" class:rolling={!!dice.shown} style:--card-room={cardRoom}>
+      <div class={['play', { rolling: !!dice.shown }]} style:--card-room={cardRoom}>
         <div class="side left">
           <FormPanel
             form={shownForm}
@@ -545,7 +543,7 @@
         {/if}
       </div>
     {:else}
-      <div class="play" class:phone class:rolling={!!dice.shown} style:--card-room={cardRoom}>
+      <div class={['play', { phone, rolling: !!dice.shown }]} style:--card-room={cardRoom}>
         <div class="side left">
           {#if noClass}
             <section class="start" aria-labelledby="no-class-title">
@@ -648,9 +646,8 @@
           {#each phoneTabs as { key, label } (key)}
             <button
               type="button"
-              class="boxed"
+              class={['boxed', { lit: !moreOpen && shownTab === key }]}
               aria-current={shownTab === key ? 'page' : undefined}
-              class:lit={!moreOpen && shownTab === key}
               onclick={() => pickTab(key)}
             >
               <svg viewBox="0 0 512 512" aria-hidden="true"><path d={SHEET_ICONS[key]} /></svg>{label}
@@ -658,10 +655,9 @@
           {/each}
           <button
             type="button"
-            class="boxed"
+            class={['boxed', { lit: moreOpen || MORE_TABS.includes(shownTab) }]}
             aria-haspopup="dialog"
             aria-current={MORE_TABS.includes(shownTab) ? 'page' : undefined}
-            class:lit={moreOpen || MORE_TABS.includes(shownTab)}
             bind:this={moreButton}
             onclick={() => (moreOpen = true)}
           >

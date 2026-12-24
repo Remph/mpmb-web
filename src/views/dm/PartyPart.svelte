@@ -103,7 +103,7 @@
     {#if members.length}
       <ul>
         {#each members as { name, player, out }, at (name)}
-          <li class:gone={out}>
+          <li class={{ gone: out }}>
             <span class="member">
               <b>{name}</b>
               {#if player}<small>{out ? d.notInParty : fill(d.playedBy, { player })}</small>{/if}

@@ -24,8 +24,7 @@
   {#each { length: total }, i (i)}
     <button
       type="button"
-      class="dot"
-      class:used={i >= left}
+      class={['dot', { used: i >= left }]}
       style:--i={i}
       aria-pressed={i >= left}
       aria-label={`${name} ${i + 1}`}

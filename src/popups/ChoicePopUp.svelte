@@ -28,8 +28,7 @@
     {#each choice.buttons as button (button.value)}
       <button
         type="button"
-        class:primary={button.primary}
-        class:danger={button.danger}
+        class={{ primary: button.primary, danger: button.danger }}
         onclick={() => answer(button.value)}
       >
         {button.label}

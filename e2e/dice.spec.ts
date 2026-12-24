@@ -3,7 +3,8 @@
 // The SRD reference paladin: +2 Halberd +8 / 1d10+4, Stealth marked with disadvantage (heavy armour).
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
@@ -29,35 +30,12 @@ const GUIDING_BOLT_CRIT_AT_2 = 10;
 
 /** The paladin as a backup file, restored on the start page. */
 async function openPaladin(page: Page): Promise<void> {
-  const paladin = currentCharacter('paladin8-warlock2');
-  const day = '2026-11-15T00:00:00.000Z';
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [
-      {
-        meta: {
-          id: 'dice-paladin',
-          name: 'Test Dice Paladin',
-          classes: 'Paladin 8, Warlock 2',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
-        data: paladin,
-      },
-    ],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await page.getByRole('link', { name: 'Test Dice Paladin' }).first().click();
-  await expect(page.locator('button.badge').first()).toBeVisible({ timeout: STARTUP });
+  await openRestored(page, {
+    id: 'dice-paladin',
+    name: 'Test Dice Paladin',
+    classes: 'Paladin 8, Warlock 2',
+    data: currentCharacter('paladin8-warlock2'),
+  });
 }
 
 /** The card's total, its dice (struck ones too) and which are struck, read in the page. */

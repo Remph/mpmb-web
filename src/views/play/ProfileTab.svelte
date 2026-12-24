@@ -80,8 +80,8 @@
   <div class="facts">
     {#each boxes as [field, label] (field)}
       {#if fields[field]}
-        {@const choices = choicesOf(fields, field)}
-        <div class="fact" class:choices={choices.length}>
+        {const choices = $derived(choicesOf(fields, field))}
+        <div class={['fact', { choices: choices.length }]}>
           <label>
             <span>{t[label]}</span>
             <input

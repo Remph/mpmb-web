@@ -233,7 +233,7 @@
     <div>
       {#if !guided}<h2>{t.buildAbilities}</h2>{/if}
       <p>
-        {t.buildScoresLine}{#if method === 'points' && used !== null}{' · '}<span class:over={used > POINT_BUDGET}>
+        {t.buildScoresLine}{#if method === 'points' && used !== null}{' · '}<span class={{ over: used > POINT_BUDGET }}>
             {used > POINT_BUDGET
               ? counted(t.buildPointsOverOne, t.buildPointsOver, used - POINT_BUDGET)
               : fill(t.buildPointsLeft, { left: POINT_BUDGET - used, budget: POINT_BUDGET })}
@@ -268,7 +268,7 @@
     <p class="live">{t.buildScoresLive}</p>
   {/if}
 
-  <div class="table" class:lean class:points={method === 'points'} role="table" aria-label={t.buildAbilities}>
+  <div class={['table', { lean, points: method === 'points' }]} role="table" aria-label={t.buildAbilities}>
     <div class="row header" role="row">
       <span role="columnheader">{t.buildColAbility}</span>
       <span role="columnheader" class="c">{t.buildColBase}</span>
@@ -389,7 +389,7 @@
             </button>
           </span>
         </span>
-        <span role="cell" class="magic" class:none={!info.scores.magic[i]} lang="en">
+        <span role="cell" class={['magic', { none: !info.scores.magic[i] }]} lang="en">
           {info.scores.magic[i] || '–'}
         </span>
         <span role="cell" class="r total">{totals[i]}</span>

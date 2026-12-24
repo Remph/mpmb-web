@@ -22,8 +22,7 @@
 
 <button
   type="button"
-  class="drink"
-  class:short
+  class={['drink', { short }]}
   aria-haspopup="dialog"
   aria-label={fill(t.potionDrinkLabel, { name })}
   {disabled}

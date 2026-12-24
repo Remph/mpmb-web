@@ -75,8 +75,7 @@
 
 <button
   type="button"
-  class="boxed chip"
-  class:odd
+  class={['boxed chip', { odd }]}
   aria-haspopup="dialog"
   aria-label={fill(t.attackSetupLabel, { name, state: label })}
   {disabled}

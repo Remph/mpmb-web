@@ -3,9 +3,9 @@
 // once, and the dice card offers Undo. The SRD reference paladin carries 5 Potion of Healing (2d4+2).
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
-const STARTUP = 120_000;
 const LAPTOP = { width: 1440, height: 900 };
 /** 92 hit points less 31 damage. */
 const HURT = 61;
@@ -13,35 +13,12 @@ const FULL_POTION = 10;
 const LEAST = 4;
 
 async function openPaladin(page: Page): Promise<void> {
-  const paladin = currentCharacter('paladin8-warlock2');
-  const day = '2026-11-16T00:00:00.000Z';
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [
-      {
-        meta: {
-          id: 'potion-paladin',
-          name: 'Test Potion Paladin',
-          classes: 'Paladin 8, Warlock 2',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
-        data: paladin,
-      },
-    ],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await page.getByRole('link', { name: 'Test Potion Paladin' }).first().click();
-  await expect(page.locator('.now').first()).toBeVisible({ timeout: STARTUP });
+  await openRestored(page, {
+    id: 'potion-paladin',
+    name: 'Test Potion Paladin',
+    classes: 'Paladin 8, Warlock 2',
+    data: currentCharacter('paladin8-warlock2'),
+  });
 }
 
 const hitPoints = async (page: Page): Promise<number> => Number(await page.locator('.now').first().textContent());

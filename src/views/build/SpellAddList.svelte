@@ -72,9 +72,9 @@
   </div>
   <ul>
     {#each entries as entry (entry.key + entry.part)}
-      {@const spell = spells[entry.key]}
+      {const spell = $derived(spells[entry.key])}
       {#if spell}
-        {@const on = chosen(entry.part, entry.key)}
+        {const on = $derived(chosen(entry.part, entry.key))}
         <li>
           <button
             type="button"
@@ -89,8 +89,7 @@
           </button>
           <button
             type="button"
-            class="toggle"
-            class:on
+            class={['toggle', { on }]}
             aria-pressed={on}
             disabled={disabled || (!on && full)}
             aria-label={fill(on ? t.spellsAddedLabel : t.spellsAddLabel, { name: spell.name })}

@@ -89,7 +89,7 @@
   {#if choice.startsWith('new')}
     <div class="others" role="radiogroup" aria-label={t.levelUpAnother}>
       {#each others as other (other.key)}
-        {@const met = meetsPrereqs(other.prereqs, scores)}
+        {const met = $derived(meetsPrereqs(other.prereqs, scores))}
         <label class="option-row">
           <input type="radio" name="level-up-class" value={`new:${other.key}`} bind:group={choice} />
           <span>

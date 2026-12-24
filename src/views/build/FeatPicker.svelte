@@ -55,7 +55,7 @@
 </script>
 
 <Modal {title} onescape={onclose} closeLabel={t.close} wide>
-  <div class="split" class:reading={feat}>
+  <div class={['split', { reading: feat }]}>
     <div class="list" bind:this={list}>
       {#if options.length >= SEARCH_FROM}
         <input class="search" type="search" bind:value={query} placeholder={t.buildSearch} aria-label={t.buildSearch} />

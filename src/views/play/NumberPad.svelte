@@ -74,7 +74,7 @@
 <Modal {title} onescape={onclose} closeLabel={t.close}>
   {@render top?.()}
   {#if hint}<p class="hint">{hint}</p>{/if}
-  <output class="display" class:danger aria-label={t.amount}>{digits || '0'}</output>
+  <output class={['display', { danger }]} aria-label={t.amount}>{digits || '0'}</output>
   <div class="keys">
     {#each KEYS as key (key)}
       <button type="button" class="boxed" onclick={() => press(key)}>{key}</button>

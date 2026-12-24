@@ -36,7 +36,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="rules" class:low class:more tabindex="0" role="region" aria-label={label} {@attach watchEnd}>{text}</div>
+<div class={['rules', { low, more }]} tabindex="0" role="region" aria-label={label} {@attach watchEnd}>{text}</div>
 
 <style>
   .rules {

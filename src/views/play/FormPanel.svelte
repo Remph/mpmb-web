@@ -46,7 +46,7 @@
   });
 </script>
 
-<section class="panel who" class:in={inThis} aria-labelledby="form-name">
+<section class={['panel who', { in: inThis }]} aria-labelledby="form-name">
   <h2 id="form-name">{form.name}</h2>
   <p class="muted">{subtitle}</p>
   {#if uses}

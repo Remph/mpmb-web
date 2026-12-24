@@ -106,7 +106,7 @@
     <h3>{d.scriptsElsewhere}</h3>
     <ul>
       {#each offered as other (other.owner + other.key)}
-        {@const name = scriptName(other.text) ?? fileTitle(other.key)}
+        {const name = $derived(scriptName(other.text) ?? fileTitle(other.key))}
         <li>
           <span class="what">
             <b>{name}</b>

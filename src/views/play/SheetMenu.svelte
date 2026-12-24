@@ -334,7 +334,7 @@
         <div>
           {#each everySheet as entry (entry.id)}
             <button type="button" onclick={entry.go}>
-              <span class="name">{entry.name}</span><span class="value" class:hint={entry.hint}>{entry.line}</span>
+              <span class="name">{entry.name}</span><span class={['value', { hint: entry.hint }]}>{entry.line}</span>
             </button>
           {/each}
         </div>
@@ -353,8 +353,8 @@
 {#snippet rows(entries: Entry[])}
   {#each entries as entry (entry.id)}
     <button type="button" class="boxed row" disabled={entry.off} onclick={entry.go}>
-      <span class="name" class:danger={entry.danger}>{entry.name}</span>
-      <span class="value" class:hint={entry.hint}>
+      <span class={['name', { danger: entry.danger }]}>{entry.name}</span>
+      <span class={['value', { hint: entry.hint }]}>
         {#if entry.dot}<span class="dot" style:--dot={entry.dot} aria-hidden="true"></span>{/if}{entry.line}
       </span>
     </button>

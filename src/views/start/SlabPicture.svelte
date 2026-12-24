@@ -20,9 +20,7 @@
 </script>
 
 <span
-  class="pic"
-  class:cut={kind !== 'photo'}
-  class:bust={kind === 'bust'}
+  class={['pic', { cut: kind !== 'photo', bust: kind === 'bust' }]}
   style:--ratio={width && height ? width / height : 1}
   style:--face-x={at.x}
   style:--face-y={at.y}

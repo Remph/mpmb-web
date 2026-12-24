@@ -51,7 +51,7 @@
 </script>
 
 <div class="picture {shape}">
-  <label class="frame" class:empty={!src} aria-label={src ? change : emptyName}>
+  <label class={['frame', { empty: !src }]} aria-label={src ? change : emptyName}>
     <input type="file" accept="image/*" disabled={disabled || busy} onchange={picked} />
     {#if src}
       <img {src} alt={label} />

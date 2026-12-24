@@ -255,8 +255,8 @@
   </header>
   <ol class="weapons">
     {#each shownRows as row (row)}
-      {@const attack = attackOf(row)}
-      <li class="weapon" class:empty={!attack.name}>
+      {const attack = $derived(attackOf(row))}
+      <li class={['weapon', { empty: !attack.name }]}>
         <span class="n" aria-hidden="true">{row}</span>
         {#if attack.name}
           <span class="name">

@@ -35,7 +35,7 @@
 {#if party.length}
   <ul>
     {#each party as { name, player } (name)}
-      {@const on = isIn(encounter.party, name)}
+      {const on = $derived(isIn(encounter.party, name))}
       <li>
         <button type="button" role="switch" aria-checked={on} onclick={() => set([name], !on)}>
           <span class="who">

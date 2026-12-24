@@ -61,8 +61,7 @@
 <div class="place screen-only" role="status">
   {#if shown}
     <div
-      class="turn"
-      class:now={shown.state === 'now'}
+      class={['turn', { now: shown.state === 'now' }]}
       {@attach keepRoom}
       transition:slide={{ duration: motionMs(SLIDE_MS) }}
     >

@@ -155,8 +155,7 @@
     </div>
     {#each formLines as line (line.label)}
       <div
-        class="tile line"
-        class:plain={line.kind === null}
+        class={['tile line', { plain: line.kind === null }]}
         style:--stat={line.kind && statColor(line.kind)}
         style:--stat-soft={line.kind && statSoft(line.kind)}
       >

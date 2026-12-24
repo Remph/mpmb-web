@@ -43,8 +43,7 @@
 
 <button
   type="button"
-  class="now-tile {tone}"
-  class:on
+  class={['now-tile', tone, { on }]}
   aria-pressed={pressed}
   aria-label={label}
   aria-haspopup={opens ? 'dialog' : undefined}
