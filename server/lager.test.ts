@@ -206,7 +206,8 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     const { handle } = service({ ...settings, ADMIN_PASSWORD: ADMIN, APP_URL: 'https://app.example/' }, db, () => now);
     server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));
-    base = `http://localhost:${(server.address() as AddressInfo).port}`;
+    // Not "localhost": that is ::1 on some machines, and an IPv6 caller leaves a count for its wide network too.
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
   afterEach(async () => {
