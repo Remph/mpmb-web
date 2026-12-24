@@ -14,7 +14,8 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
   four-word code ("orbit-hazard-melt-ripple") on the player's device. When a link won't open, the admin makes the
   code there and passes it on. A player can be removed there again.
   The database keeps only a slow hash of it (scrypt). A device types the code once and gets a token back; the
-  token is what every later request carries. After 10 wrong codes from one address, it waits a quarter of an hour.
+  token is what every later request carries. After 10 wrong codes from one address (for IPv6: one /64 network), it
+  waits a quarter of an hour. Higher limits count a wider IPv6 network (/48) and everyone together.
 - **Characters.** The app saves a character as two parts the service never reads: `meta` (what the character list
   shows) and `data` (the sheet). Every save names the version it started from; a save from an older copy gets
   `409` and the app keeps that copy as a restore point instead of losing it. A deleted character stays as a mark,
@@ -36,6 +37,9 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
   "Your turn" and, while the Lager is open, its version (`null` when the player isn't in that campaign). Only when
   that version is a new one does the page read the Lager itself. `GET /offers` and `GET /turns` stay for pages opened
   before the app was updated.
+- **Hand-outs.** The game master offers an item to the campaign or gives it to one player. A campaign has at most 20
+  that wait for answers and 100 won in the last 30 days that nobody has put into a character yet. When a winner leaves
+  the campaign before that, the item goes back to the game master. Ended hand-outs are deleted after 30 days.
 
 | Route                           | Body                       | Answer                                                                                                                        |
 | ------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -81,6 +85,7 @@ Environment variables the service reads:
 | `APP_URL`                           | the app's address, like `https://example.org/mpmb/`: invite links start with it       |
 | `ALLOWED_ORIGINS`                   | the app's origin, like `https://example.org` (comma-separated for several; see below) |
 | `PORT` (3000)                       | where it listens (a Node.js manager like Passenger sets it itself)                    |
+| `BEHIND_PROXY`                      | `0` when no web server stands in front of the service (see "Run it", step 6)          |
 | `DB_DEBUG`                          | `1` adds MySQL's own message and the settings to `/health`, for setting up only       |
 
 ## Run it
@@ -99,7 +104,8 @@ Environment variables the service reads:
    leaves out subdomains.
 6. **Behind a reverse proxy**, it must add the caller's real address as the last entry of `X-Forwarded-For`
    (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`): the limit on wrong codes counts per
-   address.
+   address. **Without one**, set `BEHIND_PROXY=0`: the service then goes by the connection's own address and ignores
+   that header. Don't set it behind a proxy, or all players count as one address.
 7. **Players:** open `https://sync.example.org/admin` and type the admin password. Each campaign is drawn as a
    table with only the people who play in it: pick its game master at the head, and tick the players in the window
    that "Add player" (or any seat) opens. Players of other groups can join too, with the code they already have.
@@ -162,7 +168,7 @@ Content-Security-Policy only applies on the webspace, through `public/.htaccess`
 
 ## Tests
 
-`pnpm test` runs the pure tests (`codes.test.ts`, `health.test.ts`) everywhere. The tests that drive the service
+`pnpm test` runs the pure tests (`attempts.test.ts`, `codes.test.ts`, `health.test.ts`, `http.test.ts`) everywhere. The tests that drive the service
 against a real MySQL or MariaDB run with **`pnpm test:db`** (`tools/test-db.ts`), and `pnpm test` skips them:
 
 - `sync.test.ts`: the whole service, in `TEST_DB_NAME`.

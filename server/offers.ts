@@ -9,6 +9,7 @@ import {
   OFFER_LIMITS,
   ROLL_SIDES,
   settle,
+  WON_COUNTS_MS,
   type Offer,
   type OfferAnswer,
   type OfferState,
@@ -23,6 +24,9 @@ const ROLL_OFF_MIN = 2;
 
 /** The group a Lager gets for an offer nobody wanted, when it has no magic item group yet. */
 const NEW_GROUP_NAME = 'Magic items';
+
+/** How long an ended offer is kept: no longer listed after an hour (OFFER_KEEP_MS), only its request id still counts. */
+const ENDED_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** The Lager's own word for an item that lies in it (src/lager/lager.ts IN_LAGER). */
 const IN_LAGER = 'Lager';
@@ -94,6 +98,13 @@ async function repliesOf(db: Queries, ids: number[]): Promise<ReplyRow[]> {
   );
 }
 
+/** Deletes the offers that ended long ago; those still running stay, however old. app.ts runs it at most once an hour. */
+export async function forgetEndedOffers(db: Queries, now: number): Promise<void> {
+  await db.change("DELETE FROM offers WHERE state IN ('taken', 'lager', 'cancelled') AND updated <= ?", [
+    now - ENDED_KEEP_MS,
+  ]);
+}
+
 /**
  * GET /offers: the offers of every campaign the player plays in or leads that still matter: those running, and
  * those that ended within the last hour, so each device sees how they ended. Oldest first.
@@ -102,7 +113,8 @@ export async function listOffers({ db, now }: Context, device: Device): Promise<
   const rows = await db.rows<OfferRow>(
     `SELECT ${OFFER_COLUMNS} FROM ${OFFER_FROM}
      WHERE (o.state IN ('open', 'contested', 'rolling', 'won') OR o.updated > ?)
-       AND (EXISTS (SELECT 1 FROM offer_replies r WHERE r.offer_id = o.id AND r.player_id = ?)
+       AND (EXISTS (SELECT 1 FROM offer_replies r JOIN campaign_players cp ON cp.player_id = r.player_id
+             WHERE r.offer_id = o.id AND cp.campaign_id = o.campaign_id AND r.player_id = ?)
          OR EXISTS (SELECT 1 FROM campaigns c WHERE c.id = o.campaign_id AND c.gm_player_id = ?))
      ORDER BY o.id`,
     [now - OFFER_KEEP_MS, device.playerId, device.playerId],
@@ -121,6 +133,15 @@ async function oneOffer(db: Queries, id: number, lock = false): Promise<Offer> {
   );
   if (!row) throw new Refusal(NOT_FOUND, 'not found');
   return offerOf(row, await repliesOf(db, [id]));
+}
+
+/** Whether the player plays in the campaign or leads it. */
+async function isIn(db: Queries, campaign: number, playerId: number): Promise<boolean> {
+  const [row] = await db.rows<{ campaign_id: number }>(
+    'SELECT campaign_id FROM campaign_players WHERE campaign_id = ? AND player_id = ?',
+    [campaign, playerId],
+  );
+  return Boolean(row) || leads(db, campaign, playerId);
 }
 
 async function leads(db: Queries, campaign: number, playerId: number): Promise<boolean> {
@@ -183,6 +204,11 @@ export async function makeOffer(context: Context, device: Device, body: Record<s
       [campaign],
     );
     if (Number(open?.n) >= OFFER_LIMITS.open) throw new Refusal(CONFLICT, 'too many offers');
+    const [won] = await tx.rows<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM offers WHERE campaign_id = ? AND state = 'won' AND updated > ?",
+      [campaign, now - WON_COUNTS_MS],
+    );
+    if (Number(won?.n) >= OFFER_LIMITS.won) throw new Refusal(CONFLICT, 'too many offers');
     const { insertId } = await tx.change(
       // Offered to one player, it is theirs at once: there is nobody to share it with.
       `INSERT INTO offers (campaign_id, request, name, rarity, note, by_player_id, to_player_id, state,
@@ -300,9 +326,10 @@ async function settleOffer(
 }
 
 /**
- * The offers of these campaigns that wait for answers or rolls, once `leave` took players out: whoever no longer plays
- * in the campaign is no longer asked, or their open answer would hold up everyone else for good. In the admin page's
- * transaction (admin.ts).
+ * The offers of these campaigns that are still running, once `leave` took players out. Whoever no longer plays in the
+ * campaign is no longer asked, or their open answer would hold up everyone else for good. An item they won and didn't
+ * put into a character yet goes back to the game master: it stays won, by nobody, until they send it to the Lager or
+ * take it back. In the admin page's transaction (admin.ts).
  */
 export async function withoutLeavers(
   context: Context,
@@ -312,7 +339,7 @@ export async function withoutLeavers(
 ): Promise<void> {
   const waiting = campaigns.length
     ? await tx.rows<{ id: number }>(
-        `SELECT id FROM offers WHERE state IN ('open', 'contested', 'rolling')
+        `SELECT id FROM offers WHERE state IN ('open', 'contested', 'rolling', 'won')
            AND campaign_id IN (${campaigns.map(() => '?').join(', ')}) ORDER BY id FOR UPDATE`,
         campaigns,
       )
@@ -321,6 +348,15 @@ export async function withoutLeavers(
   await waiting.reduce<Promise<void>>(async (earlier, { id }) => {
     await earlier;
     const before = await oneOffer(tx, id);
+    // Read before their reply goes: the winner by id, as a removed player has no name any more.
+    const [row] = await tx.rows<{ winner_player_id: number | null }>(
+      'SELECT winner_player_id FROM offers WHERE id = ?',
+      [id],
+    );
+    const winner = row?.winner_player_id ?? null;
+    if (winner !== null && !(await isIn(tx, before.campaign, winner))) {
+      await tx.change('UPDATE offers SET winner_player_id = NULL, updated = ? WHERE id = ?', [context.now, id]);
+    }
     await tx.change(
       `DELETE FROM offer_replies WHERE offer_id = ? AND player_id NOT IN
          (SELECT player_id FROM campaign_players WHERE campaign_id = ?)`,
@@ -434,6 +470,7 @@ export function takeOffer(context: Context, device: Device, id: string | undefin
       if (offer.state !== 'won' || (await playerId(tx, offer.winner ?? '')) !== device.playerId) {
         throw new Refusal(CONFLICT, 'not yours');
       }
+      if (!(await isIn(tx, offer.campaign, device.playerId))) throw new Refusal(CONFLICT, 'not yours');
       await tx.change("UPDATE offers SET state = 'taken', updated = ? WHERE id = ?", [context.now, offer.id]);
     },
     { by: device.playerId, place, name },

@@ -83,7 +83,8 @@ export function nextWindow(
       seen.followed.has(offer.id) &&
       mine(offer)?.answer === 'want' &&
       offer.winner !== player &&
-      ['won', 'taken', 'lager'].includes(offer.state),
+      // Without a winner (they left the campaign) there is nobody to name.
+      (offer.state === 'lager' || (['won', 'taken'].includes(offer.state) && offer.winner !== null)),
   );
   return result ? { kind: 'result', offer: result } : null;
 }

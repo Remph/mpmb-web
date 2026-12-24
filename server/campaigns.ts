@@ -6,7 +6,7 @@
 // player's code on their own device and signs that device in, so the code never passes through the admin. A link
 // works once and runs out after INVITE_DAYS; a new one signs out the player's old devices once it is used, like a new
 // code did.
-import { clearTries, takeTry, triesKey } from './attempts.ts';
+import { clearSignInTries, takeSignInTry } from './attempts.ts';
 import { hashCode, hashToken, newCode, newToken } from './codes.ts';
 import type { Db, Queries } from './db.ts';
 import { BAD_REQUEST, FORBIDDEN, isRecord, Refusal, UNAUTHORIZED } from './http.ts';
@@ -83,21 +83,55 @@ interface CastRow {
   campaign_id: number;
   player_id: number;
   player: string;
-  meta: string;
+  id: string;
+}
+
+/** A character's name and campaign as the game master's list needs them. */
+interface NameAndCampaign {
+  name: string;
+  campaign: number | 'none' | null;
 }
 
 /**
  * A character's name and campaign from its `meta`, the app's own list entry, which the service otherwise keeps unopened.
  * Whatever isn't as the app writes it reads as "no name" (left out) or "not chosen".
  */
-function nameAndCampaign(metaText: string): { name: string; campaign: number | 'none' | null } {
-  const meta: unknown = JSON.parse(metaText);
+function nameAndCampaign(metaText: string): NameAndCampaign {
+  let meta: unknown = null;
+  try {
+    meta = JSON.parse(metaText);
+  } catch {
+    // Not JSON at all: no name, so the list goes on without this character.
+  }
   if (!isRecord(meta)) return { name: '', campaign: null };
   const { campaign } = meta;
   return {
     name: cleanName(meta.name, ''),
     campaign: campaign === 'none' || typeof campaign === 'number' ? campaign : null,
   };
+}
+
+/** List entries read at once: each can hold a picture (up to META_LIMIT, sync.ts), and only two short values stay. */
+const ENTRIES_AT_ONCE = 10;
+const keyOf = (row: { player_id: number; id: string }) => `${row.player_id}:${row.id}`;
+
+/**
+ * The name and campaign of each of these characters, by keyOf. A few at a time: taking the values out in the database
+ * (JSON_EXTRACT) is several times slower than reading the entries, and all at once they can fill the memory.
+ */
+async function namesAndCampaigns(db: Queries, rows: readonly CastRow[]): Promise<Map<string, NameAndCampaign>> {
+  // One of these for each campaign its player has a seat in.
+  const characters = [...new Map(rows.map((row) => [keyOf(row), row])).values()];
+  const found = new Map<string, NameAndCampaign>();
+  for (let at = 0; at < characters.length; at += ENTRIES_AT_ONCE) {
+    const some = characters.slice(at, at + ENTRIES_AT_ONCE);
+    const entries = await db.rows<{ player_id: number; id: string; meta: string }>(
+      `SELECT player_id, id, meta FROM characters WHERE ${some.map(() => '(player_id = ? AND id = ?)').join(' OR ')}`,
+      some.flatMap((row) => [row.player_id, row.id]),
+    );
+    entries.forEach((entry) => found.set(keyOf(entry), nameAndCampaign(entry.meta)));
+  }
+  return found;
 }
 
 /**
@@ -110,7 +144,7 @@ async function castOf(db: Queries, gm: number, ids: number[]): Promise<Map<numbe
   const casts = new Map(ids.map((id): [number, CastMember[]] => [id, []]));
   if (!ids.length) return casts;
   const rows = await db.rows<CastRow>(
-    `SELECT cp.campaign_id, p.id AS player_id, p.name AS player, c.meta
+    `SELECT cp.campaign_id, p.id AS player_id, p.name AS player, c.id
      FROM campaign_players cp JOIN players p ON p.id = cp.player_id
        JOIN characters c ON c.player_id = p.id AND c.deleted = 0
      WHERE cp.player_id <> ? AND cp.campaign_id IN (${ids.map(() => '?').join(', ')}) ORDER BY p.name, c.id`,
@@ -125,8 +159,9 @@ async function castOf(db: Queries, gm: number, ids: number[]): Promise<Map<numbe
       ]),
     ),
   );
+  const read = await namesAndCampaigns(db, rows);
   rows.forEach((row) => {
-    const { name, campaign } = nameAndCampaign(row.meta);
+    const { name = '', campaign = null } = read.get(keyOf(row)) ?? {};
     if (name && (campaign ?? oldest.get(row.player_id)) === row.campaign_id) {
       casts.get(row.campaign_id)?.push({ name, player: row.player });
     }
@@ -255,8 +290,7 @@ export async function invitePreview(
   address: string,
 ): Promise<{ player: string; expires: number; campaigns: CampaignInfo[] }> {
   const { db, now } = context;
-  const key = triesKey('login', address);
-  await takeTry(db, key, now);
+  await takeSignInTry(db, address, now);
   if (!isRecord(body)) throw new Refusal(BAD_REQUEST, 'bad body');
   const [invite] = await db.rows<{ player_id: number; name: string; expires: number }>(
     `SELECT i.player_id, p.name, i.expires FROM invites i JOIN players p ON p.id = i.player_id
@@ -279,8 +313,7 @@ export async function join(
   address: string,
 ): Promise<{ code: string; token: string; player: string; device: number; campaigns: CampaignInfo[] }> {
   const { db, now } = context;
-  const key = triesKey('login', address);
-  await takeTry(db, key, now);
+  await takeSignInTry(db, address, now);
   if (!isRecord(body)) throw new Refusal(BAD_REQUEST, 'bad body');
   const hash = hashToken(inviteToken(body.invite));
   const code = newCode();
@@ -302,7 +335,7 @@ export async function join(
     return { playerId: invite.player_id, player: invite.name, device: insertId };
   });
   if (!done) throw new Refusal(UNAUTHORIZED, 'bad invite');
-  await clearTries(db, key);
+  await clearSignInTries(db, address);
   const device: Device = { id: done.device, playerId: done.playerId, name: '' };
   return { code, token, player: done.player, device: done.device, ...(await campaigns(context, device)) };
 }

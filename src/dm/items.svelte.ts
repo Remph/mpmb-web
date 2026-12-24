@@ -3,14 +3,14 @@
 // asks for the list, it reads it once and ends, so no engine stays beside a fight.
 import { sameScript, scriptName } from '../build/add-ons.ts';
 import type { ListedMagicItem, MagicItemDetail } from '../engine/magic-item-text.ts';
-import type { ScriptItems } from '../engine/script-items.ts';
 import type { OtherScript } from '../session/types.ts';
 import { EngineClient } from '../worker/client.ts';
 import { newEngineWorker } from '../worker/start.ts';
-import { findItem } from './items.ts';
+import { findItem, readItems } from './items.ts';
 import { ScriptStore, type DmScript } from './script-store.ts';
 
-type ReadItems = (scripts: readonly DmScript[]) => Promise<ScriptItems>;
+/** The engine's answer, not checked yet (items.ts readItems). */
+type ReadItems = (scripts: readonly DmScript[]) => Promise<unknown>;
 
 /** The scripts ask the page nothing (engine/script-items.ts), so nothing here answers. */
 const readInWorker: ReadItems = (scripts) =>
@@ -107,7 +107,7 @@ export class DmItems {
     this.reading = true;
     this.failed = false;
     try {
-      const { items, broken } = await this.read(this.scripts);
+      const { items, broken } = readItems(await this.read(this.scripts));
       if (mine !== this.reads) return;
       this.items = items;
       this.broken = broken;

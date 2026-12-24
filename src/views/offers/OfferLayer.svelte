@@ -427,7 +427,7 @@
       {:else if offer.state === 'rolling'}
         {t.offerRollingHint}
       {:else if offer.state === 'won'}
-        {fill(t.offerStateWon, { name: offer.winner ?? '?' })}
+        {offer.winner === null ? t.offerStateLeft : fill(t.offerStateWon, { name: offer.winner })}
       {:else if offer.state === 'taken'}
         {fill(t.offerStateTaken, { name: offer.winner ?? '' })}
       {:else if offer.state === 'lager'}

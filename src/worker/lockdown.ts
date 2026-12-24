@@ -6,8 +6,9 @@
 // has loaded: the page sends the sheet and gets the fields back through postMessage. So the worker
 // removes them before the first script runs.
 //
-// This is one of two layers. Code can still reach the network in ways no global covers (`import()`
-// is syntax, not a property), which the Content Security Policy in public/.htaccess blocks.
+// This is one of two layers. `import()` is syntax, not a property, so no global covers it: the Content
+// Security Policy in public/.htaccess names where scripts may come from, and the worker's own, stricter one
+// (start.ts) allows no connection at all, which is what importing JSON, text or styles counts as.
 
 /**
  * The worker's ways out: network, other workers, and the site's storage. FontFace and fonts load a

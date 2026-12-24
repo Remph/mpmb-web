@@ -140,6 +140,7 @@ export const en = {
   offerToLager: 'To the Lager',
   offerTakeBack: 'Take back',
   offerStateWon: '{name} gets it',
+  offerStateLeft: 'Nobody has it: the player who got it left the campaign',
   offerStateTaken: '{name} has it',
   offerStateLager: 'In the Lager',
   offerStateCancelled: 'Taken back',
