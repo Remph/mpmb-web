@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { CHARACTER_FORMAT, FORMAT_VERSION } from '../engine/sheet-data.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
 import { SHEET_ID } from '../engine/sheet-id.ts';
-import { KEEP_POINTS, pointHp, pointNeeded, pointWhen, surplus } from './restore-points.ts';
+import { freeTime, KEEP_POINTS, pointHp, pointNeeded, pointWhen, surplus } from './restore-points.ts';
 import type { RestorePoint } from './restore-points.ts';
 
 const sheetOf = (fields: Record<string, string>): CharacterData => ({
@@ -21,6 +21,13 @@ describe('pointNeeded', () => {
     expect(pointNeeded({ updated: '2026-11-02T00:00:00.000Z' }, newest)).toBe(true);
     expect(pointNeeded({ updated: '2026-11-01T00:00:00.000Z' }, newest)).toBe(false);
   });
+});
+
+test('freeTime: now, or the next millisecond without a point', () => {
+  const now = new Date('2026-11-01T10:00:00.999Z');
+  const points = ['2026-11-01T10:00:00.999Z', '2026-11-01T10:00:01.000Z'].map((at) => ({ at }));
+  expect(freeTime(now, [])).toBe('2026-11-01T10:00:00.999Z');
+  expect(freeTime(now, points)).toBe('2026-11-01T10:00:01.001Z');
 });
 
 test('surplus: all but the newest three, in any order given', () => {

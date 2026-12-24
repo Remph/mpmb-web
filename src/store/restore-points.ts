@@ -28,6 +28,16 @@ export function pointNeeded(meta: Pick<CharacterMeta, 'updated'>, newest: Restor
   return newest?.meta.updated !== meta.updated;
 }
 
+/**
+ * The time a new point goes under: now, or the next millisecond none of the character's points has. Points are stored
+ * by their time, so two taken in the same millisecond (a PDF replaces a character that is opened at once) would leave
+ * only the second one.
+ */
+export function freeTime(now: Date, points: Pick<RestorePoint, 'at'>[]): string {
+  const at = now.toISOString();
+  return points.some((p) => p.at === at) ? freeTime(new Date(now.getTime() + 1), points) : at;
+}
+
 /** The points beyond the newest KEEP_POINTS, which go; `points` in any order. */
 export function surplus<T extends Pick<RestorePoint, 'at'>>(points: T[], keep = KEEP_POINTS): T[] {
   return [...points].sort((a, b) => b.at.localeCompare(a.at)).slice(keep);

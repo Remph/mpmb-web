@@ -18,7 +18,7 @@ import type { InForm } from '../play/wild-shapes.ts';
 import { sheetColor, type SheetColor } from '../look.ts';
 import { textOf } from './field-text.ts';
 import { committed, done } from './idb.ts';
-import { pointNeeded, surplus } from './restore-points.ts';
+import { freeTime, pointNeeded, surplus } from './restore-points.ts';
 import type { PointReason, RestorePoint } from './restore-points.ts';
 import type { SyncRecord } from '../sync/plan.ts';
 
@@ -236,7 +236,7 @@ export class CharacterStore {
       await committed(tx);
       return false;
     }
-    const point: RestorePoint = { ...character, at: now.toISOString(), reason };
+    const point: RestorePoint = { ...character, at: freeTime(now, before), reason };
     points.put(point, [character.meta.id, point.at]);
     surplus([...before, point]).forEach((old) => points.delete([old.meta.id, old.at]));
     await committed(tx);
@@ -262,7 +262,7 @@ export class CharacterStore {
     const points = tx.objectStore(POINTS);
     const before = await pointsIn(points, id);
     const kept = before.filter((p) => p.at !== point.at);
-    const saved: RestorePoint = { ...current, at: now.toISOString(), reason: 'rollback' };
+    const saved: RestorePoint = { ...current, at: freeTime(now, kept), reason: 'rollback' };
     points.delete([id, point.at]);
     points.put(saved, [id, saved.at]);
     surplus([...kept, saved]).forEach((old) => points.delete([id, old.at]));
@@ -346,7 +346,7 @@ export class CharacterStore {
       if (meta && data) {
         const points = tx.objectStore(POINTS);
         const before = await pointsIn(points, id);
-        const kept: RestorePoint = { meta, data, at: now.toISOString(), reason: point };
+        const kept: RestorePoint = { meta, data, at: freeTime(now, before), reason: point };
         points.put(kept, [id, kept.at]);
         surplus([...before, kept]).forEach((old) => points.delete([id, old.at]));
       }
