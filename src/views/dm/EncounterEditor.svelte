@@ -485,27 +485,29 @@
                   />
                 </label>
               {/if}
-              <label class="grow">
-                <span>{d.treasureFrom}</span>
-                <select
-                  value={fromOf(row)}
-                  onchange={(event) => setTreasure(row.id, { from: event.currentTarget.value || null })}
+              <div class="from">
+                <label class="grow">
+                  <span>{d.treasureFrom}</span>
+                  <select
+                    value={fromOf(row)}
+                    onchange={(event) => setTreasure(row.id, { from: event.currentTarget.value || null })}
+                  >
+                    {#each rows as { monster } (monster.id)}
+                      <option value={monster.id}>{fill(d.dropsIt, { name: monster.name })}</option>
+                    {/each}
+                    <option value="">{d.foundAfter}</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  class="boxed x"
+                  aria-label={fill(d.removeNamed, { name: treasureText(row) })}
+                  onclick={() => removeTreasure(row.id)}
                 >
-                  {#each rows as { monster } (monster.id)}
-                    <option value={monster.id}>{fill(d.dropsIt, { name: monster.name })}</option>
-                  {/each}
-                  <option value="">{d.foundAfter}</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                class="boxed x"
-                aria-label={fill(d.removeNamed, { name: treasureText(row) })}
-                onclick={() => removeTreasure(row.id)}
-              >
-                ×
-              </button>
-              {#if row.kind === 'coins' && !isUnnamed(row.name, 'newTreasure')}
+                  ×
+                </button>
+              </div>
+              {#if row.kind === 'coins' && !isUnnamed(row.name, 'newTreasure') && goldFrom(row.name) !== row.count}
                 <!-- From when coins had a name too: perhaps the amount, typed there. -->
                 <p class="hint old">{d.treasureName}: {row.name}</p>
               {/if}
@@ -905,6 +907,15 @@
 
   .treasure .grow {
     flex: 1 1 10rem;
+  }
+
+  /* The × never stands in a line of its own. */
+  .treasure .from {
+    display: flex;
+    flex: 1 1 13.25rem;
+    align-items: end;
+    gap: 0.5rem;
+    min-width: 0;
   }
 
   .treasure label .gold {

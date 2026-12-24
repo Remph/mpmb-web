@@ -868,6 +868,11 @@
     font-weight: 800;
   }
 
+  /* A long name breaks into two lines on a phone. */
+  .eyebrow button {
+    text-align: start;
+  }
+
   .main :global(.face) {
     margin-top: 0.25rem;
   }
