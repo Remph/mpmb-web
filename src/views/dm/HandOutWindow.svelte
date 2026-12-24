@@ -1,12 +1,13 @@
 <!--
   Handing a loot row out to the players: to everyone at the campaign's table (each answers Want or Pass on their own
-  device) or straight to one of them. The game master's campaigns come from the sync service; with several, they pick
-  one here. A magic item that MPMB's list or the game master's add-on scripts know (dm/items.svelte.ts) brings its rarity
+  device) or straight to one of them. The game master's campaigns come from the sync service; the fight's is picked
+  already, and one is picked here while nobody said which that is. A magic item that MPMB's list or the game master's add-on scripts know (dm/items.svelte.ts) brings its rarity
   and text along, and the window looks as the players will see it; of any other only the name goes.
 -->
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
+  import { encounters } from '../../dm/encounters.svelte.ts';
   import { dmItems } from '../../dm/items.svelte.ts';
   import { handOutText } from '../../dm/items.ts';
   import type { Loot } from '../../dm/encounter.ts';
@@ -28,8 +29,10 @@
     key: string;
     offers: OfferStore;
     campaigns: CampaignList;
+    /** The fight's campaign: the one picked when the window opens. 'ask' or null: none is. */
+    led: number | 'ask' | null;
     /** The row went out: its offer. */
-    onhanded: (offer: Offer) => void;
+    onhanded: (offer: Offer) => Promise<void>;
     /** "To the Lager instead". */
     onlager: () => void;
     onclose: () => void;
@@ -37,7 +40,7 @@
     t: Texts;
   }
 
-  let { row, key, offers, campaigns, onhanded, onlager, onclose, d, t }: Props = $props();
+  let { row, key, offers, campaigns, led: start, onhanded, onlager, onclose, d, t }: Props = $props();
 
   // Read once when the window opens (an $effect would read again after every answer).
   void untrack(() => campaigns.refresh());
@@ -56,7 +59,7 @@
 
   const led = $derived((campaigns.list ?? []).filter((campaign) => campaign.leads));
   let pickedCampaign = $state<number | null>(null);
-  const campaign = $derived(led.find((entry) => entry.id === pickedCampaign) ?? led[0] ?? null);
+  const campaign = $derived(led.find((entry) => entry.id === (pickedCampaign ?? start)) ?? null);
   /** The players at the table, without the game master. */
   const players = $derived((campaign?.players ?? []).filter((name) => name !== campaign?.gm));
   /** null: everyone. */
@@ -79,18 +82,13 @@
     sending = false;
     // Closed during that wait: the game master changed their mind, and the row can still go elsewhere.
     if (closed) return;
-    const offer = await offers.make(
-      {
-        campaign: table,
-        name: text?.name ?? row.name,
-        rarity: text?.rarity ?? '',
-        note: text?.note ?? '',
-        to: shownTo,
-      },
-      key,
-    );
-    if (offer) onhanded(offer);
-    else problem = offers.failed === 'offline' ? d.handOutFailed : d.handOutRefused;
+    const item = { campaign: table, name: text?.name ?? row.name, rarity: text?.rarity ?? '', note: text?.note ?? '' };
+    const offer = await encounters.onTheWay([row.id], async () => {
+      const made = await offers.make({ ...item, to: shownTo }, key);
+      if (made) await onhanded(made);
+      return made;
+    });
+    if (!offer) problem = offers.failed === 'offline' ? d.handOutFailed : d.handOutRefused;
   }
 </script>
 
@@ -120,18 +118,18 @@
   {:else}
     <p class="hint part" role="status">{dmItems.failed ? d.itemsFailed : d.itemsReading}</p>
   {/if}
+  {#if led.length > 1 || (led.length && !campaign)}
+    <div class="part">
+      <RadioList
+        legend={d.handOutCampaign}
+        name="handout-campaign"
+        options={led.map((entry) => ({ value: entry.id, title: entry.name, line: entry.group }))}
+        value={campaign?.id}
+        onpick={(id) => (pickedCampaign = id)}
+      />
+    </div>
+  {/if}
   {#if campaign}
-    {#if led.length > 1}
-      <div class="part">
-        <RadioList
-          legend={d.handOutCampaign}
-          name="handout-campaign"
-          options={led.map((entry) => ({ value: entry.id, title: entry.name, line: entry.group }))}
-          value={campaign.id}
-          onpick={(id) => (pickedCampaign = id)}
-        />
-      </div>
-    {/if}
     {#if players.length}
       <div class="part">
         <RadioList
@@ -149,6 +147,8 @@
     {:else}
       <p class="hint">{fill(d.handOutNoPlayers, { campaign: campaign.name })}</p>
     {/if}
+  {:else if led.length}
+    <!-- The list above asks; who gets it comes after its answer. -->
   {:else if campaigns.status === 'loading'}
     <p class="hint" role="status">{d.handOutLoading}</p>
   {:else if campaigns.status === 'ready'}

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Combatant, Fight } from '../dm/encounter.ts';
 import { TURN_LIMITS } from './protocol.ts';
-import { castFor, turnToSend } from './turns.ts';
+import { castFor, NOBODY, turnToSend } from './turns.ts';
 
 const one = (key: string, kind: Combatant['kind'], name: string, hp: number | null = null): Combatant => ({
   key,
@@ -20,6 +20,7 @@ const one = (key: string, kind: Combatant['kind'], name: string, hp: number | nu
 const fight = (turn: number, order: Combatant[]): Fight => ({
   id: 'f',
   encounterId: null,
+  campaignId: '',
   name: 'Ambush',
   round: 3,
   turn,
@@ -89,7 +90,7 @@ describe('castFor', () => {
 
   it('gives a character from Sync to its player, unless the game master said otherwise', () => {
     const known = { Wren: 'Bram', Pip: 'Cora', Moss: 'Eskil' };
-    expect(castFor(['Wren', 'Pip', 'Moss'], ['Bram', 'Cora'], { Pip: '' }, known)).toEqual({
+    expect(castFor(['Wren', 'Pip', 'Moss'], ['Bram', 'Cora'], { Pip: NOBODY }, known)).toEqual({
       Wren: 'Bram',
       Pip: '',
       Moss: '',
@@ -97,6 +98,13 @@ describe('castFor', () => {
   });
 
   it('drops a saved player who left the campaign, and keeps a saved nobody', () => {
-    expect(castFor(['Wren', 'Cora'], ['Bram', 'Cora'], { Wren: 'Eskil', Cora: '' })).toEqual({ Wren: '', Cora: '' });
+    expect(castFor(['Wren', 'Cora'], ['Bram', 'Cora'], { Wren: 'Eskil', Cora: NOBODY })).toEqual({
+      Wren: '',
+      Cora: '',
+    });
+  });
+
+  it('fills a name in once Sync knows its player, where nobody was only never picked', () => {
+    expect(castFor(['Wren'], ['Bram'], { Wren: '' }, { Wren: 'Bram' })).toEqual({ Wren: 'Bram' });
   });
 });

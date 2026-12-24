@@ -2,13 +2,21 @@
 // (store.ts) on every change. One state for all of them: a campaign and what belongs to it are written together. Like
 // the own monsters (own.svelte.ts): read when the area opens, a failure remembered and shown, the database opened
 // afresh on the next try.
-import { isUntouched, newCampaign, withNames, type DmCampaign } from './campaign.ts';
+import { newCampaign, type DmCampaign } from './campaign.ts';
 import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts';
 import type { LoadedFile } from './file.ts';
+import { joinedWith, type Here } from './file-changes.ts';
 import { aboutId, aboutPage, isAbout, newestFirst, newSession, type DmSession } from './session.ts';
 import { dmSettings } from './settings.svelte.ts';
-import { DmStore, type CampaignChange } from './store.ts';
+import { byAge, changeOf, DmStore, idsIn, laidOver, type DmChange } from './store.ts';
 import { typing } from '../typed.svelte.ts';
+
+/** A change that the database didn't take yet. */
+interface Unsaved {
+  /** Its place in the order they were made. */
+  nr: number;
+  change: DmChange;
+}
 
 class EncountersState {
   /** The oldest first; at least one once the first read is done. */
@@ -22,17 +30,29 @@ class EncountersState {
   /** The sessions of every campaign and the pages about them, in no order (sessionsOf, about). */
   sessions: DmSession[] = $state([]);
   fight: Fight | null = $state(null);
+  /** Loot rows on their way to the Lager or to a player, by id: whether they got there isn't known yet. */
+  underway: string[] = $state([]);
   /** False until the first read is done, so nothing flashes "no fight running" on a reload. */
   ready = $state(false);
-  failed = $state(false);
+  /** The last read of the database failed: what it holds isn't all on screen. */
+  private unread = $state(false);
+  /** Changes that couldn't be written, the oldest first. They are on screen, and gone once the page is closed. */
+  private unsaved: Unsaved[] = $state.raw([]);
+  readonly failed: boolean = $derived(this.unread || this.unsaved.length > 0);
   /**
    * Counts the campaign files loaded. The open encounter's and campaign's fields are keyed on it: they keep their own
    * copies of names and notes, which a file replacing them would otherwise leave stale (and the next blur would write
    * them back over the file's).
    */
   loads = $state(0);
-  /** Counts the changes made here, for load() (not shown anywhere, so not state). */
+  /** Counts the changes made here (not shown anywhere, so not state). */
   private changes = 0;
+  /** Every change the database doesn't hold yet: the unsaved ones, and those on their way there. */
+  private readonly pending = new Set<Unsaved>();
+  /** By id: the newest change that writes or deletes it. An older one, tried again later, leaves it alone. */
+  private readonly newest = new Map<string, number>();
+  /** The unsaved changes being tried again, or null. */
+  private catchingUp: Promise<void> | null = null;
   /** Settles when every change's write so far is done, failed or not. */
   private written: Promise<unknown> = Promise.resolve();
   private store: Promise<DmStore> | null = null;
@@ -58,46 +78,85 @@ class EncountersState {
   /**
    * Gives the database its first campaign (DmStore.settle). Before every read, and also before the first change after a
    * failed read: a campaign added then would be the only one stored, and the party and encounters from before would
-   * have no campaign of their own. Only once a campaign holds the names may the settings let go of them.
+   * have no campaign of their own. Only once a campaign holds the names may the settings let go of them. A campaign that
+   * couldn't be written yet still counts as one: what belongs to it may be stored already, and has to stay with it.
    */
   private async settle(store: DmStore): Promise<void> {
-    if ((await store.settle(this.first())) && dmSettings.current.party.length) dmSettings.set({ party: [] });
+    const coming = [...this.pending].flatMap((entry) => this.newestOf(entry).campaigns ?? []).map(({ id }) => id);
+    if ((await store.settle(this.first(), coming)) && dmSettings.current.party.length) dmSettings.set({ party: [] });
   }
 
-  /** Runs a change against the database; false (and remembered) when it fails. */
-  private async run(change: (store: DmStore) => Promise<void>): Promise<boolean> {
+  /**
+   * Runs work against the database, a second time with it opened afresh when it fails: a connection can break (an
+   * update in another tab closes it, a tablet drops it in the background) while the next one works. False when neither
+   * did.
+   */
+  private async run(work: (store: DmStore) => Promise<void>, again = true): Promise<boolean> {
+    const opened = this.database();
     try {
-      await change(await this.database());
-      this.failed = false;
+      await work(await opened);
       return true;
     } catch {
-      this.store = null;
-      this.failed = true;
-      return false;
+      if (this.store === opened) this.store = null;
+      return again ? this.run(work, false) : false;
     }
   }
 
-  /** A change: counted, and its write is waited for by a read that runs at the same time (load). */
-  private change(write: (store: DmStore) => Promise<void>): Promise<boolean> {
+  /** What is still the newest of a change. */
+  private newestOf({ nr, change }: Unsaved): DmChange {
+    return changeOf(change, (id) => this.newest.get(id) === nr);
+  }
+
+  /** Writes what is still the newest of a change. */
+  private async keep(entry: Unsaved): Promise<boolean> {
+    const ok = await this.run((store) => store.write(this.newestOf(entry)));
+    if (ok) this.pending.delete(entry);
+    return ok;
+  }
+
+  /**
+   * A change: counted, and its write is waited for by a read that runs at the same time (load). One that can't be
+   * written is kept and goes out with the next that can.
+   */
+  private write(change: DmChange): Promise<boolean> {
     this.changes += 1;
-    const done = this.run(write);
+    const entry = { nr: this.changes, change };
+    idsIn(change).forEach((id) => this.newest.set(id, entry.nr));
+    this.pending.add(entry);
+    const done = this.keep(entry).then(async (ok) => {
+      if (ok) {
+        await this.catchUp();
+        // The database works again after a failed read: what it holds belongs on screen.
+        if (this.unread) void this.load();
+      } else this.unsaved = [...this.unsaved, entry].sort((a, b) => a.nr - b.nr);
+      return ok;
+    });
     this.written = Promise.all([this.written, done]);
     return done;
   }
 
-  private write(change: CampaignChange): Promise<boolean> {
-    return this.change((store) => store.change(change));
+  /** Tries the unsaved changes again, each on its own: one the browser has no room for doesn't hold up the rest. */
+  private catchUp(): Promise<void> {
+    this.catchingUp ??= this.unsaved
+      .reduce<Promise<void>>(async (before, entry) => {
+        await before;
+        if (await this.keep(entry)) this.unsaved = this.unsaved.filter((other) => other !== entry);
+      }, Promise.resolve())
+      .finally(() => (this.catchingUp = null));
+    return this.catchingUp;
   }
 
   /**
    * Reads the campaigns, the encounters and the fight; called each time the area opens. A change made meanwhile (a
    * quick "+ New" while the database still opens) must not be undone by it: the read starts only after the writes of
    * the changes so far, and runs again when another change comes during it. Without that the read put back the list
-   * from before the new encounter, whose page then said "not found".
+   * from before the new encounter, whose page then said "not found". What the database didn't take stays on screen.
    */
   async load(): Promise<void> {
+    await this.catchUp();
     const read = await this.run(async (store) => {
       let seen: number;
+      let left: readonly Unsaved[];
       let campaigns: DmCampaign[];
       let list: Encounter[];
       let sessions: DmSession[];
@@ -105,17 +164,35 @@ class EncountersState {
       do {
         seen = this.changes;
         await this.written;
+        // Asked before the read: one that is written while it runs is missing in what it brings.
+        left = this.unsaved;
         await this.settle(store);
         campaigns = await store.campaigns();
         list = (await store.encounters()).map(encounterOf);
         sessions = await store.sessions();
         fight = await store.fight();
       } while (seen !== this.changes);
-      this.campaigns = campaigns;
-      this.list = list;
-      this.sessions = sessions;
-      this.fight = fight && fightOf(fight);
+      const missing = left.map((entry) => this.newestOf(entry));
+      const over = missing.reduce<{
+        campaigns: DmCampaign[];
+        list: Encounter[];
+        sessions: DmSession[];
+        fight: Fight | null;
+      }>(
+        (now, change) => ({
+          campaigns: laidOver(now.campaigns, change.campaigns, change.gone?.campaigns),
+          list: laidOver(now.list, change.encounters, change.gone?.encounters),
+          sessions: laidOver(now.sessions, change.sessions, change.gone?.sessions),
+          fight: change.fight === undefined ? now.fight : change.fight,
+        }),
+        { campaigns, list, sessions, fight },
+      );
+      this.campaigns = byAge(over.campaigns);
+      this.list = over.list.sort((a, b) => b.changed.localeCompare(a.changed));
+      this.sessions = over.sessions;
+      this.fight = over.fight && fightOf(over.fight, this.campaignOf(over.fight));
     });
+    this.unread = !read;
     // Without a database the area still works until the page is closed.
     if (!read && !this.campaigns.length) this.campaigns = [this.first()];
     this.ready = true;
@@ -131,6 +208,11 @@ class EncountersState {
     const changed = { ...($state.snapshot(encounter) as Encounter), changed: new Date().toISOString() };
     this.list = [changed, ...this.list.filter((e) => e.id !== changed.id)];
     return this.write({ encounters: [changed] });
+  }
+
+  /** For a fight that doesn't say its campaign itself: its encounter's, else the open one. */
+  private campaignOf(fight: Fight): string {
+    return this.list.find((e) => e.id === fight.encounterId)?.campaignId ?? this.campaign?.id ?? '';
   }
 
   /** The encounters of one campaign, the newest changed first. */
@@ -212,31 +294,26 @@ class EncountersState {
     return this.write({ campaigns: fresh, gone: { campaigns: [id], encounters, sessions } });
   }
 
+  /** The open campaign, and everything here, as plain copies. */
+  here(): Pick<Here, 'open' | 'campaigns' | 'encounters' | 'sessions'> {
+    return $state.snapshot({
+      open: this.campaign!,
+      campaigns: this.campaigns,
+      encounters: this.list,
+      sessions: this.sessions,
+    }) as Pick<Here, 'open' | 'campaigns' | 'encounters' | 'sessions'>;
+  }
+
   /**
-   * What a campaign file holds, added to what is here, keeping when each encounter was last changed. A file with its
-   * campaign adds or replaces that one and opens it; the empty campaign of a first visit makes room for it. An older
-   * file has no campaign: its encounters and names go into the open one, but an encounter that is here already stays
-   * in its campaign, with who is in it. So do the sessions of a file whose campaign can't be read.
+   * What a campaign file holds, added to what is here (joinedWith), keeping when each encounter was last changed. Its
+   * campaign is open then.
    */
   async addFile(file: Pick<LoadedFile, 'campaign' | 'encounters' | 'sessions' | 'party'>): Promise<boolean> {
     if (!this.ready) await this.load();
     // The fields are drawn afresh for the file. A text typed while it was read, saved only as its box goes away, would
     // write the list from before the file back.
     typing.flush();
-    const open = this.campaign!;
-    const names = file.party ?? [];
-    const campaign = file.campaign ?? withNames($state.snapshot(open) as DmCampaign, names.join(','));
-    const room =
-      file.campaign && open.id !== campaign.id && isUntouched(open, this.list, this.sessions) ? [open.id] : [];
-    const encounters = file.encounters.map((encounter): Encounter => {
-      if (file.campaign) return { ...encounter, campaignId: campaign.id };
-      const here = $state.snapshot(this.list.find((e) => e.id === encounter.id)) as Encounter | undefined;
-      return { ...encounter, campaignId: here?.campaignId ?? campaign.id, party: here?.party ?? encounter.party };
-    });
-    const sessions = file.sessions.map((session): DmSession => {
-      const here = file.campaign ? undefined : this.sessions.find((s) => s.id === session.id);
-      return { ...session, campaignId: here?.campaignId ?? campaign.id };
-    });
+    const { campaign, room, encounters, sessions } = joinedWith(file, this.here());
     const ids = new Set([...encounters, ...sessions].map((item) => item.id));
     this.campaigns = [...this.campaigns.filter((c) => c.id !== campaign.id && !room.includes(c.id)), campaign].sort(
       (a, b) => a.created.localeCompare(b.created),
@@ -265,12 +342,22 @@ class EncountersState {
    */
   setFight(fight: Fight): Promise<boolean> {
     this.fight = fight;
-    return this.change((store) => store.putFight($state.snapshot(fight) as Fight));
+    return this.write({ fight: $state.snapshot(fight) as Fight });
   }
 
   endFight(): Promise<boolean> {
     this.fight = null;
-    return this.change((store) => store.endFight());
+    return this.write({ fight: null });
+  }
+
+  /** Runs work that sends loot rows, which count as on their way until it is done, whatever becomes of it. */
+  async onTheWay<T>(rows: readonly string[], work: () => Promise<T>): Promise<T> {
+    this.underway = [...this.underway, ...rows];
+    try {
+      return await work();
+    } finally {
+      this.underway = this.underway.filter((id) => !rows.includes(id));
+    }
   }
 }
 

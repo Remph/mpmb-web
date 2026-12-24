@@ -151,7 +151,8 @@ test('a turn sent while the service is away arrives once it is back, the bar sta
   await party.getByRole('button', { name: 'Who plays whom' }).click();
   await mara.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   const cast = await mara.evaluate(`JSON.parse(localStorage.getItem('mpmb-web.dm')).turns.cast`);
-  expect(cast).toEqual({ '1': { Wren: 'Bram', cora: 'Cora' } });
+  // cora was never picked: she goes with her player's name, or with what Sync says by then.
+  expect(cast).toEqual({ '1': { Wren: 'Bram' } });
 
   // Signed out on this device, the last news goes too, though nothing reads it any more.
   const cora = await device(browser, service, 'Cora');

@@ -64,7 +64,7 @@ only the engine's answer or the opened store shows, never for a fixed time.
   cross-origin isolated page: `pnpm dev` and `pnpm preview` send the headers, the live site gets them
   from `public/.htaccess`.
 - `src/store/`: characters in the browser (IndexedDB), their restore points, and backup files. `idb.ts` has the
-  requests and transactions as promises, for every database the app keeps.
+  requests and transactions as promises, for every database the app keeps; `keep.ts` asks the browser not to clear them.
 - `src/build/` and `src/play/`: what the Build screen and the play view read from the sheet and write
   back, as plain functions with their tests; the `.svelte` files in `src/views/` show them.
 - `src/views/print/`: the app's own print layout (the character on A4, in the app's look) and "Fill MPMB PDF". What goes
@@ -75,8 +75,9 @@ only the engine's answer or the opened store shows, never for a fixed time.
   treasure, terrain), own monsters with phases and pictures, and the fight. The rules are plain functions with their
   tests (`campaign.ts`, `session.ts`, `encounter.ts`, `terrain.ts`, `phases.ts`, …), the `.svelte.ts` files are the
   area's state, and `src/views/dm/` shows it. It has databases of its own: `store.ts` for what is prepared and the
-  running fight, `picture-store.ts`, `script-store.ts`; `file.ts` is the campaign file. `src/dm/data/` holds the SRD's
-  monsters.
+  running fight, `picture-store.ts`, `script-store.ts`; `file.ts` is the campaign file, `file-changes.ts` what loading one
+  would replace. `sync-campaign.ts` says which campaign on Sync a fight belongs to: where its loot, its hand-outs and
+  "Your turn" go. `src/dm/data/` holds the SRD's monsters.
 - `src/offline/`: the service worker that keeps the built app usable without network: it stores the
   build's files after the first visit, loads the page from the network first (so a new version shows at
   once) and from its copy when there is none. `tools/offline-plugin.ts` builds it into `dist/sw.js` with

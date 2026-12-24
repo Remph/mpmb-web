@@ -2,8 +2,9 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- counts and gold of the test Lager */
 import { describe, expect, it } from 'vitest';
 import { applyOps, EMPTY_LAGER } from '../lager/lager.ts';
+import type { Offer } from '../offers/protocol.ts';
 import type { Loot } from './encounter.ts';
-import { lootOps } from './loot.ts';
+import { isFree, lootOps, offerOf } from './loot.ts';
 
 const lager = applyOps(
   EMPTY_LAGER,
@@ -57,5 +58,29 @@ describe('loot to the Lager', () => {
 
   it('says when the Lager has no group for it', () => {
     expect(lootOps(row('magic', 'Wand', 1), EMPTY_LAGER, '', ids)).toBeNull();
+  });
+});
+
+describe('a loot row and its hand-out', () => {
+  const offers = (state: Offer['state']) => ({
+    find: (id: number) => (id === 7 ? ({ id, state } as Offer) : undefined),
+  });
+  const bell = row('magic', 'Bell Clapper', 1);
+
+  it('is free until it is sent or handed out', () => {
+    expect(isFree(bell, offers('open'))).toBe(true);
+    expect(isFree({ ...bell, sent: true }, null)).toBe(false);
+    expect(isFree({ ...bell, offer: 7 }, offers('open'))).toBe(false);
+    expect(isFree({ ...bell, offer: 7 }, offers('lager'))).toBe(false);
+  });
+
+  it('is free again once the hand-out was taken back', () => {
+    expect(isFree({ ...bell, offer: 7 }, offers('cancelled'))).toBe(true);
+  });
+
+  it('has gone when the service no longer lists its hand-out', () => {
+    expect(offerOf({ ...bell, offer: 8 }, offers('open'))).toBe('gone');
+    expect(offerOf({ ...bell, offer: 8 }, null)).toBe('gone');
+    expect(isFree({ ...bell, offer: 8 }, offers('open'))).toBe(false);
   });
 });

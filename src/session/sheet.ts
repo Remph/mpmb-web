@@ -443,8 +443,10 @@ export abstract class SessionSheet extends SessionOpen {
     if (readOnly(open.status) || !this.tabLock.holds(open.meta.id)) return;
     await this.save({ meta, data });
     this.dirty = false;
-    // A tap on the ult charges while this save ran is newer than `meta`; its own write came after this one.
-    open.meta = open.meta.homebrew ? { ...meta, homebrew: copyHomebrew(open.meta.homebrew) } : meta;
+    // What isn't on the sheet (the ult charges, the campaign, the last backup) can have changed while this save ran,
+    // with a write of its own after this one: kept as it is now, or the next save would write the old one back.
+    const latest = [meta.updated, open.meta.updated].sort().at(-1)!;
+    open.meta = describeCharacter(data, addOns, open.meta, new Date(latest));
     if (!readOnly(open.status)) open.status = this.settledStatus();
     await this.refresh();
   }

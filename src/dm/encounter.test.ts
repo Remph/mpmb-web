@@ -2,6 +2,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- initiative, rounds and hit points of test fights */
 import { describe, expect, it } from 'vitest';
 import {
+  canStart,
   combatantsFor,
   isDown,
   combatantIn,
@@ -81,8 +82,19 @@ const dice = (...rolls: number[]) => {
 };
 
 describe('an encounter', () => {
+  it('starts a fight with a monster that still exists, or with an NPC who fights', () => {
+    const gone = withCount({ ...encounter, monsters: [] }, 'own:deleted', 3);
+    const npc = { id: 'pim', monsterId: 'own:sprite', name: 'Old Pim' };
+    expect(canStart(encounter, find)).toBe(true);
+    expect(monsterCount(gone, find)).toBe(0);
+    expect(canStart(gone, find)).toBe(false);
+    expect(canStart({ ...gone, npcs: [{ ...npc, role: 'escorted' }] }, find)).toBe(false);
+    expect(canStart({ ...gone, npcs: [{ ...npc, role: 'fights' }] }, find)).toBe(true);
+    expect(canStart({ ...gone, npcs: [{ ...npc, monsterId: 'own:deleted', role: 'fights' }] }, find)).toBe(false);
+  });
+
   it('counts its monsters; a count of 0 takes a kind out', () => {
-    expect(monsterCount(encounter)).toBe(4);
+    expect(monsterCount(encounter, find)).toBe(4);
     expect(withCount(encounter, 'own:sprite', 1).monsters).toEqual([
       { monsterId: 'own:sprite', count: 1 },
       { monsterId: 'own:grist', count: 1 },
@@ -372,17 +384,26 @@ describe('NPCs and treasure', () => {
 
   it('marks a loot row as sent', () => {
     expect(withSent(fight(), 't3').loot[0]?.sent).toBe(true);
+    expect(withSent(fight(), 't3', 'Ashfall').loot[0]).toMatchObject({ sent: true, lager: 'Ashfall' });
     // Handed out, then taken back: as if it never was.
     const handed = withOffer(fight(), 't3', 7);
     expect(handed.loot[0]?.offer).toBe(7);
     expect(withoutOffers(handed, ['t3'])).toEqual(fight());
   });
 
+  it('keeps its campaign; one kept without it takes the one it is given', () => {
+    const f = startFight('fight:1', { ...withParty, campaignId: 'camp:2' }, [], find);
+    expect(f.campaignId).toBe('camp:2');
+    expect(fightOf(f, 'camp:1').campaignId).toBe('camp:2');
+    const { campaignId: _c, ...old } = f;
+    expect(fightOf(old as Fight, 'camp:1').campaignId).toBe('camp:1');
+  });
+
   it('reads encounters and fights kept before NPCs and loot existed', () => {
     const { npcs: _n, treasure: _t, ...old } = withParty;
     expect(encounterOf(old as Encounter)).toMatchObject({ npcs: [], treasure: [] });
     const { escorted: _e, carried: _c, loot: _l, ...oldFight } = fight();
-    expect(fightOf(oldFight as Fight)).toMatchObject({ escorted: [], carried: [], loot: [] });
+    expect(fightOf(oldFight as Fight, 'camp:1')).toMatchObject({ escorted: [], carried: [], loot: [] });
   });
 });
 
@@ -442,8 +463,8 @@ describe('limited uses', () => {
       escorted: now.escorted.map(without),
       history: now.history.map(({ refilled: _f, came: _c, ...step }) => step),
     } as unknown as Fight;
-    expect(fightOf(old)).toEqual(now);
-    expect(previousTurn(fightOf(old))).toEqual(fight());
+    expect(fightOf(old, 'camp:1')).toEqual(now);
+    expect(previousTurn(fightOf(old, 'camp:1'))).toEqual(fight());
   });
 });
 

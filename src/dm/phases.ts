@@ -52,35 +52,54 @@ function renamed(c: Combatant, monster: Monster, { block }: Phase): string {
 }
 
 /**
- * What a creature dropped as it fell goes back to being carried when it rises in its next phase, unless it is on its way
- * to someone already or another of its kind lies there, who may have dropped it as well.
+ * What a creature dropped as it fell goes back to being carried when it rises in its next phase, unless it is with
+ * someone already, on its way there (`underway`), or another of its kind lies there, who may have dropped it as well.
  */
-function pickedUp(fight: Fight, c: Combatant): Fight {
+function pickedUp(fight: Fight, c: Combatant, underway: readonly string[]): Fight {
   // An NPC with the same stat block never drops anything.
   const fallen = fight.order.filter(
     (other) => other.kind === 'monster' && other.monsterId === c.monsterId && isDown(other),
   );
   if (c.kind !== 'monster' || !isDown(c) || fallen.length > 1) return fight;
-  const back = fight.loot.filter((row) => row.source === c.name && !row.sent && row.offer === undefined);
+  const back = fight.loot.filter(
+    (row) => row.source === c.name && !row.sent && row.offer === undefined && !underway.includes(row.id),
+  );
   return {
     ...fight,
     loot: fight.loot.filter((row) => !back.includes(row)),
     carried: [
       ...fight.carried,
-      ...back.map(({ id, name, kind, count }) => ({ id, name, kind, count, from: c.monsterId })),
+      ...back.map(({ id, name, kind, count, picture }) => ({
+        id,
+        name,
+        kind,
+        count,
+        from: c.monsterId,
+        ...(picture ? { picture } : {}),
+      })),
     ],
   };
 }
 
-/** A creature goes into a phase: another stat block, the hit points the phase says, and what it had used stays used. */
-export function withPhase(fight: Fight, key: string, monster: Monster, phase: Phase): Fight {
+/**
+ * A creature goes into a phase: another stat block, the hit points the phase says, and what it had used stays used.
+ * `underway`: loot rows on their way to the Lager or a player, by id. They stay in the pile, or their answer would find
+ * no row to mark, and the same loot could drop and be sent again.
+ */
+export function withPhase(
+  fight: Fight,
+  key: string,
+  monster: Monster,
+  phase: Phase,
+  underway: readonly string[] = [],
+): Fight {
   const c = combatantIn(fight, key);
   if (!c) return fight;
   const next = startHp(c, phase);
   const { name, hp, maxHp } = c;
   const started: StartedPhase = { id: phase.id, round: fight.round, before: { name, hp, maxHp }, hp: next.hp };
   const rises = next.hp !== 0;
-  return changed(rises ? pickedUp(fight, c) : fight, key, () => ({
+  return changed(rises ? pickedUp(fight, c, underway) : fight, key, () => ({
     ...c,
     ...next,
     name: renamed(c, monster, phase),

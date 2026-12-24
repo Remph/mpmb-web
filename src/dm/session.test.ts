@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newEncounter } from './encounter.ts';
 import {
   dayText,
+  momentText,
   movedPart,
   newestFirst,
   newPart,
@@ -73,6 +74,15 @@ describe('the day of a session', () => {
     expect(day('2027-01-09')).toMatch(/^Sat,? 9 January 2027$/);
     expect(day('2026-12-05')).toBe('Played 5 December');
     expect(day('2026-12-05', 'de')).toBe('Gespielt: 5. Dezember');
+  });
+});
+
+describe('when a campaign file was saved', () => {
+  it('is the day and the time, with the year only when it is another one', () => {
+    const now = new Date('2026-12-23T12:00:00');
+    expect(momentText('2026-12-16T19:42:00', 'en', now)).toBe('16 December at 19:42');
+    expect(momentText('2025-12-16T19:42:00', 'en', now)).toBe('16 December 2025 at 19:42');
+    expect(momentText('2026-12-16T19:42:00', 'de', now)).toBe('16. Dezember um 19:42');
   });
 });
 

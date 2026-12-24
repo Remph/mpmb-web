@@ -32,7 +32,10 @@
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { blockAt, blockOf, blocksIn, phaseAt, withoutPhase, withPhase } from '../../dm/phases.ts';
   import { dmHref } from '../../dm/route.ts';
+  import { isFree } from '../../dm/loot.ts';
+  import { turnsOnFor } from '../../dm/settings.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
+  import { hintOf, ledCampaignOf, syncCampaignOf } from '../../dm/sync-campaign.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import { linesAt, stillComes, type Terrain } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
@@ -47,6 +50,7 @@
   import CastWindow from './CastWindow.svelte';
   import Conditions from './Conditions.svelte';
   import HitPoints from './HitPoints.svelte';
+  import { lootText } from './loot-text.ts';
   import LootPile from './LootPile.svelte';
   import PhaseBar from './PhaseBar.svelte';
   import Picture from './Picture.svelte';
@@ -113,14 +117,19 @@
     return `${d.roleEscorted} · ${d.acShort} ${ac ?? '–'}`;
   };
 
+  /** What the fight's campaign says about its campaign on Sync, where the loot, the hand-outs and "Your turn" go. */
+  const hint = $derived(hintOf(fight?.campaignId ?? null, encounters.campaigns, dmSettings.current));
+  const at = $derived(fight ? syncCampaignOf(hint, campaigns?.list ?? null) : null);
+  const led = $derived(fight ? ledCampaignOf(hint, campaigns?.list ?? null) : null);
+  const linked = $derived(at !== null && at === hint.link);
+
   // "Your turn": after each turn (and when the fight opens), whose turn it is goes to the players' devices of the
-  // campaign picked under "Who plays whom". The store sends only a turn the service doesn't have yet.
+  // fight's campaign, if that is switched on under "Who plays whom". The store sends only a turn the service doesn't
+  // have yet.
   const turnSettings = $derived(dmSettings.current.turns);
-  const turnCampaign = $derived(
-    turnSettings.on && turnSettings.campaign !== null && campaigns?.named(turnSettings.campaign)?.leads
-      ? turnSettings.campaign
-      : null,
-  );
+  /** Where the turns are meant to go, also while the service hasn't said yet that this player leads it. */
+  const turnTarget = $derived(typeof led === 'number' && turnsOnFor(turnSettings, led) ? led : null);
+  const turnCampaign = $derived(turnTarget !== null && campaigns?.named(turnTarget)?.leads ? turnTarget : null);
   /** The campaign the last turn went to: switched off or moved to another, its players' bars go. */
   let sentTo: number | null = null;
   $effect(() => {
@@ -138,11 +147,11 @@
     const campaign = turnCampaign;
     void untrack(() => store.send(campaign, turn));
   });
-  // The campaigns say which one this device leads; asked for until the service answers, or a page opened before the
-  // Wi-Fi was there would send no turn all evening.
+  // The campaigns say which are this player's and which they lead; asked for until the service answers, or a page
+  // opened before the Wi-Fi was there would send no turn and no loot all evening.
   $effect(() => {
     const store = campaigns;
-    if (!store || !turnSettings.on || store.list !== null) return;
+    if (!store || !lager?.on || store.list !== null) return;
     void untrack(() => store.refresh());
     const timer = setInterval(() => void store.refresh(), POLL_MS);
     return () => clearInterval(timer);
@@ -150,7 +159,8 @@
   let casting = $state(false);
   /** Why the players don't see this turn though they should; null while all is well, or it is switched off. */
   const turnProblem = $derived.by(() => {
-    if (!turnSettings.on) return null;
+    if (led === 'ask') return turnSettings.on ? d.turnsAsk : null;
+    if (turnTarget === null && !(turnSettings.on && campaigns?.list === null)) return null;
     const unread = campaigns?.list === null && (campaigns.status === 'offline' || campaigns.status === 'error');
     if (unread || (turnCampaign !== null && turns?.sent === 'offline')) return d.turnsOffline;
     return turnCampaign !== null && turns?.sent === 'refused' ? d.turnsRefused : null;
@@ -212,11 +222,12 @@
   }
 
   let ending = $state(false);
+  /** The loot that goes with the fight when it ends: neither in a Lager nor handed out. */
+  const unsent = $derived(fight ? fight.loot.filter((row) => isFree(row, offers)) : []);
   async function endFight() {
     ending = false;
     // The players' bars go with the fight.
-    const { on, campaign } = turnSettings;
-    if (turns && on && campaign !== null) void turns.end(campaign);
+    if (turns && turnTarget !== null) void turns.end(turnTarget);
     await encounters.endFight();
   }
 
@@ -378,7 +389,7 @@
                   <PhaseBar
                     {monster}
                     combatant={shown}
-                    onstart={(next) => fight && change(withPhase(fight, shown.key, monster, next))}
+                    onstart={(next) => fight && change(withPhase(fight, shown.key, monster, next, encounters.underway))}
                     onback={() => fight && change(withoutPhase(fight, shown.key, monster))}
                     {d}
                   />
@@ -463,7 +474,7 @@
           </ul>
         {/if}
       </section>
-      <LootPile {fight} {lager} {offers} {campaigns} {d} {t} />
+      <LootPile {fight} {lager} {offers} {campaigns} {at} {led} {linked} {d} {t} />
       <!-- What is set once an evening or tapped once a fight: out of the way of the turns. -->
       <div class="settings">
         <Choice
@@ -478,6 +489,9 @@
         {#if ending}
           <div class="ask" role="alert">
             <p>{d.endAsk}</p>
+            {#if unsent.length}
+              <p class="left">{fill(d.endLoot, { items: unsent.map((row) => lootText(row, d)).join(', ') })}</p>
+            {/if}
             <button type="button" class="danger" onclick={endFight}>{d.endYes}</button>
             <button type="button" onclick={() => (ending = false)}>{d.keep}</button>
           </div>
@@ -488,7 +502,15 @@
     </aside>
   </div>
   {#if casting && campaigns}
-    <CastWindow party={players} {campaigns} onclose={() => (casting = false)} {d} />
+    <CastWindow
+      party={players}
+      campaignId={fight?.campaignId ?? ''}
+      {led}
+      {linked}
+      {campaigns}
+      onclose={() => (casting = false)}
+      {d}
+    />
   {/if}
 {/if}
 
@@ -811,6 +833,12 @@
     width: 100%;
     margin: 0.25rem 0 0;
     font-weight: 600;
+  }
+
+  .ask .left {
+    margin: 0;
+    font-weight: 400;
+    overflow-wrap: anywhere;
   }
 
   .turns {

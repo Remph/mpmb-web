@@ -8,6 +8,8 @@ class OwnMonstersState {
   list: Monster[] = $state([]);
   /** False until the first read is done, so the list doesn't flash "none of your own" on a reload. */
   ready = $state(false);
+  /** The list holds what the database holds. False after a failed read: there may be monsters that don't show. */
+  read = $state(false);
   /** The database couldn't be opened or written. */
   failed = $state(false);
   private store: Promise<DmStore> | null = null;
@@ -30,6 +32,7 @@ class OwnMonstersState {
   async load(): Promise<void> {
     try {
       this.list = await (await this.open()).list();
+      this.read = true;
       this.failed = false;
     } catch {
       this.fail();
@@ -44,6 +47,7 @@ class OwnMonstersState {
       const store = await this.open();
       await store.put(...monsters);
       this.list = await store.list();
+      this.read = true;
       this.failed = false;
       return true;
     } catch {
@@ -57,6 +61,7 @@ class OwnMonstersState {
       const store = await this.open();
       await store.delete(id);
       this.list = await store.list();
+      this.read = true;
       this.failed = false;
       return true;
     } catch {

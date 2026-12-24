@@ -250,7 +250,7 @@
         </button>
       {/if}
 
-      <CampaignFile {d} />
+      <CampaignFile {d} locale={lang} />
     </section>
 
     <!-- Drawn afresh for another page and after a file: a text half typed belongs to the page it was typed in. -->

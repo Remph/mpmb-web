@@ -144,12 +144,16 @@ export interface Loot {
   sent: boolean;
   /** Handed out to the players: the offer's id at the sync service (the row follows how it goes). */
   offer?: number;
+  /** The campaign whose Lager it went to, by its name then; missing for a row sent before that was kept. */
+  lager?: string;
   picture?: Picture;
 }
 
 export interface Fight {
   id: string;
   encounterId: string | null;
+  /** The game master's campaign it is fought in; '' when it isn't known. Its loot goes to that campaign's Lager. */
+  campaignId: string;
   name: string;
   round: number;
   /** The index in `order` of whoever has the turn. */
@@ -210,8 +214,9 @@ export const encounterOf = (stored: Encounter): Encounter => ({
 const filledIn = (c: Combatant): Combatant => ({ ...c, used: c.used ?? {}, phases: c.phases ?? [] });
 
 /** A fight as stored: one started before NPCs, loot, limited uses, terrain and phases existed gets empty lists. */
-export const fightOf = (stored: Fight): Fight => ({
+export const fightOf = (stored: Fight, campaignId: string): Fight => ({
   ...stored,
+  campaignId: stored.campaignId ?? campaignId,
   order: stored.order.map(filledIn),
   escorted: (stored.escorted ?? []).map(filledIn),
   carried: stored.carried ?? [],
@@ -232,7 +237,13 @@ export function withCount(encounter: Encounter, monsterId: string, count: number
   return { ...encounter, monsters };
 }
 
-export const monsterCount = (encounter: Encounter): number => encounter.monsters.reduce((sum, m) => sum + m.count, 0);
+export const monsterCount = (encounter: Encounter, find: (id: string) => Monster | undefined): number =>
+  encounter.monsters.reduce((sum, m) => sum + (find(m.monsterId) ? m.count : 0), 0);
+
+/** Whether a fight would have anyone to fight: a monster that still exists, or an NPC who fights. */
+export const canStart = (encounter: Encounter, find: (id: string) => Monster | undefined): boolean =>
+  monsterCount(encounter, find) > 0 ||
+  encounter.npcs.some((npc) => npc.role === 'fights' && find(npc.monsterId) !== undefined);
 
 /** Players first in the order they were typed, then each monster kind's creatures, numbered when there are several. */
 export function combatantsFor(
@@ -370,6 +381,7 @@ export function startFight(
   return {
     id,
     encounterId: encounter.id,
+    campaignId: encounter.campaignId,
     name: encounter.name,
     round: 1,
     turn: 0,
@@ -534,9 +546,9 @@ export const withoutOffers = (fight: Fight, ids: readonly string[]): Fight => ({
 });
 
 /** A loot row marked as gone to the Lager. */
-export const withSent = (fight: Fight, id: string): Fight => ({
+export const withSent = (fight: Fight, id: string, lager?: string): Fight => ({
   ...fight,
-  loot: fight.loot.map((row) => (row.id === id ? { ...row, sent: true } : row)),
+  loot: fight.loot.map((row) => (row.id === id ? { ...row, sent: true, ...(lager && { lager }) } : row)),
 });
 
 /**

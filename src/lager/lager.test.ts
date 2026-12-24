@@ -983,4 +983,35 @@ describe('a Lager per campaign', () => {
     await store.refresh();
     expect(store.status).toBe('outside');
   });
+
+  test('a place on the page can say whose Lager it means, until it is left', async () => {
+    const { service, ashfall, road } = table();
+    const store = await annaOn(service, () => road);
+    await store.refresh();
+    const leave = store.pin(ashfall);
+    expect(store.of).toBe(ashfall);
+    await store.refresh();
+    expect(await store.ask([ADD_GROUP])).toBe(true);
+    expect(service.lagerOf(ashfall).groups).toHaveLength(1);
+    expect(service.lagerOf(road).groups).toHaveLength(0);
+
+    // Another place took over meanwhile: leaving the first one doesn't undo that.
+    const other = store.pin('none');
+    leave();
+    expect(store.of).toBe('none');
+    other();
+    expect(store.of).toBe(road);
+  });
+
+  test("what is meant for one campaign's Lager never goes to the one shown by now", async () => {
+    const { service, ashfall, road } = table();
+    const store = await annaOn(service, () => road);
+    const leave = store.pin(ashfall);
+    await store.refresh();
+    leave();
+    await store.refresh();
+    expect(await store.ask([ADD_GROUP], ashfall)).toBe(false);
+    expect(service.lagerOf(road).groups).toHaveLength(0);
+    expect(await store.ask([ADD_GROUP], road)).toBe(true);
+  });
 });

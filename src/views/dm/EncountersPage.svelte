@@ -84,7 +84,7 @@
         </li>
       {/each}
     </ul>
-    <CampaignFile {d} />
+    <CampaignFile {d} {locale} />
   </section>
 
   {#if open}
