@@ -142,6 +142,66 @@ test('a fight run from two tabs: the players see its last turn, whichever tab it
   await mara.context().close();
 });
 
+/**
+ * A page that hears of another tab's changes only when the test says so (`hear`), as it does on a slow device. For the
+ * pages loaded from here on.
+ */
+async function hardOfHearing(page: Page): Promise<{ stop: () => Promise<void>; hear: () => Promise<void> }> {
+  await page.addInitScript(`{
+    let held = null;
+    const { get, set } = Object.getOwnPropertyDescriptor(BroadcastChannel.prototype, 'onmessage');
+    Object.defineProperty(BroadcastChannel.prototype, 'onmessage', {
+      configurable: true,
+      get,
+      set(listener) {
+        set.call(this, (event) => (held ? held.push(() => listener.call(this, event)) : listener.call(this, event)));
+      },
+    });
+    window.stopHearing = () => { held = []; };
+    window.hearAgain = () => { const missed = held; held = null; missed.forEach((tell) => tell()); return missed.length; };
+  }`);
+  return {
+    stop: () => page.evaluate('stopHearing()'),
+    hear: async () => expect(await page.evaluate('hearAgain()')).toBeGreaterThan(0),
+  };
+}
+
+test('a fight begun before this tab heard that another one ended the last: the players see its first turn', async ({
+  browser,
+}) => {
+  const service = new FakeSync();
+  Object.entries(CODES).forEach(([name, code]) => service.addPlayer(name, code));
+  service.addCampaign('Ashfall', 'Mara', ['Bram', 'Cora']);
+  const mara = await device(browser, service, 'Mara');
+  const ears = await hardOfHearing(mara);
+  await mara.goto('./#/dm/encounters');
+  await mara.evaluate(
+    `localStorage.setItem('mpmb-web.dm', JSON.stringify({ turns: { on: true, campaign: 1, cast: { 1: { Wren: 'Bram' } } } }))`,
+  );
+  await mara.reload();
+  await startFight(mara);
+  const turn = () => service.turns.turns[0]?.nowName ?? 'none';
+  await expect.poll(turn).toBe('Wren');
+
+  const second = await mara.context().newPage();
+  await second.goto('./#/dm/fight');
+  await ears.stop();
+  await second.getByRole('button', { name: 'End the fight' }).click();
+  await second.getByRole('button', { name: 'End it' }).click();
+  await expect.poll(turn).toBe('none');
+
+  // The same party in the same order: the new fight's first turn looks just like the last one's.
+  await mara.bringToFront();
+  await startFight(mara);
+  await expect.poll(turn).toBe('Wren');
+
+  // Hearing of the last fight's end now doesn't end the new one.
+  await ears.hear();
+  await mara.getByRole('button', { name: /^Next turn/ }).click();
+  await expect.poll(turn).toBe('Goblin Warrior');
+  await mara.context().close();
+});
+
 test('a turn sent while the service is away arrives once it is back, the bar stays off paper and goes with the code', async ({
   browser,
 }) => {
