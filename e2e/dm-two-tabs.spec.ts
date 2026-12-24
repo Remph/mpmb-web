@@ -82,5 +82,5 @@ test('a fight goes on in either tab', async ({ context }) => {
 
   await second.getByRole('button', { name: 'End the fight' }).click();
   await second.getByRole('button', { name: 'End it' }).click();
-  await expect(first.locator('.empty')).toContainText('No fight is running.');
+  await expect(first.locator('.empty')).toContainText('No fight is running');
 });

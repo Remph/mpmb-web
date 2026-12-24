@@ -39,6 +39,16 @@ export async function find(page: Page, item: string): Promise<void> {
   await row.getByLabel('Where from').selectOption('');
 }
 
+/** "Begin round 1" with players' numbers left out: it asks first, and doesn't take the second tap of a double tap. */
+export async function beginAnyway(page: Page): Promise<void> {
+  const window = page.getByRole('dialog', { name: 'Initiative' });
+  await press(window, 'Begin round 1');
+  await expect(async () => {
+    await window.getByRole('button', { name: 'Begin anyway' }).click({ timeout: 1000 });
+    await expect(window).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+}
+
 /** Starts the open encounter's fight in this order. */
 export async function begin(page: Page, order: Record<string, number>): Promise<void> {
   await press(page, 'Start the fight');

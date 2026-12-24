@@ -1,5 +1,6 @@
 // The game master's own settings for the area: feet or metres, whether damage shows its dice, the campaign that is
 // open, one stat block or all in a fight. Kept in this browser, like the look.
+import type { FirstEvening } from './first-evening.ts';
 import type { Units } from './units.ts';
 
 export const DM_SETTINGS_KEY = 'mpmb-web.dm';
@@ -8,6 +9,8 @@ export interface DmSettings {
   units: Units;
   /** Damage shows its dice beside the average (the "Damage dice" switch; averages always show). */
   dice: boolean;
+  /** The steps for someone's first evening (first-evening.ts). */
+  firstEvening: FirstEvening;
   /** The campaign that is open (campaign.ts), by id; null or one that is gone means the oldest. */
   openCampaign: string | null;
   /** The address of the page last open in the Session place: its tab leads back there, from a fight for example. */
@@ -88,6 +91,7 @@ function turnsOf(value: unknown): TurnSettings {
 export const DEFAULT_SETTINGS: DmSettings = {
   units: 'm',
   dice: false,
+  firstEvening: null,
   openCampaign: null,
   openPage: null,
   openMonster: null,
@@ -111,6 +115,8 @@ export function parseSettings(stored: string | null): DmSettings {
     return {
       units: record['units'] === 'ft' || record['units'] === 'm' ? record['units'] : DEFAULT_SETTINGS.units,
       dice: typeof record['dice'] === 'boolean' ? record['dice'] : DEFAULT_SETTINGS.dice,
+      firstEvening:
+        record['firstEvening'] === 'steps' || record['firstEvening'] === 'done' ? record['firstEvening'] : null,
       openCampaign: typeof record['openCampaign'] === 'string' ? record['openCampaign'] : null,
       openPage: typeof record['openPage'] === 'string' ? record['openPage'] : null,
       openMonster: typeof record['openMonster'] === 'string' ? record['openMonster'] : null,

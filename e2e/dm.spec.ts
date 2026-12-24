@@ -5,8 +5,10 @@ import { expect, test } from '@playwright/test';
 test('the game master opens the monster list and reads a stat block', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('link', { name: /^Game master/ }).click();
-  await expect(page).toHaveURL(/#\/dm$/);
-  await expect(page.getByRole('heading', { name: 'Game master' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Game master', exact: true })).toBeVisible();
+  // A first visit opens Session, with what to do there first.
+  await page.getByRole('link', { name: 'Monsters', exact: true }).click();
+  await expect(page).toHaveURL(/#\/dm\/monsters$/);
   // Never an empty page: the list's first monster, until one was looked at.
   await expect(page.locator('.block').getByRole('heading', { name: 'Aboleth' })).toBeVisible();
   const list = page.locator('.list');
@@ -48,13 +50,14 @@ test('the game master opens the monster list and reads a stat block', async ({ p
   // Back in the list without a monster in the address: the one looked at last.
   await page.getByRole('link', { name: 'Fight', exact: true }).click();
   await page.getByRole('link', { name: 'Monsters', exact: true }).click();
-  await expect(page).toHaveURL(/#\/dm$/);
+  await expect(page).toHaveURL(/#\/dm\/monsters$/);
   await expect(page.locator('.block').getByRole('heading', { name: 'Wolf' })).toBeVisible();
 
   // German: the area's own words, the SRD's texts stay English.
   await page.goto('./');
   await page.getByRole('button', { name: 'Deutsch' }).click();
   await page.getByRole('link', { name: /^Spielleitung/ }).click();
+  await page.getByRole('link', { name: 'Monster', exact: true }).click();
   await page.locator('.list').getByRole('link', { name: /^Wolf/ }).click();
   await expect(page.getByText('Rettungswürfe')).toBeVisible();
   await expect(page.locator('.block .entry', { hasText: 'Bite.' })).toHaveAttribute('lang', 'en');

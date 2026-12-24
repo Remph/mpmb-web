@@ -108,7 +108,7 @@ test('the game master prepares an encounter and runs the fight', async ({ page }
 
   await page.getByRole('button', { name: 'End the fight' }).click();
   await page.getByRole('button', { name: 'End it' }).click();
-  await expect(page.locator('.empty')).toContainText('No fight is running.');
+  await expect(page.locator('.empty')).toContainText('No fight is running');
 });
 
 // A field left open stays with its own creature, and a typed note survives a quick tap on "+".

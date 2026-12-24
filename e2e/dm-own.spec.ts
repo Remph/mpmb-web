@@ -48,10 +48,10 @@ const EDIT_URL = /\/edit$/;
  */
 const FILE_NAME = /^mpmb-web-campaign-\d{4}-\d{2}-\d{2}\.json$/;
 /**
- * The monster list's address. Matches "#/dm"; doesn't match "#/dm/new".
- * Try it: https://regex101.com/?regex=%23%5C%2Fdm%24&testString=%23%2Fdm
+ * The monster list's address. Matches "#/dm/monsters"; doesn't match "#/dm/new".
+ * Try it: https://regex101.com/?regex=%23%5C%2Fdm%5C%2Fmonsters%24&testString=%23%2Fdm%2Fmonsters
  */
-const LIST_URL = /#\/dm$/;
+const LIST_URL = /#\/dm\/monsters$/;
 /**
  * The Wolf's row (not Dire Wolf's). Matches "Wolf Medium Beast"; doesn't match "Dire Wolf".
  * Try it: https://regex101.com/?regex=%5EWolf&testString=Wolf%20Medium%20Beast
@@ -71,7 +71,7 @@ const SPEED_M = /Speed 12\s+m/;
 test('the game master pastes a monster, changes it in the form, keeps it in a file and copies an SRD one', async ({
   page,
 }) => {
-  await page.goto('./#/dm');
+  await page.goto('./#/dm/monsters');
   await page.getByRole('link', { name: '+ New monster' }).click();
   await expect(page).toHaveURL(NEW_URL);
   await page.getByLabel('Stat block').fill(GRIST);
@@ -209,7 +209,7 @@ test('a monster comes in from a Foundry export, with its numbers worked out', as
       },
     ],
   };
-  await page.goto('./#/dm');
+  await page.goto('./#/dm/monsters');
   // Until the app has opened its storage the start page shows, and its PDF import is a file input that takes several
   // files too: on a slow runner the file went there and the monster never came in.
   // So wait for the monster list's own button, and pick the input inside the list.
@@ -229,7 +229,7 @@ test('a monster comes in from a Foundry export, with its numbers worked out', as
 test('leaving a monster that is not saved asks first, by Cancel, the top bar and the browser’s Back', async ({
   page,
 }) => {
-  await page.goto('./#/dm');
+  await page.goto('./#/dm/monsters');
   await page.getByRole('link', { name: '+ New monster' }).click();
   const box = page.getByLabel('Stat block');
   const ask = page.getByRole('dialog', { name: 'Not saved yet' });
@@ -287,7 +287,7 @@ test('a campaign file that can’t be read says so, and can be picked again', as
       return Promise.reject(new DOMException('gone', 'NotFoundError'));
     };
   }`);
-  await page.goto('./#/dm');
+  await page.goto('./#/dm/monsters');
   const file = JSON.stringify({ format: 'mpmb-web-dm', version: 2, monsters: [], encounters: [], party: ['Ysolde'] });
   const pick = () =>
     page

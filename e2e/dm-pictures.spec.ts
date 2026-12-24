@@ -3,6 +3,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- sizes and counts of the invented scene */
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { beginAnyway } from './dm-prepare.ts';
 
 /** A tall picture, drawn here: red above, blue below. */
 async function tallPicture(page: Page): Promise<Buffer> {
@@ -87,7 +88,7 @@ test('everyone has an icon until the game master gives them a picture', async ({
 
   // In the fight: the player's letter, the pictures in the order, on the stat block and in the loot; after a reload too.
   await page.getByRole('button', { name: 'Start the fight' }).click();
-  await page.getByRole('button', { name: 'Begin round 1' }).click();
+  await beginAnyway(page);
   // The fight screen opens only once the fight is stored: a reload before that comes back to the encounter.
   await expect(page).toHaveURL(/#\/dm\/fight$/);
   await page.reload();

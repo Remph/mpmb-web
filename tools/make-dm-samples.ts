@@ -18,7 +18,7 @@ import type { StoredBrowser } from '../test/stored-campaigns/stored.ts';
 const OUT = 'test/stored-campaigns';
 const PORT = 4186;
 /** Counts the samples of one version of the browser's database (browser-4.json, browser-4.1.json); 0 for a new one. */
-const REVISION = 2;
+const REVISION = 3;
 
 const KEEPER = [
   'The Bellkeeper',
@@ -272,6 +272,7 @@ async function campaigns(page: Page): Promise<void> {
   await addTreasure(page, { name: 'Sealed letter', kind: 'magic', count: 1, from: 'Found afterwards' });
   await picture(page, 'Change picture: Sealed letter', { search: 'diamond', name: 'Diamond' });
   await press(page, 'Start the fight');
+  await dialog(page, 'Initiative').getByLabel('Initiative of Fenn').fill('9');
   await press(dialog(page, 'Initiative'), 'Begin round 1');
   await page.waitForURL(/#\/dm\/fight$/);
   const loot = page.getByRole('region', { name: 'Loot pile' });
@@ -343,6 +344,14 @@ async function harm(page: Page, amount: number): Promise<void> {
   await press(page, 'Apply');
 }
 
+/** Another initiative for someone, by a tap on the one in the order. */
+async function number(page: Page, name: string, initiative: number): Promise<void> {
+  await press(page, new RegExp(`^Change the initiative of ${name},`));
+  const box = page.getByLabel(`Initiative of ${name}`, { exact: true });
+  await box.fill(String(initiative));
+  await box.press('Enter');
+}
+
 async function condition(page: Page, name: string, rounds = ''): Promise<void> {
   await press(page, '+ Condition');
   await page.locator('.main').getByRole('combobox').selectOption(name);
@@ -398,6 +407,9 @@ async function fight(page: Page): Promise<void> {
   ])
     await next(page, name);
   await harm(page, 4);
+  // Both goblins now act before the bell, which tolled already: it doesn't toll again this round.
+  await number(page, 'Goblin Warrior 1', 17);
+  await number(page, 'Goblin Warrior 2', 16);
   await look(page, 'The Bell Wraith');
   await dot(page, 'Legendary actions');
   await page.getByRole('region', { name: 'With the party' }).getByRole('button', { name: 'Old Pim' }).click();

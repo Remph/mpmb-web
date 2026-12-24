@@ -31,6 +31,8 @@ class EncountersState {
   /** The sessions of every campaign and the pages about them, in no order (sessionsOf, about). */
   sessions: DmSession[] = $state([]);
   fight: Fight | null = $state(null);
+  /** The fights that ended while this page is open, by id (setFight). */
+  private readonly over = new Set<string>();
   /** The encounter just made, until its page has picked its name to be typed over. */
   fresh: string | null = null;
   /** Loot rows on their way to the Lager or to a player, by id: whether they got there isn't known yet. */
@@ -169,6 +171,7 @@ class EncountersState {
    */
   async load(told = false): Promise<void> {
     this.otherTabs.listen();
+    if (told) dmSettings.followFirstEvening();
     await this.catchUp();
     const read = await this.run(async (store) => {
       let seen: number;
@@ -211,7 +214,7 @@ class EncountersState {
         this.fightFromElsewhere = true;
         this.fightsElsewhere += 1;
       }
-      this.fight = now;
+      this.runs(now);
     });
     this.unread = !read;
     // Without a database the area still works until the page is closed.
@@ -331,6 +334,7 @@ class EncountersState {
    */
   async addFile(file: Pick<LoadedFile, 'campaign' | 'encounters' | 'sessions' | 'party'>): Promise<boolean> {
     if (!this.ready) await this.load();
+    this.pastFirstEvening();
     // The fields are drawn afresh for the file. A text typed while it was read, saved only as its box goes away, would
     // write the list from before the file back.
     typing.flush();
@@ -359,12 +363,21 @@ class EncountersState {
 
   /**
    * The fight after a change. It shows at once and is written behind it: a turn must not wait on the database, and
-   * the next change writes the whole fight again anyway.
+   * the next change writes the whole fight again anyway. A fight that is over stays over: a number typed for someone
+   * applies as its box goes away, and by then the fight may have ended, here or in another tab.
    */
-  setFight(fight: Fight): Promise<boolean> {
+  async setFight(fight: Fight): Promise<boolean> {
+    if (this.over.has(fight.id)) return true;
     this.fightFromElsewhere = false;
     this.fight = fight;
     return this.write({ fight: $state.snapshot(fight) as Fight });
+  }
+
+  /** Another fight than the one so far, or none: the one so far is over. */
+  private runs(fight: Fight | null): void {
+    if (this.fight && this.fight.id !== fight?.id) this.over.add(this.fight.id);
+    if (fight) this.over.delete(fight.id);
+    this.fight = fight;
   }
 
   /**
@@ -381,17 +394,24 @@ class EncountersState {
     return [kept];
   }
 
+  /** With a fight behind them, or a campaign brought along, someone knows their way: the first steps go for good. */
+  private pastFirstEvening(): void {
+    if (dmSettings.current.firstEvening !== 'done') dmSettings.set({ firstEvening: 'done' });
+  }
+
   /** A new fight, in place of one still running. `open`: which loot of that one stays with its encounter (withLeft). */
   startFight(fight: Fight, open: (row: Loot) => boolean): Promise<boolean> {
+    if (this.fight) this.pastFirstEvening();
     const encounters = this.leaving(open);
     this.fightFromElsewhere = false;
-    this.fight = fight;
+    this.runs(fight);
     return this.write({ encounters, fight: $state.snapshot(fight) as Fight });
   }
 
   endFight(open: (row: Loot) => boolean): Promise<boolean> {
+    this.pastFirstEvening();
     const encounters = this.leaving(open);
-    this.fight = null;
+    this.runs(null);
     return this.write({ encounters, fight: null });
   }
 

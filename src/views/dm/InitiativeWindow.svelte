@@ -105,7 +105,29 @@
     combatants = roll(combatants);
   }
 
-  const begin = () => onbegin(startFight(`fight:${crypto.randomUUID()}`, encounter, combatants, find));
+  /** Whose number was forgotten, or can't be known yet. */
+  const missing = $derived(
+    [...players.map((c) => ({ name: c.name, value: c.initiative })), ...monsterFields]
+      .filter((field) => field.value === null)
+      .map((field) => field.name),
+  );
+  /** Named once "Begin round 1" was tapped, until every number is there. */
+  let asked = $state(false);
+  let askedAt = 0;
+  const asking = $derived(asked && missing.length > 0);
+  const listed = $derived(new Intl.ListFormat(d.locale, { type: 'conjunction' }).format(missing));
+  /** The button that begins anyway stands where the one that asks was: a double tap mustn't answer the question. */
+  const DOUBLE_TAP_MS = 600;
+
+  function begin() {
+    if (missing.length && !asking) {
+      asked = true;
+      askedAt = performance.now();
+      return;
+    }
+    if (asking && performance.now() - askedAt < DOUBLE_TAP_MS) return;
+    onbegin(startFight(`fight:${crypto.randomUUID()}`, encounter, combatants, find));
+  }
 </script>
 
 <Modal title={d.initiative} onescape={onclose} closeLabel={d.close} wide>
@@ -167,9 +189,13 @@
     </div>
   </div>
   {#snippet actions()}
+    <!-- Always there, so a screen reader hears what comes into it. -->
+    <p class="missing" role="status">
+      {asking ? fill(missing.length === 1 ? d.noNumberOne : d.noNumberMany, { names: listed }) : ''}
+    </p>
     <Switch label={d.rollEach} on={dmSettings.current.rollEach} onchange={rollEach} />
     <button type="button" onclick={() => (combatants = roll(combatants))}>{d.rollAgain}</button>
-    <button type="button" class="primary" onclick={begin}>{d.beginRound}</button>
+    <button type="button" class="primary" onclick={begin}>{asking ? d.beginAnyway : d.beginRound}</button>
   {/snippet}
 </Modal>
 
@@ -268,6 +294,18 @@
   small {
     color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  /* Over the buttons, in a row of its own; no room of it while nothing is said. */
+  .missing {
+    flex: 1 1 100%;
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .missing:empty {
+    position: absolute;
   }
 
   .waiting .init,

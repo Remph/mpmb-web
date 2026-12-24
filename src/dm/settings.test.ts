@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, parseSettings, turnsOnFor, withTurnsOn } from './sett
 
 const NO_TURNS = { on: false, campaign: null, by: {}, cast: {} };
 const rest = {
+  firstEvening: null,
   openCampaign: null,
   openPage: null,
   openMonster: null,
@@ -36,6 +37,12 @@ describe('the area settings', () => {
       blocks: 'all',
       rollEach: true,
     });
+  });
+
+  it('keep whether the first evening is over', () => {
+    expect(parseSettings('{"firstEvening":"steps"}').firstEvening).toBe('steps');
+    expect(parseSettings('{"firstEvening":"done"}').firstEvening).toBe('done');
+    expect(parseSettings('{"firstEvening":"soon"}').firstEvening).toBeNull();
   });
 
   it('keep which campaign is open', () => {

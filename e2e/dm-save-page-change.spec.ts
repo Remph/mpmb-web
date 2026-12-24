@@ -66,7 +66,7 @@ test('a new encounter left at once stays left', async ({ page }) => {
   await page.evaluate(`window.holdWrites = ${HELD_MS}`);
   await page.getByRole('button', { name: '+ New' }).click();
   await tab(page, 'Monsters').click();
-  await staysAt(page, /#\/dm$/);
+  await staysAt(page, /#\/dm\/monsters$/);
 });
 
 test('a fight begun and left at once stays left, and is running', async ({ page }) => {
@@ -81,7 +81,7 @@ test('a fight begun and left at once stays left, and is running', async ({ page 
   await page.evaluate(`window.holdWrites = ${HELD_MS}`);
   await page.getByRole('button', { name: 'Begin round 1' }).click();
   await tab(page, 'Monsters').click();
-  await staysAt(page, /#\/dm$/);
+  await staysAt(page, /#\/dm\/monsters$/);
   await tab(page, 'Fight').click();
   await expect(page.locator('.order .row').filter({ hasText: 'Giant Crab' })).toHaveCount(1);
 });
@@ -93,7 +93,7 @@ test('an encounter deleted and left at once stays left', async ({ page }) => {
   await page.evaluate(`window.holdWrites = ${HELD_MS}`);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await tab(page, 'Monsters').click();
-  await staysAt(page, /#\/dm$/);
+  await staysAt(page, /#\/dm\/monsters$/);
 });
 
 /** Two encounters in the first campaign, then a file with another campaign picked, its text not read yet. */
@@ -144,7 +144,7 @@ test('the monsters opened while a campaign file was read stay open', async ({ pa
   await fileOnItsWay(page);
   await tab(page, 'Monsters').click();
   await page.evaluate('window.letRead()');
-  await staysAt(page, /#\/dm$/);
+  await staysAt(page, /#\/dm\/monsters$/);
   await tab(page, 'Session').click();
   await expect(page.getByLabel('Campaign', { exact: true }).locator('option:checked')).toHaveText('The Drowned Bell');
 });

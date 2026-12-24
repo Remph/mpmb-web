@@ -3,6 +3,7 @@
 // page of the game master's area shows them, and the fight goes on. Made-up names only.
 import { expect, test, type Page } from '@playwright/test';
 import { recordsIn, samples, type StoredBrowser } from '../test/stored-campaigns/stored.ts';
+import { beginAnyway } from './dm-prepare.ts';
 
 interface StoredEncounter {
   name: string;
@@ -43,6 +44,8 @@ async function walk(page: Page): Promise<void> {
   const sessions = page.getByRole('list', { name: 'Sessions' }).getByRole('link');
   await expect(openName(page)).toHaveText('The Drowned Bell');
   await expect(sessions).toHaveText([/^About the campaign/, 'Session 2: The tower', /^Session 1: Three rings/]);
+  // Not someone's first evening.
+  await expect(page.getByText('Your first evening as game master')).toHaveCount(0);
   await sessions.first().click();
   const party = page.getByRole('region', { name: 'Characters' });
   await expect(party.locator('li b')).toHaveText(['Wren, the Bold', 'Moss', 'Pip', 'Tolan']);
@@ -141,6 +144,9 @@ samples('browser').forEach(({ file, text }) => {
 
     // It goes on, and back past the stored turns.
     await page.getByRole('button', { name: 'Next turn: Sergeant Harrow' }).click();
+    await expect(order.nth(4)).toHaveAttribute('aria-current', 'step');
+    // The bell tolled already, also where the order was changed since and it lies between the two.
+    await expect(page.locator('.reminders').getByRole('heading')).toHaveText(['Rising water', 'The bell tolls']);
     const back = page.getByRole('button', { name: 'Back', exact: true });
     await back.click();
     await back.click();
@@ -188,7 +194,7 @@ samples('campaign-file').forEach(({ file, text }) => {
     await go(page, 'Encounters');
     await page.getByRole('link', { name: /^The drowned chapel/ }).click();
     await page.getByRole('button', { name: 'Start the fight' }).click();
-    await page.getByRole('dialog', { name: 'Initiative' }).getByRole('button', { name: 'Begin round 1' }).click();
+    await beginAnyway(page);
     await expect(page.locator('.order .row')).toHaveCount(6);
     await expect(page.getByRole('region', { name: 'Loot pile' }).getByRole('listitem')).toHaveCount(2);
     expect(errors).toEqual([]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ABOUT, dmHref, dmPlace } from './route.ts';
+import { ABOUT, dmHref, dmPlace, namesNoPlace } from './route.ts';
 
 describe('the area in the address', () => {
   it('opens the monster list, with or without a monster', () => {
@@ -50,10 +50,17 @@ describe('the area in the address', () => {
     expect(dmPlace('#/dm/monsters/%')).toEqual({ place: 'monsters', id: '%' });
   });
 
+  it('knows the address that names no place, as the start page’s tile has it', () => {
+    expect(namesNoPlace('#/dm')).toBe(true);
+    expect(namesNoPlace('#/dm/')).toBe(true);
+    expect(namesNoPlace('#/dm/monsters')).toBe(false);
+    expect(namesNoPlace('#/dm/fight')).toBe(false);
+  });
+
   it('writes the address a place is read back from', () => {
     const place = { place: 'monsters', id: 'own:a/b c' } as const;
     expect(dmPlace(dmHref(place))).toEqual(place);
-    expect(dmHref({ place: 'monsters', id: null })).toBe('#/dm');
+    expect(dmHref({ place: 'monsters', id: null })).toBe('#/dm/monsters');
     const places = [
       { place: 'new', from: null },
       { place: 'new', from: 'srd:wolf' },

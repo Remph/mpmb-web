@@ -1,5 +1,7 @@
 // The game master's area's places in the address, so a reload opens the same screen:
-//   "#/dm"                       the monster list
+//   "#/dm"                       the start page's way in, which names no place: the monster list, or on a first evening
+//                                the page about the campaign with its first steps (DmView.svelte)
+//   "#/dm/monsters"              the monster list
 //   "#/dm/session"               the page about the open campaign: its name, party and setting
 //   "#/dm/session/about/<part>"  that page with a part of its notes open
 //   "#/dm/session/<id>"          a session, with its first part open, or the part named after it ("/<part>")
@@ -79,6 +81,9 @@ export function dmPlace(hash: string): DmPlace | null {
   return { place: 'monsters', id };
 }
 
+/** Whether an address leads into the area without saying where to. */
+export const namesNoPlace = (hash: string): boolean => hash === '#/dm' || hash === '#/dm/';
+
 /** The address of a place. */
 export function dmHref(place: DmPlace): string {
   if (place.place === 'session') {
@@ -90,5 +95,5 @@ export function dmHref(place: DmPlace): string {
     return place.id ? `#/dm/encounters/${encodeURIComponent(place.id)}` : '#/dm/encounters';
   if (place.place === 'new') return place.from ? `#/dm/new/${encodeURIComponent(place.from)}` : '#/dm/new';
   if (place.place === 'edit') return `#/dm/monsters/${encodeURIComponent(place.id)}/edit`;
-  return place.id ? `#/dm/monsters/${encodeURIComponent(place.id)}` : '#/dm';
+  return place.id ? `#/dm/monsters/${encodeURIComponent(place.id)}` : '#/dm/monsters';
 }

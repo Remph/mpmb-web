@@ -24,6 +24,10 @@
 
   let { campaign, campaigns = null, syncHere = false, d }: Props = $props();
   let party: HTMLElement | undefined = $state();
+  let names: TypeNames | undefined = $state();
+
+  /** Opens the box for the characters' names. */
+  export const nameParty = () => names?.open();
 
   const starts: { value: PartyStart; title: string; line: string }[] = $derived([
     { value: 'all', title: d.startAll, line: d.startAllLine },
@@ -79,6 +83,7 @@
 <section class="panel party" aria-labelledby="dm-party">
   <div class="who" bind:this={party}>
     <TypeNames
+      bind:this={names}
       title={d.characters}
       titleId="dm-party"
       {d}
