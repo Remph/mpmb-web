@@ -183,7 +183,7 @@
         {#if canAdd}{@render add()}{/if}
       </PhaseTabs>
     {/if}
-    <div class="one-block" use:tabPage={{ tab: at }}>
+    <div class="one-block" {@attach tabPage(() => ({ tab: at }))}>
       {#if draft.phase}
         <div class="grid two phase">
           <label class="field">
@@ -376,7 +376,7 @@
 
   <section class="preview" aria-label={d.preview}>
     <p class="eyebrow" aria-hidden="true">{d.preview}</p>
-    <div class="panel" use:tabPage={{ tab: at }}>
+    <div class="panel" {@attach tabPage(() => ({ tab: at }))}>
       <StatBlock monster={preview} {d} {locale} units={dmSettings.current.units} dice={dmSettings.current.dice}>
         {#snippet face()}
           <Picture picture={monsterPictures.of(pictureOf)} icon={monsterIcon(monster.name, monster.kind)} />

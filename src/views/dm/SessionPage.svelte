@@ -381,7 +381,7 @@
           {/if}
         </section>
 
-        <nav class="line-tabs" aria-label={d.parts} use:tabInk>
+        <nav class="line-tabs" aria-label={d.parts} {@attach tabInk()}>
           {#if onAbout}<a href={hrefOf(page)} aria-current={part ? undefined : 'page'}>{d.partyTab}</a>{/if}
           {#each page.parts as one (one.id)}
             <a href={hrefOf(page, one.id)} aria-current={part?.id === one.id ? 'page' : undefined}>
@@ -391,7 +391,7 @@
           <button type="button" class="plus" onclick={createPart}>{d.addPart}</button>
         </nav>
 
-        <div class="part" use:tabPage={{ tab: part?.id ?? '' }}>
+        <div class="part" {@attach tabPage(() => ({ tab: part?.id ?? '' }))}>
           {#if part}
             {#key part.id}
               {const shown = $derived(part.id)}

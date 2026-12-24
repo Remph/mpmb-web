@@ -214,7 +214,7 @@
           />
         </div>
       {/if}
-      <div use:tabPage={{ tab: at, of: current.id }}>
+      <div {@attach tabPage(() => ({ tab: at, of: current.id }))}>
         <StatBlock
           monster={blockAt(current, at - 1)}
           {d}

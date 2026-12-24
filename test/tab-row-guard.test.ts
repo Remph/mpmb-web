@@ -1,6 +1,6 @@
-// A row of tabs moves when another one opens: its line slides (use:tabInk) and the page it switches fades in
-// (use:tabPage). Both are written by hand at every row, so a new row that forgets them simply changes at once and
-// nothing else fails. These tests find that.
+// A row of tabs moves when another one opens: its line slides (`{@attach tabInk()}`) and the page it switches fades in
+// (`{@attach tabPage(…)}`). Both are written by hand at every row, so a new row that forgets them simply changes at once
+// and nothing else fails. These tests find that.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'svelte/compiler';
@@ -9,8 +9,8 @@ import { expect, test } from 'vitest';
 interface Tag {
   name: string;
   classes: string;
-  /** The names of its `use:` actions. */
-  uses: string[];
+  /** What its `{@attach …}` tags name: `tabInk` for `{@attach tabInk()}`. */
+  attached: string[];
 }
 
 /** Every element and component in a component's markup, found by walking its syntax tree. */
@@ -28,7 +28,9 @@ function tags(source: string): Tag[] {
           .filter((one) => one.type === 'Attribute' && one.name === 'class')
           .map((one) => source.slice(one.start, one.end))
           .join(' '),
-        uses: own.filter((one) => one.type === 'UseDirective').map((one) => one.name),
+        attached: own
+          .filter((one) => one.type === 'AttachTag')
+          .map((one) => /^\{@attach\s+(\w+)/.exec(source.slice(one.start, one.end))?.[1] ?? ''),
       });
     }
     Object.values(node).forEach(walk);
@@ -47,12 +49,12 @@ const rows = components.filter((component) => component.tags.some(isRow));
 
 test('every row of tabs slides its line', () => {
   expect(rows.map((row) => row.file)).toContain('DmView.svelte');
-  const still = rows.filter((row) => row.tags.some((tag) => isRow(tag) && !tag.uses.includes('tabInk')));
+  const still = rows.filter((row) => row.tags.some((tag) => isRow(tag) && !tag.attached.includes('tabInk')));
   expect(still.map((row) => row.file)).toEqual([]);
 });
 
 test('what a row of tabs switches fades in, in the same component or in the one that uses the row', () => {
-  const fades = (component: { tags: Tag[] }): boolean => component.tags.some((tag) => tag.uses.includes('tabPage'));
+  const fades = (component: { tags: Tag[] }): boolean => component.tags.some((tag) => tag.attached.includes('tabPage'));
   const atOnce = rows
     .filter((row) => !fades(row))
     .flatMap((row) => {

@@ -197,14 +197,14 @@
     <h1>{d.area}</h1>
     <p>{subtitle}</p>
   </div>
-  <nav class="line-tabs tabs" aria-label={d.places} use:tabInk>
+  <nav class="line-tabs tabs" aria-label={d.places} {@attach tabInk()}>
     {#each tabs as tab (tab.href)}
       <a href={tab.href} aria-current={tab.open ? 'page' : undefined}>{tab.label}</a>
     {/each}
   </nav>
 </header>
 
-<main class={['page dm-area', { wide: place.place === 'fight' }]} use:tabPage={{ tab: openTab }}>
+<main class={['page dm-area', { wide: place.place === 'fight' }]} {@attach tabPage(() => ({ tab: openTab }))}>
   {#if encounters.failed && !onMonsters}
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}

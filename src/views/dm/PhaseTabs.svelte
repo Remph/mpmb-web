@@ -26,7 +26,7 @@
     fill(names[index] ? d.phaseNamed : d.phase, { number: index + 1, name: names[index] ?? '' });
 </script>
 
-<div class="line-tabs phases" role="group" aria-label={d.phases} use:tabInk>
+<div class="line-tabs phases" role="group" aria-label={d.phases} {@attach tabInk()}>
   {#each { length: count }, index (index)}
     <button type="button" aria-pressed={at === index} onclick={() => onpick(index)}>{label(index)}</button>
   {/each}

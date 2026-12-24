@@ -13,7 +13,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json && tsc -p tsconfig.sw.json && tsc -p server/tsconfig.json",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json && tsc -p tsconfig.sw.json && tsc -p server/tsconfig.json",
     "test": "vitest run",
     "test:db": "node tools/test-db.ts",
     "e2e": "playwright test",

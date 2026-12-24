@@ -97,7 +97,7 @@
   };
 </script>
 
-<div class="line-tabs pages" role="group" aria-label={t.notesPages} use:tabInk>
+<div class="line-tabs pages" role="group" aria-label={t.notesPages} {@attach tabInk()}>
   <button type="button" aria-pressed={on === MAIN} onclick={() => select(MAIN)}>{t.notes}</button>
   {#each pages as p, i (p.prefix)}
     <button type="button" aria-pressed={on === p.prefix} onclick={() => select(p.prefix)}>{titleOf(p, i)}</button>
@@ -105,7 +105,7 @@
   <button type="button" class="plus" {disabled} onclick={addPage}>+ {t.notesAddPage}</button>
 </div>
 
-<div use:tabPage={{ tab: on }}>
+<div {@attach tabPage(() => ({ tab: on }))}>
   {#if page}
     {const i = $derived(pages.indexOf(page))}
     {const f = $derived(notesFields(page.prefix))}

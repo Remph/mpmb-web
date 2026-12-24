@@ -19,7 +19,7 @@ Sync is off in this build. To work on it, [run the service locally](../server/RE
 | Command             | What it does                                                             |
 | ------------------- | ------------------------------------------------------------------------ |
 | `pnpm test`         | Unit tests (Vitest)                                                      |
-| `pnpm check`        | Type checks                                                              |
+| `pnpm check`        | Type checks; a Svelte warning fails it too                               |
 | `pnpm build`        | The app, in `dist/`. `pnpm preview` serves it with the live headers      |
 | `pnpm format:check` | Formatting (Prettier). `pnpm format` fixes it                            |
 | `pnpm e2e`          | Browser tests in Firefox (Playwright). It builds first                   |
