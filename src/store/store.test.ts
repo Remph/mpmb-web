@@ -257,6 +257,43 @@ describe('restore points', () => {
     expect(points[0]?.data.fields['HP Current']).toEqual({ value: '5' });
   });
 
+  test('points taken in the same millisecond are all kept, in the order they were taken', async () => {
+    const store = await fresh();
+    const moment = at('2026-11-05T10:00:00Z');
+    await store.addPoint(anna('2026-11-01T00:00:00Z', '20'), 'import', moment);
+    await store.addPoint(anna('2026-11-02T00:00:00Z', '15'), 'opened', moment);
+    const [opened] = await store.points('anna');
+    if (!opened) throw new Error('no point');
+    const now = anna('2026-11-03T00:00:00Z', '3');
+    await store.put(now);
+    await store.rollBack(now, opened, moment);
+    await store.putSynced(anna('2026-11-04T00:00:00Z', '9'), { version: 2, pushed: '' }, 'sync', moment);
+    expect((await store.points('anna')).map((p) => [p.reason, p.data.fields['HP Current']])).toEqual([
+      ['sync', { value: '15' }],
+      ['rollback', { value: '3' }],
+      ['import', { value: '20' }],
+    ]);
+  });
+
+  test('rolling back to the first of two points of the same millisecond puts the new point last', async () => {
+    const store = await fresh();
+    const moment = at('2026-11-05T10:00:00Z');
+    await store.addPoint(anna('2026-11-01T00:00:00Z', '20'), 'import', moment);
+    await store.addPoint(anna('2026-11-02T00:00:00Z', '15'), 'opened', moment);
+    const [, imported] = await store.points('anna');
+    if (!imported) throw new Error('no point');
+    await store.rollBack(anna('2026-11-03T00:00:00Z', '3'), imported, moment);
+    expect((await store.points('anna')).map((p) => p.reason)).toEqual(['rollback', 'opened']);
+  });
+
+  test('after the clock was set back, a new point still counts as the newest', async () => {
+    const store = await fresh();
+    for (const day of ['12', '13', '14'])
+      await store.addPoint(anna(`2026-11-${day}T00:00:00Z`), 'opened', at(`2026-11-${day}T10:00:00Z`));
+    await store.addPoint(anna('2026-11-05T00:00:00Z'), 'reset', at('2026-11-05T10:00:00Z'));
+    expect((await store.points('anna')).map((p) => p.reason)).toEqual(['reset', 'opened', 'opened']);
+  });
+
   test('each character has its own points, and deleting a character takes its points', async () => {
     const store = await fresh();
     const bo = character('Bo', '2026-11-01T00:00:00Z');
