@@ -177,6 +177,8 @@ export class FakeOffers {
       return reply ? set('won', reply.player) : refuse(BAD_REQUEST, 'bad player');
     }
     if (input.roll === true) {
+      // On already: asked again, it goes on as it is.
+      if (offer.state === 'rolling') return null;
       if (offer.replies.filter((entry) => entry.answer === 'want').length < ROLL_OFF_MIN) {
         return refuse(CONFLICT, 'nothing to roll for');
       }

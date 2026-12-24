@@ -418,7 +418,8 @@ export function rollOffer(context: Context, device: Device, id: string | undefin
  * POST /offers/:id/decide {winner} | {roll: true} | {lager: true} | {cancel: true}: the game master picks a winner
  * (any of those asked, whatever they answered), starts a roll-off among those who want it, sends it to the
  * Lager, or takes the offer back. While it is open, contested or rolling; the last two also once it is won, as the
- * winner may never put it into a character (no free row, written in by hand, gone home).
+ * winner may never put it into a character (no free row, written in by hand, gone home). A roll-off that is on
+ * already stays as it is.
  */
 export function decideOffer(context: Context, device: Device, id: string | undefined, body: Record<string, unknown>) {
   return change(context, offerId(id), async (tx, offer) => {
@@ -439,6 +440,9 @@ export function decideOffer(context: Context, device: Device, id: string | undef
       return void (await set('won', await playerId(tx, reply.player)));
     }
     if (body.roll === true) {
+      // Asked again: the answer to the first request got lost, or another device still showed the button. Starting
+      // over would throw away the rolls made since, and bring back those who are out after a tie.
+      if (offer.state === 'rolling') return;
       const wants = offer.replies.filter((entry) => entry.answer === 'want');
       if (wants.length < ROLL_OFF_MIN) throw new Refusal(CONFLICT, 'nothing to roll for');
       await tx.change("UPDATE offer_replies SET roll = NULL, rolling = (answer <=> 'want') WHERE offer_id = ?", [

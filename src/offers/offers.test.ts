@@ -166,6 +166,8 @@ describe('the hand-out store', () => {
     await mara.decide(1, { roll: true });
     service.offers.rolls.push(15, 15, 9, 18);
     await bram.roll(1);
+    // Sent again after a lost answer, it changes nothing: Bram's roll stays.
+    expect((await mara.decide(1, { roll: true }))?.replies[0]).toMatchObject({ player: 'Bram', roll: 15 });
     expect((await cora.roll(1))?.round).toBe(1);
     await bram.roll(1);
     const won = await cora.roll(1);

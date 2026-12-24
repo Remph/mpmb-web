@@ -148,7 +148,6 @@ interface CharacterRow {
   id: string;
   version: number;
   deleted: number;
-  meta: string;
   updated: number;
   device: string | null;
   lease_device: number | null;
@@ -163,11 +162,12 @@ function leaseOf(row: CharacterRow, now: number) {
   return { device: row.lease_name ?? '', deviceId: row.lease_device, since: row.lease_since, until: row.lease_until };
 }
 
-const CHARACTER_COLUMNS = `c.id, c.version, c.deleted, c.meta, c.updated, d.name AS device,
+/** Without `meta` and `data`: together they can be megabytes, so each is read only where it is needed. */
+const CHARACTER_COLUMNS = `c.id, c.version, c.deleted, c.updated, d.name AS device,
   c.lease_device, l.name AS lease_name, c.lease_since, c.lease_until`;
 const CHARACTER_JOINS = `LEFT JOIN devices d ON d.id = c.device_id LEFT JOIN devices l ON l.id = c.lease_device`;
 
-function summary(row: CharacterRow, now: number) {
+function summary(row: CharacterRow & { meta: string }, now: number) {
   return {
     id: row.id,
     version: row.version,
@@ -181,16 +181,23 @@ function summary(row: CharacterRow, now: number) {
 
 /** GET /characters: every character of the player, deleted ones too (so other devices drop them), without data. */
 export async function listCharacters({ db, now }: Context, device: Device) {
-  const rows = await db.rows<CharacterRow>(
-    `SELECT ${CHARACTER_COLUMNS} FROM characters c ${CHARACTER_JOINS} WHERE c.player_id = ? ORDER BY c.updated DESC`,
+  const rows = await db.rows<CharacterRow & { meta: string }>(
+    `SELECT ${CHARACTER_COLUMNS}, c.meta FROM characters c ${CHARACTER_JOINS} WHERE c.player_id = ? ORDER BY c.updated DESC`,
     [device.playerId],
   );
   return { characters: rows.map((row) => summary(row, now)) };
 }
 
-async function rowOf(db: Db, device: Device, id: string): Promise<(CharacterRow & { data: string }) | undefined> {
-  const [row] = await db.rows<CharacterRow & { data: string }>(
-    `SELECT ${CHARACTER_COLUMNS}, c.data FROM characters c ${CHARACTER_JOINS} WHERE c.player_id = ? AND c.id = ?`,
+/** One character's row, with its `meta` or `data` when asked for. */
+async function rowOf<Part extends 'meta' | 'data' = never>(
+  db: Db,
+  device: Device,
+  id: string,
+  ...parts: Part[]
+): Promise<(CharacterRow & Record<Part, string>) | undefined> {
+  const columns = [CHARACTER_COLUMNS, ...parts.map((part) => `c.${part}`)].join(', ');
+  const [row] = await db.rows<CharacterRow & Record<Part, string>>(
+    `SELECT ${columns} FROM characters c ${CHARACTER_JOINS} WHERE c.player_id = ? AND c.id = ?`,
     [device.playerId, id],
   );
   return row;
@@ -198,7 +205,7 @@ async function rowOf(db: Db, device: Device, id: string): Promise<(CharacterRow 
 
 /** GET /characters/:id: one character with its data. */
 export async function getCharacter({ db, now }: Context, device: Device, id: string) {
-  const row = await rowOf(db, device, id);
+  const row = await rowOf(db, device, id, 'meta', 'data');
   if (!row) throw new Refusal(NOT_FOUND, 'not found');
   return { ...summary(row, now), data: row.data };
 }
@@ -276,7 +283,7 @@ export async function deleteCharacter(
   body: Record<string, unknown>,
 ): Promise<{ version: number; updated: number }> {
   if (!isVersion(body.version) || body.version === 0) throw new Refusal(BAD_REQUEST, 'bad body');
-  const row = await rowOf(db, device, id);
+  const row = await rowOf(db, device, id, 'meta');
   return write(db, device, id, now, body.version, { deleted: 1, meta: row?.meta ?? '{}', data: '' });
 }
 

@@ -73,6 +73,8 @@ let base: string;
 let now = START;
 /** Runs before each of the service's transactions starts: a test can let another request in first. */
 let beforeTransaction: () => Promise<void> = () => Promise.resolve();
+/** Gets what each of the service's reads outside a transaction brings back. */
+let onRead: (rows: unknown[]) => void = () => undefined;
 
 interface Answer {
   status: number;
@@ -189,6 +191,11 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     await db.change(`DROP TABLE IF EXISTS ${TABLES.join(', ')}`);
     const watched: Db = {
       ...db,
+      rows: async <T>(...query: Parameters<Db['rows']>) => {
+        const found = await db.rows<T>(...query);
+        onRead(found);
+        return found;
+      },
       transaction: async (work) => {
         await beforeTransaction();
         return db.transaction(work);
@@ -529,6 +536,29 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     await call('POST', `/characters/${ID}/lease`, {}, laptop);
     now += LEASE_MS;
     expect((await call('POST', `/characters/${ID}/lease`, {}, ipad)).body.since).toBe(now);
+  });
+
+  it('reads the sheet only for the device that loads it, not to renew, refuse or delete', async () => {
+    const code = await addPlayer('Aria');
+    const laptop = await signIn(code, 'Laptop');
+    const ipad = await signIn(code, 'iPad');
+    const sheet = 'the whole sheet';
+    await save(laptop, 0, sheet);
+    let read = '';
+    onRead = (rows) => {
+      read += JSON.stringify(rows);
+    };
+    try {
+      expect((await call('POST', `/characters/${ID}/lease`, {}, laptop)).status).toBe(OK);
+      expect((await call('POST', `/characters/${ID}/lease`, {}, laptop)).status).toBe(OK);
+      expect((await call('POST', `/characters/${ID}/lease`, {}, ipad)).status).toBe(LOCKED);
+      expect((await call('DELETE', `/characters/${ID}`, { version: SECOND }, laptop)).status).toBe(CONFLICT);
+      expect(read).not.toContain(sheet);
+      expect((await call('GET', `/characters/${ID}`, undefined, ipad)).body.data).toBe(sheet);
+      expect(read).toContain(sheet);
+    } finally {
+      onRead = () => undefined;
+    }
   });
 
   it('keeps a deleted character as a mark the other devices see', async () => {
