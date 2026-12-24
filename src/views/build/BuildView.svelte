@@ -745,7 +745,11 @@
 </div>
 
 {#snippet suggestButton()}
-  <button type="button" disabled={disabled || open.status === 'working'} onclick={() => void suggest()}>
+  <!--
+    Not off while MPMB works: right after a background MPMB works in several turns with short pauses between, and
+    a button that went on and off with them lost a tap that landed in an off moment. suggest() waits for that work.
+  -->
+  <button type="button" {disabled} onclick={() => void suggest()}>
     {suggestLabel}
   </button>
 {/snippet}

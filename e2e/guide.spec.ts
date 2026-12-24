@@ -188,6 +188,8 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .click();
   await page.getByRole('button', { name: 'Take Human' }).click();
   await expect(page.getByText('✓ Human chosen')).toBeVisible();
+  // The same for the species: Next moves once MPMB has said what it filled in (see the background below).
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
   await next('Background').click();
   await page
@@ -196,6 +198,10 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
     .click();
   await page.getByRole('button', { name: 'Take Soldier' }).click();
   await expect(page.getByText('✓ Soldier chosen')).toBeVisible();
+  // "✓ Soldier chosen" comes with the app's own write, before MPMB has worked through the background: its
+  // questions and its "MPMB filled in" line, which comes in above Next and moves it, come later. A tap on Next
+  // while that happens is lost; "Saved" comes only once MPMB is done.
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
   // Ability scores: the suggestion for a Fighter, the standard array with Strength highest, then Constitution, and
   // the Soldier's +2 and +1 on the same two.
