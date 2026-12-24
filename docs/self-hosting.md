@@ -47,7 +47,8 @@ the one in `public/.htaccess` and change two things for your server:
 
 - `script-src`: replace `https://remph.de/mpmb/ https://www.remph.de/mpmb/` with your app's address, such as
   `https://example.org/mpmb/` (or `'self'` if the app is the only thing on its domain). Keep `'unsafe-eval' blob:`:
-  MPMB's scripts run through `eval`, as in Acrobat, and the worker starts from a `blob:` URL.
+  MPMB's scripts run through `eval`, as in Acrobat, and the worker starts from a `blob:` URL. The app itself takes
+  every connection away from that worker, so `connect-src` is about the page only.
 - `connect-src`: replace `https://sync.remph.de` with your own sync service, or remove it if you run none.
 
 **Apache** (with `mod_headers`): `dist/.htaccess` does all of this, plus caching and compression. Edit those two
@@ -102,7 +103,8 @@ It needs Node 22 or newer and MySQL or MariaDB, on its own (sub)domain with HTTP
    - `PORT`: default 3000.
 4. Put it behind a reverse proxy with HTTPS that adds the caller's real address as the last entry of
    `X-Forwarded-For` (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). The limit on wrong
-   codes counts per address.
+   codes counts per address. If browsers reach the service directly, with no proxy in front, set `BEHIND_PROXY=0`
+   instead: it then goes by each connection's own address.
 5. Open `https://sync.example.org/health`: `database` should say `connected`. Then `/admin`.
 
 More on the service (settings, routes, a database on another server, backups, tests):

@@ -1,6 +1,7 @@
 // What a magic item handed out from the DM view says about itself: found by its name in the list that MPMB and the game
 // master's add-on scripts make (engine/script-items.ts), then sent along with the hand-out.
-import type { ListedMagicItem, MagicItemDetail } from '../engine/magic-item-text.ts';
+import type { FullText, ListedMagicItem, MagicItemDetail, MagicItemFields } from '../engine/magic-item-text.ts';
+import type { ScriptItems } from '../engine/script-items.ts';
 import { filledItem } from '../lager/mpmb-item.ts';
 import { OFFER_LIMITS } from '../offers/protocol.ts';
 import type { Rarity } from '../lager/protocol.ts';
@@ -10,6 +11,74 @@ export interface HandOutText {
   name: string;
   rarity: Rarity | '';
   note: string;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === 'string';
+/** A table: rows of cells. */
+const isTable = (value: unknown): value is string[][] =>
+  Array.isArray(value) && value.every((row) => Array.isArray(row) && row.every(isText));
+
+/** The rules text without what is neither a paragraph nor a table. */
+function fullText(value: unknown): FullText | undefined {
+  if (isText(value)) return value;
+  return Array.isArray(value)
+    ? value.filter((part): part is string | string[][] => isText(part) || isTable(part))
+    : undefined;
+}
+
+const TEXT_FIELDS = ['name', 'type', 'rarity', 'prerequisite', 'descriptionLong', 'description'] as const;
+
+/** An item's (or a version's) fields, each only when it is what it should be. */
+function fieldsOf(value: Record<string, unknown>): MagicItemFields {
+  const full = fullText(value.descriptionFull);
+  return {
+    ...Object.fromEntries(TEXT_FIELDS.filter((key) => isText(value[key])).map((key) => [key, value[key]])),
+    ...(typeof value.attunement === 'boolean' ? { attunement: value.attunement } : {}),
+    ...(full === undefined ? {} : { descriptionFull: full }),
+  };
+}
+
+function listedItem(value: unknown): ListedMagicItem[] {
+  if (!isRecord(value) || !isText(value.name) || !value.name.trim()) return [];
+  const choices = Array.isArray(value.choices) ? [...new Set(value.choices.filter(isText))] : [];
+  const versions = isRecord(value.versions) ? value.versions : {};
+  const versionOf = (choice: string) => (Object.hasOwn(versions, choice) ? versions[choice] : null);
+  return [
+    {
+      ...fieldsOf(value),
+      name: value.name,
+      choices,
+      versions: Object.fromEntries(
+        choices.map((choice) => {
+          const version = versionOf(choice);
+          return [choice, isRecord(version) ? fieldsOf(version) : {}];
+        }),
+      ),
+      version: null,
+      added: value.added === true,
+    },
+  ];
+}
+
+/**
+ * What the engine answered about the items (engine/script-items.ts), as the DM view can rely on it. The scripts it ran
+ * are anyone's, and an item in them can be anything: one without a name in letters is left out, so the others stay
+ * usable, and of two with the same name the first counts (the lists go by name, and so does findItem). Throws when the
+ * answer isn't a list of items at all.
+ */
+export function readItems(answer: unknown): ScriptItems {
+  if (!isRecord(answer) || !Array.isArray(answer.items)) throw new Error('The engine gave no list of items');
+  const seen = new Set<string>();
+  const isFirst = ({ name, added }: ListedMagicItem): boolean => {
+    const key = `${added ? 'script' : 'mpmb'}:${name}`;
+    return !seen.has(key) && Boolean(seen.add(key));
+  };
+  return {
+    items: answer.items.flatMap(listedItem).filter(isFirst),
+    broken: Array.isArray(answer.broken) ? answer.broken.filter(isText) : [],
+  };
 }
 
 /**

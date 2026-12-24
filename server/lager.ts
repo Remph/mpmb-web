@@ -17,6 +17,8 @@ import { LAGER_LIMITS, RARITIES, type GroupKind, type Lager, type Op, type Rarit
  * seconds later; a laptop that slept with a request on its way may send it again days later.
  */
 const REQUEST_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+/** And at most this many, the newest: far more than all campaigns together send in that time. */
+export const REQUESTS_MAX = 20_000;
 
 /** The limits it enforces: the same ones the app keeps to, from the shared protocol file. */
 export const LIMITS = LAGER_LIMITS;
@@ -393,6 +395,14 @@ export async function applyOps(tx: Queries, ops: readonly unknown[], stamp: Para
 
 /** Thrown inside the transaction when the request was applied before: rolls back the version step. */
 class Repeated extends Error {}
+
+/** Forgets the request ids past the newest REQUESTS_MAX; app.ts runs it at most once an hour. */
+export async function forgetOldRequests(db: Queries): Promise<void> {
+  const [oldest] = await db.rows<{ at: number }>(
+    `SELECT at FROM lager_requests ORDER BY at DESC LIMIT 1 OFFSET ${REQUESTS_MAX}`,
+  );
+  if (oldest) await db.change('DELETE FROM lager_requests WHERE at <= ?', [oldest.at]);
+}
 
 /**
  * POST /lager {ops, request?}: applies the ops in order and answers with the Lager as it is now. A request counts

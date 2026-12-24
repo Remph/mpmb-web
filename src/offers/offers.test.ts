@@ -70,6 +70,9 @@ describe('which hand-out window shows', () => {
     const seen = { closed: new Set<string>(), followed: new Set([1]) };
     expect(nextWindow([lost], 'Bram', leadsNone, seen)).toMatchObject({ kind: 'result' });
     expect(nextWindow([{ ...lost, replies: [reply('Bram', 'pass')] }], 'Bram', leadsNone, seen)).toBeNull();
+    // The winner left the campaign: nobody to name.
+    expect(nextWindow([{ ...lost, winner: null }], 'Bram', leadsNone, seen)).toBeNull();
+    expect(nextWindow([{ ...lost, state: 'lager', winner: null }], 'Bram', leadsNone, seen)).not.toBeNull();
     // Closed, it doesn't come back when the winner puts the item into a character.
     const closed = { ...seen, closed: new Set([stepKey(lost)]) };
     expect(nextWindow([{ ...lost, state: 'taken' }], 'Bram', leadsNone, closed)).toBeNull();

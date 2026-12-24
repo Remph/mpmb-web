@@ -130,6 +130,20 @@ describe('the list', () => {
     expect([items.failed, items.items]).toEqual([false, []]);
   });
 
+  test.each([undefined, {}, { items: 'none' }])('an answer that is no list counts as failed: %j', async (answer) => {
+    const items = new DmItems(() => Promise.resolve(answer), open);
+    await items.need();
+    expect([items.failed, items.reading, items.items]).toEqual([true, false, null]);
+  });
+
+  test('an odd item among them leaves the others usable', async () => {
+    const lamp = { name: 'Lamp', added: true, choices: [], versions: {}, version: null };
+    const items = new DmItems(() => Promise.resolve({ items: [{ ...lamp, name: 5 }, lamp], broken: [] }), open);
+    await items.need();
+    expect(names(items)).toEqual(['Lamp']);
+    expect(items.find('lamp')).toEqual(lamp);
+  });
+
   test('a hand-out waits for it only so long', async () => {
     const items = new DmItems(() => new Promise(() => undefined), open);
     await items.soon(5);

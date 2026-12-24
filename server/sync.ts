@@ -6,7 +6,7 @@
 // The service never looks inside a character's `data` (the sheet), and `meta` (what the character list shows) is the
 // app's business too: all it checks is their size. One exception: a character's name and campaign are read from `meta`
 // for the campaign's game master (campaigns.ts castOf).
-import { clearTries, takeTry, triesKey } from './attempts.ts';
+import { clearSignInTries, takeSignInTry } from './attempts.ts';
 import { codeMatches, hashToken, newToken, normalCode } from './codes.ts';
 import type { Db, Param } from './db.ts';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, isRecord, LOCKED, NOT_FOUND, Refusal, UNAUTHORIZED } from './http.ts';
@@ -69,9 +69,8 @@ export async function login(
   body: Record<string, unknown>,
   address: string,
 ): Promise<{ token: string; player: string; device: number }> {
-  const key = triesKey('login', address);
   // Counted before the check, forgotten again when the code was right (attempts.ts).
-  await takeTry(db, key, now);
+  await takeSignInTry(db, address, now);
   const code = normalCode(typeof body.code === 'string' ? body.code : '');
   const players = code
     ? await db.rows<{ id: number; name: string; code_hash: string }>('SELECT id, name, code_hash FROM players')
@@ -80,15 +79,30 @@ export async function login(
   const matches = await Promise.all(players.map((player) => codeMatches(code ?? '', player.code_hash)));
   const player = players.find((_, index) => matches[index]);
   if (!player) throw new Refusal(UNAUTHORIZED, 'wrong code');
-  await clearTries(db, key);
-  const [devices] = await db.rows<{ n: number }>('SELECT COUNT(*) AS n FROM devices WHERE player_id = ?', [player.id]);
-  if (Number(devices?.n) >= CAPS.devices) throw new Refusal(FORBIDDEN, 'too many devices', { max: CAPS.devices });
   const token = newToken();
-  const { insertId } = await db.change(
-    'INSERT INTO devices (player_id, token_hash, name, created, last_seen) VALUES (?, ?, ?, ?, ?)',
-    [player.id, hashToken(token), cleanName(body.device, 'Device'), now, now],
-  );
-  return { token, player: player.name, device: insertId };
+  const added = await db.transaction(async (tx) => {
+    // Checking takes a moment, and the player may get a new code meanwhile (campaigns.ts replaceCode). A sign-in
+    // counts only for the code they have now. The lock keeps it that way until the device is in: a new code then
+    // comes after it, and signs it out with the others.
+    const [same] = await tx.rows<{ id: number }>('SELECT id FROM players WHERE id = ? AND code_hash = ? FOR UPDATE', [
+      player.id,
+      player.code_hash,
+    ]);
+    if (!same) return 'old code';
+    const [devices] = await tx.rows<{ n: number }>('SELECT COUNT(*) AS n FROM devices WHERE player_id = ?', [
+      player.id,
+    ]);
+    if (Number(devices?.n) >= CAPS.devices) return 'full';
+    const { insertId } = await tx.change(
+      'INSERT INTO devices (player_id, token_hash, name, created, last_seen) VALUES (?, ?, ?, ?, ?)',
+      [player.id, hashToken(token), cleanName(body.device, 'Device'), now, now],
+    );
+    return insertId;
+  });
+  if (added === 'old code') throw new Refusal(UNAUTHORIZED, 'wrong code');
+  await clearSignInTries(db, address);
+  if (added === 'full') throw new Refusal(FORBIDDEN, 'too many devices', { max: CAPS.devices });
+  return { token, player: player.name, device: added };
 }
 
 /** The device behind a token, or 401 "signed out" (wrong token, or the device was forgotten). */

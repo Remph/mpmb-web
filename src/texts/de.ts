@@ -148,6 +148,7 @@ export const de = {
   offerToLager: 'Ins Lager',
   offerTakeBack: 'Zurücknehmen',
   offerStateWon: '{name} bekommt es',
+  offerStateLeft: 'Niemand hat es: Wer es bekommen hat, spielt nicht mehr in der Kampagne mit',
   offerStateTaken: '{name} hat es',
   offerStateLager: 'Im Lager',
   offerStateCancelled: 'Zurückgenommen',
