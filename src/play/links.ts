@@ -8,24 +8,6 @@ export interface NoteLink {
   named: boolean;
 }
 
-/**
- * A web address up to the next space or quotation mark; addressIn takes off what belongs to the sentence.
- * Matches "https://example.org/a_(b)" and "www.example.org"; doesn't match "example.org".
- * Try it: https://regex101.com/?flags=gi&regex=%5Cb(%3F%3Ahttps%3F%3A%5C%2F%5C%2F%7Cwww%5C.)%5B%5E%5Cs%3C%3E%22%E2%80%9E%E2%80%9C%E2%80%9D%C2%AB%C2%BB%5D%2B&testString=See%20https%3A%2F%2Fexample.org%2Fa_(b).
- */
-const ADDRESS = /\b(?:https?:\/\/|www\.)[^\s<>"„“”«»]+/gi;
-
-/**
- * A link with a name, whose address may hold pairs of brackets. Groups: the name, the address.
- * Matches "[The map](https://example.org/a_(b))"; doesn't match "[40 HP]" or "[The map]()".
- * Try it: https://regex101.com/?flags=gi&regex=%5C%5B(%5B%5E%5B%5C%5D%5Cn%5D%2B)%5C%5D%5C(((%3F%3Ahttps%3F%3A%5C%2F%5C%2F%7Cwww%5C.)(%3F%3A%5B%5E%5Cs()%5D%7C%5C(%5B%5E%5Cs()%5D*%5C))%2B)%5C)&testString=%5BThe%20map%5D(https%3A%2F%2Fexample.org%2Fa_(b))
- */
-const NAMED = /\[([^[\]\n]+)\]\(((?:https?:\/\/|www\.)(?:[^\s()]|\([^\s()]*\))+)\)/gi;
-
-/** What ends the sentence, or a mark around the address, and not the address itself. */
-const TRAILING = ".,;:!?'’*#";
-const BRACKETS: Record<string, string> = { ')': '(', ']': '[' };
-
 /** Private characters that hold a cut out address's place in the text, with its number between them. */
 const OPEN = '\uE000';
 const CLOSE = '\uE001';
@@ -33,6 +15,26 @@ const PLACES = /\uE000(\d+)\uE001/g;
 const place = (n: number): string => `${OPEN}${n}${CLOSE}`;
 /** Typed text never holds them; pasted text might. */
 const cleaned = (text: string): string => text.replace(/[\uE000\uE001]/g, '');
+
+/**
+ * A web address up to the next space, quotation mark or link already cut out (its place would become part of this
+ * address, and that link would be gone); addressIn takes off what belongs to the sentence.
+ * Matches "https://example.org/a_(b)" and "www.example.org"; doesn't match "example.org".
+ * Try it: https://regex101.com/?flags=gi&regex=%5Cb(%3F%3Ahttps%3F%3A%5C%2F%5C%2F%7Cwww%5C.)%5B%5E%5Cs%3C%3E%22%E2%80%9E%E2%80%9C%E2%80%9D%C2%AB%C2%BB%5CuE000%5CuE001%5D%2B&testString=See%20https%3A%2F%2Fexample.org%2Fa_(b).
+ */
+const ADDRESS = /\b(?:https?:\/\/|www\.)[^\s<>"„“”«»\uE000\uE001]+/gi;
+
+/**
+ * A link with a name, whose address may hold pairs of brackets. Groups: the name (empty while the Link button's place
+ * for it is not filled in), the address.
+ * Matches "[The map](https://example.org/a_(b))"; doesn't match "[40 HP]" or "[The map]()".
+ * Try it: https://regex101.com/?flags=gi&regex=%5C%5B(%5B%5E%5B%5C%5D%5Cn%5D*)%5C%5D%5C(((%3F%3Ahttps%3F%3A%5C%2F%5C%2F%7Cwww%5C.)(%3F%3A%5B%5E%5Cs()%5D%7C%5C(%5B%5E%5Cs()%5D*%5C))%2B)%5C)&testString=%5BThe%20map%5D(https%3A%2F%2Fexample.org%2Fa_(b))
+ */
+const NAMED = /\[([^[\]\n]*)\]\(((?:https?:\/\/|www\.)(?:[^\s()]|\([^\s()]*\))+)\)/gi;
+
+/** What ends the sentence, or a mark around the address, and not the address itself. */
+const TRAILING = ".,;:!?…'‘’*#";
+const BRACKETS: Record<string, string> = { ')': '(', ']': '[' };
 
 /** The address without what belongs to the sentence around it: "(see https://example.org/a)." */
 function addressIn(typed: string): string {

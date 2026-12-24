@@ -32,7 +32,16 @@ describe('web addresses in notes', () => {
     );
   });
 
+  it('stay two links where one follows the other without a space', () => {
+    expect(shown('https://example.org/a,[map](https://example.org/b)[www.example.org](https://example.org/c)')).toBe(
+      '<example.org/a -> https://example.org/a>,<map -> https://example.org/b><www.example.org -> https://example.org/c>',
+    );
+  });
+
   it('end where the sentence goes on', () => {
+    expect(shown('‚https://example.org/a‘ or https://example.org…')).toBe(
+      '‚<example.org/a -> https://example.org/a>‘ or <example.org -> https://example.org>…',
+    );
     expect(shown('(see https://example.org/a_(b)), then')).toBe(
       '(see <example.org/a_(b) -> https://example.org/a_(b)>), then',
     );
@@ -46,6 +55,7 @@ describe('web addresses in notes', () => {
       'Rooms: <The drowned chapel -> https://example.org/a_(b)#c>, 3 of them',
     );
     expect(shown('#[Map](www.example.org)#')).toBe('B(<Map -> https://www.example.org>)');
+    expect(shown('[](https://example.org/a)')).toBe('<example.org/a -> https://example.org/a>');
     expect(shown('[ ](https://example.org/a)')).toBe('<example.org/a -> https://example.org/a>');
   });
 
@@ -62,7 +72,7 @@ describe('web addresses in notes', () => {
 
   it('answer at once on a hostile text', () => {
     const start = performance.now();
-    ['[a](http://', '[a](http://(', 'https://', 'www.a)', '[', '('].forEach((piece) =>
+    ['[a](http://', '[a](http://(', 'https://', 'www.a)', '[', '(', '[](www.a'].forEach((piece) =>
       cutLinks(piece.repeat(100_000 / piece.length)),
     );
     cutLinks(`www.a${')'.repeat(100_000)}`);
