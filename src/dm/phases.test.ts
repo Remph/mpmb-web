@@ -13,12 +13,14 @@ import {
   withFallen,
   withHarm,
   withOffer,
+  withSent,
   withUsed,
   type Combatant,
   type Encounter,
   type Fight,
 } from './encounter.ts';
 import type { Monster, MonsterData, Phase } from './monster.ts';
+import { iconPicture } from './pictures.ts';
 import { blockAt, blockOf, blocksIn, changeOf, phaseAt, withoutPhase, withPhase } from './phases.ts';
 
 /** Invented monsters (never the group's own). */
@@ -167,6 +169,21 @@ describe('starting a phase', () => {
     // A slain NPC with the same stat block dropped nothing.
     const npc: Combatant = { ...boss(slain), key: 'n:ida', kind: 'npc', name: 'Ida' };
     expect(start({ ...slain, order: [...slain.order, npc] }, risen).loot).toEqual([]);
+  });
+
+  it('gives what it dropped back with its picture', () => {
+    const picture = iconPicture('bell');
+    const pile = fight();
+    const carried = pile.carried.map((treasure) => ({ ...treasure, picture }));
+    const slain = withHarm({ ...pile, carried }, KEEPER, 200);
+    expect(start(slain, phase('a', { hp: 'full' })).carried).toEqual(carried);
+  });
+
+  it('leaves loot in the pile that is on its way to the Lager or a player, so it can’t drop and be sent again', () => {
+    const slain = withHarm(fight(), KEEPER, 200);
+    const risen = withPhase(slain, KEEPER, keeper, phase('a', { hp: 'full' }), ['bell']);
+    const answered = withSent(risen, 'bell');
+    expect(withHarm(answered, KEEPER, 200).loot).toMatchObject([{ id: 'bell', sent: true }]);
   });
 
   it('works for one without a hit point number', () => {
