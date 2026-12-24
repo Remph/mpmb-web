@@ -2,7 +2,8 @@
 # be green on ours and red there; without this, the first run there was the deploy, after the merge.
 #
 # It runs on the branch merged into its base, as the base is at that moment. It needs no secrets, and pull requests from
-# forks get none. This repo is public, so its Actions minutes are free.
+# forks get none. Keep it on `pull_request`: `pull_request_target` would run a stranger's code with this repo's secrets and
+# a token that may write. This repo is public, so its Actions minutes are free.
 name: Pull request
 
 on:

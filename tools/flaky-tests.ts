@@ -120,7 +120,8 @@ async function main(): Promise<void> {
     return (await answer.json()) as T;
   }
 
-  const open = await github<Issue[]>('issues?state=open&per_page=100');
+  // Only the issues this script made: anyone may open one here, and one with such a title would swallow the report.
+  const open = await github<Issue[]>('issues?state=open&creator=github-actions%5Bbot%5D&per_page=100');
   for (const one of flaky) {
     const title = titleOf(one);
     const number = open.find((issue) => !issue.pull_request && issue.title === title)?.number;

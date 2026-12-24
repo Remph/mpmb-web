@@ -16,7 +16,7 @@ machines are slower than most and set up differently: a test can be green everyw
 differ. The browser tests are shared out over three machines each, so that a deploy and a pull request fit into the 20
 jobs GitHub runs at once on the free plan. The new and changed ones run up to five times more (`changed-tests`,
 `tools/changed-tests.ts`). And nothing is repeated: a test that fails now and then is red. Pull requests with only `.md`
-files have no run.
+files have no run, so run `pnpm format:check` by hand for those.
 
 Only when all of them are green, `upload` starts: `scripts/deploy.sh` uploads `dist/` into that folder over FTP with
 TLS. It is the only kind of job with the FTP login: it gets just the built `dist/` and runs no dependency code. The
@@ -66,6 +66,10 @@ browser), so a deploy never touches them.
   set to `main` only, and in it the secrets `DEPLOY_HOST` (the server name in its TLS certificate),
   `DEPLOY_USER`, `DEPLOY_PASSWORD` and `DEPLOY_DIR` (`/` for such a user). Then Actions, "Deploy to
   remph.de", Run workflow with "dry run" ticked, and read the list of uploads and deletions.
+- Setup, once, in a public repository: in Settings, Actions, General, let the workflows of pull requests from forks wait
+  for approval for all external contributors, not only first-time ones. A pull request from a fork runs its own version of
+  the workflows. It gets no secrets and a token that can only read, but it uses the machines a deploy needs. Before
+  approving a run, look at what the pull request changes in `.github/`, `package.json` and `tools/`.
 - Safety nets: no upload without `index.html`, `.htaccess` and `assets/` in the build, and none into
   a folder that has subfolders the app doesn't make (a wrong `DEPLOY_DIR` pointing at the site's root).
   The new build files go up before `index.html`, and the old ones are removed last, so the app keeps
