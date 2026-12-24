@@ -2,7 +2,9 @@
 // database on every save, delete and load. A failure to open the database (private windows, storage turned off) is
 // remembered and shown; the SRD monsters work without it.
 import { leave } from '../leave.svelte.ts';
+import { sameInFile } from './file.ts';
 import { OtherTabs } from './other-tabs.ts';
+import { dmSettings } from './settings.svelte.ts';
 import { DmStore } from './store.ts';
 import type { Monster } from './monster.ts';
 
@@ -55,9 +57,15 @@ class OwnMonstersState {
   async save(...monsters: Monster[]): Promise<boolean> {
     try {
       const store = await this.open();
+      const news = monsters.some((monster) => {
+        const old = this.list.find(({ id }) => id === monster.id);
+        return !old || !sameInFile.monster(old, monster);
+      });
       await store.put(...monsters);
       this.otherTabs.tell();
       this.list = await store.list();
+      // Only now: a campaign file saved while this one was written doesn't have it.
+      if (news) dmSettings.changedSinceFile(null);
       this.read = true;
       this.failed = false;
       return true;
@@ -73,6 +81,7 @@ class OwnMonstersState {
       await store.delete(id);
       this.otherTabs.tell();
       this.list = await store.list();
+      dmSettings.changedSinceFile(null);
       this.read = true;
       this.failed = false;
       return true;

@@ -299,7 +299,8 @@
         </button>
       {/if}
 
-      <CampaignFile {d} locale={lang} />
+      <!-- Not beside the first evening's steps, which have the filled button. -->
+      <CampaignFile {d} locale={lang} remind={!firstSteps} />
     </section>
 
     <!-- Drawn afresh for another page and after a file: a text half typed belongs to the page it was typed in. -->

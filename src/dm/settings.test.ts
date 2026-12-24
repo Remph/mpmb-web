@@ -12,6 +12,7 @@ const rest = {
   blocks: 'one',
   rollEach: false,
   syncCampaigns: {},
+  files: {},
   turns: NO_TURNS,
 };
 
@@ -78,6 +79,16 @@ describe('the area settings', () => {
     const stored = '{"syncCampaigns":{"camp:1":2,"camp:2":"3","camp:3":1.5}}';
     expect(parseSettings(stored).syncCampaigns).toEqual({ 'camp:1': 2 });
     expect(parseSettings('{"syncCampaigns":[4]}').syncCampaigns).toEqual({});
+  });
+});
+
+describe('when campaigns were saved as files', () => {
+  it('is kept, without what can’t be read', () => {
+    const bell = { saved: '2026-12-12T12:00:00.000Z', changed: true };
+    const stored = JSON.stringify({
+      files: { 'camp:1': bell, 'camp:2': { saved: 'soon', changed: true }, 'camp:3': 4 },
+    });
+    expect(parseSettings(stored).files).toEqual({ 'camp:1': bell });
   });
 });
 

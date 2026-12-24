@@ -4,7 +4,7 @@
 // afresh on the next try.
 import { newCampaign, type DmCampaign } from './campaign.ts';
 import { encounterOf, fightOf, withLeft, type Encounter, type Fight, type Loot, type LootChange } from './encounter.ts';
-import type { LoadedFile } from './file.ts';
+import { sameInFile, type LoadedFile } from './file.ts';
 import { joinedWith, type Here } from './file-changes.ts';
 import { aboutId, aboutPage, isAbout, newestFirst, newSession, type DmSession } from './session.ts';
 import { OtherTabs } from './other-tabs.ts';
@@ -230,6 +230,9 @@ class EncountersState {
   save(encounter: Encounter): Promise<boolean> {
     // A plain copy: the list's items are the state's proxies, which IndexedDB can't store.
     const changed = { ...($state.snapshot(encounter) as Encounter), changed: new Date().toISOString() };
+    const old = this.list.find((e) => e.id === changed.id);
+    // Loot a fight left isn't in a file, and a box that is only left again saves what was there.
+    if (!old || !sameInFile.encounter(old, changed)) dmSettings.changedSinceFile(changed.campaignId);
     this.list = [changed, ...this.list.filter((e) => e.id !== changed.id)];
     return this.write({ encounters: [changed] });
   }
@@ -275,6 +278,7 @@ class EncountersState {
     const now = this.campaigns.find((c) => c.id === id);
     if (!now) return true;
     const changed = change($state.snapshot(now) as DmCampaign);
+    if (!sameInFile.campaign(now, changed)) dmSettings.changedSinceFile(id);
     this.campaigns = this.campaigns.map((c) => (c.id === id ? changed : c));
     return this.write({ campaigns: [changed] });
   }
@@ -283,6 +287,7 @@ class EncountersState {
   addSession(title: string, partTitle: string): DmSession {
     const session = newSession(title, partTitle, new Date(), this.campaign!.id);
     this.sessions = [...this.sessions, session];
+    dmSettings.changedSinceFile(session.campaignId);
     void this.write({ sessions: [session] });
     return session;
   }
@@ -296,13 +301,16 @@ class EncountersState {
     const now = this.sessions.find((s) => s.id === id) ?? (campaign && aboutPage(campaign.id));
     if (!now) return true;
     const changed = change($state.snapshot(now) as DmSession);
+    if (!sameInFile.session(now, changed)) dmSettings.changedSinceFile(changed.campaignId);
     this.sessions = [...this.sessions.filter((s) => s.id !== id), changed];
     return this.write({ sessions: [changed] });
   }
 
   /** Deletes a session; the encounters planned in it stay. */
   removeSession(id: string): Promise<boolean> {
+    const gone = this.sessions.find((s) => s.id === id);
     this.sessions = this.sessions.filter((s) => s.id !== id);
+    if (gone) dmSettings.changedSinceFile(gone.campaignId);
     return this.write({ gone: { sessions: [id] } });
   }
 
@@ -328,6 +336,19 @@ class EncountersState {
     }) as Pick<Here, 'open' | 'campaigns' | 'encounters' | 'sessions'>;
   }
 
+  /** One thing of a loaded file changes its campaign, and the one it was in here before. */
+  private changedBy<T extends { id: string }>(
+    item: T,
+    here: readonly T[],
+    same: (a: T, b: T) => boolean,
+    campaignOf: (item: T) => string,
+  ): void {
+    const old = here.find(({ id }) => id === item.id);
+    if (old && same(old, item)) return;
+    dmSettings.changedSinceFile(campaignOf(item));
+    if (old) dmSettings.changedSinceFile(campaignOf(old));
+  }
+
   /**
    * What a campaign file holds, added to what is here (joinedWith), keeping when each encounter was last changed. Its
    * campaign is open then.
@@ -339,6 +360,11 @@ class EncountersState {
     // write the list from before the file back.
     typing.flush();
     const { campaign, room, encounters, sessions } = joinedWith(file, this.here());
+    // A file without a campaign goes into the one that is open, which then holds more than its own last file.
+    const home = (one: { campaignId: string }) => one.campaignId;
+    this.changedBy(campaign, this.campaigns, sameInFile.campaign, ({ id }) => id);
+    encounters.forEach((one) => this.changedBy(one, this.list, sameInFile.encounter, home));
+    sessions.forEach((one) => this.changedBy(one, this.sessions, sameInFile.session, home));
     const ids = new Set([...encounters, ...sessions].map((item) => item.id));
     this.campaigns = [...this.campaigns.filter((c) => c.id !== campaign.id && !room.includes(c.id)), campaign].sort(
       (a, b) => a.created.localeCompare(b.created),
@@ -357,7 +383,9 @@ class EncountersState {
    * miss an encounter saved during that read and drop it from the list, the same race as load's.
    */
   remove(id: string): Promise<boolean> {
+    const gone = this.list.find((e) => e.id === id);
     this.list = this.list.filter((e) => e.id !== id);
+    if (gone) dmSettings.changedSinceFile(gone.campaignId);
     return this.write({ gone: { encounters: [id] } });
   }
 

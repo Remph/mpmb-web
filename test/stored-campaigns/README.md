@@ -12,6 +12,7 @@ are what the tests open to prove it: `test/stored-campaigns.test.ts` (the stores
   version: the fight's campaign, whose Lager a loot row went to, and in the settings which campaign on Sync is which.
   `browser-4.2.json` too, with the loot that a fight left at its encounter. `browser-4.3.json` too, with an initiative
   changed during the fight behind a terrain that had come already, and in the settings that the first evening is over.
+  `browser-4.4.json` too, with when a campaign was last saved as a file in the settings.
 
 Every field the app can store is filled in. All names and texts are made up, the monsters are from the SRD.
 

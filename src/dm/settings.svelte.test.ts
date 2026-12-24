@@ -46,6 +46,17 @@ it('a change inside a setting starts from what is stored by now', async () => {
   expect((await tab()).current.syncCampaigns).toEqual({ 'camp:1': 1, 'camp:2': 2 });
 });
 
+it('a tab hears of a file saved in another, and tells it of a change since', async () => {
+  const notes = await tab();
+  const fight = await tab();
+  notes.savedAsFile('camp:1', { saved: '2026-12-12T12:00:00.000Z', changed: false });
+  fight.changedSinceFile('camp:1');
+  expect(fight.current.files['camp:1']?.changed).toBe(true);
+  expect(notes.current.files['camp:1']?.changed).toBe(false);
+  notes.followFiles();
+  expect(notes.current.files['camp:1']?.changed).toBe(true);
+});
+
 it('without storage the settings count for the visit', async () => {
   vi.stubGlobal('localStorage', {
     getItem: () => {
