@@ -139,6 +139,7 @@ Rules are plain functions with their tests beside them. The `.svelte` files only
 | `test/stored-campaigns/` | Campaigns as the app stored them, one per format ([what to do for a new one](../test/stored-campaigns/README.md)) |
 | `e2e/`                   | The browser tests                                                                                                 |
 
+A browser test that needs a character restores one with `e2e/restore.ts`, which also waits until its sheet is ready.
 `test/fake-sync.ts` stands in for the service in most tests; `test/sync-real.test.ts` checks the app against the real one.
 To see one reference character in a browser, open `test/browser/engine-check.html` under `pnpm dev`.
 

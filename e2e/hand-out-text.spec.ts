@@ -1,7 +1,8 @@
 // Magic items of the game master's add-on scripts, handed out to devices that don't have the script: their rarity and
 // text go along. The script is made up for the test (no game content).
 import { expect, test, type Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { restore } from './restore.ts';
 import { device, encounterWithGoblin, fightWithLoot, startFight, table } from './hand-out-table.ts';
 
 /** Starting the engine for the list takes a while in a fresh browser on a slow machine. */
@@ -183,32 +184,18 @@ test('a hand-out that still waits for a script that never ends is not sent once 
 });
 
 test("a character's script on this device is taken over with one tap", async ({ page }) => {
-  const day = '2026-12-16T00:00:00.000Z';
   const key = '2026/12/16 - Testing gear.js';
   const data = currentCharacter('paladin8-warlock2');
   data.fields['User_Imported_Files.Stringified'] = { value: `(${JSON.stringify({ [key]: SCRIPT })})` };
-  const meta = {
-    id: 'script-paladin',
-    name: 'Test Script Paladin',
-    classes: 'Paladin 8, Warlock 2',
-    species: '',
-    addOns: { files: [key], manual: false },
-    created: day,
-    updated: day,
-  };
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [{ meta, data }],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await expect(page.getByRole('link', { name: 'Test Script Paladin' }).first()).toBeVisible();
+  await restore(page, [
+    {
+      id: 'script-paladin',
+      name: 'Test Script Paladin',
+      classes: 'Paladin 8, Warlock 2',
+      addOns: { files: [key], manual: false },
+      data,
+    },
+  ]);
 
   await encounterWithGoblin(page);
   await page.getByRole('button', { name: 'Add-on scripts' }).click();

@@ -2,7 +2,8 @@
 // less AC, which MPMB doesn't put on by itself. On the SRD reference paladin (AC 18 without a shield).
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
@@ -10,35 +11,17 @@ const PHONE = { width: 390, height: 844 };
 
 /** The paladin carrying a +2 shield (on) and a Spellguard Shield, as a backup restored on the start page. */
 async function openBuild(page: Page): Promise<void> {
-  const day = '2026-12-21T00:00:00.000Z';
   const data = currentCharacter('paladin8-warlock2');
   data.fields['Extra.Magic Item 5'] = { value: 'Shield, +1, +2, or +3 (+2 Shield)' };
   data.fields['Extra.Magic Item 6'] = { value: 'Spellguard Shield' };
   data.fields['AC Shield Bonus Description'] = { value: '+2 Shield' };
   data.fields['AC Shield Bonus'] = { value: '4' };
-  const meta = {
+  await openRestored(page, {
     id: 'shield-paladin',
     name: 'Test Shield Paladin',
     classes: 'Paladin 8, Warlock 2',
-    species: '',
-    addOns: { files: [], manual: false },
-    created: day,
-    updated: day,
-  };
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [{ meta, data }],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await page.getByRole('link', { name: 'Test Shield Paladin' }).first().click();
-  await expect(page.locator('button.badge').first()).toBeVisible({ timeout: STARTUP });
+    data,
+  });
   await page.getByRole('button', { name: 'Sheet menu' }).click();
   await page.getByRole('button', { name: /Build character/ }).click();
 }

@@ -2,46 +2,20 @@
 // everything typed since the last tap outside it, while the top bar said "Saved".
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 const STARTUP = 120_000;
 const ID = 'typed-text';
 
 /** Restores the reference wizard from a backup and opens its Notes tab. */
 async function openNotes(page: Page): Promise<void> {
-  const day = '2026-11-14T00:00:00.000Z';
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [
-      {
-        meta: {
-          id: ID,
-          name: 'Test Wizard',
-          classes: 'Wizard 10',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
-        data: currentCharacter('wizard10-evoker'),
-      },
-    ],
-  };
-  await page.goto('./');
-  await page.locator('input[accept=".json,application/json"]').setInputFiles({
-    name: 'backup.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(backup)),
+  await openRestored(page, {
+    id: ID,
+    name: 'Test Wizard',
+    classes: 'Wizard 10',
+    data: currentCharacter('wizard10-evoker'),
   });
-  await page
-    .getByRole('dialog', { name: 'Restore backup?' })
-    .getByRole('button', { name: 'Restore' })
-    .click({ timeout: STARTUP });
-  await page.getByRole('link', { name: /Test Wizard/ }).click();
-  await page.locator('.tiles').first().waitFor({ timeout: STARTUP });
 }
 
 /** The notes as a text box: an empty field shows it at once, a filled one after Edit. */

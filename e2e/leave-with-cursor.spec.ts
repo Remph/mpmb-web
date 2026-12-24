@@ -3,49 +3,24 @@
 // Chrome says it when the character is closed already. Each is kept now, once, on the character it was typed on.
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { restore } from './restore.ts';
 
 const STARTUP = 120_000;
 const MENU = 10_000;
-const DAY = '2026-12-16T00:00:00.000Z';
 type Reference = Parameters<typeof currentCharacter>[0];
 
-/** Restores reference characters from a backup; each has its name as its id. */
-async function restore(page: Page, characters: Record<string, Reference>): Promise<void> {
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: DAY,
-    sheet: CURRENT_SHEET,
-    characters: Object.entries(characters).map(([name, reference]) => ({
-      meta: {
-        id: name,
-        name,
-        classes: '',
-        species: '',
-        addOns: { files: [], manual: false },
-        created: DAY,
-        updated: DAY,
-      },
-      data: currentCharacter(reference),
-    })),
-  };
+/** Restores reference characters; each has its name as its id. */
+async function bring(page: Page, characters: Record<string, Reference>): Promise<void> {
   // MPMB says what a new level or score changes, also while the character closes.
   const alert = page.getByRole('dialog', { name: 'MPMB says What changed' });
   await page.addLocatorHandler(alert, async () => {
     await alert.getByRole('button', { name: 'Done', exact: true }).click();
   });
-  await page.goto('./');
-  await page.locator('input[accept=".json,application/json"]').setInputFiles({
-    name: 'backup.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(backup)),
-  });
-  await page
-    .getByRole('dialog', { name: 'Restore backup?' })
-    .getByRole('button', { name: 'Restore' })
-    .click({ timeout: STARTUP });
-  await expect(page.getByRole('link', { name: Object.keys(characters)[0] })).toBeVisible();
+  await restore(
+    page,
+    Object.entries(characters).map(([name, reference]) => ({ name, data: currentCharacter(reference) })),
+  );
 }
 
 /** Opens a place by its address, as a link would, and waits until its character is ready. */
@@ -92,7 +67,7 @@ const namesIn = (page: Page) =>
 
 test('coins and gear typed right before Back are kept, once', async ({ page }) => {
   const errors = pageErrors(page);
-  await restore(page, { Paladin: 'paladin8-warlock2' });
+  await bring(page, { Paladin: 'paladin8-warlock2' });
   await inventory(page);
   await typeInto(page, gold(page), '77');
   await back(page);
@@ -122,7 +97,7 @@ test('coins and gear typed right before Back are kept, once', async ({ page }) =
 
 test('Escape in the weight window gives up what is typed there', async ({ page }) => {
   const errors = pageErrors(page);
-  await restore(page, { Paladin: 'paladin8-warlock2' });
+  await bring(page, { Paladin: 'paladin8-warlock2' });
   await inventory(page);
   const open = page.locator('li.item button.weight').first();
   const before = await open.innerText();
@@ -139,7 +114,7 @@ test('Escape in the weight window gives up what is typed there', async ({ page }
 
 test("an attack's numbers and an action's name typed right before Back are kept, once", async ({ page }) => {
   const errors = pageErrors(page);
-  await restore(page, { Paladin: 'paladin8-warlock2' });
+  await bring(page, { Paladin: 'paladin8-warlock2' });
   const combat = async () => {
     await go(page, PLAY);
     await page.getByRole('tab', { name: 'Combat' }).click();
@@ -179,7 +154,7 @@ const rail = (page: Page) => page.getByRole('navigation', { name: 'Steps' });
 
 test('a level, an ability score, a proficiency and a modifier typed right before Back are kept', async ({ page }) => {
   const errors = pageErrors(page);
-  await restore(page, { Wizard: 'wizard10-evoker' });
+  await bring(page, { Wizard: 'wizard10-evoker' });
   await go(page, BUILD);
   const step = async (name: RegExp) => {
     await go(page, BUILD);
@@ -220,7 +195,7 @@ test('a level, an ability score, a proficiency and a modifier typed right before
 });
 
 test('typed on one character, it stays off the other one opened next', async ({ page }) => {
-  await restore(page, { Paladin: 'paladin8-warlock2', Other: 'paladin8-warlock2' });
+  await bring(page, { Paladin: 'paladin8-warlock2', Other: 'paladin8-warlock2' });
   await inventory(page);
   await typeInto(page, gold(page), '77');
   // Straight to the other one, as the browser's Forward or a bookmark goes.
@@ -232,7 +207,7 @@ test('typed on one character, it stays off the other one opened next', async ({ 
 });
 
 test('a tap that leaves the cursor in the box: what is typed there applies first', async ({ page }) => {
-  await restore(page, { Paladin: 'paladin8-warlock2', Wizard: 'wizard10-evoker' });
+  await bring(page, { Paladin: 'paladin8-warlock2', Wizard: 'wizard10-evoker' });
   await inventory(page);
   // MPMB's menu of a row can move it: the new name belongs to this item, not to the one in its row afterwards.
   await expect(gearNames(page)).toHaveCount(3);

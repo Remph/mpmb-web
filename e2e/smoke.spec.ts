@@ -2,9 +2,9 @@
 // (class, species, armour, a weapon; a wizard's spells), the play view showing what MPMB worked out, the print sheet
 // and filling MPMB's PDF. It catches
 // what unit tests can't: the worker, the page's headers, the pop-ups and the routes working together.
-import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { CURRENT_SHEET, currentCharacter, savedCharacter } from './reference.ts';
+import { restore } from './restore.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -381,50 +381,22 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   // (VITE_TEST_OLD_VERSION in playwright.config.ts), restored from a backup.
   const OLD = '24.1.0';
   const NOW = CURRENT_SHEET.version;
-  const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
-    info: Record<string, string>;
-  };
+  const paladin = savedCharacter('paladin8-warlock2');
   paladin.info.SheetVersion = OLD;
-  const day = '2026-11-01T00:00:00.000Z';
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: { type: 'Colorful - A4', version: OLD },
-    characters: [
+  await restore(
+    page,
+    [
       {
-        meta: {
-          id: 'older-paladin',
-          name: 'Test Paladin / Warlock',
-          classes: 'Paladin 8, Warlock 2',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
+        id: 'older-paladin',
+        name: 'Test Paladin / Warlock',
+        classes: 'Paladin 8, Warlock 2',
         data: paladin,
       },
-      {
-        // On the current sheet: opens as it is.
-        meta: {
-          id: 'wizard',
-          name: 'Test Wizard',
-          classes: 'Wizard 10',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
-        data: currentCharacter('wizard10-evoker'),
-      },
+      // On the current sheet: opens as it is.
+      { id: 'wizard', name: 'Test Wizard', classes: 'Wizard 10', data: currentCharacter('wizard10-evoker') },
     ],
-  };
-
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+    { type: CURRENT_SHEET.type, version: OLD },
+  );
   // Leaving while the update runs stops it, and another character opened meanwhile stays itself: the
   // update must not take over its sheet once the old one has opened (the wizard's screen once showed the
   // paladin, and the next tap saved the paladin over the wizard).
@@ -548,39 +520,22 @@ test("a character saved on an older sheet of the same form moves over as it is, 
   page.on('pageerror', (error) => errors.push(error.message));
   // The SRD paladin as Acrobat saved it, on the kept v24.2.0, whose fields are the current sheet's
   // (carry-over.ts). Through MPMB's import, a character would lose its hand-made changes.
-  const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
-    info: Record<string, string>;
-  };
+  const paladin = savedCharacter('paladin8-warlock2');
   const OLD = paladin.info.SheetVersion ?? '';
   const NOW = CURRENT_SHEET.version;
   expect(OLD).toBe('24.2.0');
-  const day = '2026-11-01T00:00:00.000Z';
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: { type: 'Colorful - A4', version: OLD },
-    characters: [
+  await restore(
+    page,
+    [
       {
-        meta: {
-          id: 'older-paladin',
-          name: 'Test Paladin / Warlock',
-          classes: 'Paladin 8, Warlock 2',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
+        id: 'older-paladin',
+        name: 'Test Paladin / Warlock',
+        classes: 'Paladin 8, Warlock 2',
         data: paladin,
       },
     ],
-  };
-
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+    { type: CURRENT_SHEET.type, version: OLD },
+  );
   await page.getByRole('link', { name: /Test Paladin/ }).click();
   const line = page.getByRole('status').filter({ hasText: `Updated to MPMB's sheet v${NOW}.` });
   await expect(line).toBeVisible({ timeout: STARTUP });
@@ -608,40 +563,31 @@ test('after an undo, the line offering the update again closes, and the Sheet me
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // The SRD paladin on the kept v24.2.0 whose update was undone.
-  const paladin = JSON.parse(fs.readFileSync('test/characters/paladin8-warlock2.json', 'utf8')) as {
-    info: Record<string, string>;
-  };
+  const paladin = savedCharacter('paladin8-warlock2');
   const OLD = paladin.info.SheetVersion ?? '';
   const NOW = CURRENT_SHEET.version;
-  const day = '2026-11-01T00:00:00.000Z';
-  const sheetUpdate = { from: OLD, to: NOW, date: day, seen: true, changes: 0, undone: true, carried: true };
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: { type: 'Colorful - A4', version: OLD },
-    characters: [
+  const sheetUpdate = {
+    from: OLD,
+    to: NOW,
+    date: '2026-11-01T00:00:00.000Z',
+    seen: true,
+    changes: 0,
+    undone: true,
+    carried: true,
+  };
+  await restore(
+    page,
+    [
       {
-        meta: {
-          id: 'older-paladin',
-          name: 'Test Paladin / Warlock',
-          classes: 'Paladin 8, Warlock 2',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-          sheetUpdate,
-        },
+        id: 'older-paladin',
+        name: 'Test Paladin / Warlock',
+        classes: 'Paladin 8, Warlock 2',
+        sheetUpdate,
         data: paladin,
       },
     ],
-  };
-
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+    { type: CURRENT_SHEET.type, version: OLD },
+  );
   await page.getByRole('link', { name: /Test Paladin/ }).click();
   const stays = page.getByRole('status').filter({ hasText: `stays on MPMB's sheet v${OLD}` });
   await expect(stays).toBeVisible({ timeout: STARTUP });
