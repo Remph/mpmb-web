@@ -127,6 +127,8 @@ test('a monster keeps its picture in the list, a copy and the campaign file, unt
   const file = await (await saving).path();
   expect(await readFile(file, 'utf8')).toContain('"srd:wolf": "data:image/webp;base64,');
   await page.goto('./#/dm/monsters/srd%3Awolf');
+  // The copy is still drawn for a moment, with the same button: only the wolf has a picture here.
+  await expect(page.locator('.block .face img')).toHaveCount(1);
   await page.getByRole('button', { name: 'Change picture', exact: true }).click();
   await picker(page).getByRole('button', { name: 'Back to the usual icon' }).click();
   await picker(page).getByRole('button', { name: 'Use this one' }).click();
