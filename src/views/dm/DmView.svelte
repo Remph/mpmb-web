@@ -19,7 +19,8 @@
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { statBlockText } from '../../dm/parse.ts';
-  import { ABOUT, dmHref, dmPlace, type DmPlace } from '../../dm/route.ts';
+  import { firstEveningOf } from '../../dm/first-evening.ts';
+  import { ABOUT, dmHref, dmPlace, namesNoPlace, type DmPlace } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { dmTexts } from '../../dm/texts.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
@@ -73,6 +74,31 @@
   monsterPictures.load();
   void dmItems.load();
   untrack(() => (dmItems.elsewhere = characterScripts));
+
+  // Whether this is someone's first evening is asked once, before they add anything (first-evening.ts). What can't be read
+  // says nothing about it.
+  const known = $derived(encounters.ready && ownMonsters.ready);
+  $effect(() => {
+    if (!known || encounters.failed || ownMonsters.failed) return;
+    untrack(() => {
+      if (dmSettings.current.firstEvening !== null) return;
+      const { campaigns, list, sessions, fight } = encounters;
+      const held = { campaigns, encounters: list, sessions, fight, monsters: ownMonsters.list };
+      dmSettings.set({ firstEvening: firstEveningOf(held) });
+    });
+  });
+  /**
+   * Someone new comes in by the start page's tile, which names no place: they start with the steps in the Session place,
+   * not in a list of monsters. Until it is known who that is, nothing shows that would be swapped a moment later.
+   */
+  let arriving = $state(namesNoPlace(location.hash) && dmSettings.current.firstEvening !== 'done');
+  $effect(() => {
+    if (!arriving || !known) return;
+    arriving = false;
+    const first = untrack(() => dmSettings.current.firstEvening) === 'steps';
+    // In place of the tile's address: Back leads to the start page. A tab tapped meanwhile wins.
+    if (first && namesNoPlace(location.hash)) location.replace(dmHref({ place: 'session', session: null, part: null }));
+  });
   const find = (id: string): Monster | undefined => monsters.find((m) => m.id === id);
 
   // Here and not in the fight screen: the turns another tab sends count also while this one shows its notes. Before the
@@ -145,6 +171,9 @@
     }
     return dmHref({ place: 'session', session: null, part: null });
   });
+  const onMonsters = $derived(
+    !arriving && (place.place === 'monsters' || place.place === 'new' || place.place === 'edit'),
+  );
   /** The area's places in the top bar; the one open is marked. */
   const tabs = $derived([
     { href: sessionTab, label: d.session, open: place.place === 'session' },
@@ -153,10 +182,9 @@
     {
       href: dmHref({ place: 'monsters', id: null }),
       label: d.monsters,
-      open: place.place === 'monsters' || place.place === 'new' || place.place === 'edit',
+      open: onMonsters,
     },
   ]);
-  const onMonsters = $derived(place.place === 'monsters' || place.place === 'new' || place.place === 'edit');
   /** Changing a monster is still the Monsters tab. */
   const openTab = $derived(onMonsters ? 'monsters' : place.place);
 </script>
@@ -180,7 +208,9 @@
   {#if encounters.failed && !onMonsters}
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}
-  {#if place.place === 'session'}
+  {#if arriving}
+    <!-- A moment while the campaigns are read. -->
+  {:else if place.place === 'session'}
     <SessionPage
       session={place.session}
       part={place.part}
@@ -192,7 +222,7 @@
       {lang}
     />
   {:else if place.place === 'fight'}
-    <FightScreen {find} {lager} {offers} {campaigns} {turns} {d} {t} locale={lang} />
+    <FightScreen {monsters} {find} {lager} {offers} {campaigns} {turns} {d} {t} locale={lang} />
   {:else if place.place === 'encounters'}
     <EncountersPage {monsters} {find} picked={place.id} {lager} {offers} {campaigns} {d} {t} locale={lang} />
   {:else if editing}

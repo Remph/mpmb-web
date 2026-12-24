@@ -12,7 +12,7 @@ const rowOf = (page: Page, item: string) => pile(page).getByRole('listitem').fil
 async function endFight(page: Page): Promise<void> {
   await press(page, 'End the fight');
   await press(page, 'End it');
-  await expect(page.locator('.empty')).toContainText('No fight is running.');
+  await expect(page.locator('.empty')).toContainText('No fight is running');
 }
 
 test('without a sync code the loot can still be read after the fight, until it is cleared', async ({ page }) => {

@@ -2,6 +2,7 @@
 // actions back on its turn, a d6 for what recharges), and terrain that reminds the game master on its initiative count.
 /* eslint-disable ts-patterns/no-magic-numbers -- initiative counts, rounds and dots the test taps */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { beginAnyway } from './dm-prepare.ts';
 
 /** An encounter with these monsters (as the search finds them) and the players Ana and Bo; its page is open. */
 async function prepare(page: Page, monsters: string[]): Promise<void> {
@@ -206,6 +207,6 @@ test('a row taken out while the cursor is still in it stays out, and the fight h
   // The number is the box the cursor stays in.
   await terrain.getByLabel('Initiative').fill('7');
   await tapOnly(page.getByRole('button', { name: 'Start the fight' }));
-  await page.getByRole('dialog', { name: 'Initiative' }).getByRole('button', { name: 'Begin round 1' }).click();
+  await beginAnyway(page);
   await expect(page.locator('.order .terrain')).toHaveText(/7.*Wind/s);
 });

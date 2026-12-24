@@ -8,6 +8,7 @@
   import { tick, untrack } from 'svelte';
   import { counted, fill, type Lang } from '../../i18n.ts';
   import { campaignName, type DmCampaign } from '../../dm/campaign.ts';
+  import { canStart } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { ABOUT, dmHref } from '../../dm/route.ts';
@@ -21,7 +22,9 @@
   import { savesTyped, typing } from '../../typed.svelte.ts';
   import { tabInk } from '../tab-ink.ts';
   import { tabPage } from '../tab-page.ts';
+  import { addEncounter } from './add-encounter.ts';
   import CampaignFile from './CampaignFile.svelte';
+  import FirstSteps from './FirstSteps.svelte';
   import PartyPart from './PartyPart.svelte';
   import SessionPart from './SessionPart.svelte';
 
@@ -144,8 +147,12 @@
     pending = 'name';
   }
   /** Which box takes the focus once it is drawn. */
-  let pending: 'name' | 'title' | null = $state(null);
+  let pending: 'name' | 'title' | 'party' | null = $state(null);
   $effect(() => {
+    if (pending === 'party' && partyPart) {
+      pending = null;
+      void partyPart.nameParty();
+    }
     const box = pending === 'name' ? nameBox : pending === 'title' ? titleBox : undefined;
     if (!box) return;
     const typedOver = pending === 'name';
@@ -157,6 +164,20 @@
       box.setSelectionRange(typedOver ? 0 : box.value.length, box.value.length);
     });
   });
+
+  /** The steps of a first evening, on the page someone new comes to. */
+  const firstSteps = $derived(dmSettings.current.firstEvening === 'steps' && onAbout);
+  const prepared = $derived(campaign ? encounters.of(campaign.id) : []);
+  /** The encounter the steps speak of: the newest that a fight can start from, else the newest. */
+  const ready = $derived(prepared.find((e) => canStart(e, find)));
+  let partyPart: PartyPart | undefined = $state();
+  async function nameParty() {
+    settle();
+    if (part) {
+      goTo(undefined);
+      pending = 'party';
+    } else void partyPart?.nameParty();
+  }
 
   function createSession() {
     settle();
@@ -232,8 +253,22 @@
 {/snippet}
 
 {#if campaign && page}
-  <div class="session">
-    <section class="panel">
+  <div class="session" class:first={firstSteps}>
+    {#if firstSteps}
+      <div class="steps">
+        <FirstSteps
+          party={syncParty.names(campaign)}
+          encounter={ready ?? prepared[0]}
+          ready={Boolean(ready)}
+          fight={encounters.fight}
+          {syncHere}
+          onname={nameParty}
+          onencounter={() => addEncounter(d.untitled)}
+          {d}
+        />
+      </div>
+    {/if}
+    <section class="panel side">
       <div class="head">
         <label for="dm-campaign">{d.campaign}</label>
         <button type="button" class="plus" onclick={createCampaign}>{d.addCampaign}</button>
@@ -379,7 +414,7 @@
               />
             {/key}
           {:else if onAbout}
-            <PartyPart {campaign} {campaigns} {syncHere} {d} />
+            <PartyPart bind:this={partyPart} {campaign} {campaigns} {syncHere} {d} />
             <div class="foot">
               {#if deleting === campaignId}
                 <p role="alert">{askFor(campaign)}</p>
@@ -404,6 +439,27 @@
     grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
     gap: 0.625rem;
     align-items: start;
+  }
+
+  /* The steps over the page, beside the list; what the list is longer than both goes under the page. */
+  @media (width >= 1000px) {
+    .first {
+      grid-template-rows: auto 1fr;
+    }
+
+    .first > .side {
+      grid-row: 1 / span 2;
+      grid-column: 1;
+    }
+
+    .first > .steps,
+    .first > .main {
+      grid-column: 2;
+    }
+  }
+
+  .steps {
+    min-width: 0;
   }
 
   .main,

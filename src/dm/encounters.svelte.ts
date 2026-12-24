@@ -331,6 +331,7 @@ class EncountersState {
    */
   async addFile(file: Pick<LoadedFile, 'campaign' | 'encounters' | 'sessions' | 'party'>): Promise<boolean> {
     if (!this.ready) await this.load();
+    this.pastFirstEvening();
     // The fields are drawn afresh for the file. A text typed while it was read, saved only as its box goes away, would
     // write the list from before the file back.
     typing.flush();
@@ -381,8 +382,14 @@ class EncountersState {
     return [kept];
   }
 
+  /** With a fight behind them, or a campaign brought along, someone knows their way: the first steps go for good. */
+  private pastFirstEvening(): void {
+    if (dmSettings.current.firstEvening !== 'done') dmSettings.set({ firstEvening: 'done' });
+  }
+
   /** A new fight, in place of one still running. `open`: which loot of that one stays with its encounter (withLeft). */
   startFight(fight: Fight, open: (row: Loot) => boolean): Promise<boolean> {
+    if (this.fight) this.pastFirstEvening();
     const encounters = this.leaving(open);
     this.fightFromElsewhere = false;
     this.fight = fight;
@@ -390,6 +397,7 @@ class EncountersState {
   }
 
   endFight(open: (row: Loot) => boolean): Promise<boolean> {
+    this.pastFirstEvening();
     const encounters = this.leaving(open);
     this.fight = null;
     return this.write({ encounters, fight: null });

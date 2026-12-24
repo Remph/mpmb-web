@@ -23,7 +23,8 @@
   let box: HTMLInputElement | undefined = $state();
   let opener: HTMLButtonElement | undefined = $state();
 
-  async function open() {
+  /** Also for a button elsewhere that asks for the names. */
+  export async function open() {
     typing = true;
     await tick();
     box?.focus();
@@ -33,6 +34,13 @@
     if (text.trim()) onadd(text);
     text = '';
     box?.focus();
+  }
+
+  /** Takes a name that was typed but not added yet; whether there was one. */
+  export function takeTyped(): boolean {
+    if (!text.trim()) return false;
+    add();
+    return true;
   }
 
   async function finish() {

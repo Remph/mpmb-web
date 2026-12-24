@@ -176,6 +176,11 @@ export interface Fight {
   terrain: Terrain[];
   /** Ids of the terrain that is up: its text shows until the game master is done with it, the first to come first. */
   reminders: string[];
+  /**
+   * Terrain that came in this round already though its count lies ahead again, since the order changed (joining.ts).
+   * Missing while there is none.
+   */
+  early?: { round: number; ids: string[] };
   /** Earlier steps, newest last; "Back" takes the newest off. */
   history: FightStep[];
 }
@@ -273,33 +278,11 @@ export function combatantsFor(
   find: (id: string) => Monster | undefined,
   party: readonly string[],
 ): Combatant[] {
-  const players = party.map((name): Combatant => ({
-    key: `p:${name}`,
-    kind: 'player',
-    name,
-    monsterId: null,
-    initiative: null,
-    hp: null,
-    maxHp: null,
-    conditions: [],
-    used: {},
-    phases: [],
-  }));
+  const players = party.map(playerCombatant);
   const monsters = encounter.monsters.flatMap(({ monsterId, count }) => {
     const monster = find(monsterId);
     if (!monster) return [];
-    return Array.from({ length: count }, (_, i): Combatant => ({
-      key: `m:${monsterId}:${i + 1}`,
-      kind: 'monster',
-      name: count > 1 ? `${monster.name} ${i + 1}` : monster.name,
-      monsterId,
-      initiative: null,
-      hp: monster.hp,
-      maxHp: monster.hp,
-      conditions: [],
-      used: {},
-      phases: [],
-    }));
+    return Array.from({ length: count }, (_, i) => monsterCombatant(monster, i + 1, count > 1));
   });
   const npcs = encounter.npcs
     .filter((npc) => npc.role === 'fights')
@@ -310,17 +293,37 @@ export function combatantsFor(
   return [...players, ...npcs, ...monsters];
 }
 
-const npcCombatant = (npc: Npc, monster: Monster): Combatant => ({
+const untouched = { initiative: null, conditions: [], used: {}, phases: [] };
+
+export const playerCombatant = (name: string): Combatant => ({
+  ...untouched,
+  key: `p:${name}`,
+  kind: 'player',
+  name,
+  monsterId: null,
+  hp: null,
+  maxHp: null,
+});
+
+/** The `number`th of its kind in the fight, which its name says only when there are several. */
+export const monsterCombatant = (monster: Monster, number: number, several: boolean): Combatant => ({
+  ...untouched,
+  key: `m:${monster.id}:${number}`,
+  kind: 'monster',
+  name: several ? `${monster.name} ${number}` : monster.name,
+  monsterId: monster.id,
+  hp: monster.hp,
+  maxHp: monster.hp,
+});
+
+export const npcCombatant = (npc: Pick<Npc, 'id' | 'name' | 'picture'>, monster: Monster): Combatant => ({
+  ...untouched,
   key: `n:${npc.id}`,
   kind: 'npc',
   name: npc.name,
-  monsterId: npc.monsterId,
-  initiative: null,
+  monsterId: monster.id,
   hp: monster.hp,
   maxHp: monster.hp,
-  conditions: [],
-  used: {},
-  phases: [],
   ...(npc.picture ? { picture: npc.picture } : {}),
 });
 
@@ -355,16 +358,16 @@ export const withInitiative = (combatants: readonly Combatant[], key: string, in
  * The order: highest initiative first; on a tie players before monsters (the players decide among themselves at the
  * table), then by name, numbers counted ("Goblin 2" before "Goblin 10"). Not typed in yet: at the end.
  */
-export function sortOrder(combatants: readonly Combatant[]): Combatant[] {
-  const byName = new Intl.Collator('en', { numeric: true });
-  const value = (c: Combatant) => c.initiative ?? -Infinity;
-  return [...combatants].sort(
-    (a, b) =>
-      value(b) - value(a) ||
-      Number(a.kind === 'monster') - Number(b.kind === 'monster') ||
-      byName.compare(a.name, b.name),
-  );
-}
+export const sortOrder = (combatants: readonly Combatant[]): Combatant[] => [...combatants].sort(actsBefore);
+
+const byName = new Intl.Collator('en', { numeric: true });
+const placeValue = (c: Combatant) => c.initiative ?? Number.NEGATIVE_INFINITY;
+/** Negative when `a` acts before `b`. */
+export const actsBefore = (a: Combatant, b: Combatant): number =>
+  // Two without a number are level; taken from each other, two infinities are no number at all.
+  (placeValue(a) === placeValue(b) ? 0 : placeValue(b) - placeValue(a)) ||
+  Number(a.kind === 'monster') - Number(b.kind === 'monster') ||
+  byName.compare(a.name, b.name);
 
 /** A monster or NPC at 0 hit points: shown struck through, its turns skipped until it is healed. */
 export const isDown = (c: Combatant): boolean => c.kind !== 'player' && c.hp === 0;
@@ -457,7 +460,7 @@ export function nextTurn(fight: Fight): Fight {
   const refilled = Object.fromEntries(
     refreshed.flatMap((c) => (legendaryUsed(c) > 0 ? [[c.key, legendaryUsed(c)]] : [])),
   );
-  const came = comesUp(fight.terrain, fight.order, fight, { round, turn })
+  const came = comesUp(fight.terrain, fight.order, fight, { round, turn }, fight.early)
     .map((terrain) => terrain.id)
     .filter((id) => !fight.reminders.includes(id));
   const step: FightStep = { round: fight.round, turn: fight.turn, expired, refilled, came };

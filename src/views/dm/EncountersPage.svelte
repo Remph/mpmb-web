@@ -5,7 +5,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
-  import { newEncounter } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import CampaignFile from './CampaignFile.svelte';
@@ -16,8 +15,8 @@
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
+  import { addEncounter } from './add-encounter.ts';
   import EncounterEditor from './EncounterEditor.svelte';
-  import { goOnFrom } from './go-on.ts';
 
   interface Props {
     monsters: Monster[];
@@ -56,22 +55,13 @@
   });
 
   const count = (n: number) => (n === 1 ? d.monsterOne : fill(d.monsterMany, { count: n }));
-
-  async function create() {
-    if (!encounters.campaign) return;
-    const encounter = newEncounter(`enc:${crypto.randomUUID()}`, d.untitled, new Date(), encounters.campaign);
-    const goOn = goOnFrom();
-    encounters.fresh = encounter.id;
-    await encounters.save(encounter);
-    goOn(dmHref({ place: 'encounters', id: encounter.id }));
-  }
 </script>
 
 <div class="encounters">
   <section class="panel list-panel" aria-labelledby="encounters-title">
     <div class="list-head">
       <h2 id="encounters-title">{d.encounters}</h2>
-      <button type="button" class="plus" disabled={!encounters.campaign} onclick={create}>
+      <button type="button" class="plus" disabled={!encounters.campaign} onclick={() => addEncounter(d.untitled)}>
         {d.newEncounterButton}
       </button>
     </div>

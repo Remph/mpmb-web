@@ -2,6 +2,7 @@
 // once, then each turn of the fight shows on the players' devices as "Your turn" or "You're next", and the bars go
 // when the fight ends. Made-up names only.
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { beginAnyway } from './dm-prepare.ts';
 import { NO_GUIDE } from './no-guide.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { routeSync } from './fake-service.ts';
@@ -188,7 +189,7 @@ test('a turn sent while the service is away arrives once it is back, the bar sta
   await mara.getByRole('switch', { name: 'Wren' }).click();
   await expect(mara.getByRole('switch', { name: 'Wren' })).not.toBeChecked();
   await mara.getByRole('button', { name: 'Start the fight' }).click();
-  await mara.getByRole('button', { name: 'Begin round 1' }).click();
+  await beginAnyway(mara);
   await party.getByRole('button', { name: 'Who plays whom' }).click();
   await mara.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   const cast = await mara.evaluate(`JSON.parse(localStorage.getItem('mpmb-web.dm')).turns.cast`);

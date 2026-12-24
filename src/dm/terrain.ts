@@ -58,17 +58,29 @@ export const linesAt = (list: readonly Terrain[], order: Order, index: number): 
 
 /**
  * What a turn brings up: every count between the one who had the turn and the one who has it now. A new round first
- * finishes the old one (a count below everyone ends the round it was in), then starts from the top.
+ * finishes the old one (a count below everyone ends the round it was in), then starts from the top. `early`: what came in
+ * a round already though its count lies ahead again, because the order changed.
  */
-export function comesUp(list: readonly Terrain[], order: Order, from: Moment, to: Moment): Terrain[] {
+export function comesUp(
+  list: readonly Terrain[],
+  order: Order,
+  from: Moment,
+  to: Moment,
+  early?: { round: number; ids: readonly string[] },
+): Terrain[] {
   const passed = (round: number, after: number, upTo: number): Terrain[] =>
     highestFirst(list).filter((terrain) => {
       const place = placeOf(terrain, order);
-      return happensIn(terrain, round) && place > after && place <= upTo;
+      const came = early?.round === round && early.ids.includes(terrain.id);
+      return !came && happensIn(terrain, round) && place > after && place <= upTo;
     });
   if (from.round === to.round) return passed(to.round, from.turn, to.turn);
   return [...passed(from.round, from.turn, order.length), ...passed(to.round, -1, to.turn)];
 }
+
+/** The counts of this round that lie behind whoever has the turn. */
+export const linesPassed = (list: readonly Terrain[], order: Order, { round, turn }: Moment): Terrain[] =>
+  highestFirst(list).filter((terrain) => happensIn(terrain, round) && placeOf(terrain, order) <= turn);
 
 /** What is up when a fight begins: the counts above the first to act. */
 export const startsWith = (list: readonly Terrain[], order: Order): Terrain[] =>

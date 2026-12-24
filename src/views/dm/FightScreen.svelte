@@ -28,6 +28,7 @@
     type Fight,
   } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { joined, withNumber, type Newcomer } from '../../dm/joining.ts';
   import { monsterIcon } from '../../dm/icons.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
@@ -46,10 +47,13 @@
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
+  import { appliesOnLeaving, typing } from '../../typed.svelte.ts';
   import { castFor, turnToSend } from '../../turns/turns.ts';
+  import AddToFight from './AddToFight.svelte';
   import Choice from './Choice.svelte';
   import CastWindow from './CastWindow.svelte';
   import Conditions from './Conditions.svelte';
+  import DragonSlab from './DragonSlab.svelte';
   import FightNotes from './FightNotes.svelte';
   import HitPoints from './HitPoints.svelte';
   import LeftLoot from './LeftLoot.svelte';
@@ -63,6 +67,8 @@
   import { whenText } from './terrain-text.ts';
 
   interface Props {
+    /** Everything that can join a fight. */
+    monsters: Monster[];
     find: (id: string) => Monster | undefined;
     /** The group's Lager, for the loot pile; null where the app has none (tests). */
     lager: LagerStore | null;
@@ -76,7 +82,7 @@
     locale: string;
   }
 
-  let { find, lager, offers = null, campaigns = null, turns = null, d, t, locale }: Props = $props();
+  let { monsters, find, lager, offers = null, campaigns = null, turns = null, d, t, locale }: Props = $props();
 
   /** Someone tapped in the order to look at; null follows the turn. */
   let looking: string | null = $state(null);
@@ -179,11 +185,14 @@
 
   const change = (next: Fight) => encounters.setFight(next);
   function next() {
+    // On an iPad a tap on the button leaves the cursor in the box: its number counts before the turn goes on.
+    typing.flush();
     if (!fight) return;
     show(undefined);
     change(nextTurn(fight));
   }
   function back() {
+    typing.flush();
     if (!fight) return;
     show(undefined);
     change(previousTurn(fight));
@@ -233,6 +242,43 @@
     const left = screen?.querySelector<HTMLElement>('.reminders button');
     (left ?? screen?.querySelector<HTMLElement>('.turn .primary'))?.focus({ preventScroll: true });
   }
+
+  /** Whose number in the order is being changed. */
+  let numbering: string | null = $state(null);
+  /**
+   * The number typed for someone. It counts, and moves their row, only once the box is left (appliesOnLeaving): a row that
+   * moved with every digit would run away from the finger. An emptied box is no number, as before one was typed; what
+   * isn't a number changes nothing.
+   */
+  function takeNumber(key: string, text: string): boolean {
+    const empty = text.trim() === '';
+    const number = Number.parseInt(text, 10);
+    if (!fight || (!empty && Number.isNaN(number))) return false;
+    change(withNumber(fight, key, empty ? null : number));
+    return true;
+  }
+  async function numberKey(event: KeyboardEvent & { currentTarget: HTMLInputElement }, key: string) {
+    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    event.preventDefault();
+    if (event.key === 'Enter') typing.flush();
+    else typing.dropLeaving(event.currentTarget);
+    numbering = null;
+    // The box is gone, and its row may stand elsewhere: the focus goes along.
+    await tick();
+    screen?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"] .init`)?.focus();
+  }
+  function leaveNumber(key: string) {
+    if (numbering === key) numbering = null;
+  }
+
+  /** The fight that someone is being added to: a window left open doesn't add to the next one. */
+  let adding: string | null = $state(null);
+  function letIn(newcomers: Newcomer[]) {
+    adding = null;
+    // The fight as it is by now: another tab may have gone on since the window opened.
+    if (fight) change(joined(fight, newcomers));
+  }
+  const fightCampaign = $derived(encounters.campaigns.find((one) => one.id === fight?.campaignId));
 
   let ending = $state(false);
   const loot = $derived(fight ? fight.loot.map((row) => ({ ...row, fight: fight.id })) : []);
@@ -289,9 +335,14 @@
 {#if !encounters.ready}
   <!-- A moment while the fight is read. -->
 {:else if !fight || !current || !shown}
-  <p class="panel empty" bind:this={noFight}>
-    {d.noFight} <a href={dmHref({ place: 'encounters', id: fight?.encounterId ?? null })}>{d.encounters}</a>
-  </p>
+  <div class="empty" bind:this={noFight}>
+    <DragonSlab title={d.noFight}>
+      <p>{d.noFightHow}</p>
+      <a class="button primary" href={dmHref({ place: 'encounters', id: fight?.encounterId ?? null })}>
+        {d.toEncounters}
+      </a>
+    </DragonSlab>
+  </div>
   {#if left.length}
     <div class="left-loot">
       {#each left as one (one.id)}
@@ -320,18 +371,47 @@
           {#each fight.order as c, i (c.key)}
             {@const down = isDown(c)}
             {@render terrainLines(i)}
-            <li>
+            <li
+              class="place"
+              class:now={i === fight.turn}
+              class:shown={c.key === shown.key && i !== fight.turn}
+              class:down
+              data-key={c.key}
+            >
+              {#if numbering === c.key}
+                <!-- svelte-ignore a11y_autofocus -->
+                <input
+                  class="init"
+                  inputmode="numeric"
+                  enterkeyhint="done"
+                  autocomplete="off"
+                  autofocus
+                  aria-label={fill(d.initiativeOf, { name: c.name })}
+                  onfocus={(event) => event.currentTarget.select()}
+                  onblur={() => leaveNumber(c.key)}
+                  onkeydown={(event) => numberKey(event, c.key)}
+                  {@attach appliesOnLeaving(
+                    () => String(c.initiative ?? ''),
+                    (text) => takeNumber(c.key, text),
+                  )}
+                />
+              {:else}
+                <button
+                  type="button"
+                  class="init"
+                  aria-label={fill(d.changeInitiative, { name: c.name, number: c.initiative ?? d.notTyped })}
+                  onclick={() => (numbering = c.key)}
+                >
+                  {c.initiative ?? '–'}
+                </button>
+              {/if}
               <button
                 type="button"
                 class="row"
-                class:now={i === fight.turn}
-                class:shown={c.key === shown.key && i !== fight.turn}
-                class:down
                 aria-current={i === fight.turn ? 'step' : undefined}
                 aria-pressed={c.key === shown.key}
                 onclick={() => show(c.key)}
               >
-                <b class="init">{c.initiative ?? '–'}</b>
                 {@render picture(c)}
                 <span class="who">
                   <span class="name">{c.name}</span>
@@ -356,6 +436,7 @@
           {/each}
           {@render terrainLines(fight.order.length)}
         </ol>
+        <button type="button" class="flush add" onclick={() => (adding = fight.id)}>{d.addToFight}</button>
       </section>
     </div>
 
@@ -564,6 +645,17 @@
       </div>
     </aside>
   </div>
+  {#if adding === fight.id}
+    <AddToFight
+      {fight}
+      campaign={fightCampaign}
+      {monsters}
+      onadd={letIn}
+      onclose={() => (adding = null)}
+      {d}
+      {locale}
+    />
+  {/if}
   {#if casting && campaigns}
     <CastWindow
       party={players}
@@ -627,13 +719,6 @@
   .panel {
     min-width: 0;
     margin: 0;
-  }
-
-  .empty a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    color: var(--accent);
   }
 
   .left-loot {
@@ -701,9 +786,16 @@
     border-top: 1px solid var(--line);
   }
 
+  /* The number to change and the row to look at, side by side on one ground. */
+  .place {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    border-radius: 0.5rem;
+  }
+
   .row {
     display: grid;
-    grid-template-columns: 2.25rem auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem;
     width: 100%;
@@ -719,16 +811,17 @@
   }
 
   /* Whoever has the turn: the chosen one's ground and colour. The one looked at: a grey ground only. */
-  .row.now {
+  .place.now {
     background: var(--accent-soft);
   }
 
-  .row.now .name {
+  .place.now .name {
     color: var(--accent);
     font-weight: 800;
   }
 
-  .row.shown {
+  .place.shown,
+  .row.npc.shown {
     background: color-mix(in srgb, var(--ink) 7%, transparent);
   }
 
@@ -778,6 +871,27 @@
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     text-align: right;
+  }
+
+  button.init {
+    padding: 0;
+  }
+
+  input.init {
+    align-self: center;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    font-family: inherit;
+    text-align: center;
+  }
+
+  .add {
+    margin-top: 0.375rem;
   }
 
   .who {
@@ -964,10 +1078,6 @@
     border-top: 1px solid var(--line);
   }
 
-  .row.npc {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
   .order,
   .npcs {
     container: rows / inline-size;
@@ -978,12 +1088,8 @@
     .row {
       --pic: 2rem;
 
-      grid-template-columns: 1.75rem auto minmax(0, 1fr);
-      gap: 0 0.5rem;
-    }
-
-    .row.npc {
       grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 0.5rem;
     }
 
     .row > :global(:not(.who, .hp)) {
