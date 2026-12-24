@@ -365,11 +365,12 @@ test.describe('with motion, rows of tabs', () => {
     await expect(page.locator('.block-panel').getByRole('heading', { name: 'The Bellkeeper' })).toBeVisible();
     await expectSwitch(page, PHASES, 'Phase 2');
 
-    // Another monster is not a switched tab: its own first phase comes without the movement.
-    await page
-      .locator('.list')
-      .getByRole('link', { name: /^Aboleth/ })
-      .click();
+    // Another monster is not a switched tab: its own first phase comes without the movement. The mouse goes there first:
+    // the button it leaves (whichever lies where "Save monster" was) fades its hover ground, which isn't meant here.
+    const aboleth = page.locator('.list').getByRole('link', { name: /^Aboleth/ });
+    await aboleth.hover();
+    await expect.poll(() => page.evaluate('document.getAnimations().length')).toBe(0);
+    await aboleth.click();
     await expect(page.locator('.block-panel').getByRole('heading', { name: 'Aboleth' })).toBeVisible();
     expect(await page.evaluate('document.getAnimations().length')).toBe(0);
   });
