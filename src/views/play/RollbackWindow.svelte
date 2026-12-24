@@ -28,6 +28,7 @@
     build: 'pointBuild',
     reset: 'pointReset',
     restore: 'pointRestore',
+    import: 'pointImport',
     rollback: 'pointRollback',
     sync: 'pointSync',
   };

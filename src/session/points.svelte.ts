@@ -21,18 +21,6 @@ export abstract class SessionPoints extends SessionImport {
   protected rolledBack: string | null = null;
 
   /**
-   * Keeps a restore point of a saved character. A point that can't be written (the disk is full) mustn't stop
-   * what the player is doing, so a failure only goes to the console.
-   */
-  protected async keepPoint(character: StoredCharacter, reason: PointReason): Promise<void> {
-    try {
-      await this.store?.addPoint($state.snapshot(character), reason);
-    } catch (err) {
-      console.warn('No restore point:', err);
-    }
-  }
-
-  /**
    * A restore point of the open character as saved after the work before it: before the Build screen and
    * "Start over" change it.
    */

@@ -179,6 +179,8 @@ export const en = {
   syncThisDeviceTag: 'this device',
   syncForgetOne: 'Forget',
   syncForgetOneLabel: 'Forget {device}',
+  syncForgetOneAsk:
+    'Forget {device}? It stops syncing at once and needs your code again. The characters on it stay there.',
   syncDevicesFailed: 'The devices couldn’t be loaded. Check the connection and try again.',
   syncForgetTitle: 'Forget this device?',
   syncForgetMessage: 'Your characters leave this browser and stay on your other devices. Your code brings them back.',
@@ -190,6 +192,7 @@ export const en = {
   syncForgotten: 'This device is forgotten: nothing syncs here any more.',
   syncSignedOut:
     'This device no longer syncs: it was forgotten on another device, or your code was renewed. Type your code again to sync.',
+  syncSignedInElsewhere: 'This device was signed in again in another tab. Reload this page to sync here too.',
   syncCardSynced: 'synced',
   syncCardWaiting: 'not synced yet',
   syncCardOpenOn: 'open on {device}',
@@ -246,6 +249,7 @@ export const en = {
     'Keep it here: it stays on this device only, and the others’ changes to it wait too. Take the synced copy: this one is kept as a restore point.',
   syncAgainHint: 'Take the synced copy: this one is kept as a restore point.',
   syncAgainButton: 'Turn on',
+  syncStillOff: 'Auto sync is still off: your choices didn’t go through. Turn it on again to try once more.',
   syncWaitsOpenOn: '{name} is open on {device}: the changes from here wait until it is closed there.',
   syncTooManyCharacters:
     '{name} stays on this device only for now: your code already syncs {max} characters, the most there can be. Delete one you no longer need, and it goes out with the next sync.',
@@ -358,6 +362,7 @@ export const en = {
   reopen: 'Reopen character',
   reopenHint: 'What was saved before is safe; reopening loads it again.',
   deleteOpenElsewhere: '{name} is open in another tab. Close it there first, then delete it.',
+  importOpenElsewhere: 'Nothing replaced: {name} is open in another tab. Close that tab first, then import again.',
   restoreOpenElsewhere: 'Nothing restored: {names} is open in another tab. Close that tab first.',
 
   backToList: 'Characters',
@@ -1723,6 +1728,7 @@ export const en = {
   pointBuild: 'Before the Build screen',
   pointReset: 'Before Start over',
   pointRestore: 'Before restoring a backup',
+  pointImport: 'Before importing a PDF',
   pointRollback: 'Before rolling back',
   pointSync: 'This device’s copy, replaced by a newer one',
   pointToday: 'Today',

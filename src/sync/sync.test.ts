@@ -9,6 +9,7 @@ import type { CharacterData } from '../engine/sheet-data.ts';
 import { ui } from '../texts/both.ts';
 import { CharacterStore, describeCharacter } from '../store/characters.ts';
 import type { StoredCharacter } from '../store/characters.ts';
+import { readAccount } from './account.ts';
 import type { Lease } from './api.ts';
 import { PUSH_LATEST_MS, PUSH_PACE_MS, PUSH_QUIET_MS, Sync } from './sync.svelte.ts';
 import type { Clash, SyncHost } from './sync.svelte.ts';
@@ -1146,6 +1147,96 @@ describe('auto sync off', () => {
     await vi.waitFor(async () => expect(await pc.hp('a')).toBe('15'));
     pc.sync.stop();
     expect(pc.sync.auto).toBe(true);
+  });
+});
+
+describe('auto sync back on', () => {
+  /** The PC with its switch off and a try-out of 'a' that the player wants to give up for the synced copy. */
+  async function givingUp(): Promise<{ pc: Device; surface: Device }> {
+    const pc = await Device.on(service);
+    const surface = await Device.on(service);
+    await pc.store.put(character('a', '20'));
+    await pc.sync.connect(CODE, 'PC');
+    await surface.sync.connect(CODE, 'Surface');
+    pc.sync.setAuto(false);
+    await pc.store.put(character('a', '3', (await pc.store.get('a'))!));
+    return { pc, surface };
+  }
+
+  test('with the choices made, it syncs by itself again', async () => {
+    const { pc } = await givingUp();
+    await pc.sync.switchOn({ a: 'take' });
+    expect(pc.sync.auto).toBe(true);
+    expect(await pc.hp('a')).toBe('20');
+    pc.sync.stop();
+  });
+
+  test('without an answer it stays off, so changes given up never go out with the next round', async () => {
+    const { pc } = await givingUp();
+    service.offline = true;
+    await pc.sync.switchOn({ a: 'take' });
+    expect(pc.sync.auto).toBe(false);
+    expect(pc.notes).toEqual([ui.en.syncStillOff]);
+
+    service.offline = false;
+    await pc.sync.round(true);
+    expect(service.characters.get(1)?.get('a')?.version).toBe(1);
+    // The player is asked again: the choice wasn't carried out.
+    expect(await pc.sync.waiting()).toMatchObject([{ id: 'a', known: true }]);
+  });
+
+  test('stays off when the copy to take is gone meanwhile (deleted on the other device)', async () => {
+    const { pc, surface } = await givingUp();
+    await surface.store.delete('a', (await surface.store.syncRecords()).get('a'));
+    await surface.sync.round(false);
+    await pc.sync.switchOn({ a: 'take' });
+    expect(pc.sync.auto).toBe(false);
+    expect(pc.notes).toEqual([ui.en.syncStillOff]);
+    expect(service.characters.get(1)?.get('a')?.deleted).toBe(true);
+  });
+});
+
+describe('two tabs of one browser', () => {
+  /** A tab left open, whose device was forgotten elsewhere, and another tab where the player signed in again since. */
+  async function signedInAgain(): Promise<{ old: Device; tab: Sync }> {
+    const old = await Device.on(service);
+    await old.store.put(character('a', '20'));
+    await old.sync.connect(CODE, 'PC');
+    const surface = await Device.on(service);
+    await surface.sync.connect(CODE, 'Surface');
+    const forgotten = old.sync.account!.device;
+    await surface.sync.forgetDevice(forgotten);
+    old.values.clear();
+    const tab = new Sync(
+      { ...hostOf(old), store: () => old.store },
+      () => ui.en,
+      service.fetcher,
+      storageOf(old),
+      BASE,
+    );
+    expect(await tab.connect(CODE, 'PC')).toBe('ok');
+    return { old, tab };
+  }
+
+  test('an old tab that finds itself signed out leaves the newer sign-in alone, and says so', async () => {
+    const { old, tab } = await signedInAgain();
+    await old.sync.round(true);
+    expect(old.sync.on).toBe(false);
+    expect(old.notes).toEqual([ui.en.syncSignedInElsewhere]);
+    expect(readAccount(storageOf(old))?.token).toBe(tab.account!.token);
+  });
+
+  test('its auto sync switch and "Sync now" don’t write the old sign-in back', async () => {
+    const { old, tab } = await signedInAgain();
+    old.sync.setAuto(false);
+    expect(readAccount(storageOf(old))).toMatchObject({ token: tab.account!.token, auto: true });
+  });
+
+  test('"Forget this device" there keeps the characters: they belong to the newer sign-in', async () => {
+    const { old, tab } = await signedInAgain();
+    expect(await old.sync.forgetThisDevice()).toBe('elsewhere');
+    expect(await old.store.get('a')).toBeDefined();
+    expect(readAccount(storageOf(old))?.token).toBe(tab.account!.token);
   });
 });
 

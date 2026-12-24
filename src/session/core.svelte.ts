@@ -21,6 +21,7 @@ import { OfferStore } from '../offers/offers.svelte.ts';
 import { TurnStore } from '../turns/turns.svelte.ts';
 import type { KeyValues } from '../sync/account.ts';
 import type { CharacterMeta, StoredCharacter } from '../store/characters.ts';
+import type { PointReason } from '../store/restore-points.ts';
 import { EngineClient } from '../worker/client.ts';
 import type { WorkerLike } from '../worker/client.ts';
 import { newEngineWorker } from '../worker/start.ts';
@@ -151,6 +152,18 @@ export abstract class SessionCore {
       open: this.t.openLink,
       cancel: this.t.cancel,
     });
+  }
+
+  /**
+   * Keeps a restore point of a saved character. A point that can't be written (the disk is full) mustn't stop
+   * what the player is doing, so a failure only goes to the console.
+   */
+  protected async keepPoint(character: StoredCharacter, reason: PointReason): Promise<void> {
+    try {
+      await this.store?.addPoint($state.snapshot(character), reason);
+    } catch (err) {
+      console.warn('No restore point:', err);
+    }
   }
 
   protected get t(): Texts {

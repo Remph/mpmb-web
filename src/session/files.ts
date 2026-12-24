@@ -57,7 +57,12 @@ export abstract class SessionFiles extends SessionHomebrew {
     const result = (await this.lager.flush()) ? await this.sync.forgetThisDevice() : 'offline';
     if (result === 'ok') this.note('ok', this.t.syncForgotten);
     else {
-      const why = { offline: this.t.syncForgetOffline, waiting: this.t.syncForgetWaiting, kept: this.t.syncForgetKept };
+      const why = {
+        offline: this.t.syncForgetOffline,
+        waiting: this.t.syncForgetWaiting,
+        kept: this.t.syncForgetKept,
+        elsewhere: this.t.syncSignedInElsewhere,
+      };
       this.note('error', why[result]);
     }
   }

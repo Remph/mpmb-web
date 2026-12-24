@@ -77,8 +77,7 @@
   async function confirmed(choices: Record<string, SyncChoice>) {
     const again = asking === 'again';
     asking = null;
-    await sync.syncNow(choices);
-    if (again) sync.setAuto(true);
+    await (again ? sync.switchOn(choices) : sync.syncNow(choices));
   }
 
   /** Today a time ("19:42"), before that a date and time. */
