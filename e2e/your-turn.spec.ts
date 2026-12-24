@@ -185,6 +185,9 @@ test('the strip covers nothing: at the bottom on a phone, at the top on a laptop
     .click({ timeout: 120_000 });
   await bram.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: 120_000 });
   await expect(bram.locator('.play')).toBeVisible({ timeout: 120_000 });
+  // A new character's Actions come with the engine's answer, after the play view shows: on a busy machine they
+  // arrived after the scroll to the page's end below, and the page grew under the strip.
+  await expect(bram.getByRole('heading', { name: 'Actions', exact: true })).toBeVisible();
   await bram.setViewportSize({ width: 390, height: 700 });
   await expect(bram.locator('.tabbar')).toBeVisible();
 
