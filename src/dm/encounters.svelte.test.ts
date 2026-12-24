@@ -198,6 +198,44 @@ describe('a write that fails', () => {
     expect((await afterReload()).fight).toBeNull();
   });
 
+  it('of a campaign leaves what belongs to it in it, though that was written already', async () => {
+    const encounters = await started();
+    const { DmStore: Store } = await import('./store.ts');
+    const write = Store.prototype.change;
+    let failing = true;
+    vi.spyOn(Store.prototype, 'change').mockImplementation(function (this: DmStore, change) {
+      return failing && change.campaigns?.length ? FAIL() : write.call(this, change);
+    });
+    expect(await encounters.addCampaign('The Night Mail')).toBe(false);
+    const { id } = encounters.campaign!;
+    // Written, while the campaign still isn't: the database is opened afresh for each try at that.
+    expect(await encounters.save(newEncounter('enc:coach', 'The coach', new Date(), { id, start: 'all' }))).toBe(true);
+    await encounters.load();
+    expect(encounters.of(id).map((e) => e.id)).toEqual(['enc:coach']);
+    failing = false;
+    await encounters.load();
+    expect(encounters.failed).toBe(false);
+    expect((await afterReload()).of(id).map((e) => e.id)).toEqual(['enc:coach']);
+  });
+
+  it('shows the newest when it is written while the area is read', async () => {
+    const encounters = await started();
+    await encounters.save(other('enc:mill'));
+    await failNext(4);
+    expect(await encounters.save({ ...other('enc:mill'), name: 'New' })).toBe(false);
+    // This read tries it again in vain, and a second one gets it through while the first still has the old list.
+    const { DmStore: Store } = await import('./store.ts');
+    const read = Store.prototype.encounters;
+    vi.spyOn(Store.prototype, 'encounters').mockImplementationOnce(async function (this: DmStore) {
+      const old = await read.call(this);
+      await encounters.load();
+      return old;
+    });
+    await encounters.load();
+    expect(encounters.failed).toBe(false);
+    expect(encounters.list.map((e) => e.name)).toEqual(['New']);
+  });
+
   it('of the first read is tried once more', async () => {
     const { DmStore: Store } = await import('./store.ts');
     vi.spyOn(Store.prototype, 'campaigns').mockImplementationOnce(FAIL);

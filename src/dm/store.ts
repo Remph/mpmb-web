@@ -135,9 +135,10 @@ export class DmStore {
    * before there were campaigns have none; one saved in a tab where its campaign was still there, after another tab
    * deleted that, would show nowhere. Both go into the oldest campaign, or into `first` when there is none yet. So do
    * sessions; the page about a deleted campaign becomes a session there, since that campaign has a page of its own.
+   * `coming`: campaigns that aren't stored yet but will be, so what belongs to them stays where it is.
    * Resolves to whether `first` was needed. One transaction, so two tabs opening at once can't both add one.
    */
-  async settle(first: DmCampaign): Promise<boolean> {
+  async settle(first: DmCampaign, coming: readonly string[] = []): Promise<boolean> {
     const tx = this.db.transaction([CAMPAIGNS, ENCOUNTERS, SESSIONS], 'readwrite');
     const campaigns = tx.objectStore(CAMPAIGNS);
     const encounters = tx.objectStore(ENCOUNTERS);
@@ -147,7 +148,7 @@ export class DmStore {
     const written = await done(sessions.getAll() as IDBRequest<DmSession[]>);
     if (!kept.length) campaigns.put(first);
     const home = kept[0] ?? first;
-    const ids = new Set([home, ...kept].map((campaign) => campaign.id));
+    const ids = new Set([...[home, ...kept].map((campaign) => campaign.id), ...coming]);
     stored
       .filter((encounter) => !ids.has(encounter.campaignId))
       .forEach((encounter) => encounters.put({ ...encounter, campaignId: home.id }));

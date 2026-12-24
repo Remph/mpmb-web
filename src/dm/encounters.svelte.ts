@@ -47,6 +47,8 @@ class EncountersState {
   loads = $state(0);
   /** Counts the changes made here (not shown anywhere, so not state). */
   private changes = 0;
+  /** Every change the database doesn't hold yet: the unsaved ones, and those on their way there. */
+  private readonly pending = new Set<Unsaved>();
   /** By id: the newest change that writes or deletes it. An older one, tried again later, leaves it alone. */
   private readonly newest = new Map<string, number>();
   /** The unsaved changes being tried again, or null. */
@@ -76,10 +78,12 @@ class EncountersState {
   /**
    * Gives the database its first campaign (DmStore.settle). Before every read, and also before the first change after a
    * failed read: a campaign added then would be the only one stored, and the party and encounters from before would
-   * have no campaign of their own. Only once a campaign holds the names may the settings let go of them.
+   * have no campaign of their own. Only once a campaign holds the names may the settings let go of them. A campaign that
+   * couldn't be written yet still counts as one: what belongs to it may be stored already, and has to stay with it.
    */
   private async settle(store: DmStore): Promise<void> {
-    if ((await store.settle(this.first())) && dmSettings.current.party.length) dmSettings.set({ party: [] });
+    const coming = [...this.pending].flatMap((entry) => this.newestOf(entry).campaigns ?? []).map(({ id }) => id);
+    if ((await store.settle(this.first(), coming)) && dmSettings.current.party.length) dmSettings.set({ party: [] });
   }
 
   /**
@@ -98,9 +102,16 @@ class EncountersState {
     }
   }
 
+  /** What is still the newest of a change. */
+  private newestOf({ nr, change }: Unsaved): DmChange {
+    return changeOf(change, (id) => this.newest.get(id) === nr);
+  }
+
   /** Writes what is still the newest of a change. */
-  private keep({ nr, change }: Unsaved): Promise<boolean> {
-    return this.run((store) => store.write(changeOf(change, (id) => this.newest.get(id) === nr)));
+  private async keep(entry: Unsaved): Promise<boolean> {
+    const ok = await this.run((store) => store.write(this.newestOf(entry)));
+    if (ok) this.pending.delete(entry);
+    return ok;
   }
 
   /**
@@ -111,6 +122,7 @@ class EncountersState {
     this.changes += 1;
     const entry = { nr: this.changes, change };
     idsIn(change).forEach((id) => this.newest.set(id, entry.nr));
+    this.pending.add(entry);
     const done = this.keep(entry).then(async (ok) => {
       if (ok) {
         await this.catchUp();
@@ -144,6 +156,7 @@ class EncountersState {
     await this.catchUp();
     const read = await this.run(async (store) => {
       let seen: number;
+      let left: readonly Unsaved[];
       let campaigns: DmCampaign[];
       let list: Encounter[];
       let sessions: DmSession[];
@@ -151,14 +164,16 @@ class EncountersState {
       do {
         seen = this.changes;
         await this.written;
+        // Asked before the read: one that is written while it runs is missing in what it brings.
+        left = this.unsaved;
         await this.settle(store);
         campaigns = await store.campaigns();
         list = (await store.encounters()).map(encounterOf);
         sessions = await store.sessions();
         fight = await store.fight();
       } while (seen !== this.changes);
-      const left = this.unsaved.map(({ nr, change }) => changeOf(change, (id) => this.newest.get(id) === nr));
-      const over = left.reduce<{
+      const missing = left.map((entry) => this.newestOf(entry));
+      const over = missing.reduce<{
         campaigns: DmCampaign[];
         list: Encounter[];
         sessions: DmSession[];

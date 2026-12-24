@@ -229,3 +229,15 @@ test('a hand-out starts at the fight’s campaign, or asks for it', async ({ pag
   await fight(page, 'Fenn', '9 gold');
   await expect(pile(page)).toContainText('Goes to Moonwell’s Lager.');
 });
+
+test('the only campaign on Sync is named before the loot goes there', async ({ page, context }) => {
+  // Anna only plays in it: what she prepares here isn't on Sync.
+  const service = table(['Coras Table', 'Cora', ['Anna']]);
+  await open(page, context, service);
+  await page.getByRole('button', { name: '+ Type a name' }).click();
+  await page.getByLabel('Names, separated by commas').fill('Fenn');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await fight(page, 'Fenn', '50 gold');
+  await expect(pile(page)).toContainText('Goes to Coras Table’s Lager.');
+  await expect(pile(page).getByRole('button', { name: 'Change' })).toHaveCount(0);
+});

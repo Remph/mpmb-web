@@ -67,6 +67,7 @@
       };
     });
   });
+  const several = $derived((campaigns?.list?.length ?? 0) > 1);
   const nameOf = (id: number): string | undefined => campaigns?.named(id)?.name;
   const inLager = (campaign: string | undefined): string => (campaign ? fill(d.inLagerOf, { campaign }) : d.inLager);
 
@@ -212,10 +213,12 @@
   {:else}
     <p class="hint">{d.lootNone}</p>
   {/if}
-  {#if open.length && typeof at === 'number' && (campaigns?.list?.length ?? 0) > 1}
+  <!-- Also with a single campaign on Sync, unless this one's characters come from there: the game master may only play
+       in that one, and this one isn't on Sync at all. -->
+  {#if open.length && typeof at === 'number' && campaigns?.list && (several || !linked)}
     <div class="goes">
       <p class="hint">{fill(d.goesToLager, { campaign: nameOf(at) ?? '' })}</p>
-      {#if !linked}
+      {#if several && !linked}
         <button type="button" class="flush" disabled={sending} onclick={() => (which = [])}>{d.change}</button>
       {/if}
     </div>
