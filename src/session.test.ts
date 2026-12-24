@@ -787,6 +787,48 @@ describe('changes on the open character', () => {
   });
 });
 
+describe('a campaign picked while a save runs', () => {
+  /** Runs `meanwhile` as the next save of the whole character is on its way into the storage. */
+  function duringNextSave(meanwhile: () => Promise<void>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const put = CharacterStore.prototype.put;
+      vi.spyOn(CharacterStore.prototype, 'put').mockImplementationOnce(async function (this: CharacterStore, ...all) {
+        const saving = put.apply(this, all);
+        const doing = meanwhile();
+        doing.then(resolve, reject);
+        // The save's answer comes last, as on a slow device.
+        await Promise.all([saving, doing]);
+      });
+    });
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  test('stays picked, also after the next save', async () => {
+    const session = await startSession();
+    await openNew(session);
+    await session.setCampaign(1);
+    const picking = duringNextSave(() => session.setCampaign(2));
+    await session.change([{ edit: 'Notes', text: 'one' }]);
+    await picking;
+    expect(session.current?.meta.campaign).toBe(2);
+    await session.change([{ edit: 'Notes', text: 'two' }]);
+    expect(session.current?.meta.campaign).toBe(2);
+    expect(session.characters[0]?.campaign).toBe(2);
+  });
+
+  test('keeps its place in time: the character counts as changed when it was picked', async () => {
+    const session = await startSession();
+    await openNew(session);
+    const picking = duringNextSave(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await session.setCampaign(2);
+    });
+    await session.change([{ edit: 'Notes', text: 'one' }]);
+    await picking;
+    expect(session.characters[0]).toMatchObject({ campaign: 2, updated: session.current?.meta.updated });
+  });
+});
+
 describe('the same character in two tabs', () => {
   async function twoTabs(): Promise<{ first: Session; second: Session; firstSent: Command[] }> {
     const browser = new IDBFactory();
