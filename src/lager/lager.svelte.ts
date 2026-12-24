@@ -10,7 +10,7 @@
 import type { KeyValues } from '../sync/account.ts';
 import { NewsFeed } from '../news/feed.ts';
 import { CAP_REACHED, SIGNED_OUT, SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
-import { applyOps, isLager, withRarities, type Lager, type Op } from './lager.ts';
+import { applyOps, inRequests, isLager, withRarities, type Lager, type Op } from './lager.ts';
 import { canGrow, dropUnsent, keepUnsent, loadUnsent, type Unsent } from './unsent.ts';
 
 /** After a second try without an answer: the wait before the next one, doubled each time up to RETRY_MAX_MS. */
@@ -319,13 +319,18 @@ export class LagerStore {
    * Puts a list file's ops into the Lager, only while it is empty: it reads first, so a list someone imported
    * meanwhile (or a second tap here while the first import reads) isn't added a second time. The service doesn't
    * guard this; two devices importing in the same second would still double it. Resolves true when it was sent.
+   *
+   * A long list goes in several requests, all in line at once. Those are changes, not a question (ask): taken back
+   * for want of an answer, the list would be there in part, and a Lager that isn't empty takes no import.
    */
   async importList(ops: readonly Op[]): Promise<boolean> {
     if (this.importing) return false;
     this.importing = true;
     try {
       if (!(await this.refresh()) || this.sending || !this.lager || this.lager.groups.length) return false;
-      return await this.ask(ops);
+      const requests = inRequests(ops);
+      if (requests.length <= 1) return await this.ask(ops);
+      return (await Promise.all(requests.map((part) => this.change(part)))).every(Boolean);
     } finally {
       this.importing = false;
     }

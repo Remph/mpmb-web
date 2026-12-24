@@ -75,6 +75,12 @@
   untrack(() => (dmItems.elsewhere = characterScripts));
   const find = (id: string): Monster | undefined => monsters.find((m) => m.id === id);
 
+  // Here and not in the fight screen: the turns another tab sends count also while this one shows its notes. Before the
+  // page is drawn, so that the fight screen sends its turn only afterwards.
+  $effect.pre(() => {
+    if (encounters.fightsElsewhere) untrack(() => turns?.forget());
+  });
+
   /*
    * The characters from Sync: asked for when the area, one of its places or its tab comes up, not on a timer, and not
    * again within a few seconds of the last time.

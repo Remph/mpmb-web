@@ -24,11 +24,12 @@
   const origins = $derived(info.origins);
   const current = $derived(origins.background);
   let chosen = $state('');
-  let variant = $state('');
+  /** The variant picked in the details, '' for the background itself; null until one of them is tapped. */
+  let variant: string | null = $state(null);
   const shownKey = $derived(chosen || current.key || origins.backgrounds[0]?.key || '');
   const background = $derived(origins.backgrounds.filter((b) => b.key === shownKey)[0]);
   const shownVariant = $derived(
-    background?.variants.filter((v) => v.key === (variant || (shownKey === current.key ? current.variant : '')))[0],
+    background?.variants.filter((v) => v.key === (variant ?? (shownKey === current.key ? current.variant : '')))[0],
   );
   const onSheet = $derived(shownKey === current.key && (shownVariant?.key ?? '') === current.variant);
 
@@ -47,7 +48,7 @@
 
   function select(key: string) {
     chosen = key;
-    variant = '';
+    variant = null;
   }
 
   function take() {

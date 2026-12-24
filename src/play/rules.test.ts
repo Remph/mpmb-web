@@ -286,6 +286,15 @@ describe('rests', () => {
     expect(shortRest(dying, true).untick).toContain('Death Save Fail1');
   });
 
+  it('a short rest up to the normal maximum stays below a raised one (Aid)', () => {
+    const max = readHitPoints(paladin).max!;
+    // An empty field would mean full, at the raised maximum.
+    const aided = withValues(paladin, { 'HP Max Current': String(max + 5), 'HP Current': String(max / 2) });
+    expect(readHitPoints(aided).raised).toBe(max + 5);
+    expect(max % 2).toBe(0);
+    expect(shortRest(aided, true).values).toMatchObject({ 'HP Current': String(max) });
+  });
+
   it('a rest gives back the free casts of spells (MPMB clicks the box back)', () => {
     // Divine Smite (row 8) and Guiding Bolt (row 55) cast once each, both back after a long rest.
     const cast = withValues(paladin, {

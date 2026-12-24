@@ -5,7 +5,7 @@
 // test/sync-real.test.ts checks against the real service. Campaigns (server/campaigns.ts) are set by the tests with
 // addCampaign and addInvite; a fake with none keeps one Lager that every player shares, as the service did before
 // campaigns.
-import { applyOps, EMPTY_LAGER, type Lager, type Op } from '../src/lager/lager.ts';
+import { applyOps, EMPTY_LAGER, LAGER_LIMITS, type Lager, type Op } from '../src/lager/lager.ts';
 import { FIRST_CAMPAIGN } from '../src/news/protocol.ts';
 import { FakeOffers } from './fake-offers.ts';
 import { FakeTurns } from './fake-turns.ts';
@@ -485,7 +485,7 @@ export class FakeSync {
     }
     if (method !== 'POST') return refuse(NOT_FOUND, 'no such route');
     const ops = input.ops;
-    if (!Array.isArray(ops) || !ops.length) return refuse(BAD_REQUEST, 'bad body');
+    if (!Array.isArray(ops) || !ops.length || ops.length > LAGER_LIMITS.ops) return refuse(BAD_REQUEST, 'bad body');
     // A request sent again (after a lost answer) changes nothing the second time, as server/lager.ts.
     const request = typeof input.request === 'string' ? input.request : null;
     if (request !== null && this.requests.has(request)) return answer(OK, lager);

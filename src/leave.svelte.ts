@@ -34,6 +34,11 @@ export class Leave {
     };
   }
 
+  /** Whether the page shown holds something typed and not saved. */
+  get unsaved(): boolean {
+    return this.guarded?.unsaved() ?? false;
+  }
+
   /** The address changed: true when the page has to stay for now, because it asks. */
   stops(): boolean {
     const { guarded } = this;

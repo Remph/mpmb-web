@@ -12,7 +12,7 @@ export const KEEP_POINTS = 3;
 
 /** Why a point was taken; the window says it in the player's language. */
 /** `sync`: this browser's copy lost a clash with a newer one from another device. */
-export type PointReason = 'opened' | 'build' | 'reset' | 'restore' | 'rollback' | 'sync';
+export type PointReason = 'opened' | 'build' | 'reset' | 'restore' | 'import' | 'rollback' | 'sync';
 
 export interface RestorePoint extends StoredCharacter {
   /** ISO date when the point was taken. */

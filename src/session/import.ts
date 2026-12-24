@@ -64,6 +64,16 @@ export abstract class SessionImport extends SessionCore {
         this.notes = this.notes.filter((n) => n.id !== busy);
         return;
       }
+      if (before) {
+        // The other tab would write its own copy over the imported one with its next change.
+        if ((await this.tabLock.openElsewhere([before.id])).length) {
+          this.note('error', fill(this.t.importOpenElsewhere, { name: before.name || this.t.unnamed }), busy);
+          return;
+        }
+        // Kept as it was: the PDF may be the older of the two.
+        const here = await this.store?.get(before.id);
+        if (here) await this.keepPoint(here, 'import');
+      }
       const meta = describeCharacter(data, addOns, before);
       // The spot of the face belongs to the portrait it was picked on.
       if (meta.portrait !== before?.portrait) delete meta.homebrew?.face;

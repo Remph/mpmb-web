@@ -93,6 +93,33 @@ describe('importing PDFs', () => {
     expect(session.characters[0]).toMatchObject({ id: first?.id, created: first?.created, classes: 'Wizard 4' });
   });
 
+  test('"Replace" keeps the character as it was as a restore point', async () => {
+    const session = await startSession();
+    await session.importPdfs([pdf(sheetOf('Anna', 'Wizard 4'))]);
+    const again = session.importPdfs([pdf(sheetOf('Anna', 'Wizard 3'))]);
+    await answer(session, 'replace');
+    await again;
+    await session.open(session.characters[0]!.id);
+    expect((await session.points()).map((p) => [p.reason, p.meta.classes])).toContainEqual(['import', 'Wizard 4']);
+  });
+
+  test('"Replace" on a character open in another tab changes nothing: that tab would save over it', async () => {
+    const browser = new IDBFactory();
+    const locks = new StandInLocks();
+    const first = await startSession({ browser, locks });
+    await first.importPdfs([pdf(sheetOf('Anna', 'Wizard 4'))]);
+    const [anna] = first.characters;
+    await first.open(anna!.id);
+    const second = await startSession({ browser, locks });
+    const importing = second.importPdfs([pdf(sheetOf('Anna', 'Wizard 3'))]);
+    await answer(second, 'replace');
+    await importing;
+    expect(second.notes.map((n) => [n.kind, n.text])).toEqual([
+      ['error', t.importOpenElsewhere.replace('{name}', 'Anna')],
+    ]);
+    expect(second.characters).toMatchObject([{ id: anna!.id, classes: 'Wizard 4' }]);
+  });
+
   test('a character with the same name: "Keep both" adds it, "Cancel" adds nothing', async () => {
     const session = await startSession();
     await session.importPdfs([pdf(sheetOf('Anna'))]);

@@ -158,3 +158,31 @@ test('with auto sync off, a change stays on this device until Sync now sends it'
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test('another device is forgotten only after a question', async ({ browser }) => {
+  const service = new FakeSync();
+  service.addPlayer('Anna', CODE);
+  const phone = await browser.newContext({ storageState: NO_GUIDE });
+  await routeSync(phone, service);
+  await connect(await phone.newPage(), 'Phone');
+  const context = await browser.newContext({ storageState: NO_GUIDE });
+  await routeSync(context, service);
+  const page = await context.newPage();
+  await connect(page, 'Laptop');
+
+  await page.getByRole('button', { name: 'Devices' }).click();
+  const devices = page.getByRole('dialog', { name: 'Your devices' });
+  const question = devices.getByRole('alertdialog');
+  await devices.getByRole('button', { name: 'Forget Phone' }).click();
+  await expect(question).toContainText('Forget Phone?');
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(question).toBeHidden();
+  await expect(devices.getByRole('listitem')).toHaveCount(2);
+
+  await devices.getByRole('button', { name: 'Forget Phone' }).click();
+  await question.getByRole('button', { name: 'Forget', exact: true }).click();
+  await expect(devices.getByRole('listitem')).toHaveCount(1);
+  await expect(devices.getByRole('listitem')).toContainText('Laptop');
+  await phone.close();
+  await context.close();
+});

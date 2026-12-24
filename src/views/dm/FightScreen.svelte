@@ -30,6 +30,7 @@
   import { monsterIcon } from '../../dm/icons.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
+  import { ownMonsters } from '../../dm/own.svelte.ts';
   import { blockAt, blockOf, blocksIn, phaseAt, withoutPhase, withPhase } from '../../dm/phases.ts';
   import { dmHref } from '../../dm/route.ts';
   import { isFree } from '../../dm/loot.ts';
@@ -135,7 +136,7 @@
   $effect(() => {
     if (turns && sentTo !== null && sentTo !== turnCampaign) void untrack(() => turns.end(sentTo!));
     sentTo = turnCampaign;
-    if (!turns || !fight || turnCampaign === null) return;
+    if (!turns || !fight || turnCampaign === null || encounters.fightFromElsewhere) return;
     // As the window shows it: a new party name that is a player's name counts, a player who left the campaign doesn't
     // (the service would refuse the whole turn).
     const seated = campaigns?.named(turnCampaign)?.players ?? [];
@@ -399,8 +400,20 @@
           </StatBlock>
         {:else}
           <h2 class="player">{shown.name}</h2>
-          <p class="note">{d.playerNote}</p>
+          {#if shown.kind === 'player'}
+            <p class="note">{d.playerNote}</p>
+          {:else if ownMonsters.read}
+            <p class="note">{d.blockGone}</p>
+          {/if}
           {#key shown.key}
+            {#if shown.kind !== 'player'}
+              <HitPoints
+                combatant={shown}
+                {d}
+                onharm={(amount) => harm(shown.key, amount)}
+                onfallen={(down) => fallen(shown.key, down)}
+              />
+            {/if}
             <Conditions
               combatant={shown}
               round={fight.round}

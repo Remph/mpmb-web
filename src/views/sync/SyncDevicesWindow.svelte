@@ -36,7 +36,11 @@
     loading = false;
   }
 
+  /** The other device asked about before it is forgotten: it would need the player's code again. */
+  let asking: number | null = $state(null);
+
   async function forget(id: number) {
+    asking = null;
     failed = !(await session.sync.forgetDevice(id));
   }
 
@@ -70,10 +74,20 @@
               type="button"
               class="quiet"
               aria-label={fill(t.syncForgetOneLabel, { device: device.name })}
-              onclick={() => forget(device.id)}
+              aria-expanded={asking === device.id}
+              onclick={() => (asking = device.id)}
             >
               {t.syncForgetOne}
             </button>
+          {/if}
+          {#if asking === device.id}
+            <div class="confirm" role="alertdialog" aria-labelledby="forget-ask">
+              <p id="forget-ask">{fill(t.syncForgetOneAsk, { device: device.name })}</p>
+              <div class="answers">
+                <button type="button" class="danger" onclick={() => forget(device.id)}>{t.syncForgetOne}</button>
+                <button type="button" onclick={() => (asking = null)}>{t.cancel}</button>
+              </div>
+            </div>
           {/if}
         </li>
       {/each}
@@ -110,6 +124,7 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
     min-height: 56px;
@@ -121,6 +136,30 @@
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .confirm {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--danger);
+    border-radius: 0.5rem;
+  }
+
+  .confirm p {
+    flex: 1 1 14rem;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  /* One box, so that both answers go under the text together where there is no room beside it. */
+  .answers {
+    display: flex;
+    gap: 0.5rem;
   }
 
   small {

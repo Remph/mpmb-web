@@ -35,7 +35,7 @@ class Box extends EventTarget {
 }
 
 /** A box on a stored text that `save` writes, trimmed as MPMB might. */
-function boxOn(text: string) {
+function boxOn(text: string, shared = false) {
   let stored = text;
   const saves: string[] = [];
   const box = new Box();
@@ -43,7 +43,7 @@ function boxOn(text: string) {
     saves.push(typed);
     stored = typed.trim();
   });
-  const { show, remove } = typedBox(box as unknown as HTMLTextAreaElement, () => stored, save);
+  const { show, remove } = typedBox(box as unknown as HTMLTextAreaElement, () => stored, save, shared);
   show();
   return {
     box,
@@ -138,6 +138,36 @@ describe('a text box that saves by itself', () => {
     show();
     expect(box.value).toBe('Camp ');
     expect(saves).toEqual(['Camp ']);
+  });
+
+  it('takes over a text another tab stored, with the cursor still in the box and nothing left to save', async () => {
+    const { box, saves, show, store } = boxOn('', true);
+    box.type('Camp ');
+    vi.advanceTimersByTime(TYPED_SAVE_MS);
+    // Its own text, stored without the space, is no news.
+    show();
+    expect(box.value).toBe('Camp ');
+    store('Camp at the river');
+    expect(box.value).toBe('Camp at the river');
+    await box.leave(false);
+    expect(saves).toEqual(['Camp ']);
+  });
+
+  it('keeps what is typed and not saved yet when another tab stores a text', () => {
+    const { box, saves, store } = boxOn('', true);
+    box.type('Camp');
+    store('A river');
+    expect(box.value).toBe('Camp');
+    vi.advanceTimersByTime(TYPED_SAVE_MS);
+    expect(saves).toEqual(['Camp']);
+  });
+
+  it('leaves the box alone when MPMB makes another text of the one typed', () => {
+    const { box, store } = boxOn('');
+    box.type('6 feet');
+    vi.advanceTimersByTime(TYPED_SAVE_MS);
+    store("6'0");
+    expect(box.value).toBe('6 feet');
   });
 
   it('keeps showing what was typed when the box was switched off meanwhile', async () => {

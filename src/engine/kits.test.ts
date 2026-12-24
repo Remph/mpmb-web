@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { kitLine } from './kits.ts';
+import { kitLine, withBackgroundGold } from './kits.ts';
 
 const ROGUE_ARROWS = 20;
 const ROGUE_DAGGERS = 2;
@@ -26,5 +26,21 @@ describe('a kit as one line', () => {
 
   test('gold only', () => {
     expect(kitLine({ items: [], gold: 100, answer: 'primaryclass#equipment#1' }, 'GM')).toBe('100 GM');
+  });
+});
+
+describe('the background’s 50 GP on top of the gold there is', () => {
+  test.each([
+    ['', '50'],
+    ['0', '50'],
+    ['7', '57'],
+    ['12.35', '62.35'],
+    ['12,5', '62,5'],
+    [' 12,5 ', '62,5'],
+    ['0,1', '50,1'],
+    // Not a number: what the player wrote stays readable.
+    ['a pouch', 'a pouch + 50'],
+  ])('“%s” becomes “%s”', (before, after) => {
+    expect(withBackgroundGold(before)).toBe(after);
   });
 });

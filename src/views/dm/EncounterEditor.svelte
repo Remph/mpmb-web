@@ -191,6 +191,7 @@
         {@attach savesTyped(
           () => encounter.name,
           (text) => save({ name: text.trim() || d.untitled }),
+          true,
         )}
       />
     </label>
@@ -284,6 +285,7 @@
                   {@attach savesTyped(
                     () => npc.name,
                     (text) => setNpc(npc.id, { name: text.trim() || monster?.name || '' }),
+                    true,
                   )}
                 />
                 {#if monster}<span class="sub">
@@ -345,6 +347,7 @@
                   {@attach savesTyped(
                     () => row.name,
                     (text) => setTreasure(row.id, { name: text.trim() || d.newTreasure }),
+                    true,
                   )}
                 />
               </label>
@@ -407,6 +410,7 @@
           {@attach savesTyped(
             () => encounter.notes,
             (text) => save({ notes: text }),
+            true,
           )}></textarea>
       </label>
     </section>

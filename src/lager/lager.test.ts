@@ -16,6 +16,8 @@ import {
   filterSize,
   goldText,
   importOps,
+  inRequests,
+  LAGER_LIMITS,
   isLager,
   lagerFile,
   lagerFileName,
@@ -364,6 +366,28 @@ describe('import', () => {
     expect((ops?.[3] as { note: string }).note).toHaveLength(20_000);
   });
 
+  test('a list as long as a Lager can be is taken, a longer one refused', () => {
+    const listOf = (count: number) => ({
+      groups: [
+        { name: 'Materials', kind: 'count', items: Array.from({ length: count }, () => ({ name: 'Iron Ore' })) },
+      ],
+    });
+    expect(importOps(listOf(LAGER_LIMITS.items), newId)).toHaveLength(LAGER_LIMITS.items + 1);
+    expect(importOps(listOf(LAGER_LIMITS.items + 1), newId)).toBeNull();
+    const groups = Array.from({ length: LAGER_LIMITS.groups + 1 }, () => ({ name: 'G', kind: 'count', items: [] }));
+    expect(importOps({ groups }, newId)).toBeNull();
+  });
+
+  test('goes in several requests when it has too many ops or too much text for one, in its order', () => {
+    const ops = Array.from({ length: 5 }, (_, i): Op => ({ op: 'gold', to: i }));
+    const each = JSON.stringify(ops[0]).length;
+    expect(inRequests(ops, 2).map((part) => part.length)).toEqual([2, 2, 1]);
+    expect(inRequests(ops, 5, each * 3).map((part) => part.length)).toEqual([3, 2]);
+    expect(inRequests(ops, 5, 1).map((part) => part.length)).toEqual([1, 1, 1, 1, 1]);
+    expect(inRequests(ops, 2).flat()).toEqual(ops);
+    expect(inRequests([])).toEqual([]);
+  });
+
   test('anything else is refused', () => {
     expect(importOps(null, newId)).toBeNull();
     expect(importOps({ groups: 'no' }, newId)).toBeNull();
@@ -545,6 +569,45 @@ describe('the store', () => {
     expect(service.lager.groups).toHaveLength(1);
     expect(service.lager.items).toHaveLength(1);
     expect(ipad.importing).toBe(false);
+  });
+
+  /** A copy of a Lager with this many entries, as "Import a list" reads it. */
+  const longList = (count: number): Op[] => [
+    { op: 'addGroup', id: 'g', name: 'Materials', kind: 'count' },
+    ...Array.from({ length: count }, (_, i): Op => ({
+      op: 'add',
+      id: `i${i}`,
+      group: 'g',
+      name: `Ore ${i}`,
+      count: 1,
+      place: '',
+      note: '',
+    })),
+    { op: 'gold', to: 700 },
+  ];
+
+  test('a copy of a full Lager comes back whole, in as many requests as it needs', async () => {
+    const service = serviceWithPlayer();
+    const laptop = await device(service, 'Laptop');
+    await laptop.refresh();
+    expect(await laptop.importList(longList(LAGER_LIMITS.items))).toBe(true);
+    expect(service.lager.items).toHaveLength(LAGER_LIMITS.items);
+    expect(service.lager.copper).toBe(700);
+    expect(laptop.sending).toBe(0);
+  });
+
+  test('a long list whose line breaks in the middle still arrives whole', async () => {
+    const service = serviceWithPlayer();
+    const laptop = await device(service, 'Laptop');
+    await laptop.refresh();
+    const importing = laptop.importList(longList(1100));
+    await vi.waitFor(() => expect(service.lager.items.length).toBeGreaterThan(0));
+    service.offline = true;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    service.offline = false;
+    expect(await importing).toBe(true);
+    expect(service.lager.items).toHaveLength(1100);
+    expect(service.lager.copper).toBe(700);
   });
 
   test('"Synced" gets its time only once none of this device\'s changes is still on its way', async () => {

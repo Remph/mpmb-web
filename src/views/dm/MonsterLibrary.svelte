@@ -10,6 +10,8 @@
   import { monsterIcon } from '../../dm/icons.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
+  import { usesOf } from '../../dm/encounter.ts';
+  import { encounters } from '../../dm/encounters.svelte.ts';
   import { crValue, typeOf } from '../../dm/monster.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
@@ -99,6 +101,16 @@
   $effect(() => {
     if (picturing !== pickedId) picturing = null;
   });
+
+  /** What deleting a monster takes with it: its block in the running fight, its place in encounters of any campaign. */
+  function goesWith(id: string): string[] {
+    const { fight, encounters: names } = usesOf(id, encounters.fight, encounters.list);
+    const list = new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);
+    return [
+      ...(fight ? [fill(d.deleteFromFight, { name: fight })] : []),
+      ...(names.length ? [fill(d.deleteFromEncounters, { names: list })] : []),
+    ];
+  }
 
   async function remove(id: string): Promise<void> {
     deleting = null;
@@ -237,9 +249,11 @@
       {#if deleting === current.id}
         {@const id = current.id}
         <div class="confirm" role="alertdialog" aria-labelledby="delete-ask">
-          <p id="delete-ask">{fill(d.deleteAsk, { name: current.name })}</p>
-          <button type="button" class="danger" onclick={() => remove(id)}>{d.delete}</button>
-          <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
+          <p id="delete-ask">{[fill(d.deleteAsk, { name: current.name }), ...goesWith(id)].join(' ')}</p>
+          <div class="answers">
+            <button type="button" class="danger" onclick={() => remove(id)}>{d.delete}</button>
+            <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
+          </div>
         </div>
       {/if}
       {#if picturing === current.id}
@@ -441,9 +455,15 @@
   }
 
   .confirm p {
-    flex: 1 1 12rem;
+    flex: 1 1 14rem;
     margin: 0;
     font-weight: 600;
+  }
+
+  /* One box, so that both answers go under the text together where there is no room beside it. */
+  .answers {
+    display: flex;
+    gap: 0.5rem;
   }
 
   .empty {

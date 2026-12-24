@@ -83,6 +83,8 @@ export interface WaitingCharacter {
 /** A round the player asked for ("Sync now"); the only kind that runs with auto sync off. */
 interface ByHand {
   choices: Readonly<Record<string, SyncChoice>>;
+  /** Set when the round got through and every copy asked for (`take`) came in. */
+  through?: boolean;
 }
 
 /** What the sync needs of the session around it. */
@@ -377,7 +379,7 @@ export class Sync {
       if (!this.account || !this.host.store() || (!this.account.auto && !byHand)) return;
       this.byHand = !!byHand;
       try {
-        await this.roundNow(next.full || this.fullSoon || !!byHand, byHand?.choices ?? {});
+        await this.roundNow(next.full || this.fullSoon || !!byHand, byHand);
       } finally {
         this.byHand = false;
       }
@@ -396,7 +398,8 @@ export class Sync {
     return this.running;
   }
 
-  private async roundNow(full: boolean, choices: Readonly<Record<string, SyncChoice>>): Promise<void> {
+  private async roundNow(full: boolean, byHand?: ByHand): Promise<void> {
+    const choices = byHand?.choices ?? {};
     const store = this.host.store();
     if (!store) return;
     this.state = 'syncing';
@@ -419,7 +422,8 @@ export class Sync {
       // would bring back the character (a change wins over a delete) with the very changes the player gave up.
       const gone = takes.filter((id) => this.server[id]?.deleted !== false);
       const available = takes.filter((id) => !gone.includes(id));
-      const took = (await inTurn(available, (id) => this.download(store, id, true))).some(Boolean);
+      const taken = await inTurn(available, (id) => this.download(store, id, true));
+      const took = taken.some(Boolean);
       if (server) {
         const own = [...landed(await store.syncRecords(), server)];
         // From the record as it is now: the character may have been deleted here a moment ago.
@@ -452,13 +456,14 @@ export class Sync {
       await this.loadRecords();
       if (changed) await this.host.changed();
       if (!this.account) return;
+      if (byHand) byHand.through = !gone.length && taken.every(Boolean);
       if (server && holding && this.held === holding) this.settleOpen(holding.id);
       // The service answers again: the lease it didn't answer for is due.
       if (this.held && !this.held.granted) void this.renewNow(this.held.id);
       if (!this.account.auto) {
         // Remembered across visits: the start page says when this device last synced.
         this.account = { ...this.account, lastSync: this.lastContact };
-        writeAccount(this.account, this.storage);
+        this.rememberAccount();
         this.state = 'manual';
         return;
       }
@@ -677,18 +682,36 @@ export class Sync {
 
   /** The service says this device's token is no good (forgotten on another device, or a new code). */
   private signedOut(): void {
+    // Another tab may have signed in again since: this one is out all the same, but the browser isn't.
+    const elsewhere = this.signedInElsewhere();
     this.dropAccount();
-    this.host.note('error', this.texts().syncSignedOut);
+    this.host.note('error', elsewhere ? this.texts().syncSignedInElsewhere : this.texts().syncSignedOut);
+  }
+
+  /** Whether the browser remembers another sign-in than this tab's: a newer one, made in another tab. */
+  private signedInElsewhere(): boolean {
+    const stored = readAccount(this.storage);
+    return stored !== null && stored.token !== this.account?.token;
+  }
+
+  /**
+   * Stores a change to this tab's account, unless the browser's sign-in is no longer this tab's: an old tab would
+   * otherwise put its dead token back over a newer one, or over none.
+   */
+  private rememberAccount(): void {
+    if (this.account && readAccount(this.storage)?.token === this.account.token) {
+      writeAccount(this.account, this.storage);
+    }
   }
 
   private dropAccount(): void {
+    if (!this.signedInElsewhere()) writeAccount(null, this.storage);
     this.letGo();
     this.unchecked = null;
     this.account = null;
     this.state = 'off';
     this.server = {};
     this.devices = [];
-    writeAccount(null, this.storage);
   }
 
   // ---- Leases: "open on another device" ----
@@ -825,8 +848,20 @@ export class Sync {
   setAuto(on: boolean): void {
     if (!this.account || this.account.auto === on) return;
     this.account = { ...this.account, auto: on, lastSync: this.lastSync };
-    writeAccount(this.account, this.storage);
+    this.rememberAccount();
     this.switched(on);
+  }
+
+  /**
+   * Auto sync back on, after a round with the player's choices for what changed here meanwhile. It stays off when that
+   * round didn't get through or a synced copy to take didn't come in: the next round would send the very changes the
+   * player gave up.
+   */
+  async switchOn(choices: Readonly<Record<string, SyncChoice>>): Promise<void> {
+    const byHand: ByHand = { choices };
+    await this.roundByHand(byHand);
+    if (byHand.through) this.setAuto(true);
+    else if (this.account) this.host.note('error', this.texts().syncStillOff);
   }
 
   /** The account as stored changed (another tab): takes over its switch. Public for the tests. */
@@ -854,9 +889,13 @@ export class Sync {
    * SyncChoice); the rest are sent.
    */
   syncNow(choices: Readonly<Record<string, SyncChoice>> = {}): Promise<void> {
+    return this.roundByHand({ choices });
+  }
+
+  private roundByHand(byHand: ByHand): Promise<void> {
     if (this.pushTimer) clearTimeout(this.pushTimer);
     this.pushTimer = null;
-    return this.round(true, { choices });
+    return this.round(true, byHand);
   }
 
   /** The characters changed here since the last sync, oldest change first: what "Sync now" asks about. */
@@ -975,12 +1014,14 @@ export class Sync {
   /**
    * "Forget this device": sends what waits, signs the device out and takes the synced characters out of this
    * browser (a shared laptop; they stay on the player's other devices). `waiting`: changes here couldn't be sent,
-   * so nothing happened; `offline`: the service didn't answer.
+   * so nothing happened; `offline`: the service didn't answer; `elsewhere`: another tab signed this browser in again,
+   * and the characters are that sign-in's now.
    */
-  async forgetThisDevice(): Promise<'ok' | 'waiting' | 'offline' | 'kept'> {
+  async forgetThisDevice(): Promise<'ok' | 'waiting' | 'offline' | 'kept' | 'elsewhere'> {
     const store = this.host.store();
     const account = this.account;
     if (!store || !account) return 'ok';
+    if (this.signedInElsewhere()) return 'elsewhere';
     // The player asked for it: runs with auto sync off too. Off, the changes made here stay out of it: whether a
     // try-out goes to the other devices is answered in "Sync now", never by forgetting the device.
     const kept = account.auto ? [] : await this.waiting();

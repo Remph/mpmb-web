@@ -190,6 +190,8 @@ export const de = {
   syncThisDeviceTag: 'dieses Gerät',
   syncForgetOne: 'Vergessen',
   syncForgetOneLabel: '{device} vergessen',
+  syncForgetOneAsk:
+    '{device} vergessen? Es gleicht sofort nicht mehr ab und braucht dann wieder deinen Code. Die Charaktere darauf bleiben dort.',
   syncDevicesFailed: 'Die Geräte ließen sich nicht laden. Prüf die Verbindung und versuch es noch einmal.',
   syncForgetTitle: 'Dieses Gerät vergessen?',
   syncForgetMessage:
@@ -204,6 +206,8 @@ export const de = {
   syncForgotten: 'Dieses Gerät ist vergessen: hier wird nichts mehr abgeglichen.',
   syncSignedOut:
     'Dieses Gerät gleicht nicht mehr ab: Es wurde auf einem anderen Gerät vergessen, oder dein Code ist neu. Gib deinen Code wieder ein, um abzugleichen.',
+  syncSignedInElsewhere:
+    'Dieses Gerät ist in einem anderen Tab neu angemeldet. Lade diese Seite neu, damit sie auch hier abgleicht.',
   syncCardSynced: 'abgeglichen',
   syncCardWaiting: 'noch nicht abgeglichen',
   syncCardOpenOn: 'offen auf {device}',
@@ -261,6 +265,8 @@ export const de = {
     'Hier behalten: er bleibt nur auf diesem Gerät, und Änderungen der anderen Geräte an ihm warten auch. Den abgeglichenen holen: dieser hier bleibt als früherer Stand.',
   syncAgainHint: 'Den abgeglichenen holen: dieser hier bleibt als früherer Stand.',
   syncAgainButton: 'Einschalten',
+  syncStillOff:
+    'Der automatische Abgleich ist noch aus: Deine Auswahl kam nicht durch. Schalte ihn wieder ein, um es noch einmal zu versuchen.',
   syncWaitsOpenOn: '{name} ist auf {device} offen: die Änderungen von hier warten, bis er dort geschlossen ist.',
   syncTooManyCharacters:
     '{name} bleibt vorerst nur auf diesem Gerät: dein Code gleicht schon {max} Charaktere ab, mehr geht nicht. Lösch einen, den du nicht mehr brauchst, dann geht er beim nächsten Abgleich mit.',
@@ -377,6 +383,8 @@ export const de = {
   reopen: 'Charakter neu öffnen',
   reopenHint: 'Was vorher gespeichert war, ist sicher; neu öffnen lädt es wieder.',
   deleteOpenElsewhere: '{name} ist in einem anderen Tab offen. Schließe ihn dort zuerst, dann lösche ihn.',
+  importOpenElsewhere:
+    'Nichts ersetzt: {name} ist in einem anderen Tab offen. Schließe den Tab zuerst, dann importiere noch einmal.',
   restoreOpenElsewhere: 'Nichts eingespielt: in einem anderen Tab offen ist {names}. Schließe den Tab zuerst.',
 
   backToList: 'Charaktere',
@@ -1758,6 +1766,7 @@ export const de = {
   pointBuild: 'Vor „Charakter bauen“',
   pointReset: 'Vor „Neu anfangen“',
   pointRestore: 'Vor dem Einspielen einer Sicherung',
+  pointImport: 'Vor dem Import eines PDFs',
   pointRollback: 'Vor dem Zurückgehen',
   pointSync: 'Stand dieses Geräts, durch einen neueren ersetzt',
   pointToday: 'Heute',

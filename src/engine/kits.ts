@@ -3,6 +3,7 @@
 // in MPMB's menu, so the app adds that gold itself). Taking one runs MPMB's own item of the Inventory tab's "+ Pack or
 // starting equipment" menu (MakeInventoryMenu, InventoryOptions in Functions1.js), so MPMB fills in the gear and the
 // page-1 armour and weapons.
+import { parseNumber } from './af.ts';
 
 interface KitItem {
   name: string;
@@ -28,6 +29,21 @@ export interface Kits {
 
 /** The 2024 rules' gold instead of a background's kit (the same for every background of the SRD 5.2.1). */
 export const BACKGROUND_GOLD = 50;
+
+/**
+ * The gold field's text with the background's gold added: a decimal comma stays one, and a text that is no number keeps
+ * what it says.
+ */
+export function withBackgroundGold(text: string): string {
+  const now = text.trim();
+  if (!now) return String(BACKGROUND_GOLD);
+  const gold = parseNumber(now);
+  if (gold === null) return `${now} + ${BACKGROUND_GOLD}`;
+  // To the copper, or 12.35 + 50 could come out with a long tail of digits.
+  const COPPER_DIGITS = 2;
+  const sum = String(Number((gold + BACKGROUND_GOLD).toFixed(COPPER_DIGITS)));
+  return now.includes(',') ? sum.replace('.', ',') : sum;
+}
 
 /**
  * Runs in the sheet: the kits as MPMB's menu offers them. The answer is the menu's most complete entry for the

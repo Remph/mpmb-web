@@ -78,6 +78,17 @@ export class TurnStore {
     return this.push({ campaign, turn: null });
   }
 
+  /**
+   * Another tab changed the fight, and sends its turns itself: which one the service has is unknown here from now on,
+   * and one still waiting here is older than the other tab's. Without this, "Back" to the turn sent last from here, or
+   * the end of a second fight, would count as there already and never go out.
+   */
+  forget(): void {
+    this.done.clear();
+    this.wanted.clear();
+    if (!this.sending) this.sent = null;
+  }
+
   private push(wanted: Wanted): Promise<void> {
     this.wanted.set(wanted.campaign, wanted);
     // Back to the turn the service still has, after it refused the one between: nothing to send, all is well again.
@@ -95,7 +106,8 @@ export class TurnStore {
         try {
           if (next.turn) await this.api.sendTurn(next.campaign, next.turn);
           else await this.api.endTurns(next.campaign);
-          this.done.set(next.campaign, key);
+          // Forgotten meanwhile (forget): another tab's turn may have arrived after this one.
+          if (this.wanted.has(next.campaign)) this.done.set(next.campaign, key);
           this.sent = 'sent';
         } catch (error) {
           const newest = keyOf(this.wanted.get(next.campaign) ?? next) === key;

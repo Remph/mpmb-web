@@ -6,7 +6,7 @@ import { companionFields } from './companions.ts';
 import type { Companion } from './companions.ts';
 import { readHitPoints } from './read.ts';
 import type { HitDice, HitPoints } from './read.ts';
-import { applyDamage, applyHealing, endRaise, maxNow, tickedDeathSaves, usedText } from './rules.ts';
+import { applyDamage, applyHealing, endRaise, hpText, maxNow, tickedDeathSaves, usedText } from './rules.ts';
 import type { HpChange, RestEdits } from './rules.ts';
 
 /** A text typed into a field, as the session makes it. */
@@ -53,13 +53,6 @@ export function companionHp(companion: Pick<Companion, 'hp' | 'prefix'>): HpPlac
 
 /** Hit points now: an empty field means full health, at the lowered or raised maximum while there is one. */
 export const currentHp = (hp: HpPlace['hp']): number => hp.current ?? maxNow(hp) ?? 0;
-
-/**
- * An empty field stays empty when the result is full health, like a fresh MPMB sheet. Not while the
- * "current maximum" box holds a raise: empty would mean full at the raised maximum then.
- */
-const hpText = (n: number, max: number | null, raised: number | null): string =>
-  n === max && raised === null ? '' : String(n);
 
 const tempText = (n: number): string => (n > 0 ? String(n) : '');
 
