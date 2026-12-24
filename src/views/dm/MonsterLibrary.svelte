@@ -250,8 +250,10 @@
         {@const id = current.id}
         <div class="confirm" role="alertdialog" aria-labelledby="delete-ask">
           <p id="delete-ask">{[fill(d.deleteAsk, { name: current.name }), ...goesWith(id)].join(' ')}</p>
-          <button type="button" class="danger" onclick={() => remove(id)}>{d.delete}</button>
-          <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
+          <div class="answers">
+            <button type="button" class="danger" onclick={() => remove(id)}>{d.delete}</button>
+            <button type="button" onclick={() => (deleting = null)}>{d.keep}</button>
+          </div>
         </div>
       {/if}
       {#if picturing === current.id}
@@ -453,9 +455,15 @@
   }
 
   .confirm p {
-    flex: 1 1 12rem;
+    flex: 1 1 14rem;
     margin: 0;
     font-weight: 600;
+  }
+
+  /* One box, so that both answers go under the text together where there is no room beside it. */
+  .answers {
+    display: flex;
+    gap: 0.5rem;
   }
 
   .empty {

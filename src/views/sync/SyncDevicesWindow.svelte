@@ -83,8 +83,10 @@
           {#if asking === device.id}
             <div class="confirm" role="alertdialog" aria-labelledby="forget-ask">
               <p id="forget-ask">{fill(t.syncForgetOneAsk, { device: device.name })}</p>
-              <button type="button" class="danger" onclick={() => forget(device.id)}>{t.syncForgetOne}</button>
-              <button type="button" onclick={() => (asking = null)}>{t.cancel}</button>
+              <div class="answers">
+                <button type="button" class="danger" onclick={() => forget(device.id)}>{t.syncForgetOne}</button>
+                <button type="button" onclick={() => (asking = null)}>{t.cancel}</button>
+              </div>
             </div>
           {/if}
         </li>
@@ -149,9 +151,15 @@
   }
 
   .confirm p {
-    flex: 1 1 12rem;
+    flex: 1 1 14rem;
     margin: 0;
     font-weight: 600;
+  }
+
+  /* One box, so that both answers go under the text together where there is no room beside it. */
+  .answers {
+    display: flex;
+    gap: 0.5rem;
   }
 
   small {
