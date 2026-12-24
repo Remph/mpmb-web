@@ -6,7 +6,8 @@ import type { Texts } from '../i18n.ts';
 import { fill } from '../i18n.ts';
 import { PopUpStack } from '../popups/popups.svelte.ts';
 import { errorText, failureText } from '../session-texts.ts';
-import { CharacterStore, keepStorage } from '../store/characters.ts';
+import { CharacterStore } from '../store/characters.ts';
+import { keepFromNowOn } from '../store/keep.ts';
 import { TabLock, browserLocks } from '../store/tab-lock.ts';
 import type { Locks } from '../store/tab-lock.ts';
 import { OPEN_PATIENCE_MS, Sync } from '../sync/sync.svelte.ts';
@@ -67,8 +68,6 @@ export abstract class SessionCore {
   protected running: Promise<void> = Promise.resolve();
   /** Field values the play view set that the worker hasn't made yet, by field, with their change. */
   protected readonly waiting = new Map<string, { value: string | string[]; change: number }>();
-  /** Whether the browser was asked to keep the data during this visit. */
-  private askedToKeep = false;
   /**
    * The character being opened, from the tap until its sheet is on screen: the list marks its card, since the sync
    * may take a moment to say whether it is free and the newest.
@@ -242,12 +241,7 @@ export abstract class SessionCore {
     if (!this.store) throw new Error(this.storageError || 'no storage');
     await this.store.put(...characters);
     this.sync.changed();
-    // Once per visit, after the first save, ask the browser to keep the data. Firefox asks the player;
-    // asking on every save would bring its question back after each action when it was dismissed.
-    if (!this.askedToKeep) {
-      this.askedToKeep = true;
-      void keepStorage();
-    }
+    keepFromNowOn();
   }
 
   // What the browser's locks and the sync report about the open character, and the fields to show: the layers above

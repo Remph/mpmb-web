@@ -2,6 +2,7 @@
 // the monsters' pictures are (picture-store.ts): the one with the campaigns and the running fight doesn't change for
 // them.
 import { committed, done } from '../store/idb.ts';
+import { keepFromNowOn } from '../store/keep.ts';
 
 const DB_NAME = 'mpmb-web-dm-scripts';
 const SCRIPTS = 'scripts';
@@ -34,11 +35,12 @@ export class ScriptStore {
   }
 
   /** Keeps and removes scripts, all or none. */
-  change(put: readonly DmScript[], gone: readonly string[] = []): Promise<void> {
+  async change(put: readonly DmScript[], gone: readonly string[] = []): Promise<void> {
     const tx = this.db.transaction(SCRIPTS, 'readwrite');
     const store = tx.objectStore(SCRIPTS);
     gone.forEach((id) => store.delete(id));
     put.forEach((script) => store.put(script));
-    return committed(tx);
+    await committed(tx);
+    keepFromNowOn();
   }
 }

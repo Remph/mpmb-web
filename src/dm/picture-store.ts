@@ -3,6 +3,7 @@
 // problem with a picture is never a problem with a fight.
 import type { Picture } from './pictures.ts';
 import { committed, done } from '../store/idb.ts';
+import { keepFromNowOn } from '../store/keep.ts';
 
 const DB_NAME = 'mpmb-web-dm-pictures';
 const PICTURES = 'pictures';
@@ -32,13 +33,14 @@ export class PictureStore {
   }
 
   /** Keeps pictures, all or none; null takes a monster's away. */
-  change(pictures: Readonly<Record<string, Picture | null>>): Promise<void> {
+  async change(pictures: Readonly<Record<string, Picture | null>>): Promise<void> {
     const tx = this.db.transaction(PICTURES, 'readwrite');
     const store = tx.objectStore(PICTURES);
     Object.entries(pictures).forEach(([id, picture]) => {
       if (picture) store.put({ id, picture } satisfies Kept);
       else store.delete(id);
     });
-    return committed(tx);
+    await committed(tx);
+    keepFromNowOn();
   }
 }

@@ -6,6 +6,7 @@ import type { Encounter, Fight } from './encounter.ts';
 import type { Monster } from './monster.ts';
 import { isAbout, type DmSession } from './session.ts';
 import { committed, done } from '../store/idb.ts';
+import { keepFromNowOn } from '../store/keep.ts';
 
 const DB_NAME = 'mpmb-web-dm';
 const DB_VERSION = 4;
@@ -31,7 +32,49 @@ export interface CampaignChange {
   gone?: { campaigns?: readonly string[]; encounters?: readonly string[]; sessions?: readonly string[] };
 }
 
-const byAge = (campaigns: readonly DmCampaign[]): DmCampaign[] =>
+/** Everything a change to the area can write; the fight (null: it ended) is a transaction of its own. */
+export interface DmChange extends CampaignChange {
+  fight?: Fight | null;
+}
+
+/** The fight's place among the ids of a change: there is one at most. */
+const THE_FIGHT = 'fight';
+
+/** The ids of everything a change writes or deletes. */
+export const idsIn = ({ campaigns, encounters, sessions, gone, fight }: DmChange): string[] => [
+  ...[...(campaigns ?? []), ...(encounters ?? []), ...(sessions ?? [])].map((item) => item.id),
+  ...[gone?.campaigns, gone?.encounters, gone?.sessions].flatMap((ids) => ids ?? []),
+  ...(fight === undefined ? [] : [THE_FIGHT]),
+];
+
+/** What of a change is about the ids that pass. */
+export function changeOf({ fight, ...change }: DmChange, passes: (id: string) => boolean): DmChange {
+  const items = <T extends { id: string }>(list: readonly T[] = []): T[] => list.filter((item) => passes(item.id));
+  const ids = (list: readonly string[] = []): string[] => list.filter(passes);
+  return {
+    campaigns: items(change.campaigns),
+    encounters: items(change.encounters),
+    sessions: items(change.sessions),
+    gone: {
+      campaigns: ids(change.gone?.campaigns),
+      encounters: ids(change.gone?.encounters),
+      sessions: ids(change.gone?.sessions),
+    },
+    ...(fight !== undefined && passes(THE_FIGHT) ? { fight } : {}),
+  };
+}
+
+/** A list with a change laid over it. */
+export const laidOver = <T extends { id: string }>(
+  list: readonly T[],
+  items: readonly T[] | undefined,
+  gone: readonly string[] | undefined,
+): T[] => {
+  const ids = new Set([...(items ?? []).map((item) => item.id), ...(gone ?? [])]);
+  return [...list.filter((item) => !ids.has(item.id)), ...(items ?? [])];
+};
+
+export const byAge = (campaigns: readonly DmCampaign[]): DmCampaign[] =>
   [...campaigns].sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
 
 export class DmStore {
@@ -64,6 +107,7 @@ export class DmStore {
     const tx = this.db.transaction(store, 'readwrite');
     items.forEach((item) => tx.objectStore(store).put(item));
     await committed(tx);
+    keepFromNowOn();
   }
 
   private async deleteIn(store: StoreName, id: string): Promise<void> {
@@ -133,6 +177,7 @@ export class DmStore {
     gone.encounters?.forEach((id) => tx.objectStore(ENCOUNTERS).delete(id));
     gone.sessions?.forEach((id) => tx.objectStore(SESSIONS).delete(id));
     await committed(tx);
+    keepFromNowOn();
   }
 
   /** Every encounter, the newest changed first. */
@@ -157,12 +202,19 @@ export class DmStore {
     store.clear();
     store.put(fight);
     await committed(tx);
+    keepFromNowOn();
   }
 
   async endFight(): Promise<void> {
     const tx = this.db.transaction(FIGHTS, 'readwrite');
     tx.objectStore(FIGHTS).clear();
     await committed(tx);
+  }
+
+  /** Writes a change, whichever kind it is. */
+  async write({ fight, ...change }: DmChange): Promise<void> {
+    if (idsIn(change).length) await this.change(change);
+    if (fight !== undefined) await (fight ? this.putFight(fight) : this.endFight());
   }
 
   close(): void {

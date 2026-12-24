@@ -459,17 +459,3 @@ function copyEffect(effect: Effect): Effect {
     },
   };
 }
-
-/**
- * Asks the browser to keep the site's data even when the disk runs low; otherwise it may clear it
- * without asking. Firefox asks the player once; others decide by themselves. False when refused or
- * unknown, then backups matter even more.
- */
-export async function keepStorage(): Promise<boolean> {
-  try {
-    if (await navigator.storage?.persisted?.()) return true;
-    return (await navigator.storage?.persist?.()) ?? false;
-  } catch {
-    return false;
-  }
-}
