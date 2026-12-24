@@ -8,7 +8,7 @@ Vite, Svelte 5, TypeScript (strict), pnpm. Public repository, GPL-3.0-or-later.
 ```sh
 pnpm install
 pnpm test                     # unit tests; one file: pnpm test src/dice/dice.test.ts
-pnpm check                    # types
+pnpm check                    # types; a Svelte warning fails it too
 pnpm build
 pnpm format                   # Prettier
 pnpm e2e e2e/dice.spec.ts     # one browser test in Firefox; e2e:chrome for Chrome

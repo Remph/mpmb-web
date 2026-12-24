@@ -120,6 +120,7 @@ Preparing and running a fight work on one device, without sync.
 
 **Prepare**
 
+- **New to it?** Three steps lead you to your first fight: who plays, what they meet, and off to the table.
 - **Campaigns,** each with its own party and encounters. A one shot is one too.
 - **Session notes** in parts, with lines to read aloud, links and the encounters you planned there.
 - **Monsters:** the SRD's 331, or your own: typed in, pasted as a stat block or brought over from Foundry VTT. A boss can
@@ -131,6 +132,7 @@ Preparing and running a fight work on one device, without sync.
 **Run the fight**
 
 - **Initiative, turns and rounds,** hit points and conditions.
+- **Changes on the way:** correct an initiative, or let players, monsters and NPCs join a running fight.
 - **Dots for limited uses:** Recharge, so many a day, legendary actions.
 - **Terrain** that reminds you on its initiative count.
 - **NPCs** who fight along or need an escort.
