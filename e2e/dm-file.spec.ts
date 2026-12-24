@@ -14,10 +14,10 @@ const block = (ac: string) => `Mill Shade\nMedium Undead, CR 1\nAC ${ac}, HP 20,
 async function monster(page: Page, ac: string): Promise<void> {
   await page.getByLabel('Stat block').fill(block(ac));
   await page.getByRole('button', { name: 'Save monster' }).click();
-  // The editor's own preview has the same heading: only the address tells that it is saved. A tab tapped before that
-  // leaves without opening the monster, and the Monsters tab then shows another one.
-  await expect(page).toHaveURL(/#\/dm\/monsters\/own%3A[0-9a-f-]+$/);
-  await expect(page.getByRole('heading', { name: 'Mill Shade' })).toBeVisible();
+  // The editor's own preview has the same heading, and the editor can still be drawn when the address has changed: only
+  // the Monsters page's own panel tells that the monster is saved and open. A tab tapped before that leaves without
+  // opening it, and the Monsters tab then shows another one.
+  await expect(page.locator('.block-panel').getByRole('heading', { name: 'Mill Shade' })).toBeVisible();
 }
 
 async function saveFile(page: Page): Promise<string> {
@@ -95,7 +95,8 @@ test('an encounter whose only monster was deleted starts no fight', async ({ pag
   await picker.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: 'Start the fight' })).toBeEnabled();
   await go(page, 'Monsters');
-  await page.getByRole('button', { name: 'Delete' }).click();
+  // The encounter still drawn for a moment has a Delete button too.
+  await page.locator('.block-panel').getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByRole('heading', { name: 'Mill Shade' })).toHaveCount(0);
   await go(page, 'Encounters');

@@ -5,10 +5,18 @@ export const go = (page: Page, place: string) =>
   page.locator('.top').getByRole('link', { name: place, exact: true }).click();
 export const press = (scope: Page | Locator, name: string) => scope.getByRole('button', { name, exact: true }).click();
 
+/**
+ * After "+ New": the first encounter shows before it is stored, and its address comes only then. A fight begun before
+ * that isn't opened (the page counts as left). With an encounter there already, that one stays drawn for a moment even
+ * after the address: then wait for something only the new one has too, as `encounter` does.
+ */
+export const encounterStored = (page: Page) => expect(page).toHaveURL(/#\/dm\/encounters\/enc%3A[0-9a-f-]+$/);
+
 /** A new encounter with these monsters of the SRD, one of each. */
 export async function encounter(page: Page, name: string, ...monsters: string[]): Promise<void> {
   await go(page, 'Encounters');
   await press(page, '+ New');
+  await encounterStored(page);
   const box = page.getByLabel('Name', { exact: true });
   // The page of the encounter before stays until the new one is stored, and has a name too: only the new one's is picked.
   await expect(box).toBeFocused();

@@ -5,6 +5,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { applyOps, EMPTY_LAGER } from '../src/lager/lager.ts';
 import { FakeSync } from '../test/fake-sync.ts';
+import { encounterStored } from './dm-prepare.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
 
 const LAGER = applyOps(
@@ -55,6 +56,9 @@ async function open(page: Page, context: BrowserContext, service: FakeSync): Pro
 async function fight(page: Page, first: string, ...treasure: string[]): Promise<void> {
   await go(page, 'Encounters');
   await page.getByRole('button', { name: '+ New' }).click();
+  // The encounter before it is still drawn for a moment, with the same buttons: only the new one is empty.
+  await expect(page.getByText('Add a monster first.')).toBeVisible();
+  await encounterStored(page);
   await page.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = page.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('goblin warrior');
