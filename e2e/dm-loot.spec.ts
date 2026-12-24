@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import { applyOps, EMPTY_LAGER } from '../src/lager/lager.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { NO_GUIDE } from './no-guide.ts';
+import { encounterStored } from './dm-prepare.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
 
 test('NPCs fight along or are escorted, and the loot goes to the Lager', async ({ browser }) => {
@@ -111,6 +112,7 @@ test('a monster without hit points falls when the game master says so, and drops
   await page.getByRole('button', { name: 'Save monster' }).click();
   await page.goto('./#/dm/encounters');
   await page.getByRole('button', { name: '+ New' }).click();
+  await encounterStored(page);
   await page.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = page.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('mill shade');
