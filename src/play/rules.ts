@@ -225,13 +225,20 @@ export function shortRest(fields: FieldViews, halfHp = false): RestEdits {
     const hp = readHitPoints(fields);
     const healed = applyHealing(hp, Math.floor((hp.max ?? 0) / 2));
     if (healed.current !== (hp.current ?? maxNow(hp))) {
-      values['HP Current'] = healed.current === hp.max ? '' : String(healed.current);
+      values['HP Current'] = hpText(healed.current, hp.max, hp.raised);
       // Back above 0 hit points: the death saves start over.
       if ((hp.current ?? 1) === 0) untick.push(...tickedDeathSaves(fields));
     }
   }
   return { values, untick };
 }
+
+/**
+ * Hit points as the field takes them: empty at full health, like a fresh MPMB sheet. Not while the "current maximum"
+ * box holds a raise: empty would mean full at the raised maximum then.
+ */
+export const hpText = (n: number, max: number | null, raised: number | null): string =>
+  n === max && raised === null ? '' : String(n);
 
 /** MPMB leaves "used" empty rather than 0. */
 export const usedText = (used: number): string => (used > 0 ? String(used) : '');

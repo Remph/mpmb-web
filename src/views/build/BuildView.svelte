@@ -19,7 +19,7 @@
   import GuideWay from './guide/GuideWay.svelte';
   import ReadyStep from './guide/ReadyStep.svelte';
   import StartingKit from './guide/StartingKit.svelte';
-  import { BACKGROUND_GOLD } from '../../engine/kits.ts';
+  import { withBackgroundGold } from '../../engine/kits.ts';
   import { takenFor } from '../../guide/guide.ts';
   import type { TakenKits } from '../../guide/guide.ts';
   import { setCount } from '../../build/modifiers.ts';
@@ -426,8 +426,7 @@
     if (answer) {
       await pick('Equipment.menu', answer);
     } else {
-      const gold = Number(valueOf(fields, 'Gold Pieces')) || 0;
-      change([{ edit: 'Gold Pieces', text: String(gold + BACKGROUND_GOLD) }]);
+      change([{ edit: 'Gold Pieces', text: withBackgroundGold(valueOf(fields, 'Gold Pieces')) }]);
     }
   }
 
