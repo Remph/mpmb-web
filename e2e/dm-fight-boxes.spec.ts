@@ -13,6 +13,9 @@ async function prepare(page: Page): Promise<void> {
   await page.goto('./#/dm/new');
   await page.getByLabel('Stat block').fill(BLOCK);
   await page.getByRole('button', { name: 'Save monster' }).click();
+  // The editor's own preview has the same heading: only the address tells that it is saved. A tab tapped before that
+  // leaves without opening the monster, and the Monsters tab then shows another one, which can't be deleted.
+  await expect(page).toHaveURL(/#\/dm\/monsters\/own%3A[0-9a-f-]+$/);
   await expect(page.locator('.block').getByRole('heading', { name: 'Mudling' })).toBeVisible();
   await page.getByRole('link', { name: 'Encounters', exact: true }).click();
   await page.getByRole('button', { name: '+ New' }).click();
