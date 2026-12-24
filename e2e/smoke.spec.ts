@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { closeWhatChanged, untilWhatChanged } from './what-changed.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -14,10 +15,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   page.on('pageerror', (error) => errors.push(error.message));
   // MPMB's reminder of what a change affected ("Changes alert") may come after any step: closed, as a
   // player would.
-  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
-  await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
-  });
+  await closeWhatChanged(page);
 
   await page.goto('./');
   // MPMB's condition for this site: the start page says it isn't MPMB's.
@@ -33,10 +31,12 @@ test('a new character gets a class, a species, armour and a weapon, and the play
 
   // Class & level: a fighter, through MPMB's own class field.
   await page.getByRole('button', { name: 'Choose a class' }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^Fighter/ })
-    .click();
+  await untilWhatChanged(page, () =>
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Fighter/ })
+      .click(),
+  );
   await expect(rail.getByRole('button', { name: /Class & level/ })).toContainText('Fighter 1');
   // A step that still waits for picks says so in the trail, and its station is the ring for "open".
   const skillsStep = rail.getByRole('button', { name: /^Skills & languages/ });
@@ -54,7 +54,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   // MPMB asks for the dwarf's two languages (in the app's words); its defaults are fine here.
   const languages = page.getByRole('dialog', { name: 'MPMB asks Pick 2 more languages' });
   await expect(languages.getByRole('textbox', { name: 'Language 1' })).toHaveAttribute('placeholder', /^from Dwarf/);
-  await languages.getByRole('button', { name: 'Pick later' }).click();
+  await untilWhatChanged(page, () => languages.getByRole('button', { name: 'Pick later' }).click());
   await expect(rail.getByRole('button', { name: /Species/ })).toContainText('Dwarf');
 
   // Armour & weapons: chain mail gives AC 16, a longsword gets MPMB's to hit.
@@ -312,10 +312,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
 test('a new wizard chooses spells on the Build screen, and the Spells tab shows them', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
-  await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
-  });
+  await closeWhatChanged(page);
 
   await page.goto('./');
   await page.getByRole('button', { name: 'New character' }).click();

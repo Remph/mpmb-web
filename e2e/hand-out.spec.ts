@@ -3,12 +3,21 @@
 // who got it; an item given to one player goes into their character's sheet and the Lager lists it with them.
 // Made-up names only.
 /* eslint-disable ts-patterns/no-magic-numbers -- rolls the test sets */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Offer } from '../src/offers/protocol.ts';
 import { CODES, device, fightWithLoot, table } from './hand-out-table.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
+
+/** Opens "Hand out" on the only loot row. The window grows when the item's text comes; a click just then would miss. */
+async function openHandOut(page: Page, item: string): Promise<Locator> {
+  await page.getByRole('region', { name: 'Loot pile' }).getByRole('button', { name: 'Hand out' }).click();
+  const window = page.getByRole('dialog', { name: `Loot pile Hand out ${item}` });
+  await expect(window.getByRole('region', { name: 'What it does' })).toBeVisible();
+  return window;
+}
+
 /** Moves the page's clock two minutes on: the time after which a window closed with something owed comes back. */
 async function twoMinutesLater(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -32,8 +41,7 @@ test('the table answers Want, a roll-off decides, the loser hears who got it', a
 
   await fightWithLoot(mara, 'Cloak of Protection');
   const loot = mara.getByRole('region', { name: 'Loot pile' });
-  await loot.getByRole('button', { name: 'Hand out' }).click();
-  const handOut = mara.getByRole('dialog', { name: 'Loot pile Hand out Cloak of Protection' });
+  const handOut = await openHandOut(mara, 'Cloak of Protection');
   await expect(handOut.getByRole('radio', { name: 'Everyone at the table' })).toBeChecked();
   await expect(handOut.getByRole('radio', { name: 'Bram' })).toBeVisible();
   await handOut.getByRole('button', { name: 'Hand out', exact: true }).click();
@@ -106,8 +114,7 @@ test('an item given to one player goes into their character, and the Lager lists
   const mara = await device(browser, service, 'Mara');
   await fightWithLoot(mara, 'Cloak of Protection');
   const loot = mara.getByRole('region', { name: 'Loot pile' });
-  await loot.getByRole('button', { name: 'Hand out' }).click();
-  const handOut = mara.getByRole('dialog', { name: 'Loot pile Hand out Cloak of Protection' });
+  const handOut = await openHandOut(mara, 'Cloak of Protection');
   await handOut.getByRole('radio', { name: 'Bram' }).check();
   await handOut.getByRole('button', { name: 'Hand out', exact: true }).click();
   await expect(loot).toContainText('✓ Bram gets it');
@@ -248,11 +255,8 @@ test('a hand-out taken back leaves the loot row free, also after the service for
   const mara = await device(browser, service, 'Mara');
   await fightWithLoot(mara, 'Cloak of Protection');
   const loot = mara.getByRole('region', { name: 'Loot pile' });
-  await loot.getByRole('button', { name: 'Hand out' }).click();
-  await mara
-    .getByRole('dialog', { name: 'Loot pile Hand out Cloak of Protection' })
-    .getByRole('button', { name: 'Hand out', exact: true })
-    .click();
+  const handOut = await openHandOut(mara, 'Cloak of Protection');
+  await handOut.getByRole('button', { name: 'Hand out', exact: true }).click();
   await loot.getByRole('button', { name: 'Answers' }).click();
   const answers = mara.getByRole('dialog', { name: 'Handed out · answers Cloak of Protection' });
   await answers.getByRole('button', { name: 'Take back' }).click();
@@ -271,8 +275,7 @@ test('an item whose winner left the campaign is back with the game master, who c
   const mara = await device(browser, service, 'Mara');
   await fightWithLoot(mara, 'Wand of Web');
   const loot = mara.getByRole('region', { name: 'Loot pile' });
-  await loot.getByRole('button', { name: 'Hand out' }).click();
-  const handOut = mara.getByRole('dialog', { name: 'Loot pile Hand out Wand of Web' });
+  const handOut = await openHandOut(mara, 'Wand of Web');
   await handOut.getByRole('radio', { name: 'Bram' }).check();
   await handOut.getByRole('button', { name: 'Hand out', exact: true }).click();
   await expect(loot).toContainText('✓ Bram gets it');
@@ -296,8 +299,7 @@ test('a winner who has the item already says so, and the game master can still e
   await fightWithLoot(mara, 'Wand of Web');
   const loot = mara.getByRole('region', { name: 'Loot pile' });
   const give = async () => {
-    await loot.getByRole('button', { name: 'Hand out' }).click();
-    const handOut = mara.getByRole('dialog', { name: 'Loot pile Hand out Wand of Web' });
+    const handOut = await openHandOut(mara, 'Wand of Web');
     await handOut.getByRole('radio', { name: 'Bram' }).check();
     await handOut.getByRole('button', { name: 'Hand out', exact: true }).click();
     await expect(loot).toContainText('✓ Bram gets it');

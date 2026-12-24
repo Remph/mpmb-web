@@ -3,6 +3,7 @@
 // boxes with the number keyboard, which no wheel changes.
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { closeWhatChanged, untilWhatChanged } from './what-changed.ts';
 
 const STARTUP = 120_000;
 /** Two notches of a mouse wheel. */
@@ -17,10 +18,7 @@ async function wheelOver(page: Page, box: Locator): Promise<void> {
 }
 
 test('typed ability scores: the wheel changes nothing, and a score keeps to its limits', async ({ page }) => {
-  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
-  await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
-  });
+  await closeWhatChanged(page);
   await page.goto('./');
   await page.getByRole('button', { name: 'New character' }).click();
   await page
@@ -28,7 +26,8 @@ test('typed ability scores: the wheel changes nothing, and a score keeps to its 
     .getByRole('button', { name: 'Apply' })
     .click({ timeout: STARTUP });
   const rail = page.getByRole('navigation', { name: 'Steps' });
-  await rail.getByRole('button', { name: /Ability scores/ }).click({ timeout: STARTUP });
+  // On a new character the step itself changes something for MPMB.
+  await untilWhatChanged(page, () => rail.getByRole('button', { name: /Ability scores/ }).click({ timeout: STARTUP }));
   await page.getByRole('button', { name: 'Type in', exact: true }).click();
   const strength = page.getByLabel('Base Strength', { exact: true });
   await strength.fill('14');
