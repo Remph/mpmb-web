@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, parseSettings } from './settings.ts';
+import { DEFAULT_SETTINGS, parseSettings, turnsOnFor, withTurnsOn } from './settings.ts';
 
-const NO_TURNS = { on: false, campaign: null, cast: {} };
+const NO_TURNS = { on: false, campaign: null, by: {}, cast: {} };
 const rest = {
   openCampaign: null,
   openPage: null,
@@ -10,6 +10,7 @@ const rest = {
   party: [],
   blocks: 'one',
   rollEach: false,
+  syncCampaigns: {},
   turns: NO_TURNS,
 };
 
@@ -57,7 +58,37 @@ describe('the area settings', () => {
     const stored = JSON.stringify({
       turns: { on: true, campaign: 2, cast: { '2': { Wren: 'Bram', Pip: '' }, '3': { Wren: 4 }, '4': 'x' } },
     });
-    expect(parseSettings(stored).turns).toEqual({ on: true, campaign: 2, cast: { '2': { Wren: 'Bram', Pip: '' } } });
+    expect(parseSettings(stored).turns).toEqual({
+      on: true,
+      campaign: 2,
+      by: { '2': true },
+      cast: { '2': { Wren: 'Bram', Pip: '' } },
+    });
     expect(parseSettings('{"turns":{"on":"yes","campaign":"2","cast":[]}}').turns).toEqual(NO_TURNS);
+  });
+
+  it('keep the answer which campaign on Sync one here is, and drop what isn’t an id', () => {
+    const stored = '{"syncCampaigns":{"camp:1":2,"camp:2":"3","camp:3":1.5}}';
+    expect(parseSettings(stored).syncCampaigns).toEqual({ 'camp:1': 2 });
+    expect(parseSettings('{"syncCampaigns":[4]}').syncCampaigns).toEqual({});
+  });
+});
+
+describe('"Your turn" switched on and off', () => {
+  const none = parseSettings(null).turns;
+
+  it('counts for the campaign it was switched in, and one nobody asked about follows once it is on anywhere', () => {
+    const one = withTurnsOn(none, 1, true);
+    expect([turnsOnFor(one, 1), turnsOnFor(one, 2)]).toEqual([true, true]);
+    const two = withTurnsOn(one, 2, false);
+    expect([turnsOnFor(two, 1), turnsOnFor(two, 2)]).toEqual([true, false]);
+    const off = withTurnsOn(two, 1, false);
+    expect([turnsOnFor(off, 1), turnsOnFor(off, 3)]).toEqual([false, false]);
+  });
+
+  it('stays off for a campaign where it was off before each had its own switch', () => {
+    const old = parseSettings('{"turns":{"on":false,"campaign":1,"cast":{}}}').turns;
+    const now = withTurnsOn(old, 2, true);
+    expect([turnsOnFor(now, 1), turnsOnFor(now, 2)]).toEqual([false, true]);
   });
 });

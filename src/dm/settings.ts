@@ -25,38 +25,62 @@ export interface DmSettings {
   /** Initiative: one roll for each monster instead of one per kind. */
   rollEach: boolean;
   /**
-   * "Your turn" on the players' devices: on or off, for which of the sync service's campaigns, and who plays whom (by
-   * the service's campaign id). Not the campaigns above.
+   * Which of the sync service's campaigns one of the campaigns here is, by the id here, where the game master was asked:
+   * for a campaign that takes no characters from Sync (sync-campaign.ts).
    */
+  syncCampaigns: Record<string, number>;
+  /** "Your turn" on the players' devices, by the service's campaign id. Not the campaigns above. */
   turns: TurnSettings;
 }
 
-interface TurnSettings {
+export interface TurnSettings {
+  /** For a campaign that isn't in `by`: on once it was switched on for any. */
   on: boolean;
+  /** The service's campaign it was set up for last. */
   campaign: number | null;
-  /** Campaign id to party name to player name ('' for nobody). */
+  /** Campaign id to on or off, where the game master said. */
+  by: Record<string, boolean>;
+  /** Campaign id to party name to player name, where the game master picked one (NOBODY: nobody plays it). */
   cast: Record<string, Record<string, string>>;
 }
 
-const NO_TURNS: TurnSettings = { on: false, campaign: null, cast: {} };
+const NO_TURNS: TurnSettings = { on: false, campaign: null, by: {}, cast: {} };
+
+/** Whether "Your turn" goes out for one of the service's campaigns. */
+export const turnsOnFor = (turns: TurnSettings, campaign: number): boolean => turns.by[String(campaign)] ?? turns.on;
+
+/** The settings with "Your turn" switched on or off for one of the service's campaigns; the others stay. */
+export function withTurnsOn(turns: TurnSettings, campaign: number, on: boolean): TurnSettings {
+  const by = { ...turns.by, [String(campaign)]: on };
+  return { ...turns, on: Object.values(by).some(Boolean), campaign, by };
+}
+
+const isObject = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The entries of a stored map whose values pass. */
+const entriesOf = <T>(value: unknown, passes: (one: unknown) => one is T): Record<string, T> =>
+  Object.fromEntries(
+    Object.entries(isObject(value) ? value : {}).filter((entry): entry is [string, T] => passes(entry[1])),
+  );
+
+const isId = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value);
 
 const isTextMap = (value: unknown): value is Record<string, string> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value) &&
-  Object.values(value).every((v) => typeof v === 'string');
+  isObject(value) && Object.values(value).every((v) => typeof v === 'string');
 
 function turnsOf(value: unknown): TurnSettings {
-  if (typeof value !== 'object' || value === null) return NO_TURNS;
+  if (!isObject(value)) return NO_TURNS;
   const record = value as Record<string, unknown>;
-  const cast = typeof record['cast'] === 'object' && record['cast'] !== null ? record['cast'] : {};
+  const on = record['on'] === true;
+  const campaign = isId(record['campaign']) ? record['campaign'] : null;
+  // Stored before each campaign had its own switch: the one there was, was that campaign's.
+  const before = campaign !== null && record['by'] === undefined ? { [String(campaign)]: on } : {};
   return {
-    on: record['on'] === true,
-    campaign:
-      typeof record['campaign'] === 'number' && Number.isSafeInteger(record['campaign']) ? record['campaign'] : null,
-    cast: Object.fromEntries(
-      Object.entries(cast).filter((entry): entry is [string, Record<string, string>] => isTextMap(entry[1])),
-    ),
+    on,
+    campaign,
+    by: { ...before, ...entriesOf(record['by'], (one) => typeof one === 'boolean') },
+    cast: entriesOf(record['cast'], isTextMap),
   };
 }
 
@@ -71,6 +95,7 @@ export const DEFAULT_SETTINGS: DmSettings = {
   party: [],
   blocks: 'one',
   rollEach: false,
+  syncCampaigns: {},
   turns: NO_TURNS,
 };
 
@@ -93,6 +118,7 @@ export function parseSettings(stored: string | null): DmSettings {
       party: names(record['party']),
       blocks: record['blocks'] === 'all' ? 'all' : 'one',
       rollEach: record['rollEach'] === true,
+      syncCampaigns: entriesOf(record['syncCampaigns'], isId),
       turns: turnsOf(record['turns']),
     };
   } catch {
