@@ -156,6 +156,12 @@ export interface LeftLoot extends Loot {
   fight: string;
 }
 
+/** Terrain, by its ids, that came in a round before its count's turn. */
+interface Early {
+  round: number;
+  ids: string[];
+}
+
 export interface Fight {
   id: string;
   encounterId: string | null;
@@ -180,7 +186,7 @@ export interface Fight {
    * Terrain that came in this round already though its count lies ahead again, since the order changed (joining.ts).
    * Missing while there is none.
    */
-  early?: { round: number; ids: string[] };
+  early?: Early;
   /** Earlier steps, newest last; "Back" takes the newest off. */
   history: FightStep[];
 }
@@ -480,6 +486,16 @@ export function nextTurn(fight: Fight): Fight {
 }
 
 /**
+ * What had come early before a step that is undone: without what the step itself brought up, which is to come again, and
+ * nothing any more once its round hasn't begun.
+ */
+function earlyBefore(early: Early, { round }: Fight, step: FightStep): Early | undefined {
+  if (early.round !== round) return early;
+  const ids = step.round === round ? early.ids.filter((id) => !step.came.includes(id)) : [];
+  return ids.length ? { ...early, ids } : undefined;
+}
+
+/**
  * Undoes the last "Next turn": the turn, the round, any conditions that ran out with it (unless the same condition
  * was put on again since), the legendary actions it gave back and the terrain it brought up. Hit points, conditions and
  * uses changed since stay.
@@ -496,8 +512,11 @@ export function previousTurn(fight: Fight): Fight {
       used: spent === undefined ? c.used : { ...c.used, [LEGENDARY]: legendaryUsed(c) + spent },
     };
   };
+  const { early, ...rest } = fight;
+  const stillEarly = early && earlyBefore(early, fight, step);
   return {
-    ...fight,
+    ...rest,
+    ...(stillEarly ? { early: stillEarly } : {}),
     round: step.round,
     turn: step.turn,
     order: fight.order.map(restore),

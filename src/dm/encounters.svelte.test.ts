@@ -196,6 +196,22 @@ describe('the area open in two tabs', () => {
     await vi.waitFor(() => expect(one.fight?.round).toBe(2));
     expect([one.fightFromElsewhere, two.fightFromElsewhere]).toEqual([true, false]);
   });
+
+  it('a fight that ended stays over, whoever changes it a moment later', async () => {
+    const { one, two } = await twoTabs();
+    const fight = startFight('fight:1', one.list[0]!, [], () => undefined);
+    await one.setFight(fight);
+    await vi.waitFor(() => expect(two.fight?.id).toBe('fight:1'));
+    await one.endFight(() => false);
+    await one.setFight({ ...fight, round: 2 });
+    expect(one.fight).toBeNull();
+    await vi.waitFor(() => expect(two.fight).toBeNull());
+    await two.setFight({ ...fight, round: 3 });
+    expect(two.fight).toBeNull();
+    // The next one runs as any.
+    await two.setFight({ ...fight, id: 'fight:2' });
+    await vi.waitFor(() => expect(one.fight?.id).toBe('fight:2'));
+  });
 });
 
 describe('a write that fails', () => {

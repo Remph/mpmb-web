@@ -29,6 +29,11 @@ class DmSettingsState {
     }
   }
 
+  /** The first evening's steps are over for good, also when that was in another tab. */
+  followFirstEvening(): void {
+    if (parseSettings(readStored()).firstEvening === 'done') this.current = { ...this.current, firstEvening: 'done' };
+  }
+
   /** Which of the sync service's campaigns a campaign here is, as the game master answered. */
   answerCampaign(id: string, campaign: number): void {
     this.set(({ syncCampaigns }) => ({ syncCampaigns: { ...syncCampaigns, [id]: campaign } }));

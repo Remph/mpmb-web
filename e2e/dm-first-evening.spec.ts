@@ -2,7 +2,7 @@
 // step's, and the steps go for good after the first fight. Someone who had anything here before never sees them.
 /* eslint-disable ts-patterns/no-magic-numbers -- initiative the test types in */
 import { expect, test, type Page } from '@playwright/test';
-import { begin, press } from './dm-prepare.ts';
+import { begin, encounter, party, press } from './dm-prepare.ts';
 
 const steps = (page: Page) => page.getByRole('region', { name: 'Your first evening as game master' });
 const tile = (page: Page) => page.getByRole('link', { name: /^Game master/ });
@@ -62,6 +62,22 @@ test('someone new is led from the start page to the end of their first fight', a
   await tile(page).click();
   await expect(page.locator('.block').getByRole('heading', { level: 2 })).toBeVisible();
   await expect(page).toHaveURL(/#\/dm$/);
+});
+
+test('the steps go in every open tab once the first fight is over', async ({ context }) => {
+  const notes = await context.newPage();
+  await notes.goto('./#/dm/session');
+  await expect(steps(notes)).toBeVisible();
+  const fight = await context.newPage();
+  await fight.goto('./#/dm/encounters');
+  await encounter(fight, 'Ambush at the mill', 'Wolf');
+  await party(fight, 'Ana');
+  await begin(fight, { Ana: 15, Wolf: 8 });
+  await expect(steps(notes)).toContainText('Your first fight is running.');
+  await press(fight, 'End the fight');
+  await press(fight, 'End it');
+  await expect(notes.getByText('Ana').first()).toBeVisible();
+  await expect(steps(notes)).toHaveCount(0);
 });
 
 test('Back from the first evening leads to the start page, and a reload stays where one is', async ({ page }) => {

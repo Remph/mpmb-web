@@ -143,6 +143,23 @@ describe('terrain when the order changes', () => {
     expect(there.early).toBeUndefined();
   });
 
+  it('comes again after "Back" over the turn that brought it, though the order changed since', () => {
+    const f = withNumber(turns(3, fight({ terrain: [water] })), 'p:Besk', 15);
+    expect(f.early).toEqual({ round: 1, ids: ['water'] });
+    const back = previousTurn(f);
+    expect(back).toMatchObject({ round: 1, reminders: [] });
+    expect(back.early).toBeUndefined();
+    expect(names(back)).toEqual(['Mira', 'Besk', 'Mill Sprite 1', 'Mill Sprite 2']);
+    // Now the end of the round brings it.
+    expect(nextTurn(back)).toMatchObject({ round: 2, turn: 0, reminders: ['water'] });
+  });
+
+  it('is still over for the round after "Back" over a later turn', () => {
+    const passed = withoutReminder(turns(3, fight({ terrain: [water] })), 'water');
+    const later = nextTurn(withNumber(passed, 'p:Besk', 15));
+    expect(previousTurn(later).early).toEqual({ round: 1, ids: ['water'] });
+  });
+
   it('stays as it is when others join or move', () => {
     const passed = withoutReminder(turns(3, fight({ terrain: [water] })), 'water');
     const f = joined(withNumber(passed, 'p:Mira', 2), [player('Tolan', 20), player('Pip', 1)]);

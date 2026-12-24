@@ -270,6 +270,26 @@
   function leaveNumber(key: string) {
     if (numbering === key) numbering = null;
   }
+  /**
+   * With a number being typed, a press on another row leaves the cursor where it is, as on an iPad. Leaving the box moves
+   * its row, and under a mouse button still held down the rows would shift: the click went to nobody or to a neighbour.
+   */
+  function stayInBox(event: MouseEvent) {
+    if (numbering !== null) event.preventDefault();
+  }
+  function changeNumber(key: string) {
+    typing.flush();
+    numbering = key;
+  }
+  /** Tapped in the order. The number being typed counts now, and its box closes. */
+  async function look(key: string, row: HTMLElement) {
+    show(key);
+    if (numbering === null) return;
+    typing.flush();
+    numbering = null;
+    await tick();
+    row.focus({ preventScroll: true });
+  }
 
   /** The fight that someone is being added to: a window left open doesn't add to the next one. */
   let adding: string | null = $state(null);
@@ -400,7 +420,8 @@
                   type="button"
                   class="init"
                   aria-label={fill(d.changeInitiative, { name: c.name, number: c.initiative ?? d.notTyped })}
-                  onclick={() => (numbering = c.key)}
+                  onmousedown={stayInBox}
+                  onclick={() => changeNumber(c.key)}
                 >
                   {c.initiative ?? '–'}
                 </button>
@@ -410,7 +431,8 @@
                 class="row"
                 aria-current={i === fight.turn ? 'step' : undefined}
                 aria-pressed={c.key === shown.key}
-                onclick={() => show(c.key)}
+                onmousedown={stayInBox}
+                onclick={(event) => look(c.key, event.currentTarget)}
               >
                 {@render picture(c)}
                 <span class="who">
