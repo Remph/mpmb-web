@@ -15,16 +15,17 @@
     {#if piece.aloud}
       <blockquote>
         {#if piece.who}<b class="who">{piece.who}</b>{/if}
-        <RichText text={piece.text} gaps />
+        <RichText text={piece.text} gaps links />
       </blockquote>
     {:else}
-      <RichText text={piece.text} gaps />
+      <RichText text={piece.text} gaps links />
     {/if}
   {/each}
 </div>
 
 <style>
   .notes {
+    isolation: isolate;
     line-height: 1.5;
     overflow-wrap: anywhere;
   }

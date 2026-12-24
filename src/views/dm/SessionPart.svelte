@@ -64,7 +64,7 @@
   let choosing = $state(false);
   let deleting = $state(false);
 
-  const MARKS: NoteMark[] = ['bold', 'italic', 'heading', 'aloud', 'speaks'];
+  const MARKS: NoteMark[] = ['bold', 'italic', 'heading', 'aloud', 'speaks', 'link'];
   const own = $derived(encounters.of(campaign.id));
   const planned = $derived(plannedIn(part, own));
   /** The campaign's other encounters, to be planned here too. */

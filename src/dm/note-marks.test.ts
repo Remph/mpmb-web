@@ -16,6 +16,27 @@ function press(mark: NoteMark, marked: string): string {
     : `${after.slice(0, edit.start)}[${after.slice(edit.start, edit.end)}]${after.slice(edit.end)}`;
 }
 
+describe('the link button', () => {
+  /** The text after it, with | for the caret; `press` can't be used, as the link's own brackets are its selection. */
+  const pressed = (text: string, picked: string): string => {
+    const start = text.indexOf(picked);
+    const { from, to, insert, start: caret } = noteEdit('link', text, start, start + picked.length, WORDS);
+    const after = text.slice(0, from) + insert + text.slice(to);
+    return `${after.slice(0, caret)}|${after.slice(caret)}`;
+  };
+
+  it('asks for the address of the picked words, and for the name of a picked address', () => {
+    expect(pressed('Rooms: the chapel ', 'the chapel ')).toBe('Rooms: [the chapel](|) ');
+    expect(pressed('> Fog lies.', '> Fog lies.')).toBe('> [Fog lies.](|)');
+    expect(pressed('https://example.org', 'https://example.org')).toBe('[|](https://example.org)');
+    expect(pressed('', '')).toBe('[|]()');
+  });
+
+  it('leaves several lines as they are', () => {
+    expect(pressed('a\nb', 'a\nb')).toBe('a\nb[|]()');
+  });
+});
+
 describe('the formatting buttons', () => {
   it('put bold and italic around what is picked, and take them off again', () => {
     expect(press('bold', 'The [bell] rings')).toBe('The [#bell#] rings');
@@ -49,6 +70,16 @@ describe('the formatting buttons', () => {
     expect(press('heading', 'a\n|')).toBe('a\n#|#');
     expect(press('heading', '|')).toBe('#|#');
     expect(press('heading', '|\nb')).toBe('#|#\nb');
+  });
+
+  it('leave a web address whole', () => {
+    expect(press('bold', '[see https://example.org/a#b now]')).toBe('[#see https://example.org/a#b now#]');
+    expect(press('bold', '[#see https://example.org/a#b now#]')).toBe('[see https://example.org/a#b now]');
+    expect(press('heading', 'https://example.org/a#b|')).toBe('#https://example.org/a#b#|');
+  });
+
+  it('make a line a heading and back again around an address', () => {
+    expect(press('heading', '#https://example.org/a#b#|')).toBe('https://example.org/a#b|');
   });
 
   it('make lines read aloud and back', () => {

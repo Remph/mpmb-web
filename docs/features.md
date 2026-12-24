@@ -121,7 +121,7 @@ Preparing and running a fight work on one device, without sync.
 **Prepare**
 
 - **Campaigns,** each with its own party and encounters. A one shot is one too.
-- **Session notes** in parts, with lines to read aloud and the encounters you planned there.
+- **Session notes** in parts, with lines to read aloud, links and the encounters you planned there.
 - **Monsters:** the SRD's 331, or your own: typed in, pasted as a stat block or brought over from Foundry VTT. A boss can
   have another stat block for each phase.
 - **Pictures** for everyone and everything: an icon that fits the name, another of the 151, or one of your own.

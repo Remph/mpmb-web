@@ -249,8 +249,9 @@ export const dmTexts = {
     mark_heading: 'Überschrift',
     mark_aloud: 'Vorlesen',
     mark_speaks: 'Jemand spricht',
+    mark_link: 'Link',
     marksHint:
-      '#fett# und *kursiv*. Eine Zeile, die mit > beginnt, ist zum Vorlesen. Die Knöpfe tippen die Zeichen für dich.',
+      '#fett# und *kursiv*. Eine Zeile, die mit > beginnt, ist zum Vorlesen. Eine Webadresse wird ein Link, mit Namen so: [Karte](Adresse). Die Knöpfe tippen die Zeichen für dich.',
     speakerName: 'Name',
     quoteOpen: '„',
     quoteClose: '“',
@@ -793,7 +794,9 @@ export const dmTexts = {
     mark_heading: 'Heading',
     mark_aloud: 'Read aloud',
     mark_speaks: 'Someone speaks',
-    marksHint: '#bold# and *italic*. A line that starts with > is read aloud. The buttons type the marks for you.',
+    mark_link: 'Link',
+    marksHint:
+      '#bold# and *italic*. A line that starts with > is read aloud. A web address becomes a link, with a name like this: [map](address). The buttons type the marks for you.',
     speakerName: 'Name',
     quoteOpen: '"',
     quoteClose: '"',

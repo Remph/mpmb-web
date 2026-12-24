@@ -1,7 +1,9 @@
 // The buttons over a part's notes: what each types for the game master. Plain text in, a replacement out, so the marks
 // have tests (note-marks.test.ts) and the text box does the typing itself, with its own undo.
 
-export type NoteMark = 'bold' | 'italic' | 'heading' | 'aloud' | 'speaks';
+import { cutAddresses, withAddresses } from '../play/links.ts';
+
+export type NoteMark = 'bold' | 'italic' | 'heading' | 'aloud' | 'speaks' | 'link';
 
 /** Replaces the text from `from` to `to` by `insert`, then selects from `start` to `end`. */
 export interface NoteEdit {
@@ -35,10 +37,18 @@ const partsOf = (line: string): [before: string, text: string, after: string] =>
 
 const isAloud = (line: string): boolean => line.trimStart().startsWith('>');
 /** Whether one pair of marks holds the whole text; "#Goal:# cross #the lake#" starts and ends with one too. */
-const isWrapped = (text: string, mark: string): boolean =>
-  text.length > 2 && text.startsWith(mark) && text.endsWith(mark) && !text.slice(1, -1).includes(mark);
-/** The whole text in one pair of marks. Those inside go: the first of them would end what the new one begins. */
-const wrapped = (text: string, mark: string): string => `${mark}${text.replaceAll(mark, '')}${mark}`;
+const isWrapped = (typed: string, mark: string): boolean => {
+  const { text } = cutAddresses(typed);
+  return text.length > 2 && text.startsWith(mark) && text.endsWith(mark) && !text.slice(1, -1).includes(mark);
+};
+/**
+ * The whole text in one pair of marks. Those inside go: the first of them would end what the new one begins. A # in a
+ * web address is no mark and stays.
+ */
+const wrapped = (typed: string, mark: string): string => {
+  const { text, addresses } = cutAddresses(typed);
+  return `${mark}${withAddresses(text.replaceAll(mark, ''), addresses)}${mark}`;
+};
 
 /** Bold or italic around the selection, line by line (a mark ends with its line), or taken off again. */
 function around(text: string, start: number, end: number, mark: string): NoteEdit {
@@ -59,6 +69,19 @@ function around(text: string, start: number, end: number, mark: string): NoteEdi
     })
     .join('\n');
   return { from: start, to: end, insert, start, end: start + insert.length };
+}
+
+/**
+ * A link with a name: the picked words get a place for their address, a picked address a place for its name. A name is
+ * one line long, so with several lines picked an empty link comes after them.
+ */
+function link(text: string, start: number, end: number): NoteEdit {
+  const [before, picked, after] = partsOf(text.slice(start, end));
+  if (picked.includes('\n')) return link(text, end, end);
+  const address = /^(?:https?:\/\/|www\.)\S+$/i.test(picked);
+  const insert = `${before}${address ? `[](${picked})` : `[${picked}]()`}${after}`;
+  const at = start + before.length + (address || !picked ? 1 : picked.length + 3);
+  return { from: start, to: end, insert, start: at, end: at };
 }
 
 /** The whole lines the selection touches. */
@@ -86,6 +109,7 @@ export function noteEdit(
 ): NoteEdit {
   if (mark === 'bold') return around(text, start, end, '#');
   if (mark === 'italic') return around(text, start, end, '*');
+  if (mark === 'link') return link(text, start, end);
 
   const { from, to, lines } = linesAt(text, start, end);
   const empty = lines.every((line) => !partsOf(line)[1]);
