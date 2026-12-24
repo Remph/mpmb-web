@@ -55,6 +55,8 @@ test('an older campaign file says what it replaces, and the monsters here can st
   await page.getByRole('link', { name: 'Change', exact: true }).click();
   await monster(page, '15');
   await go(page, 'Encounters');
+  // The Monsters tab has a file box too: before the encounter shows, the file would go into that one and be lost.
+  await expect(notes).toBeVisible();
 
   await loadFile(page, old);
   const window = page.getByRole('dialog', { name: 'Replace what is here?' });
