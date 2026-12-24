@@ -120,7 +120,7 @@ class EncountersState {
 
   /** Writes what is still the newest of a change. */
   private async keep(entry: Unsaved): Promise<boolean> {
-    const ok = await this.run((store) => store.write(this.newestOf(entry)));
+    const ok = await this.run((store) => store.change(this.newestOf(entry)));
     if (ok) {
       this.pending.delete(entry);
       this.otherTabs.tell();

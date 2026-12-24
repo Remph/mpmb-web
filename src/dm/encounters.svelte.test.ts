@@ -200,7 +200,7 @@ describe('the area open in two tabs', () => {
 
 describe('a write that fails', () => {
   const FAIL = () => Promise.reject(new Error('connection lost'));
-  /** The next writes of campaigns, encounters and sessions fail, so many times. */
+  /** The next writes fail, so many times. */
   const failNext = async (times: number) => {
     const { DmStore: Store } = await import('./store.ts');
     const spy = vi.spyOn(Store.prototype, 'change');
@@ -276,17 +276,15 @@ describe('a write that fails', () => {
 
   it('of the fight is written with the next change, and an ended one stays ended', async () => {
     const encounters = await started();
-    const { DmStore: Store } = await import('./store.ts');
     const fight = startFight('fight:1', other('enc:mill'), []);
-    vi.spyOn(Store.prototype, 'putFight').mockImplementationOnce(FAIL).mockImplementationOnce(FAIL);
+    await failNext(2);
     expect(await encounters.setFight(fight)).toBe(false);
     await encounters.save(other('enc:next'));
     expect(encounters.failed).toBe(false);
     expect((await afterReload()).fight?.id).toBe('fight:1');
 
     const running = await afterReload();
-    const { DmStore: Later } = await import('./store.ts');
-    vi.spyOn(Later.prototype, 'endFight').mockImplementationOnce(FAIL).mockImplementationOnce(FAIL);
+    await failNext(2);
     expect(await running.endFight(() => true)).toBe(false);
     await running.load();
     expect(running.fight).toBeNull();

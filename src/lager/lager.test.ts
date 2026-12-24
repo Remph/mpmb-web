@@ -1064,6 +1064,13 @@ describe('a Lager per campaign', () => {
     expect(store.of).toBe('none');
     other();
     expect(store.of).toBe(road);
+
+    // Two at once, and the newer one goes first: the older one is still there.
+    const older = store.pin(ashfall);
+    store.pin('none')();
+    expect(store.of).toBe(ashfall);
+    older();
+    expect(store.of).toBe(road);
   });
 
   test("what is meant for one campaign's Lager never goes to the one shown by now", async () => {

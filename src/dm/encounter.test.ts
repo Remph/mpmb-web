@@ -557,12 +557,12 @@ describe('terrain in the fight', () => {
 
 describe('gold as people type it', () => {
   it('is the amount, with what they put around and into it', () => {
-    const typed = ['250', ' 250 gp', '1,250', '1.250 GM', '1 250 Goldstücke', "1'250'000 gold"];
-    expect(typed.map(goldFrom)).toEqual([250, 250, 1250, 1250, 1250, 1_250_000]);
+    const typed = ['250', ' 250 gp', '1,250', '1.250 GM', '1 250 Goldstücke', "1'250'000 gold", '250 gold pieces'];
+    expect(typed.map(goldFrom)).toEqual([250, 250, 1250, 1250, 1250, 1_250_000, 250]);
   });
 
   it('is none when it is something else, or could be read two ways', () => {
-    const typed = ['', '0', 'a purse', '3 rubies', '2.5', '12,50', '1,2500', '-4', 'Gold'];
+    const typed = ['', '0', 'a purse', '3 rubies', '2.5', '12,50', '1,2500', '-4', 'Gold', '3 gold rings'];
     expect(typed.flatMap((text) => goldFrom(text) ?? [])).toEqual([]);
   });
 });

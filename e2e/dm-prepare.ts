@@ -1,5 +1,5 @@
 // An encounter up to its first round, for the tests of the game master's fight. Made-up names only.
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const go = (page: Page, place: string) =>
   page.locator('.top').getByRole('link', { name: place, exact: true }).click();
@@ -10,6 +10,8 @@ export async function encounter(page: Page, name: string, ...monsters: string[])
   await go(page, 'Encounters');
   await press(page, '+ New');
   const box = page.getByLabel('Name', { exact: true });
+  // The page of the encounter before stays until the new one is stored, and has a name too: only the new one's is picked.
+  await expect(box).toBeFocused();
   await box.fill(name);
   await box.press('Tab');
   await press(page, '+ Add monsters');

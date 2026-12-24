@@ -589,10 +589,11 @@ export function withLeft(encounter: Encounter, fight: Fight, open: (row: Loot) =
 
 /**
  * Gold pieces as people type them; null when it isn't an amount.
- * Matches "250", "250 gp", "1,250", "1.250 GM", "1 250 Goldstücke"; doesn't match "a purse", "3 rubies", "2.5", "12,50".
- * Try it: https://regex101.com/?flags=iu&regex=%5E%28%5Cd%7B1%2C3%7D%28%3F%3A%5B.%2C%27%E2%80%99%5Cs%5D%5Cd%7B3%7D%29%2B%7C%5Cd%2B%29%5Cs%2A%28%3F%3Ag%7Cgp%7Cgm%7Cgold%5Cp%7BL%7D%2A%29%3F%24&testString=1%2C250+gp
+ * Matches "250", "250 gp", "1,250", "1.250 GM", "1 250 Goldstücke", "250 gold pieces"; doesn't match "a purse",
+ * "3 rubies", "2.5", "12,50".
+ * Try it: https://regex101.com/?flags=iu&regex=%5E%28%5Cd%7B1%2C3%7D%28%3F%3A%5B.%2C%27%E2%80%99%5Cs%5D%5Cd%7B3%7D%29%2B%7C%5Cd%2B%29%5Cs%2A%28%3F%3Ag%7Cgp%7Cgm%7Cgold%5Cp%7BL%7D%2A%28%3F%3A%5Cs%2B%28%3F%3Apieces%3F%7Ccoins%3F%29%29%3F%29%3F%24&testString=1%2C250+gp
  */
-const GOLD = /^(\d{1,3}(?:[.,'’\s]\d{3})+|\d+)\s*(?:g|gp|gm|gold\p{L}*)?$/iu;
+const GOLD = /^(\d{1,3}(?:[.,'’\s]\d{3})+|\d+)\s*(?:g|gp|gm|gold\p{L}*(?:\s+(?:pieces?|coins?))?)?$/iu;
 export function goldFrom(typed: string): number | null {
   const amount = GOLD.exec(typed.trim())?.[1];
   // Without what separates the thousands: read as it stands, "1,250" would be 1.

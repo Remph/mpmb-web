@@ -23,17 +23,14 @@ const SESSIONS = 'sessions';
 const STORES = [MONSTERS, ENCOUNTERS, FIGHTS, CAMPAIGNS, SESSIONS] as const;
 type StoreName = (typeof STORES)[number];
 
-/** A change to campaigns, encounters and sessions that belongs together: written whole or not at all. */
-export interface CampaignChange {
+/** A change to the area that belongs together: written whole or not at all. */
+export interface DmChange {
   campaigns?: readonly DmCampaign[];
   encounters?: readonly Encounter[];
   sessions?: readonly DmSession[];
   /** Ids of what goes. */
   gone?: { campaigns?: readonly string[]; encounters?: readonly string[]; sessions?: readonly string[] };
-}
-
-/** Everything a change to the area can write; the fight (null: it ended) is a transaction of its own. */
-export interface DmChange extends CampaignChange {
+  /** The running fight, in place of the one before; null: it ended. */
   fight?: Fight | null;
 }
 
@@ -168,15 +165,22 @@ export class DmStore {
     return byAge(await this.all<DmCampaign>(CAMPAIGNS));
   }
 
-  /** Writes and deletes campaigns, encounters and sessions, all or none. */
-  async change({ campaigns = [], encounters = [], sessions = [], gone = {} }: CampaignChange): Promise<void> {
-    const tx = this.db.transaction([CAMPAIGNS, ENCOUNTERS, SESSIONS], 'readwrite');
+  /**
+   * Writes and deletes campaigns, encounters, sessions and the fight, all or none: with a transaction of its own, a
+   * fight ended just before the page is closed would run again beside the loot it already left.
+   */
+  async change(change: DmChange): Promise<void> {
+    if (!idsIn(change).length) return;
+    const { campaigns = [], encounters = [], sessions = [], gone = {}, fight } = change;
+    const tx = this.db.transaction([CAMPAIGNS, ENCOUNTERS, SESSIONS, FIGHTS], 'readwrite');
     campaigns.forEach((campaign) => tx.objectStore(CAMPAIGNS).put(campaign));
     encounters.forEach((encounter) => tx.objectStore(ENCOUNTERS).put(encounter));
     sessions.forEach((session) => tx.objectStore(SESSIONS).put(session));
     gone.campaigns?.forEach((id) => tx.objectStore(CAMPAIGNS).delete(id));
     gone.encounters?.forEach((id) => tx.objectStore(ENCOUNTERS).delete(id));
     gone.sessions?.forEach((id) => tx.objectStore(SESSIONS).delete(id));
+    if (fight !== undefined) tx.objectStore(FIGHTS).clear();
+    if (fight) tx.objectStore(FIGHTS).put(fight);
     await committed(tx);
     keepFromNowOn();
   }
@@ -194,28 +198,6 @@ export class DmStore {
   /** The running fight, or null. */
   async fight(): Promise<Fight | null> {
     return (await this.all<Fight>(FIGHTS))[0] ?? null;
-  }
-
-  /** Keeps the running fight; a fight started anew replaces the one before. */
-  async putFight(fight: Fight): Promise<void> {
-    const tx = this.db.transaction(FIGHTS, 'readwrite');
-    const store = tx.objectStore(FIGHTS);
-    store.clear();
-    store.put(fight);
-    await committed(tx);
-    keepFromNowOn();
-  }
-
-  async endFight(): Promise<void> {
-    const tx = this.db.transaction(FIGHTS, 'readwrite');
-    tx.objectStore(FIGHTS).clear();
-    await committed(tx);
-  }
-
-  /** Writes a change, whichever kind it is. */
-  async write({ fight, ...change }: DmChange): Promise<void> {
-    if (idsIn(change).length) await this.change(change);
-    if (fight !== undefined) await (fight ? this.putFight(fight) : this.endFight());
   }
 
   close(): void {

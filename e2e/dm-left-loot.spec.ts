@@ -2,6 +2,7 @@
 // on its way, and goes when the game master clears it. Made-up names only.
 /* eslint-disable ts-patterns/no-magic-numbers -- initiative the test types in */
 import { expect, test, type Page } from '@playwright/test';
+import { applyOps, EMPTY_LAGER } from '../src/lager/lager.ts';
 import { begin, encounter, find, go, party, press } from './dm-prepare.ts';
 import { device, table } from './hand-out-table.ts';
 
@@ -96,4 +97,37 @@ test('a hand-out goes on past the end of the fight, and what is left is handed o
   await expect(rowOf(mara, 'Bell Clapper')).toContainText('✓ Bram gets it');
   await press(mara, 'Clear the pile');
   await expect(pile(mara)).toHaveCount(0);
+});
+
+test('two fights left loot: with one pile cleared, the other still goes to the Lager', async ({ browser }) => {
+  const service = table();
+  const [ashfall] = service.campaigns;
+  const magic = { op: 'addGroup', id: 'magic', name: 'Magic items', kind: 'place' } as const;
+  ashfall!.lager = applyOps(EMPTY_LAGER, [magic], 'Mara', Date.now());
+  const mara = await device(browser, service, 'Mara');
+  await mara.goto('./#/dm/encounters');
+  await encounter(mara, 'The mill', 'Wolf');
+  await party(mara, 'Ysolde');
+  await find(mara, 'Silver key');
+  await begin(mara, { Ysolde: 20, Wolf: 5 });
+  await endFight(mara);
+  await encounter(mara, 'The bridge', 'Wolf');
+  await find(mara, 'Bell Clapper');
+  await begin(mara, { Ysolde: 20, Wolf: 5 });
+  await endFight(mara);
+
+  const bridge = pile(mara).filter({ hasText: 'The bridge' });
+  const mill = pile(mara).filter({ hasText: 'The mill' });
+  await expect(pile(mara)).toHaveCount(2);
+  // Whichever pile goes, the first or the last on the page, says nothing about the other's Lager.
+  await expect(pile(mara).last()).toContainText('The mill');
+  await press(mill, 'Clear the pile');
+  await press(mill, 'Clear the pile');
+  await expect(mill).toHaveCount(0);
+  // The page reads the Lager it means by then with the clock's next question.
+  await mara.waitForResponse('**/news*');
+  await mara.waitForResponse('**/news*');
+  await press(bridge, 'To the Lager');
+  await expect(bridge).toContainText('✓ In Ashfall’s Lager');
+  expect(service.lagerOf(ashfall!.id).items.map((item) => item.name)).toEqual(['Bell Clapper']);
 });

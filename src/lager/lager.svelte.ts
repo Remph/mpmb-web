@@ -91,8 +91,8 @@ export class LagerStore {
   private changes = 0;
   /** The campaign the Lager above belongs to: another one starts over (its version means nothing for this one). */
   private shown: LagerCampaign = null;
-  /** Where the page says whose Lager it means (pin); null while the open character says it. */
-  private pinned: { campaign: LagerCampaign } | null = $state.raw(null);
+  /** Where the page says whose Lager it means (pin), the newest last; none while the open character says it. */
+  private pins: readonly { campaign: LagerCampaign }[] = $state.raw([]);
   private readonly storage: KeyValues | null;
   private readonly retryMs: number;
   private readonly news: NewsFeed;
@@ -123,18 +123,20 @@ export class LagerStore {
 
   /** The campaign the Lager shows now. */
   get of(): LagerCampaign {
-    return this.pinned ? this.pinned.campaign : this.characters();
+    const pinned = this.pins.at(-1);
+    return pinned ? pinned.campaign : this.characters();
   }
 
   /**
    * Shows this campaign's Lager whatever the open character plays in, until the function returned is called: the game
-   * master's fight has a campaign of its own.
+   * master's fight has a campaign of its own. Several loot piles can stand on one page, each with its pin: one that goes
+   * leaves the others theirs.
    */
   pin(campaign: LagerCampaign): () => void {
     const pin = { campaign };
-    this.pinned = pin;
+    this.pins = [...this.pins, pin];
     return () => {
-      if (this.pinned === pin) this.pinned = null;
+      this.pins = this.pins.filter((other) => other !== pin);
     };
   }
 
