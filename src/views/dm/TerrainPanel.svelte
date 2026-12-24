@@ -60,6 +60,7 @@
               {@attach savesTyped(
                 () => row.name,
                 (text) => set(row.id, { name: text.trim() || d.newTerrain }),
+                true,
               )}
             />
           </label>
@@ -111,6 +112,7 @@
               {@attach savesTyped(
                 () => row.text,
                 (text) => set(row.id, { text }),
+                true,
               )}></textarea>
           </label>
         </li>

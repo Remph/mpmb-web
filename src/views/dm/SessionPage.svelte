@@ -272,6 +272,7 @@
                 {@attach savesTyped(
                   () => encounters.campaigns.find((c) => c.id === campaignId)?.name ?? '',
                   (text) => void encounters.changeCampaign(campaignId, (now) => ({ ...now, name: text.trim() })),
+                  true,
                 )}
               />
             </label>
@@ -286,6 +287,7 @@
                   {@attach savesTyped(
                     () => encounters.sessions.find((s) => s.id === id)?.title ?? '',
                     (text) => void encounters.changeSession(id, (now) => ({ ...now, title: text.trim() })),
+                    true,
                   )}
                 />
               </label>

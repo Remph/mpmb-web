@@ -97,6 +97,47 @@ test('each turn of the fight shows on the device of whoever plays it, and goes w
   expect(service.turns.turns).toEqual([]);
 });
 
+test('a fight run from two tabs: the players see its last turn, whichever tab it came from', async ({ browser }) => {
+  const service = new FakeSync();
+  Object.entries(CODES).forEach(([name, code]) => service.addPlayer(name, code));
+  service.addCampaign('Ashfall', 'Mara', ['Bram', 'Cora']);
+  const mara = await device(browser, service, 'Mara');
+  await mara.goto('./#/dm/encounters');
+  await mara.evaluate(
+    `localStorage.setItem('mpmb-web.dm', JSON.stringify({ turns: { on: true, campaign: 1, cast: { 1: { Wren: 'Bram' } } } }))`,
+  );
+  await mara.reload();
+  await startFight(mara);
+  const turn = () => service.turns.turns[0]?.nowName ?? 'none';
+  const onTurn = (page: Page) => page.locator('.order [aria-current]');
+  await expect.poll(turn).toBe('Wren');
+
+  const second = await mara.context().newPage();
+  await second.goto('./#/dm/fight');
+  await second.getByRole('button', { name: /^Next turn/ }).click();
+  await expect.poll(turn).toBe('Goblin Warrior');
+  // Back to the turn this tab sent last: the service has the other tab's by now.
+  await expect(onTurn(mara)).toContainText('Goblin Warrior');
+  await mara.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect.poll(turn).toBe('Wren');
+
+  // The second tab ends this fight and the next one, while the first shows something else.
+  const end = async () => {
+    await expect(onTurn(second)).toContainText('Wren');
+    await second.getByRole('button', { name: 'End the fight' }).click();
+    await second.getByRole('button', { name: 'End it' }).click();
+    await expect.poll(turn).toBe('none');
+  };
+  await mara.getByRole('link', { name: 'Monsters', exact: true }).click();
+  await end();
+  await mara.bringToFront();
+  await startFight(mara);
+  await expect.poll(turn).toBe('Wren');
+  await mara.getByRole('link', { name: 'Monsters', exact: true }).click();
+  await end();
+  await mara.context().close();
+});
+
 test('a turn sent while the service is away arrives once it is back, the bar stays off paper and goes with the code', async ({
   browser,
 }) => {

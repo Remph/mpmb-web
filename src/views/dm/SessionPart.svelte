@@ -137,6 +137,7 @@
           {@attach savesTyped(
             () => part.title,
             (text) => void change((now) => ({ ...now, title: text.trim() || d.newPart })),
+            true,
           )}
         />
       </label>
@@ -169,6 +170,7 @@
       {@attach savesTyped(
         () => part.text,
         (text) => void change((now) => ({ ...now, text })),
+        true,
       )}></textarea>
     <p class="hint">{d.marksHint}</p>
   {:else if part.text.trim()}

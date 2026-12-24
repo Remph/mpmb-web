@@ -112,6 +112,35 @@ describe('TurnStore sending', () => {
     expect(store.sent).toBe('sent');
   });
 
+  it('sends a turn again after another tab sent one, also when this one was still on its way', async () => {
+    const { api, calls, release } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    void store.send(1, turn(1));
+    await release();
+    store.forget();
+    // "Back", here, to the turn sent last from here.
+    void store.send(1, turn(1));
+    store.forget();
+    await release();
+    void store.send(1, turn(1));
+    await release();
+    expect(calls).toEqual(['send 1 1', 'send 1 1', 'send 1 1']);
+    expect(store.sent).toBe('sent');
+  });
+
+  it('doesn’t send an old turn that waited for the service once another tab sent a newer one', async () => {
+    const { api, calls, release, fail } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    fail(true);
+    void store.send(1, turn(1));
+    await release();
+    store.forget();
+    expect(store.sent).toBeNull();
+    fail(false);
+    await store.refresh();
+    expect(calls).toEqual(['send 1 1']);
+  });
+
   it('isn’t held up by a campaign that refuses, and says so', async () => {
     const { api, calls, release, refused } = slowApi();
     const store = new TurnStore(api, () => 'Mara');

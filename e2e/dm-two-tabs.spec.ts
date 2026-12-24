@@ -41,6 +41,29 @@ test('two tabs change the same encounter, and both changes stay', async ({ conte
   await expect(first.locator('.stepper b')).toHaveText('2');
 });
 
+test('a text written further in one tab isn’t lost to the older one still open under the other’s cursor', async ({
+  context,
+}) => {
+  const { first, second } = await twoTabs(context);
+  const notes = second.getByLabel('Notes');
+  await notes.pressSequentially('The wolf is tame.');
+  // Saved by itself, the cursor still in the box.
+  await expect(first.getByLabel('Notes')).toHaveValue('The wolf is tame.');
+  // Typed by script too: fill() takes the focus, and with it the cursor out of the second tab.
+  await first.getByLabel('Notes').evaluate(
+    (box: { value: string; dispatchEvent: (event: unknown) => void }, [text, type]: [string, string]) => {
+      box.value = text;
+      box.dispatchEvent(new (globalThis as unknown as { Event: new (type: string) => unknown }).Event(type));
+    },
+    ['The wolf is tame. Its name is Ash.', 'input'] as [string, string],
+  );
+  await expect(notes).toHaveValue('The wolf is tame. Its name is Ash.');
+  await notes.press('End');
+  await notes.press('Tab');
+  await first.reload();
+  await expect(first.getByLabel('Notes')).toHaveValue('The wolf is tame. Its name is Ash.');
+});
+
 test('a fight goes on in either tab', async ({ context }) => {
   const { first, second } = await twoTabs(context);
   await first.getByRole('button', { name: 'Start the fight' }).click();

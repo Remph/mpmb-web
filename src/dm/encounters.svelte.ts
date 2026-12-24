@@ -51,6 +51,8 @@ class EncountersState {
    * older turn could arrive after a newer one.
    */
   fightFromElsewhere = false;
+  /** Counts the changes to the fight that came from another tab. */
+  fightsElsewhere = $state(0);
   /** Counts the changes made here (not shown anywhere, so not state). */
   private changes = 0;
   /** Every change the database doesn't hold yet: the unsaved ones, and those on their way there. */
@@ -203,7 +205,10 @@ class EncountersState {
       this.list = over.list.sort((a, b) => b.changed.localeCompare(a.changed));
       this.sessions = over.sessions;
       const now = over.fight && fightOf(over.fight, this.campaignOf(over.fight));
-      if (told && JSON.stringify(now) !== JSON.stringify(this.fight)) this.fightFromElsewhere = true;
+      if (told && JSON.stringify(now) !== JSON.stringify(this.fight)) {
+        this.fightFromElsewhere = true;
+        this.fightsElsewhere += 1;
+      }
       this.fight = now;
     });
     this.unread = !read;

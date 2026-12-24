@@ -83,14 +83,23 @@ export const typing = new Typing();
  *
  * While the player is in the box, what comes back from a save doesn't touch it: a stored text that differs (trimmed,
  * say) would swallow the space before the next word and move the caret to the end.
+ *
+ * `shared`: the text can also change in another tab while the player is in the box, and a save here shows in `stored`
+ * at once. With nothing left to save, such a newer text comes into the box: the old one would go on showing over it, and
+ * be saved over it on leaving the box. Not for MPMB's fields: the engine's answer to the player's own text (a height in
+ * other units) would look like one.
  */
-export function typedBox(box: Box, stored: () => string, save: (text: string) => void) {
+export function typedBox(box: Box, stored: () => string, save: (text: string) => void, shared = false) {
   /** From the first key until the player leaves the box. */
   let typed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** What the last save here made of a `shared` text; undefined before one. */
+  let own: string | undefined;
+  let removed = false;
 
   const show = (): void => {
     const text = stored();
+    if (own !== undefined && text !== own && !typing.has(box)) typed = false;
     // Writing the same text again would still move the caret.
     if (!typed && box.value !== text) box.value = text;
   };
@@ -98,6 +107,8 @@ export function typedBox(box: Box, stored: () => string, save: (text: string) =>
     clearTimeout(timer);
     typing.drop(box);
     save(box.value);
+    // Not once the box is gone: what it belonged to may be gone too.
+    if (shared && !removed) own = stored();
   };
   const onInput = (): void => {
     typed = true;
@@ -105,7 +116,6 @@ export function typedBox(box: Box, stored: () => string, save: (text: string) =>
     timer = setTimeout(saveNow, TYPED_SAVE_MS);
     typing.add(box, saveNow);
   };
-  let removed = false;
   const left = (): void => {
     if (removed) return;
     saveNow();
@@ -138,11 +148,11 @@ export function typedBox(box: Box, stored: () => string, save: (text: string) =>
 
 /**
  * For a text box, in place of its `value` and `onchange`: shows `stored`, and gives `save` the text a moment after the
- * last key, when the player leaves the box, and when the box goes away.
+ * last key, when the player leaves the box, and when the box goes away. `shared`: typedBox above.
  */
-export function savesTyped(stored: () => string, save: (text: string) => void): Attachment<Box> {
+export function savesTyped(stored: () => string, save: (text: string) => void, shared = false): Attachment<Box> {
   return (box) => {
-    const { show, remove } = typedBox(box, stored, save);
+    const { show, remove } = typedBox(box, stored, save, shared);
     $effect(show);
     return remove;
   };
