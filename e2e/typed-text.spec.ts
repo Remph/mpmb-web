@@ -2,6 +2,7 @@
 // everything typed since the last tap outside it, while the top bar said "Saved".
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { encounterStored } from './dm-prepare.ts';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 const STARTUP = 120_000;
@@ -135,6 +136,8 @@ test("a name typed in Build and the browser's Back: the character has it", async
 test("an encounter's name and notes are saved while the game master types", async ({ page }) => {
   await page.goto('./#/dm/encounters');
   await page.getByRole('button', { name: '+ New' }).click();
+  // Its own address first: Back goes to the list, not out of the app.
+  await encounterStored(page);
   await page.getByLabel('Name', { exact: true }).fill('Ambush at the ford ');
   await page.getByLabel('Notes', { exact: true }).fill('Two archers in the trees');
   // The list beside it shows the name once it is stored; the box keeps the space for the next word.

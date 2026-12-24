@@ -7,7 +7,8 @@ export const press = (scope: Page | Locator, name: string) => scope.getByRole('b
 
 /**
  * After "+ New": the first encounter shows before it is stored, and its address comes only then. A fight begun before
- * that isn't opened (the page counts as left), and a window opened before it closes with the page.
+ * that isn't opened (the page counts as left). With an encounter there already, that one stays drawn for a moment even
+ * after the address: then wait for something only the new one has too, as `encounter` does.
  */
 export const encounterStored = (page: Page) => expect(page).toHaveURL(/#\/dm\/encounters\/enc%3A[0-9a-f-]+$/);
 

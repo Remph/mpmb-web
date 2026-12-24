@@ -28,6 +28,7 @@ test('NPCs fight along or are escorted, and the loot goes to the Lager', async (
 
   await page.goto('./#/dm/encounters');
   await page.getByRole('button', { name: '+ New' }).click();
+  await encounterStored(page);
   await page.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = page.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('goblin warrior');

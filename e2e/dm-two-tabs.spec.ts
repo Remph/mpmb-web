@@ -1,12 +1,14 @@
 // The game master's area open in two tabs of one browser, the notes in one and the fight in the other: what is changed
 // in one shows in the other, and neither writes its old copy over the other's change.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { encounterStored } from './dm-prepare.ts';
 
 /** An encounter with a wolf, opened in two tabs. */
 async function twoTabs(context: BrowserContext): Promise<{ first: Page; second: Page }> {
   const first = await context.newPage();
   await first.goto('./#/dm/encounters');
   await first.getByRole('button', { name: '+ New' }).click();
+  await encounterStored(first);
   await first.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = first.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('wolf');

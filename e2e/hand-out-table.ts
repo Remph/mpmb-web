@@ -2,6 +2,7 @@
 // something in its loot pile. Made-up names only.
 import { expect, type Browser, type Page } from '@playwright/test';
 import { FakeSync } from '../test/fake-sync.ts';
+import { encounterStored } from './dm-prepare.ts';
 import { routeSync } from './fake-service.ts';
 import { NO_GUIDE } from './no-guide.ts';
 
@@ -34,6 +35,7 @@ export async function device(browser: Browser, service: FakeSync, name: keyof ty
 export async function encounterWithGoblin(page: Page): Promise<void> {
   await page.goto('./#/dm/encounters');
   await page.getByRole('button', { name: '+ New' }).click();
+  await encounterStored(page);
   await page.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = page.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('goblin warrior');

@@ -3,6 +3,7 @@
 // Chrome says it when the character is closed already. Each is kept now, once, on the character it was typed on.
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { encounterStored } from './dm-prepare.ts';
 import { CURRENT_SHEET, currentCharacter } from './reference.ts';
 
 const STARTUP = 120_000;
@@ -224,10 +225,16 @@ test('typed on one character, it stays off the other one opened next', async ({ 
   await inventory(page);
   await typeInto(page, gold(page), '77');
   // Straight to the other one, as the browser's Forward or a bookmark goes.
+  // The one left is still drawn for a moment, on its Inventory tab; the one opened starts on another tab.
+  const tab = page.getByRole('tab', { name: 'Inventory' });
+  const opened = () => expect(tab).toHaveAttribute('aria-selected', 'false');
   await go(page, '#/character/Other');
-  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await opened();
+  await tab.click();
   await expect(gold(page)).toHaveValue('25');
-  await inventory(page);
+  await go(page, PLAY);
+  await opened();
+  await tab.click();
   await expect(gold(page)).toHaveValue('77');
 });
 
@@ -269,6 +276,7 @@ test("the DM view's numbers typed right before Back are kept", async ({ page }) 
   const errors = pageErrors(page);
   await page.goto('./#/dm/encounters');
   await page.getByRole('button', { name: '+ New' }).click();
+  await encounterStored(page);
   await page.getByRole('button', { name: '+ Add treasure' }).click();
   await page.getByRole('button', { name: '+ Add terrain' }).click();
   const terrain = page.locator('section[aria-labelledby="enc-terrain"] li');

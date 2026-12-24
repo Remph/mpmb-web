@@ -2,7 +2,7 @@
 // deleted, coins are one number, and the windows that pick things keep their size. Made-up names only.
 /* eslint-disable ts-patterns/no-magic-numbers -- the gold the test types in */
 import { expect, test, type Page } from '@playwright/test';
-import { begin, encounter, go, party, press } from './dm-prepare.ts';
+import { begin, encounter, encounterStored, go, party, press } from './dm-prepare.ts';
 
 const treasure = (page: Page) => page.locator('.treasure > li');
 const terrain = (page: Page) => page.getByRole('region', { name: 'Terrain' });
@@ -118,6 +118,7 @@ test('the windows that pick monsters and items keep their size', async ({ page }
 test('a part of a session takes a second encounter, and tells the unnamed ones apart', async ({ page }) => {
   await page.goto('./#/dm/encounters');
   await press(page, '+ New');
+  await encounterStored(page);
   await press(page, '+ Add monsters');
   const picker = page.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('Wolf');
