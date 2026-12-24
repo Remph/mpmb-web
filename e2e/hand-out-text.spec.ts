@@ -121,6 +121,32 @@ test('a script with a mistake is named, taken out again, and hand-outs work with
   await expect(window).toContainText('No add-on scripts yet.');
 });
 
+test('an item without a proper name in a script leaves the list and the hand-out window usable', async ({
+  browser,
+}) => {
+  const service = table();
+  const mara = await device(browser, service, 'Mara');
+  await encounterWithGoblin(mara);
+  await mara.getByRole('button', { name: 'Add-on scripts' }).click();
+  const scripts = mara.getByRole('dialog', { name: 'Add-on scripts' });
+  const item = (key: string, name: string) =>
+    `MagicItemsList[${JSON.stringify(key)}] = { name: ${name}, source: [["HB", 0]], type: "Wondrous Item", description: "x" };`;
+  await scripts.locator('input[type=file]').setInputFiles({
+    name: 'odd.js',
+    mimeType: 'text/javascript',
+    buffer: Buffer.from(`${item('odd one', '5')}\n${item('bell of testing', '"Bell of Testing"')}`),
+  });
+  await expect(scripts).toContainText('Bell of Testing', { timeout: READING });
+  await scripts.getByRole('button', { name: 'Close' }).click();
+  await mara.getByRole('button', { name: '+ From the list' }).click();
+  const list = mara.getByRole('dialog', { name: 'Choose a magic item' });
+  await expect(list).toContainText('Cloak of Protection');
+  await list.getByRole('button', { name: /^Bell of Testing/ }).click();
+  await startFight(mara);
+  await mara.getByRole('region', { name: 'Loot pile' }).getByRole('button', { name: 'Hand out' }).click();
+  await expect(mara.getByRole('dialog', { name: 'Loot pile Hand out Bell of Testing' })).toContainText('Wondrous Item');
+});
+
 test('a hand-out that still waits for a script that never ends is not sent once its window is closed', async ({
   browser,
 }) => {
