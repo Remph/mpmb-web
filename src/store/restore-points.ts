@@ -28,6 +28,15 @@ export function pointNeeded(meta: Pick<CharacterMeta, 'updated'>, newest: Restor
   return newest?.meta.updated !== meta.updated;
 }
 
+/**
+ * The time a new point goes under: now, but always later than the newest point there is. Points are stored by their
+ * time, so two taken in the same millisecond (a PDF replaces a character that is opened at once) would leave only the
+ * second one, and after the device's clock was set back a new point would count as the oldest and go first.
+ */
+export function pointTime(now: Date, newest: Pick<RestorePoint, 'at'> | undefined): string {
+  return new Date(newest ? Math.max(now.getTime(), Date.parse(newest.at) + 1) : now).toISOString();
+}
+
 /** The points beyond the newest KEEP_POINTS, which go; `points` in any order. */
 export function surplus<T extends Pick<RestorePoint, 'at'>>(points: T[], keep = KEEP_POINTS): T[] {
   return [...points].sort((a, b) => b.at.localeCompare(a.at)).slice(keep);
