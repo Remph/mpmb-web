@@ -18,7 +18,7 @@
 </script>
 
 <div class="tabrow">
-  <div class="tabs" role="tablist" use:tabInk={{ inset: 0.5 }}>
+  <div class="tabs" role="tablist" {@attach tabInk({ inset: 0.5 })}>
     {#each tabs as [key, label] (key)}
       <button
         type="button"

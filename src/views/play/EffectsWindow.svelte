@@ -134,7 +134,7 @@
   <div class="part">
     <span class="label" id={`${key}-${effect.id}`}>{label}</span>
     <!-- Against the character the colours swap, as in the AC tile's window: enemies with disadvantage is good. -->
-    <div class="choices" class:against={key === 'against'} role="group" aria-labelledby={`${key}-${effect.id}`}>
+    <div class={['choices', { against: key === 'against' }]} role="group" aria-labelledby={`${key}-${effect.id}`}>
       {#each MARKS as mark (mark.edge)}
         <button
           type="button"
@@ -150,7 +150,7 @@
 {/snippet}
 
 {#snippet more(effect: Effect)}
-  {@const count = moreChanges(effect)}
+  {const count = $derived(moreChanges(effect))}
   <details class="fold">
     <summary>{count ? fill(t.effectMoreSet, { count: String(count) }) : t.effectMore}</summary>
     <div class="more">
@@ -194,8 +194,8 @@
       </div>
     </details>
     {#each list as effect, i (effect.id)}
-      {@const on = effectOn(effect)}
-      {@const rows = weaponRows(fields, effect.weaponAbility)}
+      {const on = $derived(effectOn(effect))}
+      {const rows = $derived(weaponRows(fields, effect.weaponAbility))}
       <fieldset class="effect" disabled={on}>
         <legend class="sr">{effect.name || t.addEffect}</legend>
         <label class="name">

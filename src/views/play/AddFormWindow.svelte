@@ -85,11 +85,10 @@
       <h3>{group.title}</h3>
       <div class="beasts">
         {#each group.beasts as beast (beast.name)}
-          {@const ticked = isKnown(beast)}
+          {const ticked = $derived(isKnown(beast))}
           <button
             type="button"
-            class="beast"
-            class:known={ticked}
+            class={['beast', { known: ticked }]}
             aria-pressed={ticked}
             disabled={disabled || ticked || adding !== null}
             aria-busy={adding === beast.name}

@@ -37,17 +37,17 @@
           <td class="num">{a.modifier}</td>
           <td class="num">
             {#if bonusOf(a.save) === null}
-              <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
+              <span class={['prof', { no: !a.saveProficient }]} title={a.saveProficient ? t.proficient : undefined}
               ></span>{a.save}
             {:else}
-              {@const title = fill(t.saveTitle, { ability: t[`ability${a.key}`] })}
+              {const title = $derived(fill(t.saveTitle, { ability: t[`ability${a.key}`] }))}
               <button
                 type="button"
                 class="boxed roll"
                 aria-label={fill(t.diceRollLabel, { title, bonus: a.save })}
                 onclick={(ev) => roll(title, a.save, ev.currentTarget)}
               >
-                <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
+                <span class={['prof', { no: !a.saveProficient }]} title={a.saveProficient ? t.proficient : undefined}
                 ></span>{a.save}
               </button>
             {/if}
@@ -62,7 +62,7 @@
   <h2 id="companion-skills-title">{t.skills}</h2>
   <ul class="skills">
     {#each companion.skills as s (s.key)}
-      {@const name = t[`skill${s.key}`]}
+      {const name = $derived(t[`skill${s.key}`])}
       <li>
         <button
           type="button"
@@ -72,7 +72,7 @@
           onclick={(ev) => roll(name, s.bonus, ev.currentTarget)}
         >
           <span>
-            <span class="prof" class:no={s.mark === 'nothing'} class:exp={s.mark === 'expertise'}></span>{name}
+            <span class={['prof', { no: s.mark === 'nothing', exp: s.mark === 'expertise' }]}></span>{name}
           </span>
           <b>{s.bonus}</b>
         </button>

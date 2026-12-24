@@ -235,7 +235,7 @@
 <svelte:document onvisibilitychange={refresh} />
 
 <div class="files">
-  <button type="button" class:primary={due} disabled={empty} onclick={save}>{d.saveFile}</button>
+  <button type="button" class={{ primary: due }} disabled={empty} onclick={save}>{d.saveFile}</button>
   <button type="button" onclick={() => input?.click()}>{d.loadFile}</button>
   <input
     bind:this={input}

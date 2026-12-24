@@ -66,7 +66,7 @@
 <Modal title={t.openFileTitle} onescape={() => answer(null)} closeLabel={t.close}>
   <p>{t.openFileMessage}</p>
   <!-- Any file type: MPMB reads scripts without the .js ending too, and checks the content itself. -->
-  <label class="drop" class:over ondragover={dragOver} ondragleave={() => (over = false)} ondrop={dropped}>
+  <label class={['drop', { over }]} ondragover={dragOver} ondragleave={() => (over = false)} ondrop={dropped}>
     <input type="file" disabled={reading} onchange={picked} />
     <b>{reading ? t.openFileReading : t.openFileChoose}</b>
     <small>{t.openFileDrop}</small>

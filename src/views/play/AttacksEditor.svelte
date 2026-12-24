@@ -116,8 +116,8 @@
 <p class="hint">{t.attackEditHint}</p>
 <ol class="rows" bind:this={list}>
   {#each attacks as attack, i (attack.row)}
-    {@const hitProblem = problems[`${attack.row}-hit`] ?? null}
-    {@const damageProblem = problems[`${attack.row}-damage`] ?? null}
+    {const hitProblem = $derived(problems[`${attack.row}-hit`] ?? null)}
+    {const damageProblem = $derived(problems[`${attack.row}-damage`] ?? null)}
     <li class="row" data-row={attack.row}>
       <div class="arrows">
         <button

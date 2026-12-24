@@ -109,7 +109,7 @@
   closeLabel={t.close}
 >
   <!-- MPMB's texts are English; the windows the app words itself are in the player's language. -->
-  <div class="dialog" lang={framed.kind === 'frame' ? 'en' : undefined} aria-busy={!waiting} use:alignTables>
+  <div class="dialog" lang={framed.kind === 'frame' ? 'en' : undefined} aria-busy={!waiting} {@attach alignTables}>
     {#each framed.elements as element, i (i)}
       <DialogItem {element} state={input} {view} {radioGroups} {t} {set} {onevent} {onclose} skip={closer} />
     {/each}

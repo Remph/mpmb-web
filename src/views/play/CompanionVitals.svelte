@@ -78,7 +78,9 @@
   {#if subtitle}<p class="muted">{subtitle}</p>{/if}
   {#if companion.alignment}<p class="muted">{companion.alignment}</p>{/if}
   {#if empty}<p>{t.companionEmpty}</p>{/if}
-  <button type="button" class="options" class:primary={empty} {disabled} onclick={options}>{t.companionOptions}</button>
+  <button type="button" class={['options', { primary: empty }]} {disabled} onclick={options}>
+    {t.companionOptions}
+  </button>
 </section>
 
 {#if gone !== null}
@@ -107,7 +109,7 @@
 {/if}
 
 {#if tiles.length}
-  <div class="tiles" class:dim={gone !== null}>
+  <div class={['tiles', { dim: gone !== null }]}>
     {#each tiles as tile (tile.label)}
       <div class="tile stat" style:--stat={statColor(tile.kind)} style:--stat-soft={statSoft(tile.kind)}>
         <span class="k">{tile.label}</span><span class="v">{tile.value}</span>
@@ -117,9 +119,7 @@
 {/if}
 {#each lines as line (line.label)}
   <div
-    class="tile line"
-    class:dim={gone !== null}
-    class:stat={line.kind !== null}
+    class={['tile line', { dim: gone !== null, stat: line.kind !== null }]}
     style:--stat={line.kind && statColor(line.kind)}
     style:--stat-soft={line.kind && statSoft(line.kind)}
   >

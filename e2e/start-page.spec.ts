@@ -2,7 +2,8 @@
 // "•••" window, and the spot in a portrait that the player picks on the Profile tab.
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { restore } from './restore.ts';
 
 /** Loading MPMB's scripts on a sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -36,34 +37,21 @@ async function lineUp(page: Page, last = 'Wren'): Promise<void> {
     updated: string,
     more: { color?: string; portrait?: { src: string; thumb: string } },
   ) => ({
-    meta: {
-      id,
-      name,
-      classes: 'Paladin (Oath of Devotion) 8, Warlock 2',
-      species: 'Dragonborn (Chromatic, Lightning)',
-      addOns: { files: [], manual: false },
-      created: updated,
-      updated,
-      ...(more.color ? { color: more.color } : {}),
-      ...(more.portrait ? { portrait: more.portrait.thumb } : {}),
-    },
+    id,
+    name,
+    classes: 'Paladin (Oath of Devotion) 8, Warlock 2',
+    species: 'Dragonborn (Chromatic, Lightning)',
+    created: updated,
+    updated,
+    ...(more.color ? { color: more.color } : {}),
+    ...(more.portrait ? { portrait: more.portrait.thumb } : {}),
     data: { ...data, ...(more.portrait ? { images: { portrait: more.portrait } } : {}) },
   });
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: DAY,
-    sheet: CURRENT_SHEET,
-    characters: [
-      character('brannoc', 'Brannoc', DAY, { color: 'red', portrait: await picture(page, false) }),
-      character('odalys', 'Odalys', EARLIER, { color: 'green', portrait: await picture(page, true) }),
-      character('wren', last, FIRST, {}),
-    ],
-  };
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
+  await restore(page, [
+    character('brannoc', 'Brannoc', DAY, { color: 'red', portrait: await picture(page, false) }),
+    character('odalys', 'Odalys', EARLIER, { color: 'green', portrait: await picture(page, true) }),
+    character('wren', last, FIRST, {}),
+  ]);
   await expect(page.locator('.slab')).toHaveCount(3);
 }
 

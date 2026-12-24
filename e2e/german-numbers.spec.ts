@@ -4,7 +4,8 @@
 // decimal point.
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 const STARTUP = 120_000;
 const LAPTOP = { width: 1440, height: 900 };
@@ -67,41 +68,19 @@ async function openInGerman(
   character: Parameters<typeof currentCharacter>[0] = 'paladin8-warlock2',
   halves = HALVES,
 ): Promise<void> {
-  const day = '2026-12-14T00:00:00.000Z';
   const data = currentCharacter(character);
   for (const [field, value] of Object.entries(halves)) data.fields[field] = { ...data.fields[field], value };
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [
-      {
-        meta: {
-          id: 'german-paladin',
-          name: 'Test Paladin',
-          classes: 'Paladin 8, Warlock 2',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
-        data,
-      },
-    ],
-  };
   // Only the first load: a test may switch to English later.
   await page.addInitScript("localStorage.getItem('mpmb-web.lang') ?? localStorage.setItem('mpmb-web.lang', 'de')");
   // The list of companions starts closed.
   await page.addInitScript("localStorage.setItem('mpmb-web.companionList', 'open')");
   await page.setViewportSize(LAPTOP);
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog').getByRole('button', { name: 'Einspielen', exact: true }).click();
-  await page.getByRole('link', { name: 'Test Paladin' }).first().click();
-  await expect(page.locator('.now').first()).toBeVisible({ timeout: STARTUP });
+  await openRestored(page, {
+    id: 'german-paladin',
+    name: 'Test Paladin',
+    classes: 'Paladin 8, Warlock 2',
+    data,
+  });
 }
 
 test('the German play view writes decimals with a comma', async ({ page }) => {

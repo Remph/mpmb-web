@@ -119,7 +119,7 @@
 
 <svelte:window {onkeydown} />
 
-<section class="card" class:bar={onTabBar} aria-label={t.diceCard} bind:this={card} bind:offsetHeight={height}>
+<section class={['card', { bar: onTabBar }]} aria-label={t.diceCard} bind:this={card} bind:offsetHeight={height}>
   <div class="head">
     <h2>{title}</h2>
     {#if shown.kind === 'd20' && shown.ask.mark}
@@ -141,7 +141,7 @@
 
   {#key dice.count}
     <div class="result">
-      <span class="total" class:heal={shown.kind === 'heal'}>
+      <span class={['total', { heal: shown.kind === 'heal' }]}>
         <!-- A drunk potion's total is healing: "+7". -->
         <Tumble {total} prefix={shown.kind === 'heal' ? '+' : ''} />
       </span>
@@ -149,13 +149,8 @@
         <span class="dice">
           {#if shown.kind === 'd20'}
             {#each shown.roll.rolls as die, i (i)}
-              {@const kept = i === shown.roll.keptIndex}
-              <span
-                class="die"
-                class:drop={!kept}
-                class:nat20={kept && nat === 'nat20'}
-                class:nat1={kept && nat === 'nat1'}
-              >
+              {const kept = $derived(i === shown.roll.keptIndex)}
+              <span class={['die', { drop: !kept, nat20: kept && nat === 'nat20', nat1: kept && nat === 'nat1' }]}>
                 {die}{#if !kept}<span class="sr"> ({t.diceDropped})</span>{/if}
               </span>
             {/each}
@@ -197,7 +192,7 @@
         </button>
       </span>
     {:else if shown.kind === 'heal'}
-      {@const heal = shown}
+      {const heal = $derived(shown)}
       <!-- Drinking already healed: Undo is the way back from a mis-tap, nothing rolls again. It goes once the hit
            points or the count changed otherwise (damage, a second drink): writing the old values back would undo
            that too. -->

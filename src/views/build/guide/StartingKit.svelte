@@ -39,15 +39,14 @@
     <h2 id="kits-title">{t.kitsTitle}</h2>
     <p class="line">{t.kitsLine}</p>
     {#if kits.classKits}
-      {@const classKits = kits.classKits}
+      {const classKits = $derived(kits.classKits)}
       <div class="group" role="group" aria-labelledby="kits-class">
         <b id="kits-class" lang="en">{classKits.name}</b>
         <div class="options">
           {#each classKits.options as kit, i (kit.answer)}
             <button
               type="button"
-              class="option"
-              class:on={classTaken === i}
+              class={['option', { on: classTaken === i }]}
               aria-pressed={classTaken === i}
               disabled={disabled || (classTaken !== undefined && classTaken !== i)}
               onclick={() => classTaken === undefined && onclass(i, kit)}
@@ -60,14 +59,13 @@
       </div>
     {/if}
     {#if kits.backgroundKit}
-      {@const background = kits.backgroundKit}
+      {const background = $derived(kits.backgroundKit)}
       <div class="group" role="group" aria-labelledby="kits-background">
         <b id="kits-background" lang="en">{background.name}</b>
         <div class="options">
           <button
             type="button"
-            class="option"
-            class:on={backgroundTaken === 'kit'}
+            class={['option', { on: backgroundTaken === 'kit' }]}
             aria-pressed={backgroundTaken === 'kit'}
             disabled={disabled || backgroundTaken === 'gold'}
             onclick={() => backgroundTaken === undefined && onbackground('kit', background.kit)}
@@ -77,8 +75,7 @@
           </button>
           <button
             type="button"
-            class="option"
-            class:on={backgroundTaken === 'gold'}
+            class={['option', { on: backgroundTaken === 'gold' }]}
             aria-pressed={backgroundTaken === 'gold'}
             disabled={disabled || backgroundTaken === 'kit'}
             onclick={() => backgroundTaken === undefined && onbackground('gold', null)}

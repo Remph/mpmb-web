@@ -4,7 +4,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { holdableAnswers } from './hold-answers.ts';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
@@ -16,34 +17,12 @@ const MIN_CONTROLS = 5;
 
 /** The paladin as a backup file, restored on the start page. */
 async function openPaladin(page: Page): Promise<void> {
-  const day = '2026-12-16T00:00:00.000Z';
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [
-      {
-        meta: {
-          id: 'edit-paladin',
-          name: 'Test Edit Paladin',
-          classes: 'Paladin 8, Warlock 2',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
-        data: currentCharacter('paladin8-warlock2'),
-      },
-    ],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await page.getByRole('link', { name: 'Test Edit Paladin' }).first().click();
-  await expect(page.locator('button.badge').first()).toBeVisible({ timeout: STARTUP });
+  await openRestored(page, {
+    id: 'edit-paladin',
+    name: 'Test Edit Paladin',
+    classes: 'Paladin 8, Warlock 2',
+    data: currentCharacter('paladin8-warlock2'),
+  });
 }
 
 const card = (page: Page) => page.locator('section.panel', { has: page.locator('#attacks-title') });

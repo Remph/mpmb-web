@@ -38,9 +38,9 @@
   });
 </script>
 
-<span class="die" class:waiting={number === null} class:won>
+<span class={['die', { waiting: number === null, won }]}>
   {#key number}
-    <svg viewBox="40 8 432 496" class:fresh aria-hidden="true">
+    <svg viewBox="40 8 432 496" class={{ fresh }} aria-hidden="true">
       <path class="sides" d={SIDES} />
       <path class="front" d={FRONT} />
     </svg>

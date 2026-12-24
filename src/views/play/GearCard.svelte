@@ -168,7 +168,7 @@
       </span>{/if}
   </div>
   {#if hasExtra}
-    <div class="line-tabs" role="group" aria-label={t.gear} use:tabInk>
+    <div class="line-tabs" role="group" aria-label={t.gear} {@attach tabInk()}>
       {#each LISTS as [key, label] (key)}
         <button type="button" aria-pressed={list === key} onclick={() => showList(key)}>
           {t[label]} <span class="count">{inventory.gear.filter((item) => item.list === key).length}</span>
@@ -176,12 +176,12 @@
       {/each}
     </div>
   {/if}
-  <div use:tabPage={{ tab: list }}>
+  <div {@attach tabPage(() => ({ tab: list }))}>
     {#each groups as group (group.location)}
       {#if group.location}<h3>{group.location}</h3>{/if}
       <ul>
         {#each group.items as item (item.nameField)}
-          {@const potion = potionOf(item.name)}
+          {const potion = $derived(potionOf(item.name))}
           <li class="row item">
             <textarea
               class="name"
@@ -225,7 +225,7 @@
                 {disabled}
                 onclick={() => (detailsOf = item.nameField)}
               >
-                {#if item.weight}{@const weight = localNumber(item.weight, t.locale)}{item.amount !== null
+                {#if item.weight}{const weight = $derived(localNumber(item.weight, t.locale))}{item.amount !== null
                     ? fill(t.weightEach, { weight })
                     : weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}
               </button>

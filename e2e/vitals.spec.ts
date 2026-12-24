@@ -4,7 +4,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { kept } from './kept.ts';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 /** Loading MPMB's scripts in a fresh browser takes a while. */
 const STARTUP = 120_000;
@@ -84,34 +85,12 @@ test('hit dice line up and the stat tiles are equal with one-line labels, in Eng
     'HD3 Die': { value: '6' },
     'HD3 Used': { value: '1' },
   });
-  const day = '2026-11-14T00:00:00.000Z';
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: day,
-    sheet: CURRENT_SHEET,
-    characters: [
-      {
-        meta: {
-          id: 'three-dice',
-          name: 'Test Three Dice',
-          classes: 'Paladin 20, Warlock 2, Sorcerer 3',
-          species: '',
-          addOns: { files: [], manual: false },
-          created: day,
-          updated: day,
-        },
-        data: paladin,
-      },
-    ],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  // The character's card on the start page, whatever else it shows ("Test Three Dice · Paladin 20 …").
-  await page.getByRole('link', { name: /Test Three Dice/ }).click();
+  await openRestored(page, {
+    id: 'three-dice',
+    name: 'Test Three Dice',
+    classes: 'Paladin 20, Warlock 2, Sorcerer 3',
+    data: paladin,
+  });
 
   await checkLayout(page, 'en');
   // The short words on screen, the full names for screen readers.
@@ -133,26 +112,12 @@ test('hit dice line up and the stat tiles are equal with one-line labels, in Eng
 });
 
 test('a mark set right before a reload is kept, on a slow device too', async ({ page, browserName }) => {
-  const day = '2026-11-14T00:00:00.000Z';
-  const character = {
-    meta: {
-      id: 'quick-reload',
-      name: 'Test Quick Reload',
-      classes: 'Paladin 8, Warlock 2',
-      species: '',
-      addOns: { files: [], manual: false },
-      created: day,
-      updated: day,
-    },
+  await openRestored(page, {
+    id: 'quick-reload',
+    name: 'Test Quick Reload',
+    classes: 'Paladin 8, Warlock 2',
     data: currentCharacter('paladin8-warlock2'),
-  };
-  const backup = { format: 'mpmb-web-backup', version: 1, created: day, sheet: CURRENT_SHEET, characters: [character] };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await page.getByRole('link', { name: /Test Quick Reload/ }).click();
+  });
   const tile = page.locator('.tiles button.tile').first();
   await expect(tile).toBeEnabled({ timeout: STARTUP });
   await tile.click();

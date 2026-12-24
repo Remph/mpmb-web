@@ -81,8 +81,8 @@
 </script>
 
 {#if drinking}
-  {@const potion = drinking.potion}
-  {@const formula = formulaText(potion.formula)}
+  {const potion = $derived(drinking.potion)}
+  {const formula = $derived(formulaText(potion.formula))}
   <Modal title={drinking.name} onescape={() => (drinking = null)} closeLabel={t.close}>
     <p class="heals">
       {[

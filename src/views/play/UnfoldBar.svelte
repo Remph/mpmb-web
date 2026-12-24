@@ -23,7 +23,7 @@
   aria-label={`${t.unfoldBar}: ${name}`}
   onclick={onunfold}
 >
-  <span class="arrow" class:busy aria-hidden="true">
+  <span class={['arrow', { busy }]} aria-hidden="true">
     <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" /></svg>
   </span>
   <span class="name" aria-hidden="true">{name}</span>

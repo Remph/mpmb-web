@@ -116,8 +116,7 @@
         {#each [1, 2, 3] as n (n)}
           <button
             type="button"
-            class="box"
-            class:fail={kind === 'Fail'}
+            class={['box', { fail: kind === 'Fail' }]}
             aria-pressed={n <= count}
             aria-label={`${label} ${n}`}
             {disabled}
@@ -161,7 +160,7 @@
 {/snippet}
 
 {#snippet maxText()}
-  {#if top !== null}<span class="max" class:up={raisedBy > 0}>/ {top}</span>{/if}
+  {#if top !== null}<span class={['max', { up: raisedBy > 0 }]}>/ {top}</span>{/if}
 {/snippet}
 
 {#snippet lowered()}
@@ -230,7 +229,7 @@
     {#if active.length}
       <p class="active">
         <span class="sr">{t.rightNow}:</span>
-        {#each active as a, i (i)}<span class="on" class:bad={a.bad}>{a.name}</span>{/each}
+        {#each active as a, i (i)}<span class={['on', { bad: a.bad }]}>{a.name}</span>{/each}
       </p>
     {/if}
     {#if lost > 0}{@render lowered()}{/if}

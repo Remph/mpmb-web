@@ -64,13 +64,13 @@
 
 <!-- `level`: named in the line where no heading says it. -->
 {#snippet spellItem(spell: Spell, level: number, named: boolean)}
-  <div class="spell" class:ready={isReady(spell)}>
+  <div class={['spell', { ready: isReady(spell) }]}>
     <span class="marks">
       {#each spellMarks(spell.mark, blank).filter((mark) => mark.kind !== 'circle') as mark, k (k)}{#if mark.kind === 'star'}<span
             class="star"
           >
             ★
-          </span>{:else}<span class="box" class:on={mark.on}></span>{/if}{/each}
+          </span>{:else}<span class={['box', { on: mark.on }]}></span>{/if}{/each}
     </span>
     <div>
       <b class="spell-name">{spell.fullName || spell.name}</b>
@@ -79,7 +79,7 @@
         {#if spell.time}<b class={kindOf(spell)}>{castingTime(spell.time, t)}</b>,{/if}
         {details(spell, level)}
         {#each spellMarks(spell.mark, blank).filter((mark) => mark.kind === 'circle') as mark, k (k)}<span class="free">
-            <span class="circle" class:on={mark.on}></span>
+            <span class={['circle', { on: mark.on }]}></span>
             {spell.mark.free ? freeCast(spell.mark.free) : ''}
           </span>{/each}
       </span>
@@ -123,7 +123,7 @@
   {/if}
 {/snippet}
 
-<section class="part spells" class:today={ready}>
+<section class={['part spells', { today: ready }]}>
   <h2 class="part-title">
     {ready ? t.printReady : t.spells}
     <small>{single ? numbers(single.source) : name}</small>

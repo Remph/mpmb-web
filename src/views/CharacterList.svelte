@@ -122,7 +122,7 @@
 
 <div class="page top">
   <div>
-    <h1 class:unread={!session.listed}>{empty && !importing ? t.noCharacters : t.startTitle}</h1>
+    <h1 class={{ unread: !session.listed }}>{empty && !importing ? t.noCharacters : t.startTitle}</h1>
     {#if empty}<p class="how">{t.noCharactersHow}</p>{/if}
     <!-- MPMB's conditions for this site: say plainly, at the top, that it is not MPMB's, and point people to the
          official sheet (see mpmb-links.ts). -->
@@ -163,7 +163,7 @@
   </p>
 </div>
 
-<div class="rows" class:many={rows.length > 1} class:unread={!session.listed} bind:clientWidth={width}>
+<div class={['rows', { many: rows.length > 1, unread: !session.listed }]} bind:clientWidth={width}>
   {#if rows.length}
     <div class="characters" role="list">
       {#each rows as row, r (r)}

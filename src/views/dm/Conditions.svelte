@@ -43,7 +43,7 @@
 
 <div class="conditions">
   {#each combatant.conditions as condition (condition.key)}
-    {@const left = timer(roundsLeft(condition, round))}
+    {const left = $derived(timer(roundsLeft(condition, round)))}
     <span class="chip">
       <b>{nameOf(condition.key)}</b>{#if left}{' '}· {left}{/if}
       <button

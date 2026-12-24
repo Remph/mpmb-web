@@ -10,7 +10,7 @@
   let { on }: Props = $props();
 </script>
 
-<span class="track" class:on aria-hidden="true"><span class="knob"></span></span>
+<span class={['track', { on }]} aria-hidden="true"><span class="knob"></span></span>
 
 <style>
   .track {

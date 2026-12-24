@@ -331,7 +331,7 @@
 
 <!-- An NPC's own picture, else its monster's; the icon speaks of the monster, not of the name it goes by here. -->
 {#snippet picture(c: Combatant)}
-  {@const monster = c.monsterId ? find(c.monsterId) : undefined}
+  {const monster = $derived(c.monsterId ? find(c.monsterId) : undefined)}
   <Picture
     picture={c.picture ?? monsterPictures.of(c.monsterId)}
     icon={monsterIcon(monster?.name ?? c.name, monster?.kind ?? '')}
@@ -342,7 +342,7 @@
 
 {#snippet terrainLines(index: number)}
   {#each terrainAt(index) as terrain (terrain.id)}
-    <li class="terrain" class:up={fight?.reminders.includes(terrain.id)}>
+    <li class={['terrain', { up: fight?.reminders.includes(terrain.id) }]}>
       <b class="count">{terrain.at}</b>
       <span>
         <span class="sr">{d.terrain}: </span>{terrain.name}
@@ -371,7 +371,7 @@
     </div>
   {/if}
 {:else}
-  <div class="fight" class:all={dmSettings.current.blocks === 'all'} bind:this={screen}>
+  <div class={['fight', { all: dmSettings.current.blocks === 'all' }]} bind:this={screen}>
     <div class="side">
       <section class="panel turn" aria-label={d.round}>
         <div class="numbers">
@@ -389,13 +389,10 @@
       <section class="panel line-up" aria-label={d.order}>
         <ol class="order">
           {#each fight.order as c, i (c.key)}
-            {@const down = isDown(c)}
+            {const down = $derived(isDown(c))}
             {@render terrainLines(i)}
             <li
-              class="place"
-              class:now={i === fight.turn}
-              class:shown={c.key === shown.key && i !== fight.turn}
-              class:down
+              class={['place', { now: i === fight.turn, shown: c.key === shown.key && i !== fight.turn, down }]}
               data-key={c.key}
             >
               {#if numbering === c.key}
@@ -475,7 +472,7 @@
           />
         {/each}
       </div>
-      <section class="panel main" class:turn-now={shown.key === current.key}>
+      <section class={['panel main', { 'turn-now': shown.key === current.key }]}>
         <div class="eyebrow">
           <p>{eyebrow}</p>
           {#if usual && shown.key !== usual.key}
@@ -485,8 +482,8 @@
           {/if}
         </div>
         {#if shown.kind !== 'player' && shown.monsterId && find(shown.monsterId)}
-          {@const monster = find(shown.monsterId)!}
-          {@const phase = phaseAt(monster, shown)}
+          {const monster = $derived(find(shown.monsterId)!)}
+          {const phase = $derived(phaseAt(monster, shown))}
           <StatBlock
             monster={{ ...blockAt(monster, phase), name: shown.name }}
             before={phase === -1 ? null : blockAt(monster, phase - 1)}
@@ -573,7 +570,7 @@
               dice={dmSettings.current.dice}
             >
               {#snippet face()}
-                {@const kind = find(monster.id) ?? monster}
+                {const kind = $derived(find(monster.id) ?? monster)}
                 <Picture picture={monsterPictures.of(kind.id)} icon={monsterIcon(kind.name, kind.kind)} />
               {/snippet}
             </StatBlock>
@@ -589,7 +586,7 @@
         <p class="players">{players.join(', ') || d.castNoParty}</p>
         {#if turns && campaigns && turns.player() !== null}
           <div class="turns">
-            <p class:problem={turnProblem !== null}>{turnLine}</p>
+            <p class={{ problem: turnProblem !== null }}>{turnLine}</p>
             <button type="button" class="flush" onclick={() => (casting = true)}>{d.castButton}</button>
           </div>
         {/if}
@@ -599,9 +596,7 @@
               <li>
                 <button
                   type="button"
-                  class="row npc"
-                  class:shown={c.key === shown.key}
-                  class:down={isDown(c)}
+                  class={['row npc', { shown: c.key === shown.key, down: isDown(c) }]}
                   aria-pressed={c.key === shown.key}
                   onclick={() => show(c.key)}
                 >

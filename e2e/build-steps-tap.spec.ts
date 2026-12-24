@@ -2,40 +2,21 @@
 // open"). A tap on a step that this answer falls into must still open it.
 import { expect, test } from '@playwright/test';
 import { holdableAnswers } from './hold-answers.ts';
-import { CURRENT_SHEET, currentCharacter } from './reference.ts';
-
-/** Loading MPMB's scripts in a fresh browser takes a while. */
-const STARTUP = 120_000;
-const DAY = '2026-12-23T00:00:00.000Z';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 test('a step opens although what it holds changes between the press and the lift', async ({ page }) => {
   const answers = await holdableAnswers(page);
-  const meta = {
-    id: 'steps-paladin',
+  const id = 'steps-paladin';
+  await openRestored(page, {
+    id,
     name: 'Test Steps Paladin',
     classes: 'Paladin 8, Warlock 2',
-    species: '',
-    addOns: { files: [], manual: false },
-    created: DAY,
-    updated: DAY,
-  };
-  const backup = {
-    format: 'mpmb-web-backup',
-    version: 1,
-    created: DAY,
-    sheet: CURRENT_SHEET,
-    characters: [{ meta, data: currentCharacter('paladin8-warlock2') }],
-  };
-  await page.goto('./');
-  await page
-    .locator('input[accept=".json,application/json"]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await page.getByRole('dialog', { name: 'Restore backup?' }).getByRole('button', { name: 'Restore' }).click();
-  await page.getByRole('link', { name: meta.name }).first().click();
-  await expect(page.locator('.status')).toHaveText(/Saved/, { timeout: STARTUP });
+    data: currentCharacter('paladin8-warlock2'),
+  });
 
   await answers.hold();
-  await page.goto(`./#/character/${meta.id}/build`);
+  await page.goto(`./#/character/${id}/build`);
   const choices = page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: /^Choices/ });
   await expect(choices).toHaveText(/None/);
   // On the word itself, not beside it: the answer puts another element in its place.

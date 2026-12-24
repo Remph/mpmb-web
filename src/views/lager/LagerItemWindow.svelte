@@ -218,7 +218,9 @@
       {:else}
         <button type="button" class="quiet danger remove" onclick={() => (sure = true)}>{t.lagerRemove}</button>
         <!-- With Take or Store above, that is the window's main action and Save steps back. -->
-        <button bind:this={saveButton} type="submit" form="lager-item" class:primary={!movable}>{t.lagerSave}</button>
+        <button bind:this={saveButton} type="submit" form="lager-item" class={{ primary: !movable }}>
+          {t.lagerSave}
+        </button>
       {/if}
     {/if}
   {/snippet}

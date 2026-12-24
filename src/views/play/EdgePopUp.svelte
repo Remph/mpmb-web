@@ -133,7 +133,7 @@
     </div>
   {/if}
   <!-- Against the character the colours swap: enemies rolling with disadvantage is good news. -->
-  <div class="choices" class:against={!!onmark}>
+  <div class={['choices', { against: !!onmark }]}>
     {#each choices as choice (choice.text)}
       <button
         type="button"

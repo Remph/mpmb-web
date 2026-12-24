@@ -44,7 +44,7 @@
   </label>
   <ul class="rows">
     {#each found as monster (monster.id)}
-      {@const count = countOf(monster.id)}
+      {const count = $derived(countOf(monster.id))}
       <li>
         <div class="who">
           <b>{monster.name}</b>

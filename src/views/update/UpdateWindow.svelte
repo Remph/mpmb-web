@@ -49,8 +49,8 @@
           {#each rows as change, i (i)}
             <tr>
               <th scope="row">{changeLabel(change.field, t)}</th>
-              <td class:empty={!change.before}>{shown(change.before)}</td>
-              <td class:empty={!change.now}>{shown(change.now)}</td>
+              <td class={{ empty: !change.before }}>{shown(change.before)}</td>
+              <td class={{ empty: !change.now }}>{shown(change.now)}</td>
             </tr>
           {/each}
         </tbody>
@@ -69,7 +69,7 @@
       <div class="mpmb" lang="en">
         {#each notes as note, i (i)}
           {#if note.kind === 'heading'}<h3>{note.text}</h3>
-          {:else}<p class:point={note.kind === 'point'}>{note.text}</p>{/if}
+          {:else}<p class={{ point: note.kind === 'point' }}>{note.text}</p>{/if}
         {/each}
       </div>
     {/if}

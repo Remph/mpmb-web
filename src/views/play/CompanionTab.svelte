@@ -54,7 +54,7 @@
         <span class="name">{attack.name}</span>
         <span class="hit">
           {#if attack.toHit}
-            {@const bonus = bonusOf(attack.toHit)}
+            {const bonus = $derived(bonusOf(attack.toHit))}
             {#if bonus !== null}
               <RollBadge
                 label={fill(t.diceRollLabel, {
@@ -70,7 +70,7 @@
             {/if}
           {/if}
           {#if attack.damage}
-            {@const damage = damageOf(attack)}
+            {const damage = $derived(damageOf(attack))}
             {#if damage}
               <RollBadge
                 label={fill(t.diceRollLabel, {

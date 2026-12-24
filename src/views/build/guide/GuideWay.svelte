@@ -28,7 +28,7 @@
     <button type="button" onclick={onback}><span aria-hidden="true">‹</span> {t.guideBack}</button>
   {/if}
   <span class="state">{state}</span>
-  <button type="button" class="next" class:primary={done} onclick={onnext}>
+  <button type="button" class={['next', { primary: done }]} onclick={onnext}>
     {next} <span aria-hidden="true">›</span>
   </button>
 </div>

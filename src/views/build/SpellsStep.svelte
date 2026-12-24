@@ -316,7 +316,7 @@
 </script>
 
 {#snippet row(key: string, part: SpellListPart | null, tag: string)}
-  {@const spell = info?.spells[key]}
+  {const spell = $derived(info?.spells[key])}
   <li>
     {#if spell}
       <button
@@ -335,7 +335,7 @@
       <span class="name"><b>{key}</b></span>
     {/if}
     {#if part}
-      {@const name = spell?.name ?? key}
+      {const name = $derived(spell?.name ?? key)}
       <button
         type="button"
         class="quiet icon"
@@ -361,7 +361,7 @@
 {/snippet}
 
 {#snippet bonusRow(s: SpellSource, index: number, key: string, tag: string)}
-  {@const spell = info?.spells[key]}
+  {const spell = $derived(info?.spells[key])}
   <li>
     {#if spell}
       <button
@@ -392,15 +392,15 @@
 {/snippet}
 
 {#snippet ownPart(s: SpellSource, d: SpellDraft)}
-  {@const others = ownSpells.filter((o) => !d.own.includes(ownSpellKey(o.name)))}
+  {const others = $derived(ownSpells.filter((o) => !d.own.includes(ownSpellKey(o.name))))}
   <h3>{t.ownSpells}</h3>
   <p class="muted">{fill(t.ownSpellsLine, { name: s.name })}</p>
   {#if d.own.length}
     <ul>
       {#each byLevel(d.own, info?.spells ?? {}).flatMap((g) => g.keys) as key (key)}
-        {@const spell = info?.spells[key]}
-        {@const own = ownSpellOf(key)}
-        {@const name = spell?.name ?? own?.name ?? key}
+        {const spell = $derived(info?.spells[key])}
+        {const own = $derived(ownSpellOf(key))}
+        {const name = $derived(spell?.name ?? own?.name ?? key)}
         <li>
           {#if spell}
             <button
@@ -598,7 +598,7 @@
         >
           <b>
             {#if hasAddList(s, drafts[s.key] ?? draftOf(s))}
-              <span class="dot" class:open={isOpen(s)} aria-hidden="true"></span>
+              <span class={['dot', { open: isOpen(s) }]} aria-hidden="true"></span>
               <span class="sr">{isOpen(s) ? t.spellsOpen : t.spellsDone}</span>
             {/if}
             {s.name}
@@ -625,10 +625,10 @@
     {#if onSheet && sheetDraft}
       {@render sheetPane(sheetDraft)}
     {:else}
-      <div class="panes" class:split={wide.current && addable}>
+      <div class={['panes', { split: wide.current && addable }]}>
         <div class="chosen">
           {#if source.cantrips}
-            {@const state = fillState(draft.cantrips.length, source.cantrips.count)}
+            {const state = $derived(fillState(draft.cantrips.length, source.cantrips.count))}
             <h3>
               {t.cantrips}
               <span class="chip {state}">
@@ -650,8 +650,8 @@
           {#if source.type === 'list'}
             <p class="note">{fill(t.spellsWholeList, { name: source.name })}</p>
           {:else if source.spells}
-            {@const book = source.type === 'book'}
-            {@const state = fillState(draft.spells.length, source.spells.count)}
+            {const book = $derived(source.type === 'book')}
+            {const state = $derived(fillState(draft.spells.length, source.spells.count))}
             <h3>
               {book ? t.spellsBook : t.spellsKnown}
               <span class="chip {book ? 'book' : state}">
@@ -676,7 +676,7 @@
           {/if}
 
           {#if source.prepared && preparing(source, draft)}
-            {@const state = fillState(draft.prepared.length, source.prepared.count)}
+            {const state = $derived(fillState(draft.prepared.length, source.prepared.count))}
             <h3>
               {t.spellsPreparedTitle}
               <span class="chip {state}">
@@ -725,7 +725,7 @@
             <h3>{pickable(source) || source.type === 'list' ? t.spellsFromFeatures : t.spells}</h3>
             <ul>
               {#each source.bonus as bonus, i (i)}
-                {@const key = draft.bonus[i] ?? ''}
+                {const key = $derived(draft.bonus[i] ?? '')}
                 {#if key && isOwnSpellKey(key)}
                   <!-- An own spell's extra row: shown under "Own spells" above. -->
                 {:else if key}
@@ -834,8 +834,8 @@
 {/if}
 
 {#if pickingBonus && bonusPicking !== null && info && source && draft}
-  {@const index = bonusPicking}
-  {@const bonus = pickingBonus}
+  {const index = $derived(bonusPicking)}
+  {const bonus = $derived(pickingBonus)}
   <Modal
     title={fill(t.spellsBonusTitle, { name: bonus.name })}
     onescape={() => (bonusPicking = null)}
@@ -845,8 +845,8 @@
     <p class="muted">{fill(t.spellsAddLine, { name: source.name })}</p>
     <ul class="picks">
       {#each byLevel(bonus.list, info.spells).flatMap((g) => g.keys) as key (key)}
-        {@const spell = info.spells[key]}
-        {@const on = draft.bonus[index] === key}
+        {const spell = $derived(info.spells[key])}
+        {const on = $derived(draft.bonus[index] === key)}
         <li>
           {#if spell}
             <button
@@ -863,8 +863,7 @@
           {/if}
           <button
             type="button"
-            class="toggle"
-            class:on
+            class={['toggle', { on }]}
             aria-pressed={on}
             disabled={disabled || busy}
             aria-label={fill(on ? t.spellsPickedLabel : t.spellsPickLabel, { name: spell?.name ?? key })}
