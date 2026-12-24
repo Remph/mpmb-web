@@ -45,12 +45,25 @@ const components = fs
   .map((file) => ({ file: path.basename(file), tags: tags(fs.readFileSync(path.join('src', file), 'utf8')) }));
 
 const isRow = (tag: Tag): boolean => tag.classes.includes('line-tabs');
+/** A class that never changes: one plain text, no `{…}` in it. */
+const isFixed = (classes: string): boolean => !classes.includes('{');
 const rows = components.filter((component) => component.tags.some(isRow));
 
 test('every row of tabs slides its line', () => {
   expect(rows.map((row) => row.file)).toContain('DmView.svelte');
   const still = rows.filter((row) => row.tags.some((tag) => isRow(tag) && !tag.attached.includes('tabInk')));
   expect(still.map((row) => row.file)).toEqual([]);
+});
+
+// The line's own class (`inked`) comes from a script. Svelte writes all of an element's classes anew when one of them
+// changes, so a row whose classes change would lose it and show the tab's own underline beside the sliding one.
+test('a row whose line slides has fixed classes', () => {
+  const inked = components.filter((one) => one.tags.some((tag) => tag.attached.includes('tabInk')));
+  expect(inked.map((one) => one.file)).toContain('TabRow.svelte');
+  const changing = inked.filter((one) =>
+    one.tags.some((tag) => tag.attached.includes('tabInk') && !isFixed(tag.classes)),
+  );
+  expect(changing.map((one) => one.file)).toEqual([]);
 });
 
 test('what a row of tabs switches fades in, in the same component or in the one that uses the row', () => {
