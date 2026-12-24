@@ -152,28 +152,28 @@
   {#if type === 'view' || type === 'cluster'}
     {const children = $derived(element.elements ?? [])}
     {#if type === 'cluster'}
-      <fieldset class="group {self}" class:row class:top class:centered class:fill style={size}>
-        {#if label}<legend class:bold>{label}</legend>{/if}
+      <fieldset class={['group', self, { row, top, centered, fill }]} style={size}>
+        {#if label}<legend class={{ bold }}>{label}</legend>{/if}
         {#each children as child, i (i)}
           <DialogItem element={child} {state} {view} {radioGroups} {t} {set} {onevent} {onclose} {skip} />
         {/each}
       </fieldset>
     {:else}
-      <div class="group {self}" class:row class:top class:centered class:fill style={size}>
+      <div class={['group', self, { row, top, centered, fill }]} style={size}>
         {#each children as child, i (i)}
           <DialogItem element={child} {state} {view} {radioGroups} {t} {set} {onevent} {onclose} {skip} />
         {/each}
       </div>
     {/if}
   {:else if type === 'static_text' || type === 'link_text'}
-    <p class="text {self}" class:bold class:small class:red class:fill style={size}>{shownText}</p>
+    <p class={['text', self, { bold, small, red, fill }]} style={size}>{shownText}</p>
   {:else if type === 'edit_text'}
     {#if longText}
       <!-- A <pre>, whose text keeps its spaces; browsers let the keyboard into it when it scrolls. -->
-      <pre class="longtext" class:fill style={size} role="region" aria-label={label || id}>{longValue}</pre>
+      <pre class={['longtext', { fill }]} style={size} role="region" aria-label={label || id}>{longValue}</pre>
     {:else if element.multiline === true}
       <textarea
-        class:fill
+        class={{ fill }}
         style={size}
         {disabled}
         readonly={element.readonly === true}
@@ -183,7 +183,7 @@
         onchange={() => onevent(id)}></textarea>
     {:else}
       <input
-        class:fill
+        class={{ fill }}
         style={size}
         type={element.password === true ? 'password' : 'text'}
         {disabled}
@@ -203,7 +203,7 @@
       {/if}
     {/if}
   {:else if type === 'check_box' || type === 'radio'}
-    <label class="check" class:red class:fill>
+    <label class={['check', { red, fill }]}>
       <input
         type={type === 'radio' ? 'radio' : 'checkbox'}
         {disabled}
@@ -215,8 +215,7 @@
   {:else if type === 'button'}
     <button
       type="button"
-      class:boxed={sign}
-      class:fill
+      class={{ boxed: sign, fill }}
       {disabled}
       onclick={() => (CLOSING_IDS.includes(id) ? onclose(id) : onevent(id))}
     >
@@ -225,7 +224,7 @@
   {:else if type === 'popup' || type === 'list_box'}
     {const entries = $derived(listEntries(state[id]))}
     <select
-      class:fill
+      class={{ fill }}
       style={size}
       {disabled}
       size={type === 'list_box' ? Math.max(2, Math.min(entries.length, 8)) : undefined}
@@ -250,8 +249,7 @@
             {:else}
               <button
                 type="button"
-                class="boxed leaf"
-                class:selected={entry.selected}
+                class={['boxed leaf', { selected: entry.selected }]}
                 {disabled}
                 onclick={() => pick([...at, entry.label])}
               >
@@ -262,13 +260,13 @@
         {/each}
       </ul>
     {/snippet}
-    <div class="tree" class:fill style={size}>{@render tree(entries, [])}</div>
+    <div class={['tree', { fill }]} style={size}>{@render tree(entries, [])}</div>
   {:else if type === 'gap'}
     <div style={`height: ${num('height') || 8}px`}></div>
   {:else if type === 'ok' || type === 'ok_cancel' || type === 'ok_cancel_other'}
     <div class="closers">
       {#each closers as closer, i (closer.result)}
-        <button type="button" class:primary={i === closers.length - 1} onclick={() => onclose(closer.result)}>
+        <button type="button" class={{ primary: i === closers.length - 1 }} onclick={() => onclose(closer.result)}>
           {closer.label}
         </button>
       {/each}

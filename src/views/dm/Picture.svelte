@@ -25,9 +25,9 @@
 {#if player !== undefined}
   <span class="pic letter" aria-hidden="true">{letter}</span>
 {:else if 'src' in drawn}
-  <img class="pic" class:down src={drawn.src} alt="" />
+  <img class={['pic', { down }]} src={drawn.src} alt="" />
 {:else}
-  <span class="pic icon" class:down aria-hidden="true">
+  <span class={['pic icon', { down }]} aria-hidden="true">
     <svg viewBox="0 0 512 512"><path d={pathOf(drawn.icon)} /></svg>
   </span>
 {/if}

@@ -134,7 +134,7 @@
   <div class="part">
     <span class="label" id={`${key}-${effect.id}`}>{label}</span>
     <!-- Against the character the colours swap, as in the AC tile's window: enemies with disadvantage is good. -->
-    <div class="choices" class:against={key === 'against'} role="group" aria-labelledby={`${key}-${effect.id}`}>
+    <div class={['choices', { against: key === 'against' }]} role="group" aria-labelledby={`${key}-${effect.id}`}>
       {#each MARKS as mark (mark.edge)}
         <button
           type="button"

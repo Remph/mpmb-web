@@ -89,8 +89,7 @@
           </button>
           <button
             type="button"
-            class="toggle"
-            class:on
+            class={['toggle', { on }]}
             aria-pressed={on}
             disabled={disabled || (!on && full)}
             aria-label={fill(on ? t.spellsAddedLabel : t.spellsAddLabel, { name: spell.name })}

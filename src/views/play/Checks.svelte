@@ -116,7 +116,7 @@
                   e,
                 )}
             >
-              <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
+              <span class={['prof', { no: !a.saveProficient }]} title={a.saveProficient ? t.proficient : undefined}
               ></span>{a.save}
               {#if e}<span class="edge {e}" aria-hidden="true">
                   {arrowOf(e, doubled(`${a.key} ST`, e))}<span class="word">{short(e)}</span>
@@ -144,7 +144,7 @@
           onclick={(ev) => roll({ kind: 'skill', key: s.key }, ev.currentTarget, t[`skill${s.key}`], s.bonus, e)}
         >
           <span>
-            <span class="prof" class:no={!s.proficient} class:exp={s.expertise}></span>{t[`skill${s.key}`]}
+            <span class={['prof', { no: !s.proficient, exp: s.expertise }]}></span>{t[`skill${s.key}`]}
             <span class="ability">{t[`short${s.ability}`]}</span>
             {#if e}<span class="edge {e}">
                 <span aria-hidden="true">{arrowOf(e, doubled(s.key, e))}<span class="word">{short(e)}</span></span><span

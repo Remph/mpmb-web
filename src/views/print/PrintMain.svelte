@@ -131,7 +131,7 @@
 <section class="part main">
   <header>
     <div class="who">
-      <h1 class:long={name.length > LONG_NAME}>{name}</h1>
+      <h1 class={{ long: name.length > LONG_NAME }}>{name}</h1>
       <p>
         {level ? fill(t.printLevelLine, { classes, level }) : classes}<br />{origin.join(', ')}
       </p>
@@ -151,7 +151,7 @@
     </div>
     <div class="speed">
       <dt>{t.speed}</dt>
-      <dd class:long={speeds.join().length > LONG_SPEED}>{speeds.join('\n')}</dd>
+      <dd class={{ long: speeds.join().length > LONG_SPEED }}>{speeds.join('\n')}</dd>
     </div>
     <div class="prof">
       <dt>{t.proficiency}</dt>
@@ -167,7 +167,7 @@
     </div>
     <div class="tick">
       <dt>{t.heroicInspiration}</dt>
-      <dd><span class="box" class:on={!blank && inspiration}></span></dd>
+      <dd><span class={['box', { on: !blank && inspiration }]}></span></dd>
     </div>
   </dl>
 
@@ -190,8 +190,8 @@
       <h2>{t.skills}</h2>
       <ul class="skills">
         {#each skills as skill (skill.key)}
-          <li class:proficient={skill.proficient || skill.expertise}>
-            <i class="dot" class:on={skill.proficient} class:double={skill.expertise}></i>
+          <li class={{ proficient: skill.proficient || skill.expertise }}>
+            <i class={['dot', { on: skill.proficient, double: skill.expertise }]}></i>
             <span class="skill">{t[`skill${skill.key}`]} <small>{t[`short${skill.ability}`]}</small></span>
             <i class="lead"></i>
             <b>{skill.bonus}{edge(skill)}</b>
@@ -237,7 +237,7 @@
             {#each hp.hitDice as dice (dice.row)}
               <span class="dice">
                 {dice.die}
-                {#each circles(dice.total, dice.used) as on, i (i)}<span class="circle" class:on></span>{/each}
+                {#each circles(dice.total, dice.used) as on, i (i)}<span class={['circle', { on }]}></span>{/each}
               </span>
             {/each}
           </span>
@@ -308,7 +308,7 @@
                 </span>
               {:else}
                 <span class="pool">
-                  {#each circles(feature.max, feature.used) as on, i (i)}<span class="circle" class:on></span>{/each}
+                  {#each circles(feature.max, feature.used) as on, i (i)}<span class={['circle', { on }]}></span>{/each}
                 </span>
               {/if}
             </li>
@@ -316,7 +316,7 @@
         </ul>
       {/if}
 
-      <div class="two" class:many={slots.length > MANY_SLOTS}>
+      <div class={['two', { many: slots.length > MANY_SLOTS }]}>
         {#if slots.length}
           <div>
             <h2>{t.spellSlots}</h2>
@@ -326,7 +326,7 @@
                   <span>{fill(t.slotLevel, { count: slot.level })}</span>
                   <i class="lead"></i>
                   <span class="pool">
-                    {#each circles(slot.total, slot.used) as on, i (i)}<span class="circle" class:on></span>{/each}
+                    {#each circles(slot.total, slot.used) as on, i (i)}<span class={['circle', { on }]}></span>{/each}
                   </span>
                 </li>
               {/each}

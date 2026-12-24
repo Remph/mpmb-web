@@ -37,7 +37,7 @@
           <td class="num">{a.modifier}</td>
           <td class="num">
             {#if bonusOf(a.save) === null}
-              <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
+              <span class={['prof', { no: !a.saveProficient }]} title={a.saveProficient ? t.proficient : undefined}
               ></span>{a.save}
             {:else}
               {const title = $derived(fill(t.saveTitle, { ability: t[`ability${a.key}`] }))}
@@ -47,7 +47,7 @@
                 aria-label={fill(t.diceRollLabel, { title, bonus: a.save })}
                 onclick={(ev) => roll(title, a.save, ev.currentTarget)}
               >
-                <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
+                <span class={['prof', { no: !a.saveProficient }]} title={a.saveProficient ? t.proficient : undefined}
                 ></span>{a.save}
               </button>
             {/if}
@@ -72,7 +72,7 @@
           onclick={(ev) => roll(name, s.bonus, ev.currentTarget)}
         >
           <span>
-            <span class="prof" class:no={s.mark === 'nothing'} class:exp={s.mark === 'expertise'}></span>{name}
+            <span class={['prof', { no: s.mark === 'nothing', exp: s.mark === 'expertise' }]}></span>{name}
           </span>
           <b>{s.bonus}</b>
         </button>

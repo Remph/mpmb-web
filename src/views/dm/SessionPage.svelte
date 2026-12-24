@@ -253,7 +253,7 @@
 {/snippet}
 
 {#if campaign && page}
-  <div class="session" class:first={firstSteps}>
+  <div class={['session', { first: firstSteps }]}>
     {#if firstSteps}
       <div class="steps">
         <FirstSteps

@@ -117,7 +117,7 @@
         <ul>
           {#each items as item (item.id)}
             {const end = $derived(draftEnd(item, draft))}
-            <li class="row" class:picked={several && end !== item.count}>
+            <li class={['row', { picked: several && end !== item.count }]}>
               <button type="button" class="boxed name" onclick={() => onitem(item.id)}>
                 <span>
                   {item.name}{#if item.rarity}

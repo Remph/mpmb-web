@@ -138,14 +138,14 @@
     {#each groups as group, g (g)}
       <p class="group">{group.owner}</p>
       {#each group.choices as choice (choice.id)}
-        <div class="choice" class:on={choice.id === selected?.id}>
+        <div class={['choice', { on: choice.id === selected?.id }]}>
           <div class="text">
             <b>{titleOf(choice)}</b>
-            <small class:open={choice.open}>{statusOf(choice)}</small>
+            <small class={{ open: choice.open }}>{statusOf(choice)}</small>
           </div>
           <button
             type="button"
-            class:primary={choice.id === firstOpen}
+            class={{ primary: choice.id === firstOpen }}
             aria-pressed={choice.id === selected?.id}
             onclick={() => show(choice)}
           >
@@ -164,7 +164,7 @@
         {titleOf(selected)} <small>· {selected.owner || t.buildChoiceBonus} · {howMany(selected)}</small>
       </h3>
       {#if selected.many}
-        <p class="count" class:open={selected.open}>
+        <p class={['count', { open: selected.open }]}>
           {selected.chosen.length
             ? fill(t.buildChosenList, { count: statusOf(selected), names: selected.chosen.join(', ') })
             : statusOf(selected)}
@@ -189,9 +189,7 @@
             <li>
               <button
                 type="button"
-                class="option option-row"
-                class:chosen={option.chosen}
-                class:many={selected.many}
+                class={['option option-row', { chosen: option.chosen, many: selected.many }]}
                 aria-pressed={option.chosen}
                 aria-busy={pending === option.value}
                 disabled={disabled || Boolean(pending) || !option.enabled}

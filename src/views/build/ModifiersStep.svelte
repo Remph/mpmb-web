@@ -63,8 +63,7 @@
     </label>
     <input
       id={modifier.field}
-      class="value"
-      class:set={isSet(fields, modifier)}
+      class={['value', { set: isSet(fields, modifier) }]}
       type="text"
       autocomplete="off"
       spellcheck="false"

@@ -69,7 +69,7 @@
   }
 </script>
 
-<section class="ult" class:full aria-labelledby="ult-title">
+<section class={['ult', { full }]} aria-labelledby="ult-title">
   <div class="head">
     <!-- The ult's own name once the player gave it one: the meter says what it counts. -->
     <h2 id="ult-title">{ult.name || t.ultTitle}</h2>

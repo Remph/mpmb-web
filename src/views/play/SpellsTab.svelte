@@ -271,8 +271,7 @@
   {#if spell.mark.free !== null}
     <button
       type="button"
-      class="free"
-      class:used={spell.mark.freeUsed}
+      class={['free', { used: spell.mark.freeUsed }]}
       aria-pressed={spell.mark.freeUsed}
       aria-label={markLabel(spell)}
       title={markLabel(spell)}
@@ -305,7 +304,7 @@
         </span>
       {/if}
       {#if source.prepareMax !== null}
-        <span class="stat" class:over={preparedCount(source) > source.prepareMax}>
+        <span class={['stat', { over: preparedCount(source) > source.prepareMax }]}>
           {fill(t.spellsPrepared, {
             source: shortTitle(source),
             count: preparedCount(source),
@@ -343,7 +342,7 @@
     <ul>
       {#each block.entries as entry (`${entry.spell.page}${entry.spell.row}`)}
         {const spell = $derived(entry.spell)}
-        <li class:off={spell.mark.prepared === false}>
+        <li class={{ off: spell.mark.prepared === false }}>
           {@render mark(spell)}
           <button type="button" class="boxed spell" aria-haspopup="dialog" onclick={() => (details = entry)}>
             <span class="top">

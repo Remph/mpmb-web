@@ -102,8 +102,7 @@
             <div class="attune">
               <button
                 type="button"
-                class="chip switch"
-                class:on={openItem.attuned}
+                class={['chip switch', { on: openItem.attuned }]}
                 aria-pressed={openItem.attuned}
                 {disabled}
                 onclick={() => change([{ click: `Extra.Magic Item Attuned ${openItem.row}` }])}

@@ -484,9 +484,7 @@
               {#if itemRule}
                 <button
                   type="button"
-                  class="boxed chip"
-                  class:ult={isUlt}
-                  class:ready={isUlt && ultTile?.full}
+                  class={['boxed chip', { ult: isUlt, ready: isUlt && ultTile?.full }]}
                   aria-expanded={ruleOpen === ruleKey(group, i)}
                   aria-controls={`rule-${group.kind}`}
                   aria-label={fill(t.actionRuleOf, {
@@ -498,7 +496,7 @@
                   {item.name}{#if item.note}<small>{item.note}</small>{/if}
                 </button>
               {:else}
-                <span class="chip" class:ult={isUlt} class:ready={isUlt && ultTile?.full}>
+                <span class={['chip', { ult: isUlt, ready: isUlt && ultTile?.full }]}>
                   {item.name}{#if item.note}<small>{item.note}</small>{/if}
                 </span>
               {/if}
@@ -535,7 +533,7 @@
 <!-- A rule's text, opened under its name. -->
 {#snippet ruleText(rule: ActionRule, id: string, ofFeature = false)}
   <div class="room" {id} transition:slide={{ duration: motionMs(SLIDE_MS) }}>
-    <div class="rule" class:feature-rule={ofFeature}>
+    <div class={['rule', { 'feature-rule': ofFeature }]}>
       <b>
         {rule.title}{#if rule.source}{' '}<small>· {rule.source}</small>{/if}
       </b>

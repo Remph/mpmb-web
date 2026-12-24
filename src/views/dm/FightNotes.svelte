@@ -25,7 +25,7 @@
 
 <section class="panel" aria-labelledby={id}>
   <h2 {id}>{d.notes}</h2>
-  <div class="text" class:open bind:clientHeight={null, measure}>
+  <div class={['text', { open }]} bind:clientHeight={null, measure}>
     <p bind:offsetHeight={whole}>{text.trim()}</p>
   </div>
   {#if long}

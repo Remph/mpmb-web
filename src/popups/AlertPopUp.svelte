@@ -44,8 +44,7 @@
     {#each buttons as button (button.answer)}
       <button
         type="button"
-        class:primary={button.primary}
-        class:danger={button.danger}
+        class={{ primary: button.primary, danger: button.danger }}
         onclick={() => reply(button.answer)}
       >
         {button.label}

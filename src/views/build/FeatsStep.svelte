@@ -138,9 +138,7 @@
   {#if freeLine}
     <button
       type="button"
-      class="add flush"
-      class:plus={lines.length}
-      class:primary={!lines.length}
+      class={['add flush', { plus: lines.length, primary: !lines.length }]}
       {disabled}
       onclick={() => (picking = 'feat')}
     >

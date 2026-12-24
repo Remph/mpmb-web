@@ -34,8 +34,7 @@
 
 {#snippet words(text: string)}
   {#each linkPieces(text, cut.links) as piece, i (i)}{#if typeof piece === 'string'}{piece}{:else}<a
-        class="web"
-        class:address={!piece.named}
+        class={['web', { address: !piece.named }]}
         href={piece.href}
         target="_blank"
         rel="noopener noreferrer"
@@ -46,9 +45,9 @@
 
 {#snippet lineOf({ line, gap, feature }: TextLine)}
   {#if 'heading' in line}
-    <h3 class:gap>{@render words(line.heading)}</h3>
+    <h3 class={{ gap }}>{@render words(line.heading)}</h3>
   {:else}
-    <p class:gap>
+    <p class={{ gap }}>
       {#each line.runs as run, j (j)}
         {#if run.role === 'usage' && paper && pointsToChooseFeature(run.text)}{:else if run.role === 'usage' && choose && pointsToChooseFeature(run.text)}<a
             class="usage choose"
@@ -90,7 +89,7 @@
 {#snippet blockOf(block: TextBlock)}
   {#if block.kind === 'table'}
     <!-- MPMB's tab table (a magic item's levers, a staff's charges): its own columns, like the PDF's tab stops. -->
-    <table class="tabs" class:gap={block.gap}>
+    <table class={['tabs', { gap: block.gap }]}>
       <tbody>
         {#each block.rows as row, r (r)}
           <tr>

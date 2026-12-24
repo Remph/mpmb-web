@@ -62,7 +62,7 @@
   <!-- The title, the portrait and the facts stay together: the portrait was cut in two at a page's end. -->
   <div class="keep">
     <h2 class="part-title">{t.tabProfile} <small>{name}</small></h2>
-    <div class="top" class:pictured={pictures.portrait}>
+    <div class={['top', { pictured: pictures.portrait }]}>
       {#if pictures.portrait}<div class="picture portrait" {@attach put(pictures.portrait, FRAME, face)}></div>{/if}
       <div>
         {#if facts.length}
@@ -86,7 +86,7 @@
   {/if}
 
   {#if people.length || pictures.symbol}
-    <div class="people" class:alone={people.length < 2} class:marked={pictures.symbol}>
+    <div class={['people', { alone: people.length < 2, marked: pictures.symbol }]}>
       {#each people as group (group.label)}
         {const names = $derived(listedNames(group.value))}
         <div>

@@ -98,7 +98,7 @@
     {#if head}<div class="acts">{@render head()}</div>{/if}
   </header>
 
-  <div class="vitals" class:fighting={hp}>
+  <div class={['vitals', { fighting: hp }]}>
     {#if hp}
       <div class="tile hp fight">{@render hp()}</div>
     {:else}
@@ -122,7 +122,7 @@
         {const check = $derived(abilityMod(monster, i))}
         {const proficient = $derived(monster.saves[i] !== null && monster.saves[i] !== undefined)}
         <li
-          class:prof={proficient}
+          class={{ prof: proficient }}
           aria-label={fill(proficient ? d.savesLabelProficient : d.savesLabel, {
             ability: d[`${ability}Name`],
             save: number(save),
@@ -163,7 +163,7 @@
             {const [first, ...more] = $derived(textLines(entry.text))}
             {const change = $derived(before ? changeOf(before, group, entry) : null)}
             {const limited = $derived(uses ? usesOf(group, entry) : null)}
-            <div class="entry" class:limited lang={textLang}>
+            <div class={['entry', { limited }]} lang={textLang}>
               {#if limited}<span class="count">{@render dots(limited)}</span>{/if}
               <p>
                 {#if entry.name}<b>{entry.name}.</b>{' '}{/if}{#if change}<span class="change" lang={locale}>

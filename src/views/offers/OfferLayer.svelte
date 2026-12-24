@@ -227,7 +227,7 @@
   {const needs = $derived(
     found ? [found.attunement && !said ? t.needsAttunement : '', found.prerequisite].filter(Boolean).join(' · ') : '',
   )}
-  <div class="picture" class:small={rolledOff(offer)}><ItemPicture name={offer.name} /></div>
+  <div class={['picture', { small: rolledOff(offer) }]}><ItemPicture name={offer.name} /></div>
   {#if rarity || needs}
     <p class="item">
       {#if rarity}<b>{rarityWord(rarity, t)}</b>{/if}
@@ -258,7 +258,7 @@
 {#snippet replies(offer: Offer)}
   {#if rolledOff(offer)}
     {const others = $derived(offer.replies.filter((reply) => !inRollOff(reply)))}
-    <ul class="dice" class:many={offer.replies.length - others.length > 3}>
+    <ul class={['dice', { many: offer.replies.length - others.length > 3 }]}>
       {#each ownFirst(offer.replies.filter(inRollOff)) as reply (reply.player)}
         <li>
           <RollOffDie
@@ -283,7 +283,7 @@
       {#each offer.replies as reply (reply.player)}
         <li>
           <b>{reply.player === player ? t.offerYou : reply.player}</b>
-          <span class:want={reply.answer === 'want'}>{replyText(offer, reply)}</span>
+          <span class={{ want: reply.answer === 'want' }}>{replyText(offer, reply)}</span>
         </li>
       {/each}
     </ul>

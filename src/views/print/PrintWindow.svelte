@@ -59,13 +59,13 @@
   <fieldset>
     <legend>{t.printParts}</legend>
     {#each available as part (part)}
-      <label class="row" class:over={part === 'spells' && prepares}>
+      <label class={['row', { over: part === 'spells' && prepares }]}>
         <input type="checkbox" checked={picked.includes(part)} onchange={() => toggle(part)} />
         <span>{LABELS[part][0]}<small>{LABELS[part][1]}</small></span>
       </label>
       {#if part === 'spells' && prepares}
         <!-- How the spells print, so it belongs to their row and means nothing without it. -->
-        <label class="row under" class:off={!picked.includes('spells')}>
+        <label class={['row under', { off: !picked.includes('spells') }]}>
           <input type="checkbox" bind:checked={ready} disabled={!picked.includes('spells')} />
           <span>{t.printReady}<small>{t.printReadyLine}</small></span>
         </label>

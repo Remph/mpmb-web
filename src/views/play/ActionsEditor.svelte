@@ -86,7 +86,7 @@
           {const isHid = $derived(hiddenRow(kind, row))}
           <li class="row" data-field={row.field}>
             {#if row.from.length}
-              <span class="name" class:hid={isHid}>{row.text}</span>
+              <span class={['name', { hid: isHid }]}>{row.text}</span>
               <button
                 type="button"
                 aria-label={fill(isHid ? t.actionEditShowOf : t.actionEditHideOf, { name: row.text })}

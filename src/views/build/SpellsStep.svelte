@@ -598,7 +598,7 @@
         >
           <b>
             {#if hasAddList(s, drafts[s.key] ?? draftOf(s))}
-              <span class="dot" class:open={isOpen(s)} aria-hidden="true"></span>
+              <span class={['dot', { open: isOpen(s) }]} aria-hidden="true"></span>
               <span class="sr">{isOpen(s) ? t.spellsOpen : t.spellsDone}</span>
             {/if}
             {s.name}
@@ -625,7 +625,7 @@
     {#if onSheet && sheetDraft}
       {@render sheetPane(sheetDraft)}
     {:else}
-      <div class="panes" class:split={wide.current && addable}>
+      <div class={['panes', { split: wide.current && addable }]}>
         <div class="chosen">
           {#if source.cantrips}
             {const state = $derived(fillState(draft.cantrips.length, source.cantrips.count))}
@@ -863,8 +863,7 @@
           {/if}
           <button
             type="button"
-            class="toggle"
-            class:on
+            class={['toggle', { on }]}
             aria-pressed={on}
             disabled={disabled || busy}
             aria-label={fill(on ? t.spellsPickedLabel : t.spellsPickLabel, { name: spell?.name ?? key })}

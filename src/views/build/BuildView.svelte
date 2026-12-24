@@ -512,7 +512,7 @@
 -->
 {#snippet station(name: string, holds: string, state: Station, on: boolean, pick: () => void)}
   <li>
-    <button type="button" class="boxed step" class:on aria-current={on ? 'step' : undefined} onclick={pick}>
+    <button type="button" class={['boxed step', { on }]} aria-current={on ? 'step' : undefined} onclick={pick}>
       <span class="dot {state}" aria-hidden="true"></span>
       <span class="t">
         {#if state === 'empty' || !notChosen(holds)}
@@ -592,7 +592,7 @@
     <!-- Where you are among the steps; a step with open picks shows red. -->
     <ol class="progress" aria-hidden="true">
       {#each pickSegments as segment (segment.key)}
-        <li class:on={segment.on} class:open={segment.open}></li>
+        <li class={{ on: segment.on, open: segment.open }}></li>
       {/each}
     </ol>
   </nav>
@@ -600,7 +600,7 @@
 
 <div class="notes"><Notes notes={session.notes} /></div>
 
-<div class="build" class:phone>
+<div class={['build', { phone }]}>
   {#if !phone}
     <nav class="rail" aria-label={t.buildSteps}>
       {@render steps()}

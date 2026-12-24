@@ -204,7 +204,7 @@
   </nav>
 </header>
 
-<main class="page dm-area" class:wide={place.place === 'fight'} use:tabPage={{ tab: openTab }}>
+<main class={['page dm-area', { wide: place.place === 'fight' }]} use:tabPage={{ tab: openTab }}>
   {#if encounters.failed && !onMonsters}
     <p class="failed" role="alert">{d.fightStorageFailed}</p>
   {/if}

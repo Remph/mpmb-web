@@ -181,7 +181,7 @@
   {:else}
     <ul class="files">
       {#each rows as row (row.key)}
-        <li class="file" class:gone={row.removed} class:new={row.newer && !row.removed}>
+        <li class={['file', { gone: row.removed, new: row.newer && !row.removed }]}>
           <span class="icon" aria-hidden="true">JS</span>
           <div class="name">
             <b>{title(row.newer?.text ?? row.text, fileTitle(row.key))}</b>

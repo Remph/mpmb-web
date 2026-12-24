@@ -88,8 +88,7 @@
           {const ticked = $derived(isKnown(beast))}
           <button
             type="button"
-            class="beast"
-            class:known={ticked}
+            class={['beast', { known: ticked }]}
             aria-pressed={ticked}
             disabled={disabled || ticked || adding !== null}
             aria-busy={adding === beast.name}

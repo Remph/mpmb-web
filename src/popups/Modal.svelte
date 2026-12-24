@@ -233,15 +233,10 @@
 
 <dialog
   bind:this={dialog}
-  class={loot && `loot ${loot}`}
-  class:wide
-  class:steady
-  class:widest
-  class:above-bar={aboveTabBar}
-  class:side
-  class:glow
-  class:again
-  class:takes-over={takesOver}
+  class={[
+    loot && `loot ${loot}`,
+    { wide, steady, widest, 'above-bar': aboveTabBar, side, glow, again, 'takes-over': takesOver },
+  ]}
   aria-labelledby={titleId}
   oncancel={cancel}
   onclose={closed}
