@@ -1,0 +1,251 @@
+# The checks that run on GitHub's machines: on every pull request (pull-request.yml) and again before the upload of every
+# deploy (deploy.yml), so a test that only fails there is red before the merge. What differs between the two depends on
+# `before-merge`. No secrets reach these jobs: neither caller passes any.
+name: Checks
+
+on:
+  workflow_call:
+    inputs:
+      before-merge:
+        description: 'For a pull request: nothing is repeated, new and changed browser tests run several times'
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Every check but the browser tests, and the build, which a deploy uploads.
+  #
+  # Every job has a time limit: without one GitHub lets a stuck job run for 6 hours, and every later deploy waits for
+  # it. The limits are several times what the job normally takes.
+  build:
+    runs-on: ubuntu-24.04
+    # Normally 2 to 3 minutes.
+    timeout-minutes: 15
+    # An empty MariaDB next to the job for the database tests (pnpm test:db), gone when the job ends. Pinned by
+    # digest like the actions below: mariadb:10.11 as of 2026-11-21 (to update: the tag's digest on Docker Hub).
+    # The passwords are for this throwaway container only; nothing outside the job can reach it.
+    services:
+      mariadb:
+        image: mariadb@sha256:e5fe75b2b9de0eb9f6f9a4d9c97272fb3a7480e389ccd487a786bab2a12cc0d7
+        env:
+          MARIADB_ROOT_PASSWORD: root-test
+        ports:
+          - 3306:3306
+        # The job's steps start once the database answers (the image's own health check).
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    # The actions are pinned to commits (what the tag pointed to when it was added), so a moved tag can't change
+    # what runs. To update: look up the new tag's commit and change every use.
+    # The first four steps are written once, here; browser-tests repeats them (YAML anchors).
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The pnpm version comes from package.json ("packageManager"); naming one here as well fails when they differ.
+      - &setup-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - &setup-node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      # minimumReleaseAge (pnpm-workspace.yaml) keeps versions out that are less than a day old.
+      - &install
+        name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Not in a deploy: the layout of the code is no reason to keep a version offline.
+      - name: Format
+        if: ${{ inputs.before-merge }}
+        run: pnpm format:check
+
+      - name: Test
+        run: pnpm test
+
+      # The service's tests on a real database (server/README.md, "Tests"), which `pnpm test` skips: three empty
+      # databases, one per test file, and the user tools/test-db.ts expects.
+      - name: Database tests
+        env:
+          TEST_DB_HOST: 127.0.0.1
+          MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
+        run: |
+          docker exec "$MARIADB_CONTAINER" mariadb -uroot -proot-test -e "
+            CREATE DATABASE mpmb_test; CREATE DATABASE mpmb_lager_test; CREATE DATABASE mpmb_app_test;
+            CREATE DATABASE mpmb_offers_test;
+            CREATE USER 'mpmb'@'%' IDENTIFIED BY 'mpmb-test';
+            GRANT ALL ON mpmb_test.* TO 'mpmb'@'%'; GRANT ALL ON mpmb_lager_test.* TO 'mpmb'@'%';
+            GRANT ALL ON mpmb_app_test.* TO 'mpmb'@'%'; GRANT ALL ON mpmb_offers_test.* TO 'mpmb'@'%';"
+          pnpm test:db
+
+      - name: Type check
+        run: pnpm check
+
+      # The build names its commit on the start page and links to that source (src/version.ts). The code has no
+      # built-in service or policy: this copy's come from here (docs/self-hosting.md).
+      - name: Build
+        env:
+          VITE_SYNC_URL: https://sync.remph.de
+          VITE_PRIVACY_URL: https://remph.de/privacy
+          VITE_PRIVACY_URL_DE: https://remph.de/de/privacy
+          VITE_DEFAULT_THEME: campfire
+        # A build that lost one of them would quietly go live without sync, without its privacy link or in
+        # another theme.
+        run: |
+          pnpm build
+          for url in "$VITE_SYNC_URL" "$VITE_PRIVACY_URL" "$VITE_PRIVACY_URL_DE"; do
+            grep -rqF "$url" dist/assets || { echo "The build doesn't name $url"; exit 1; }
+          done
+          grep -qF "data-default-theme=\"$VITE_DEFAULT_THEME\"" dist/index.html ||
+            { echo "The build doesn't start in $VITE_DEFAULT_THEME"; exit 1; }
+
+      # include-hidden-files: dist/.htaccess (the headers) starts with a dot, which the action leaves out otherwise.
+      - name: Hand the build to the upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # The browser tests (e2e/) are the only ones that run the worker, the page's headers, the pop-ups and the update of
+  # saved characters together. All of them run in Firefox and in Chrome, which don't always do the same. For each
+  # browser they are shared out over several machines, whole files each: two tests at once on one machine meet races
+  # (playwright.config.ts), one at a time on several machines doesn't. Each part makes the test build for itself; the
+  # build that goes online comes from the job above.
+  browser-tests:
+    runs-on: ubuntu-24.04
+    # Normally 3 minutes. Longer than its steps' own limits together, so that a stuck step fails by itself and the error
+    # files are still kept: a job that runs out of time skips that step.
+    timeout-minutes: 30
+    strategy:
+      # A red part doesn't stop the others: one run shows every failed test.
+      fail-fast: false
+      matrix:
+        browser: [firefox, chrome]
+        # Five parts in a deploy, three for a pull request: GitHub runs at most 20 jobs at once on the free plan, and
+        # so a deploy and a pull request fit side by side. For more parts, only add numbers here: the total below
+        # counts them, so no part can be left out. More isn't always faster (docs/deploy.md).
+        shard: ${{ fromJSON(inputs.before-merge && '[1, 2, 3]' || '[1, 2, 3, 4, 5]') }}
+        # What each browser needs; these add no machines. `--no-shell`: the full Chromium only, without Playwright's
+        # small headless one, which the tests don't use (playwright.chrome.config.ts).
+        include:
+          - browser: firefox
+            install: firefox
+            command: pnpm e2e
+          - browser: chrome
+            install: --no-shell chromium
+            command: pnpm e2e:chrome
+    steps:
+      - *checkout
+      - *setup-pnpm
+      - *setup-node
+      - *install
+
+      # Without --with-deps: GitHub's machine has what both browsers need. That option gets some 50 more Ubuntu packages
+      # (fonts, codecs), and on some days their server is so slow that it took 12 minutes. A download that is stuck is
+      # started once more.
+      - name: Install the browser
+        timeout-minutes: 5
+        run: |
+          timeout --kill-after=10 120 pnpm exec playwright install ${{ matrix.install }} || {
+            echo "::warning::The browser wasn't installed within 2 minutes or failed. Trying once more."
+            timeout --kill-after=10 120 pnpm exec playwright install ${{ matrix.install }}
+          }
+
+      # Normally 1 to 5 minutes; a red test can wait 3 minutes for its own limit, twice when it is repeated.
+      # Parts for each browser: all jobs of the matrix, divided by its two browsers.
+      #
+      # In a deploy a failed test runs once more, so one that fails now and then doesn't keep a version offline. It is
+      # reported as an issue (deploy.yml, `report-flaky`). Before a merge it stays red: there is time to fix it.
+      - name: Browser tests
+        timeout-minutes: 20
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/browser-tests.json
+        run: >-
+          ${{ matrix.command }} --shard=${{ matrix.shard }}/$((${{ strategy.job-total }} / 2))
+          --retries=${{ inputs.before-merge && '0' || '1' }} --reporter=list,json
+
+      - name: Hand on which tests needed the repeat
+        if: ${{ !cancelled() && !inputs.before-merge }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-report-${{ matrix.browser }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/browser-tests.json
+          if-no-files-found: ignore
+          retention-days: 7
+          # "Re-run failed jobs" hands on the same name again.
+          overwrite: true
+
+      # The error files (what the page showed, for each failed test) say why a test is red; the log alone names only
+      # the line that waited. Open them from the run's page on GitHub. One name per browser and part: a name can't be
+      # used twice. Also when the run is green: a test that passed only on the repeat has them too.
+      - name: Keep the failed browser tests' error files
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results-${{ matrix.browser }}-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
+
+  # The browser tests a pull request adds or changes, several times each: one that fails now and then can pass its single
+  # run above, and would then stop a later deploy. Not in a deploy, where a failed test is repeated instead.
+  changed-tests:
+    if: ${{ inputs.before-merge }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, chrome]
+        include:
+          - browser: firefox
+            install: firefox
+            command: pnpm e2e
+          - browser: chrome
+            install: --no-shell chromium
+            command: pnpm e2e:chrome
+    steps:
+      # For a pull request GitHub checks out the merge of the branch into its base. That commit's first parent is the
+      # base as it is now, so the difference to it is exactly what the pull request changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - *setup-pnpm
+      - *setup-node
+      - *install
+
+      - name: How often?
+        id: changed
+        run: node tools/changed-tests.ts HEAD^1 >> "$GITHUB_OUTPUT"
+
+      - name: Install the browser
+        if: ${{ steps.changed.outputs.times != '0' }}
+        timeout-minutes: 5
+        run: |
+          timeout --kill-after=10 120 pnpm exec playwright install ${{ matrix.install }} || {
+            echo "::warning::The browser wasn't installed within 2 minutes or failed. Trying once more."
+            timeout --kill-after=10 120 pnpm exec playwright install ${{ matrix.install }}
+          }
+
+      - name: New and changed browser tests, several times each
+        if: ${{ steps.changed.outputs.times != '0' }}
+        timeout-minutes: 20
+        run: ${{ matrix.command }} --only-changed=HEAD^1 --repeat-each=${{ steps.changed.outputs.times }}
+
+      - name: Keep the failed browser tests' error files
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results-changed-${{ matrix.browser }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true

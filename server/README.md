@@ -179,7 +179,7 @@ against a real MySQL or MariaDB run with **`pnpm test:db`** (`tools/test-db.ts`)
 
 Each wipes its tables, so each needs an empty database of its own (Vitest runs the files side by side). `pnpm
 test:db` uses these local defaults unless the `TEST_*` variables are set (the deploy runs it against a MariaDB
-service container, `.github/workflows/deploy.yml`), and fails rather than skips when the database isn't there. Run
+service container, `.github/workflows/checks.yml`), and fails rather than skips when the database isn't there. Run
 it for every change in `server/`, `src/sync/`, `src/lager/` or `test/fake-sync.ts` (`CLAUDE.md`, "Checks"). Set up
 once, in a cloud session:
 
@@ -211,7 +211,7 @@ The Lager's ops, its shape and its limits are written once, in `src/lager/protoc
 ## What the app does with it
 
 - The app learns the service's address when it is built (`VITE_SYNC_URL`, `src/sync/api.ts`); a build without it
-  has no sync. This repository's deploy sets `https://sync.remph.de` (`.github/workflows/deploy.yml`).
+  has no sync. This repository's deploy sets `https://sync.remph.de` (`.github/workflows/checks.yml`).
 - The app's Content-Security-Policy (`public/.htaccess`) allows `connect-src` to the service (`https://sync.remph.de`
   in this repository; your own when you host it, `docs/self-hosting.md`). Its worker,
   which runs MPMB's and the players' add-on scripts, has no `fetch` (`src/worker/lockdown.ts`), so an add-on script

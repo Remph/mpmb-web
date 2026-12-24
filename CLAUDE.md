@@ -39,19 +39,27 @@ a MySQL or MariaDB (`server/README.md`, "Tests"). `pnpm dev` serves the app loca
   (`.github/workflows/deploy.yml`; setup and safety nets in `docs/deploy.md`). Other branches never deploy.
 - The private repo `mpmb-web-dev` has its own rules (Claude merges there itself); see its `CLAUDE.md`.
 
-## Checks (no CI on pull requests)
+## Checks
 
-GitHub doesn't check pull requests here. Before reporting done, run `pnpm test`, `pnpm check`,
-`pnpm build`, `pnpm format:check`, `pnpm e2e` and `pnpm e2e:chrome`, and list each with its result in the PR description (and
-anything that could not run, with the reason). `pnpm e2e:both` counts for the two e2e commands and is faster. A review
-runs them again on the branch. They need their browsers once (`pnpm exec playwright install firefox` and
-`pnpm exec playwright install --no-shell chromium`); the deploy runs both too, so a red browser test in either stops the
-upload.
+GitHub runs every check on each pull request (`.github/workflows/pull-request.yml`): `pnpm test`, `pnpm test:db`,
+`pnpm check`, `pnpm build`, `pnpm format:check` and all browser tests in both browsers, new and changed ones up to five
+times. A PR is ready for review, and ready to merge, only when that run is green on its last commit. A docs-only PR
+(only `.md` files) has no run.
+
+- Before pushing, run `pnpm test`, `pnpm check`, `pnpm build`, `pnpm format:check` and the browser tests the change can
+  touch, in both browsers (`pnpm e2e <files>`, `pnpm e2e:chrome <files>`). They need their browsers once
+  (`pnpm exec playwright install firefox` and `pnpm exec playwright install --no-shell chromium`). All browser tests
+  (`pnpm e2e:both`) only when GitHub's run can't be used.
+- List the checks with their results in the PR description, with a link to the run (and anything that could not run, with
+  the reason). A review doesn't repeat what is green on the PR's last commit.
+- A red run needs its cause found, also when it is green the next time: a test that fails now and then is a bug, in the
+  test or in the app. Don't start it again until it passes.
+- A deploy runs them all again and repeats a failed browser test once. One that passes only then doesn't stop the upload
+  but gets a GitHub issue, "Flaky browser test: ..."; each gets a fix on its own branch and PR, which closes the issue.
 
 For any change in `server/`, `src/sync/`, `src/lager/` or `test/fake-sync.ts`, also run `pnpm test:db` (`pnpm test`
 skips those tests without a database, so it stays green without them). In a cloud session it needs MariaDB once:
-the setup lines in `server/README.md`, "Tests" (about a minute). The deploy runs it too, against a MariaDB
-container.
+the setup lines in `server/README.md`, "Tests" (about a minute).
 
 Slow mode (`pnpm e2e:slow`) is not a check for every PR (owner, 2026-12-15). It runs periodically, and after any
 GitHub workflow fails after a deploy, to find other flaky tests too. It builds the app with late storage and engine
