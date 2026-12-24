@@ -201,7 +201,8 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     );
     server = createServer((req, res) => void handle(req, res));
     await new Promise<void>((resolve) => server.listen(0, resolve));
-    base = `http://localhost:${(server.address() as AddressInfo).port}`;
+    // Not "localhost": that is ::1 on some machines, and an IPv6 caller leaves a count for its wide network too.
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
   afterEach(async () => {
