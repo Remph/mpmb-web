@@ -219,8 +219,8 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
   };
 
   // When what no longer counts was last deleted (old wrong tries, ended hand-outs, the Lager's old request ids): with
-  // a request, at most once an hour, so the webspace needs no cron job. Passenger may run more than one process; each sweeps on its own, which is
-  // harmless.
+  // a request, at most once an hour, so the webspace needs no cron job. Passenger may run more than one process; each
+  // sweeps on its own, which is harmless.
   let swept = Number.NEGATIVE_INFINITY;
   async function maybeForget(database: Db, now: number): Promise<void> {
     if (now - swept < SWEEP_EVERY_MS) return;

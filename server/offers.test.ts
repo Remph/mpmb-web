@@ -558,7 +558,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     form.append('players-1', String(await idOf('Cora')));
     await adminForm(form);
     expect(await list(bram)).toMatchObject([{ id, state: 'won', winner: 'Bram' }]);
-    // A seat gone without the admin page, as in a database from before a leaver's items went back.
+    // A seat gone without the admin page.
     await db.change('UPDATE campaigns SET gm_player_id = NULL WHERE id = 1');
     expect(await list(bram)).toEqual([]);
     expect((await taken(bram, id, { place: 'Wren' })).status).toBe(CONFLICT);

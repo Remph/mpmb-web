@@ -16,9 +16,9 @@
 // the scripts and styles come without CSP, COOP and COEP, and the small manifest and .svg with them. index.html has to
 // stay below that size: tools/small-page-plugin.ts takes its comments out, and scripts/deploy.sh refuses a bigger one.
 // For the other files it is fine: the page's policy governs what its scripts do, same-origin files need no COEP of
-// their own, and the engine worker starts from a blob: URL and so takes the page's policy (and one more rule, src/worker/start.ts). A worker ever started from
-// a script's own URL would need them on that script. (The service worker, sw.js, runs without a CSP of its own: it is
-// our code and runs no add-on script.)
+// their own, and the engine worker starts from a blob: URL and so takes the page's policy (and one more rule,
+// src/worker/start.ts). A worker ever started from a script's own URL would need them on that script. (The service
+// worker, sw.js, runs without a CSP of its own: it is our code and runs no add-on script.)
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

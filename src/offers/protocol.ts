@@ -10,7 +10,8 @@ import type { Rarity } from '../lager/protocol.ts';
 /**
  * open: waiting for answers. contested: everyone answered and several want it; the game master picks or starts a
  * roll-off. rolling: those who want it roll a d20, the highest takes it. won: one player has it and puts it into a
- * character (then taken); with no winner, they left the campaign and the game master ends it. lager: nobody wanted it, it is in the Lager. cancelled: the game master took it back.
+ * character (then taken); with no winner, they left the campaign and the game master ends it. lager: nobody wanted it,
+ * it is in the Lager. cancelled: the game master took it back.
  */
 export type OfferState = 'open' | 'contested' | 'rolling' | 'won' | 'taken' | 'lager' | 'cancelled';
 
