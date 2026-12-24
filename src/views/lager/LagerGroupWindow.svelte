@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { fill } from '../../i18n.ts';
+  import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import LagerField from './LagerField.svelte';
@@ -76,7 +76,9 @@
       </button>
     </div>
     {#if sure}
-      <p class="ask" role="alert">{fill(t.lagerGroupRemoveAsk, { name: start.name, count })}</p>
+      <p class="ask" role="alert">
+        {counted(t.lagerGroupRemoveAskOne, t.lagerGroupRemoveAsk, count, { name: start.name })}
+      </p>
     {/if}
   </form>
 

@@ -180,11 +180,13 @@
   function partsLine(s: SpellSource): string {
     const d = drafts[s.key] ?? draftOf(s);
     const parts: string[] = [];
-    if (s.cantrips) parts.push(fill(t.spellsPartCantrips, { n: d.cantrips.length, max: s.cantrips.count }));
+    if (s.cantrips)
+      parts.push(counted(t.spellsPartCantripsOne, t.spellsPartCantrips, s.cantrips.count, { n: d.cantrips.length }));
     // A class that prepares from its whole list (a paladin) has no spell drop-downs in MPMB's dialog.
     if (s.type === 'list') parts.push(t.spellsPartList);
     else if (s.spells && s.type === 'book') parts.push(fill(t.spellsPartBook, { n: d.spells.length }));
-    else if (s.spells) parts.push(fill(t.spellsPartSpells, { n: d.spells.length, max: s.spells.count }));
+    else if (s.spells)
+      parts.push(counted(t.spellsPartSpellsOne, t.spellsPartSpells, s.spells.count, { n: d.spells.length }));
     if (preparing(s, d)) parts.push(fill(t.spellsPartPrepared, { n: d.prepared.length }));
     const bonus = d.bonus.filter((key) => key && !isOwnSpellKey(key)).length;
     if (bonus) parts.push(counted(t.spellsPartBonusOne, t.spellsPartBonus, bonus));

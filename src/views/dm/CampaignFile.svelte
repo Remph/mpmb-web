@@ -136,7 +136,7 @@
       ...(loaded.party?.length ? [fill(d.loadedParty, { names: loaded.party.join(', ') })] : []),
     ];
     const skipped = [
-      ...(loaded.skipped ? [fill(d.skipped, { count: loaded.skipped })] : []),
+      ...(loaded.skipped ? [counted(d.skippedOne, d.skippedMany, loaded.skipped)] : []),
       ...(loaded.cut ? [d.fileCut] : []),
     ];
     const done = what.length ? fill(d.loaded, { what: what.join(', ') }) : d.loadedNothing;
@@ -187,7 +187,7 @@
     }
     const kept = await ownMonsters.save(...monsters);
     const names = monsters.map((m) => m.name).join(', ');
-    const extra = skipped ? ` ${fill(d.foundrySkipped, { count: skipped })}` : '';
+    const extra = skipped ? ` ${counted(d.foundrySkippedOne, d.foundrySkippedMany, skipped)}` : '';
     note = kept ? `${fill(d.foundryLoaded, { names })}${extra}` : d.saveFailed;
     if (kept) onfoundry?.(monsters, goOn);
   }

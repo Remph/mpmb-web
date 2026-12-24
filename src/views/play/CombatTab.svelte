@@ -10,7 +10,7 @@
   import type { DoubleMarks, Edge, WeaponMark, WeaponMarks } from '../../play/edge.ts';
   import { gearHref } from '../../build/choose-link.ts';
   import { localMeasures } from '../../decimals.ts';
-  import { fill } from '../../i18n.ts';
+  import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { motionMs } from '../../motion.ts';
   import type { Step } from '../../session.svelte.ts';
@@ -513,7 +513,9 @@
                 aria-expanded={basicOpen}
                 onclick={() => (basicOpen = !basicOpen)}
               >
-                {basicOpen ? t.basicActionsHide : fill(t.basicActionsShow, { count: group.basic.length })}
+                {basicOpen
+                  ? t.basicActionsHide
+                  : counted(t.basicActionsShowOne, t.basicActionsShow, group.basic.length)}
               </button>
             {:else}
               {#each group.basic as name (name)}<span class="chip basic">{name}</span>{/each}

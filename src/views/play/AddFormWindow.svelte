@@ -4,7 +4,7 @@
   several forms go in one after the other, and a known one is ticked.
 -->
 <script lang="ts">
-  import { fill } from '../../i18n.ts';
+  import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import { withinLimits } from '../../play/wild-shapes.ts';
@@ -61,7 +61,7 @@
   const knownLine = $derived(
     limits.known !== null
       ? fill(t.formAddKnown, { known: known.length, max: limits.known })
-      : fill(t.formAddCount, { known: known.length }),
+      : counted(t.formAddCountOne, t.formAddCount, known.length),
   );
 </script>
 

@@ -57,7 +57,7 @@
       </table>
     </div>
     {#if changes.length > rows.length}<p class="muted">
-        {fill(t.updMore, { count: changes.length - rows.length })}
+        {counted(t.updMoreOne, t.updMore, changes.length - rows.length)}
       </p>{/if}
   {/if}
   {#if notes.length}

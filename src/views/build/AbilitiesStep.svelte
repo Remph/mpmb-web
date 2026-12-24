@@ -235,7 +235,7 @@
       <p>
         {t.buildScoresLine}{#if method === 'points' && used !== null}{' · '}<span class:over={used > POINT_BUDGET}>
             {used > POINT_BUDGET
-              ? fill(t.buildPointsOver, { over: used - POINT_BUDGET })
+              ? counted(t.buildPointsOverOne, t.buildPointsOver, used - POINT_BUDGET)
               : fill(t.buildPointsLeft, { left: POINT_BUDGET - used, budget: POINT_BUDGET })}
           </span>{/if}
       </p>
