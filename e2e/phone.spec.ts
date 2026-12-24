@@ -4,10 +4,13 @@
 // text under 16 px (see SMALL_FIELDS). The check walks a new character's Build steps, play tabs and a few windows at
 // 360 px.
 import { expect, test, type Page } from '@playwright/test';
+import { closeWhatChanged, untilWhatChanged } from './what-changed.ts';
 
 const STARTUP = 120_000;
 /** A small Android phone (many are 360 px wide); wider phones have more room, not less. */
 const PHONE = { width: 360, height: 800 };
+/** The place of the ability scores among the ten steps. */
+const ABILITY_SCORES = 4;
 
 /**
  * The outermost elements whose right edge passes the screen's, leaving out those inside something that
@@ -73,10 +76,7 @@ async function checkPhoneView(page: Page, where: string) {
 
 test('on a phone, no Build step and no play tab is wider than the screen or zooms into a field', async ({ page }) => {
   await page.setViewportSize(PHONE);
-  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
-  await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
-  });
+  await closeWhatChanged(page);
 
   await page.goto('./');
   await checkPhoneView(page, 'start page');
@@ -134,7 +134,9 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
         `picker button, step ${n}`,
       ).toBe(true);
     }
-    if (n < 10) await next.click();
+    // On a new character the ability scores' step itself changes something for MPMB.
+    if (n + 1 === ABILITY_SCORES) await untilWhatChanged(page, () => next.click());
+    else if (n < 10) await next.click();
   }
   expect(tall, 'steps taller than the screen').toBeGreaterThan(2);
   await expect(next).toBeDisabled();

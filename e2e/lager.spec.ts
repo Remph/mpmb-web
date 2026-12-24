@@ -217,6 +217,8 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   const magic = panel.getByRole('region', { name: 'Magic items' });
   await magic.getByRole('button', { name: /^Goggles of Night/ }).click();
   const itemWindow = page.getByRole('dialog', { name: 'Goggles of Night' });
+  // The window grows when MPMB's entry for the item comes; a click just then would miss.
+  await expect(itemWindow.getByRole('button', { name: 'Fill in from MPMB’s list' })).toBeVisible();
   await itemWindow.getByRole('combobox', { name: 'Rarity' }).selectOption({ label: 'Rare' });
   await itemWindow.getByRole('button', { name: 'Save' }).click();
   await expect.poll(() => service.lager.items.find((item) => item.name === 'Goggles of Night')?.rarity).toBe('rare');

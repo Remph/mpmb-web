@@ -2,6 +2,7 @@
 // scores step puts a background's +2 and +1, or three +1, on abilities the background doesn't name, and MPMB
 // adds them up like any other bonus in its Background column.
 import { expect, test } from '@playwright/test';
+import { closeWhatChanged, untilWhatChanged } from './what-changed.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -9,10 +10,7 @@ const STARTUP = 120_000;
 test('with the house rule, the background bonus goes to abilities the background does not name', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const changesAlert = page.getByRole('dialog', { name: 'MPMB says What changed' });
-  await page.addLocatorHandler(changesAlert, async () => {
-    await changesAlert.getByRole('button', { name: 'Done', exact: true }).click();
-  });
+  await closeWhatChanged(page);
 
   await page.goto('./');
   await page.getByRole('button', { name: 'Homebrew rules' }).click();
@@ -32,13 +30,16 @@ test('with the house rule, the background bonus goes to abilities the background
   // Only a handful of backgrounds in the SRD: no search box. Acolyte is shown first.
   await page.getByRole('button', { name: 'Take Acolyte' }).click();
   // Its Magic Initiate feat asks for a spellcasting ability; MPMB's default is fine here.
-  await page
-    .getByRole('dialog', { name: /^MPMB asks/ })
-    .getByRole('button', { name: 'OK', exact: true })
-    .click();
+  await untilWhatChanged(page, () =>
+    page
+      .getByRole('dialog', { name: /^MPMB asks/ })
+      .getByRole('button', { name: 'OK', exact: true })
+      .click(),
+  );
   await expect(rail.getByRole('button', { name: /Background/ })).toContainText('Acolyte');
 
-  await rail.getByRole('button', { name: /Ability scores/ }).click();
+  // On a new character the step itself changes something for MPMB.
+  await untilWhatChanged(page, () => rail.getByRole('button', { name: /Ability scores/ }).click());
   const table = page.getByRole('table', { name: 'Ability scores' });
   const total = (ability: string) => table.getByRole('row').filter({ hasText: ability }).locator('.total');
   const strength = Number(await total('Strength').textContent());
