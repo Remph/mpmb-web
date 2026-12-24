@@ -3,14 +3,23 @@
   foot of the campaign's page, the encounter list and the monster list. Loading adds: a campaign, monster, encounter or
   session with the same id replaces the one here (it is the same one, newer or older: LoadFileWindow asks when they
   differ), the rest stays. Under the monster
-  list a third button brings monsters in from Foundry VTT (foundry.ts).
+  list a third button brings monsters in from Foundry VTT (foundry.ts). A line says when the campaign was last saved as a
+  file; in the Session place it also reminds the game master to save one (file-saves.ts).
 -->
 <script lang="ts">
   import { counted, fill } from '../../i18n.ts';
   import { download } from '../../download.ts';
   import { campaignName, isUntouched } from '../../dm/campaign.ts';
   import { fileName, fileText, readFile, type LoadedFile } from '../../dm/file.ts';
-  import { changesIn, isEmpty, joinedWith, withoutMonsters, type FileChanges } from '../../dm/file-changes.ts';
+  import {
+    changesIn,
+    holdsMore,
+    isEmpty,
+    joinedWith,
+    withoutMonsters,
+    type FileChanges,
+  } from '../../dm/file-changes.ts';
+  import { daysAgo, fileDue } from '../../dm/file-saves.ts';
   import { readFoundry } from '../../dm/foundry.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
@@ -18,6 +27,8 @@
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { dmHref, dmPlace } from '../../dm/route.ts';
   import { isAbout, momentText } from '../../dm/session.ts';
+  import { DM_SETTINGS_KEY } from '../../dm/settings.ts';
+  import { dmSettings } from '../../dm/settings.svelte.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { typing } from '../../typed.svelte.ts';
@@ -31,6 +42,8 @@
     onloaded?: (loaded: LoadedFile) => void;
     /** The line on what the file holds; the monster list leaves it out, its column has no room to spare. */
     hint?: boolean;
+    /** Whether "Save the campaign" stands out once it is time for a file: only where no other button is filled. */
+    remind?: boolean;
     /**
      * Offers "From Foundry"; called with the monsters it brought in and the way to another page: one that goes only if
      * the player is still on the page where the files were picked (go-on.ts).
@@ -38,7 +51,7 @@
     onfoundry?: (monsters: Monster[], goOn: (to: string) => boolean) => void;
   }
 
-  let { d, locale, onloaded, hint = true, onfoundry }: Props = $props();
+  let { d, locale, onloaded, hint = true, remind = false, onfoundry }: Props = $props();
   let foundryInput: HTMLInputElement | undefined = $state();
 
   /** What loading a file did, shown under the buttons. */
@@ -49,6 +62,12 @@
   const empty = $derived(
     !campaign || (!ownMonsters.list.length && isUntouched(campaign, encounters.list, encounters.sessions)),
   );
+
+  const last = $derived(campaign && dmSettings.current.files[campaign.id]);
+  /** Asked again when the page comes back into view: on a tablet it can stay open for days. */
+  let now = $state.raw(new Date());
+  const savedLine = $derived(last ? fill(d.fileSaved, { when: daysAgo(last.saved, locale, now) }) : d.fileSavedNever);
+  const due = $derived(remind && !empty && campaign !== undefined && fileDue(campaign, last, now));
 
   /** What the own monsters and their pictures couldn't be read, by name; tried once more first. */
   async function unread(): Promise<string[]> {
@@ -67,6 +86,7 @@
       ...syncParty.cast(campaign.sync?.id),
     ]);
     download(new Blob([text], { type: 'application/json' }), fileName(campaign.name));
+    if (!missing.length) dmSettings.savedAsFile(campaign.id, { saved: new Date().toISOString(), changed: false });
     note = missing.length ? fill(d.savedWithout, { what: missing.join(', ') }) : '';
   }
 
@@ -142,7 +162,12 @@
     const done = what.length ? fill(d.loaded, { what: what.join(', ') }) : d.loadedNothing;
     note = kept ? [done, ...skipped].join(' ') : d.saveFailed;
     if (!kept) return;
-    if (loaded.campaign) leaveOthers(loaded.campaign.id);
+    if (loaded.campaign) {
+      const { id } = loaded.campaign;
+      const here = { ...encounters.here(), monsters: ownMonsters.list, pictures: monsterPictures.all };
+      if (loaded.saved) dmSettings.savedAsFile(id, { saved: loaded.saved, changed: holdsMore(loaded, id, here) });
+      leaveOthers(id);
+    }
     onloaded?.(loaded);
   }
 
@@ -193,8 +218,16 @@
   }
 </script>
 
+<svelte:window
+  onstorage={({ key }) => {
+    if (key === DM_SETTINGS_KEY) dmSettings.followFiles();
+  }}
+/>
+
+<svelte:document onvisibilitychange={() => (now = new Date())} />
+
 <div class="files">
-  <button type="button" disabled={empty} onclick={save}>{d.saveFile}</button>
+  <button type="button" class:primary={due} disabled={empty} onclick={save}>{d.saveFile}</button>
   <button type="button" onclick={() => input?.click()}>{d.loadFile}</button>
   <input
     bind:this={input}
@@ -219,7 +252,12 @@
     />
   {/if}
 </div>
-{#if hint}<p class="hint">{d.fileHint}</p>{/if}
+{#if !empty}
+  <p class="last">
+    {#if due}<strong>{savedLine}</strong> {last ? d.fileDue : d.fileDueNever}{:else}{savedLine}{/if}
+  </p>
+{/if}
+{#if hint && !due}<p class="hint">{d.fileHint}</p>{/if}
 {#if note}<p class="note" role="status">{note}</p>{/if}
 
 {#if asked}
@@ -246,7 +284,7 @@
     border-top: 1px solid var(--line);
   }
 
-  .files button {
+  .files button:not(.primary) {
     padding: 0 0.625rem;
   }
 
@@ -254,10 +292,15 @@
     display: none;
   }
 
+  .last,
   .hint,
   .note {
     margin: 0.25rem 0 0;
-    color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  .hint,
+  .note {
+    color: var(--ink-muted);
   }
 </style>

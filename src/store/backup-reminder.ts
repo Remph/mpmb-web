@@ -1,4 +1,5 @@
-// When the start page reminds the player to back up (a line above the list). Characters live only in this browser:
+// When the start page reminds the player to back up (a line above the list); the game master's campaigns go by the same
+// number of days (src/dm/file-saves.ts). Characters live only in this browser:
 // clearing the site's data, or Safari's rule that deletes a site's storage after 7 days of Safari use without a visit,
 // takes them with it. Only a backup file survives that.
 import type { CharacterMeta } from './characters.ts';
@@ -8,6 +9,10 @@ const BACKUP_AFTER_DAYS = 3;
 /** A day in milliseconds. */
 const DAY_MS = 86_400_000;
 
+/** Whether something is older than a change may go without a copy. */
+export const overdue = (since: string, now = new Date()): boolean =>
+  now.getTime() - Date.parse(since) > BACKUP_AFTER_DAYS * DAY_MS;
+
 /**
  * Whether a character needs a backup: it changed after its last backup (or never had one), and that
  * backup (or, without one, its creation) is more than BACKUP_AFTER_DAYS old. A character backed up
@@ -16,7 +21,7 @@ const DAY_MS = 86_400_000;
 export function backupDue(meta: Pick<CharacterMeta, 'created' | 'updated' | 'lastBackup'>, now = new Date()): boolean {
   const since = meta.lastBackup ?? meta.created;
   const changedSince = meta.lastBackup === undefined || meta.updated > meta.lastBackup;
-  return changedSince && now.getTime() - Date.parse(since) > BACKUP_AFTER_DAYS * DAY_MS;
+  return changedSince && overdue(since, now);
 }
 
 /** The characters the reminder names, in the list's order. */

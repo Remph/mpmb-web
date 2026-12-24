@@ -2,6 +2,7 @@
 // encounter and fight. Read when the area opens, kept in step with the database on every change.
 import type { Picture } from './pictures.ts';
 import { PictureStore } from './picture-store.ts';
+import { dmSettings } from './settings.svelte.ts';
 
 class MonsterPictures {
   /** By the monster's id; a monster that isn't here has its usual icon. */
@@ -42,6 +43,8 @@ class MonsterPictures {
 
   /** Changes monsters' pictures (null: back to the usual icon); shown at once. True when they are kept. */
   async set(pictures: Readonly<Record<string, Picture | null>>): Promise<boolean> {
+    const news = Object.entries(pictures).some(([id, picture]) => this.of(id) !== picture);
+    if (news) dmSettings.changedSinceFile(null);
     this.since = { ...this.since, ...pictures };
     this.with(pictures, this.all);
     try {

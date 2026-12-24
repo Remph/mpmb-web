@@ -110,3 +110,27 @@ export const withoutMonsters = (file: LoadedFile, ids: readonly string[]): Loade
   monsters: file.monsters.filter(({ id }) => !ids.includes(id)),
   pictures: Object.fromEntries(Object.entries(file.pictures).filter(([id]) => !ids.includes(id))),
 });
+
+/** Whether something here isn't in the file its campaign was just loaded from: what stayed beside it, or was cut short. */
+export function holdsMore(
+  file: LoadedFile,
+  id: string,
+  here: Pick<Here, 'encounters' | 'sessions' | 'monsters' | 'pictures'>,
+): boolean {
+  const beside = (items: readonly { id: string }[], inFile: readonly { id: string }[]) =>
+    items.some((item) => !inFile.some((one) => one.id === item.id));
+  return (
+    file.cut ||
+    file.skipped > 0 ||
+    beside(
+      here.encounters.filter((one) => one.campaignId === id),
+      file.encounters,
+    ) ||
+    beside(
+      here.sessions.filter((one) => one.campaignId === id),
+      file.sessions,
+    ) ||
+    beside(here.monsters, file.monsters) ||
+    Object.keys(here.pictures).some((monster) => file.pictures[monster] === undefined)
+  );
+}

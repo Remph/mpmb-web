@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCampaign, type DmCampaign } from './campaign.ts';
 import { newEncounter } from './encounter.ts';
-import { changesIn, isEmpty, joinedWith, withoutMonsters, type Here } from './file-changes.ts';
+import { changesIn, holdsMore, isEmpty, joinedWith, withoutMonsters, type Here } from './file-changes.ts';
 import { fileText, readFile, type LoadedFile } from './file.ts';
 import type { Monster } from './monster.ts';
 import { parseStatBlock, templateText } from './parse.ts';
@@ -103,5 +103,27 @@ describe('what a campaign file would replace', () => {
       campaign: false,
       encounters: ['The mill'],
     });
+  });
+});
+
+describe('whether more is here than the file just loaded holds', () => {
+  const more = (now: Partial<Here>, file = saved()) => holdsMore(file, bell.id, { ...here, ...now });
+  const mail = newCampaign('The Night Mail', LATER);
+
+  it('is no when all of it came from the file, whatever other campaigns have', () => {
+    expect(more({})).toBe(false);
+    expect(more({ encounters: [mill, newEncounter('enc:coach', 'The coach', NOW, mail)] })).toBe(false);
+  });
+
+  it('is yes for whatever stayed beside it', () => {
+    expect(more({ encounters: [mill, newEncounter('enc:ferry', 'The ferry', NOW, bell)] })).toBe(true);
+    expect(more({ sessions: [session, about, newSession('Session 2', 'Notes', LATER, bell.id)] })).toBe(true);
+    expect(more({ pictures: { ...here.pictures, 'srd:wolf': 'icon:dog' } })).toBe(true);
+    expect(more({}, withoutMonsters(saved(), [warden.id]))).toBe(true);
+  });
+
+  it('is yes when not all of the file could be read', () => {
+    expect(more({}, { ...saved(), skipped: 1 })).toBe(true);
+    expect(more({}, { ...saved(), cut: true })).toBe(true);
   });
 });

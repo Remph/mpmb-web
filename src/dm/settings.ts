@@ -1,5 +1,6 @@
 // The game master's own settings for the area: feet or metres, whether damage shows its dice, the campaign that is
 // open, one stat block or all in a fight. Kept in this browser, like the look.
+import { isFileSave, type FileSaves } from './file-saves.ts';
 import type { FirstEvening } from './first-evening.ts';
 import type { Units } from './units.ts';
 
@@ -32,6 +33,8 @@ export interface DmSettings {
    * for a campaign that takes no characters from Sync (sync-campaign.ts).
    */
   syncCampaigns: Record<string, number>;
+  /** When each campaign was last saved as a file (file-saves.ts). */
+  files: FileSaves;
   /** "Your turn" on the players' devices, by the service's campaign id. Not the campaigns above. */
   turns: TurnSettings;
 }
@@ -100,6 +103,7 @@ export const DEFAULT_SETTINGS: DmSettings = {
   blocks: 'one',
   rollEach: false,
   syncCampaigns: {},
+  files: {},
   turns: NO_TURNS,
 };
 
@@ -125,6 +129,7 @@ export function parseSettings(stored: string | null): DmSettings {
       blocks: record['blocks'] === 'all' ? 'all' : 'one',
       rollEach: record['rollEach'] === true,
       syncCampaigns: entriesOf(record['syncCampaigns'], isId),
+      files: entriesOf(record['files'], isFileSave),
       turns: turnsOf(record['turns']),
     };
   } catch {

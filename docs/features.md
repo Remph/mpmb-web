@@ -125,6 +125,8 @@ Preparing and running a fight work on one device, without sync.
 - **Monsters:** the SRD's 331, or your own: typed in, pasted as a stat block or brought over from Foundry VTT. A boss can
   have another stat block for each phase.
 - **Pictures** for everyone and everything: an icon that fits the name, another of the 151, or one of your own.
+- **A campaign file** as a backup, or to go on at another device. The app says when you saved the last one, and reminds you
+  when it is time for another.
 
 **Run the fight**
 

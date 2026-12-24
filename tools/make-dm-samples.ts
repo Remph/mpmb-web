@@ -18,7 +18,7 @@ import type { StoredBrowser } from '../test/stored-campaigns/stored.ts';
 const OUT = 'test/stored-campaigns';
 const PORT = 4186;
 /** Counts the samples of one version of the browser's database (browser-4.json, browser-4.1.json); 0 for a new one. */
-const REVISION = 3;
+const REVISION = 4;
 
 const KEEPER = [
   'The Bellkeeper',
