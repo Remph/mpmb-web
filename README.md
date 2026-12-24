@@ -97,12 +97,13 @@ pnpm install
 pnpm dev
 ```
 
-- [Development](docs/development.md): commands, tests and where things are.
-- [Self-hosting](docs/self-hosting.md): your own copy is a static site, plus the sync service if you want it. The one at
+- [Host it yourself](docs/self-hosting.md): your own copy is a static site, a build and an upload away.
+- [Sync service](docs/sync-service.md): characters on every device and the shared Lager, on your own server. The one at
   remph.de is invite only.
+- [Development](docs/development.md): commands, tests and where things are.
 - [Deploy](docs/deploy.md): how remph.de/mpmb goes live.
 
-Found a bug or have an idea? [Open an issue](https://github.com/Remph/mpmb-web/issues).
+Found a bug, have an idea or want to help? [Contributing](CONTRIBUTING.md) says how.
 
 ## Credits and licence
 

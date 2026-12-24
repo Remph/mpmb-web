@@ -1,83 +1,129 @@
 # Deploy
 
-How this repository's own copy goes live, at <https://remph.de/mpmb/>. To run a copy of your own, see
-[self-hosting.md](self-hosting.md); a fork can reuse the workflow below with its own environment and secrets, and its own address in
-the last step's `tools/live-headers.ts` call.
+How this repository's own copy goes live at <https://remph.de/mpmb/>. To put up a copy of your own, read
+[Host it yourself](self-hosting.md). A fork can use the same workflow with its own [setup](#set-it-up-once).
 
-Every push to `main` (a merged pull request) runs
-`.github/workflows/deploy.yml`. It starts with the checks in `.github/workflows/checks.yml`, side by side:
+## What happens on a push to `main`
 
-- `build`: unit tests, database tests (a MariaDB container), type check, and the build that goes online.
-- `browser-tests`, ten of them: the browser tests in Firefox and in Chrome, for each browser shared out over five
-  machines, one test at a time on each.
+A merged pull request starts `.github/workflows/deploy.yml`:
 
-The same checks run on every pull request before its merge (`.github/workflows/pull-request.yml`), because GitHub's
-machines are slower than most and set up differently: a test can be green everywhere else and red there. Three things
-differ. The browser tests are shared out over three machines each, so that a deploy and a pull request fit into the 20
-jobs GitHub runs at once on the free plan. The new and changed ones run up to five times more (`changed-tests`,
-`tools/changed-tests.ts`). And nothing is repeated: a test that fails now and then is red. Pull requests with only `.md`
-files have no run, so run `pnpm format:check` by hand for those.
+1. **Checks.** Unit tests, database tests, type check and the build that goes online. Beside them, the browser tests in
+   Firefox and Chrome, shared out over five machines each.
+2. **Upload,** only if everything is green. `scripts/deploy.sh` copies `dist/` to the server over FTP with TLS.
+3. **Look at the live page.** `tools/live-headers.ts` checks that it arrives with the headers from `public/.htaccess` and
+   that one of the build's scripts is there.
 
-Only when all of them are green, `upload` starts: `scripts/deploy.sh` uploads `dist/` into that folder over FTP with
-TLS. It is the only kind of job with the FTP login: it gets just the built `dist/` and runs no dependency code. The
-folder then holds this build and the previous one; characters are not on the server (they live in each player's
-browser), so a deploy never touches them.
+A deploy never touches characters: they live in each player's browser. Changes to `.md` files alone don't deploy.
 
-- Last, the deploy checks that the live page (as `/mpmb/` and as `index.html`, the copy the service worker keeps for
-  offline use) arrives with the Content Security Policy and the isolation headers exactly as `public/.htaccess` sets
-  them, and that one of the build's scripts is there (`tools/live-headers.ts`; by hand after `pnpm build`:
-  `node tools/live-headers.ts [https://example.org/mpmb/]`). Red there means the upload went through but the server doesn't apply `.htaccess` to
-  the page as before: the app may be unprotected (no CSP) or broken (no isolation, no pop-ups). Look at the host's Apache
-  and nginx settings for the domain first. (The scripts and styles come without these headers, which is fine: only the
-  page's count.)
-- The host sends files of 1,024 bytes or more without the headers from `.htaccess`, so `index.html` has to stay smaller.
-  The build leaves its comments out (`tools/small-page-plugin.ts`), and `scripts/deploy.sh` stops before the upload when
-  it is over 1,000 bytes. The fix then is to move something out of it into a script or stylesheet of its own.
-- The upload job first asks whether the FTP server answers its machine (`scripts/ftp-answers.sh`). GitHub picks the
-  machines from several clouds, and the server may not answer all of them. Without an answer the job uploads
-  nothing, stays green with a warning, and the next one (`upload-2` to `upload-5`) starts on another machine; the jobs
-  after the one that uploads are skipped. When `upload-5` is red with "answered none of the machines", nothing on the
-  server has changed: "Re-run failed jobs" tries one more machine, and if that keeps failing, the server is down or
-  blocks GitHub's machines (each job's "Set up job" names its cloud). Only do that on the newest run: a rerun uploads
-  that run's own build, so an older one would put an older version online.
-- A browser test that fails twice stops the run before the upload; the other parts still finish, so one run shows every
-  failed test. The error files (what the page showed when each test failed) are on the run's page on GitHub, under
-  Artifacts, as `browser-test-results-firefox-1` to `-chrome-5` (the browser and the number of the part), for 7 days.
-  "Re-run failed jobs" repeats only the red part and then uploads, on the newest run only, as above, and within a day: the
-  build is kept that long. Later, use "Re-run all jobs", which builds again.
-- A browser test that passes only on the repeat doesn't stop the upload. The job `report-flaky` makes an issue for it
-  ("Flaky browser test: ...", `tools/flaky-tests.ts`), or adds a comment when that issue is still open. Such a test meets
-  a race, and that can be a real bug of the app that players meet too (a mark set right before a reload was once lost that
-  way). So find the race first: a probe that holds back the one answer the test waits for. Then fix the app or the
-  test's wait, and close the issue with the fix. When only `report-flaky` is red, the upload went through.
-- Every job has a time limit (`timeout-minutes`), because a stuck one would hold up every later deploy for up to 6 hours.
-  A job that runs out of time shows as cancelled, not as red ("has exceeded the maximum execution time" in the run's
-  annotations), and nothing after it starts: use "Re-run failed jobs", which repeats cancelled ones too, on the newest
-  run only, as above. The upload's own limit is many times what it needs, so that it never cuts a slow upload off
-  halfway. Should that happen all the same, the app keeps working, and the next deploy finishes the job.
-- Playwright shares out whole test files, by their number of tests, not by how long they take. When one part takes much
-  longer than the others, look for one slow file. For another part in each browser, add the number to `shard`
-  in `checks.yml`. Try the new number first: where the cuts fall decides, so one part more can be slower (with the files of
-  December 2026, five parts are faster than four and than six).
-- The folder needs Apache with `mod_headers`: `public/.htaccess` sends the two cross-origin isolation
-  headers the pop-ups depend on, keeps `index.html` fresh and caches the hashed build files.
-- Setup, once: an FTP user whose base folder is the app's folder (so it can't reach the rest of the
-  site). Then in Settings, Environments, a new environment `remph.de` with "Deployment branches"
-  set to `main` only, and in it the secrets `DEPLOY_HOST` (the server name in its TLS certificate),
-  `DEPLOY_USER`, `DEPLOY_PASSWORD` and `DEPLOY_DIR` (`/` for such a user). Then Actions, "Deploy to
-  remph.de", Run workflow with "dry run" ticked, and read the list of uploads and deletions.
-- Setup, once, in a public repository: in Settings, Actions, General, let the workflows of pull requests from forks wait
-  for approval for all external contributors, not only first-time ones. A pull request from a fork runs its own version of
-  the workflows. It gets no secrets and a token that can only read, but it uses the machines a deploy needs. Before
-  approving a run, look at what the pull request changes in `.github/`, `package.json` and `tools/`.
-- Safety nets: no upload without `index.html`, `.htaccess` and `assets/` in the build, and none into
-  a folder that has subfolders the app doesn't make (a wrong `DEPLOY_DIR` pointing at the site's root).
-  The new build files go up before `index.html`, and the old ones are removed last, so the app keeps
-  working during an upload.
-- A tab left open from before keeps working too, also while it is in use: the previous build's files stay for one
-  more deploy (`deploy-files.txt` on the server lists the build that is up; each deploy spares those files and
-  deletes older ones). Without that list (the first deploy after an upload by hand) a deploy deletes nothing.
-  The tab gets the new version at its next reload.
-- By hand: `pnpm build`, then copy everything in `dist/` into the folder, including the hidden
-  `.htaccess`, and delete `deploy-files.txt` (it no longer names the build that is up). Old build files may stay;
-  the next deploy from Actions keeps them once more, then removes them.
+## Checks before the merge
+
+Every pull request runs the same checks (`.github/workflows/pull-request.yml`), because GitHub's machines are slower than
+most and a test can be red only there. Three things differ:
+
+|                           | Pull request              | Deploy                                     |
+| ------------------------- | ------------------------- | ------------------------------------------ |
+| Machines for each browser | Three                     | Five                                       |
+| New and changed tests     | Run up to five times more | Run once, like the others                  |
+| A test that fails once    | Is red                    | Runs again; if it passes, it gets an issue |
+
+A pull request with only `.md` files has no run. Run `pnpm format:check` yourself for those.
+
+## When a run is red
+
+> [!IMPORTANT]
+> Use "Re-run failed jobs" only on the newest run. It uploads that run's own build, so an older run would put an older
+> version online. It works for a day, as long as the build is kept; after that use "Re-run all jobs".
+
+| What you see                                              | What happened                                 | What to do                                                           |
+| --------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------- |
+| A red browser test                                        | It failed twice; nothing was uploaded         | [Find the cause](#a-red-browser-test)                                |
+| `upload-5` is red: "answered none of the machines"        | The FTP server didn't answer; nothing changed | [Re-run, or look at the server](#the-ftp-server-doesnt-answer)       |
+| "Check the live headers" is red                           | The upload worked, the headers are wrong      | [Fix it soon](#the-live-headers-are-wrong)                           |
+| A job is cancelled: "exceeded the maximum execution time" | It got stuck                                  | Re-run failed jobs. The app keeps working, even if an upload stopped |
+| Only `report-flaky` is red                                | The upload worked, an issue may be missing    | Read the job's log                                                   |
+
+### A red browser test
+
+The run's page has the error files under "Artifacts" for 7 days, such as `browser-test-results-firefox-1`. They show what
+the page looked like when the test failed. The other machines finish their tests too, so one run shows every failed test.
+
+### A browser test that passes only on the repeat
+
+The upload goes ahead, and the test gets an issue: "Flaky browser test: …". Such a test met a race, and that can be a real
+bug that players meet too.
+
+1. Find the race: hold back the one answer the test waits for.
+2. Fix the app, or what the test waits for.
+3. Close the issue with the fix.
+
+[Slow mode](development.md#slow-mode) helps to find races.
+
+### The FTP server doesn't answer
+
+GitHub picks machines from several clouds, and the server may not answer all of them. A machine without an answer uploads
+nothing and stays green with a warning, and the next job tries on another machine, up to `upload-5`. If that one is red,
+"Re-run failed jobs" tries once more. If it keeps failing, the server is down or blocks GitHub's machines.
+
+### The live headers are wrong
+
+The new version is online, but add-on scripts may be unprotected or pop-ups may not work. Look at the host's Apache and
+nginx settings for the domain first. Only the page needs the headers, not the scripts
+and styles. To check by hand after `pnpm build`:
+
+```sh
+node tools/live-headers.ts https://example.org/mpmb/
+```
+
+This host drops the headers from files of 1,024 bytes or more. So `index.html` has to stay below that: the build takes its
+comments out, and `scripts/deploy.sh` stops above 1,000 bytes. If it does, move something from the page into a script or
+stylesheet.
+
+## Set it up once
+
+**The server** needs Apache with `mod_headers`, and an FTP user whose base folder is the app's own folder, so it can't
+reach the rest of the site.
+
+**On GitHub,**
+
+1. Under Settings, Environments, make an environment `remph.de` and set "Deployment branches" to `main` only.
+2. Add its secrets:
+
+   | Secret            | What to put there                             |
+   | ----------------- | --------------------------------------------- |
+   | `DEPLOY_HOST`     | The server's name in its TLS certificate      |
+   | `DEPLOY_USER`     | The FTP user                                  |
+   | `DEPLOY_PASSWORD` | Its password                                  |
+   | `DEPLOY_DIR`      | The app's folder as that user sees it, so `/` |
+
+3. Under Actions, "Deploy to remph.de", start the workflow with "dry run" ticked. Read the list of uploads and deletions
+   before the first real one.
+4. In a public repository: under Settings, Actions, General, let workflows of pull requests from forks wait for approval
+   for **all** external contributors. Before you approve a run, look at what it changes in `.github/`, `package.json` and
+   `tools/`. It gets no secrets, but it uses the machines a deploy needs.
+
+**In a fork,** put your own addresses in place of `https://remph.de/mpmb/`, `https://www.remph.de/mpmb/` and
+`https://sync.remph.de`. The tests expect them too, so replace them together in `public/.htaccess`, `.github/workflows/`,
+`vite.config.ts`, `playwright.config.ts`, `test/` and `e2e/`. The other build settings are in `checks.yml`
+(`VITE_PRIVACY_URL`, `VITE_DEFAULT_THEME`).
+
+## Safety nets
+
+- **The login stays apart.** Only the upload jobs get the FTP secrets, and they run no code from the dependencies.
+- **No half builds.** Without `index.html`, `.htaccess` and `assets/`, nothing is uploaded.
+- **No wrong folder.** The upload stops if the folder holds subfolders the app doesn't make.
+- **The app works during an upload.** New files go up before `index.html`, old ones are deleted last.
+- **Open tabs keep working.** The previous build's files stay for one more deploy. `deploy-files.txt` on the server lists
+  the build that is up; without that list, a deploy deletes nothing.
+- **Nothing hangs for hours.** Every job has a time limit.
+
+## Upload by hand
+
+1. `pnpm build`, with the settings from `checks.yml`.
+2. Copy everything in `dist/` into the folder, including the hidden `.htaccess`.
+3. Delete `deploy-files.txt` on the server, because it no longer names the build that is up.
+
+## If one machine takes much longer
+
+Playwright shares out whole files by their number of tests, not by their time. Look for one slow file first. More machines
+don't always help: with the files of December 2026, five are faster than four and than six. The number is `shard` in
+`checks.yml`.
