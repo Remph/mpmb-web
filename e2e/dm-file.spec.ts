@@ -14,6 +14,9 @@ const block = (ac: string) => `Mill Shade\nMedium Undead, CR 1\nAC ${ac}, HP 20,
 async function monster(page: Page, ac: string): Promise<void> {
   await page.getByLabel('Stat block').fill(block(ac));
   await page.getByRole('button', { name: 'Save monster' }).click();
+  // The editor's own preview has the same heading: only the address tells that it is saved. A tab tapped before that
+  // leaves without opening the monster, and the Monsters tab then shows another one.
+  await expect(page).toHaveURL(/#\/dm\/monsters\/own%3A[0-9a-f-]+$/);
   await expect(page.getByRole('heading', { name: 'Mill Shade' })).toBeVisible();
 }
 
