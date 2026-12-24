@@ -1,6 +1,8 @@
 // The game master's own monsters as the area's state: read once when the area opens, then kept in step with the
 // database on every save, delete and load. A failure to open the database (private windows, storage turned off) is
 // remembered and shown; the SRD monsters work without it.
+import { leave } from '../leave.svelte.ts';
+import { OtherTabs } from './other-tabs.ts';
 import { DmStore } from './store.ts';
 import type { Monster } from './monster.ts';
 
@@ -13,6 +15,7 @@ class OwnMonstersState {
   /** The database couldn't be opened or written. */
   failed = $state(false);
   private store: Promise<DmStore> | null = null;
+  private readonly otherTabs = new OtherTabs('monsters', () => this.load(true));
 
   private open(): Promise<DmStore> {
     this.store ??= DmStore.open();
@@ -28,10 +31,17 @@ class OwnMonstersState {
     this.failed = true;
   }
 
-  /** Reads the list; called when the area opens. A second call reads it again (another tab may have changed it). */
-  async load(): Promise<void> {
+  /**
+   * Reads the list; called when the area opens, and again when another tab changed it (`told`). A monster deleted there
+   * stays in this tab's list while something unsaved is open here: it may be that very monster's page, which would go
+   * with all that was typed on it.
+   */
+  async load(told = false): Promise<void> {
+    this.otherTabs.listen();
     try {
-      this.list = await (await this.open()).list();
+      const stored = await (await this.open()).list();
+      const deleted = told && leave.unsaved ? this.list.filter((m) => !stored.some(({ id }) => id === m.id)) : [];
+      this.list = [...stored, ...deleted];
       this.read = true;
       this.failed = false;
     } catch {
@@ -46,6 +56,7 @@ class OwnMonstersState {
     try {
       const store = await this.open();
       await store.put(...monsters);
+      this.otherTabs.tell();
       this.list = await store.list();
       this.read = true;
       this.failed = false;
@@ -60,6 +71,7 @@ class OwnMonstersState {
     try {
       const store = await this.open();
       await store.delete(id);
+      this.otherTabs.tell();
       this.list = await store.list();
       this.read = true;
       this.failed = false;

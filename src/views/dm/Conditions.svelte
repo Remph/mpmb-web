@@ -31,6 +31,11 @@
     event.preventDefault();
     const value = Number.parseInt(rounds, 10);
     onadd(picked, Number.isNaN(value) || value < 1 ? null : value);
+    close();
+  }
+
+  /** The rounds start empty the next time, also after Cancel: they belonged to the condition given up. */
+  function close() {
     adding = false;
     rounds = '';
   }
@@ -66,7 +71,7 @@
         <input bind:value={rounds} inputmode="numeric" />
       </label>
       <button type="submit" class="primary">{d.putOn}</button>
-      <button type="button" onclick={() => (adding = false)}>{d.cancel}</button>
+      <button type="button" onclick={close}>{d.cancel}</button>
     </form>
   {:else}
     <button type="button" class="plus flush" onclick={() => (adding = true)}>{d.condition}</button>

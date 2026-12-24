@@ -78,9 +78,16 @@
     line.count > 1 ? `${find(line.c.monsterId ?? '')?.name ?? line.c.name} × ${line.count}` : line.c.name;
 
   function typed(keys: string[], text: string) {
+    // The start of "-1": taken as no number, the box would be emptied under the cursor and the minus lost.
+    if (text.trim() === '-') return;
     const number = text.trim() === '' ? null : Number.parseInt(text, 10);
     const value = number === null || Number.isNaN(number) ? null : number;
     combatants = keys.reduce((list, key) => withInitiative(list, key, value), combatants);
+  }
+
+  /** A minus left alone is no number: the box shows again what counts. */
+  function left(event: FocusEvent & { currentTarget: HTMLInputElement }, value: number | null) {
+    if (event.currentTarget.value.trim() === '-') event.currentTarget.value = String(value ?? '');
   }
 
   /** Enter goes to the next field, round the table, instead of sending anything. */
@@ -114,6 +121,7 @@
             aria-label={fill(d.initiativeOf, { name: player.name })}
             value={player.initiative ?? ''}
             oninput={(event) => typed([player.key], event.currentTarget.value)}
+            onblur={(event) => left(event, player.initiative)}
             {onkeydown}
           />
         </label>
@@ -130,6 +138,7 @@
             aria-label={fill(d.initiativeOf, { name: field.name })}
             value={field.value ?? ''}
             oninput={(event) => typed(field.keys, event.currentTarget.value)}
+            onblur={(event) => left(event, field.value)}
             {onkeydown}
           />
         </label>

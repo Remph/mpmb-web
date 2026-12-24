@@ -103,6 +103,44 @@ describe('the encounters state', () => {
   });
 });
 
+describe('the area open in two tabs', () => {
+  /** Two tabs of one browser, each with its own state, and an encounter both show. */
+  async function twoTabs() {
+    const one = await fresh();
+    await one.load();
+    await one.save(newEncounter('enc:mill', 'The mill', new Date('2026-12-01'), CAMPAIGN));
+    vi.resetModules();
+    const two = await fresh();
+    await two.load();
+    return { one, two, mill: () => two.list.find((e) => e.id === 'enc:mill')! };
+  }
+
+  it('each takes over what the other changes, so neither writes its old copy over it', async () => {
+    const { one, two, mill } = await twoTabs();
+    await one.save({ ...one.list[0]!, notes: 'They want silver.' });
+    await vi.waitFor(() => expect(mill().notes).toBe('They want silver.'));
+    await two.save({ ...mill(), name: 'The old mill' });
+    await vi.waitFor(() => expect(one.list[0]).toMatchObject({ name: 'The old mill', notes: 'They want silver.' }));
+    await one.remove('enc:mill');
+    await vi.waitFor(() => expect(two.list).toEqual([]));
+  });
+
+  it('knows whether the fight was last changed here or there', async () => {
+    const { one, two } = await twoTabs();
+    const fight = startFight('fight:1', one.list[0]!, [], () => undefined);
+    await one.setFight(fight);
+    await vi.waitFor(() => expect(two.fight?.id).toBe('fight:1'));
+    expect([one.fightFromElsewhere, two.fightFromElsewhere]).toEqual([false, true]);
+    // Another change there that leaves the fight alone says nothing about it.
+    await two.save({ ...two.list[0]!, notes: 'Later.' });
+    await vi.waitFor(() => expect(one.list[0]?.notes).toBe('Later.'));
+    expect(one.fightFromElsewhere).toBe(false);
+    await two.setFight({ ...two.fight!, round: 2 });
+    await vi.waitFor(() => expect(one.fight?.round).toBe(2));
+    expect([one.fightFromElsewhere, two.fightFromElsewhere]).toEqual([true, false]);
+  });
+});
+
 describe('a write that fails', () => {
   const FAIL = () => Promise.reject(new Error('connection lost'));
   /** The next writes of campaigns, encounters and sessions fail, so many times. */

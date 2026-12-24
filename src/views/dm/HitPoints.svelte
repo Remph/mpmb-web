@@ -32,6 +32,11 @@
     event.preventDefault();
     const value = Number.parseInt(amount, 10);
     if (!Number.isNaN(value) && value > 0) onharm(mode === 'heal' ? -value : value);
+    close();
+  }
+
+  /** The field starts empty the next time, also after Cancel: a number left in it would be added to. */
+  function close() {
     mode = null;
     amount = '';
   }
@@ -63,7 +68,7 @@
         <input bind:value={amount} inputmode="numeric" enterkeyhint="done" aria-label={d.amount} autofocus />
       </label>
       <button type="submit" class="primary">{d.apply}</button>
-      <button type="button" onclick={() => (mode = null)}>{d.cancel}</button>
+      <button type="button" onclick={close}>{d.cancel}</button>
     </form>
   {:else}
     <div class="buttons">

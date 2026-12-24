@@ -240,6 +240,19 @@ export function withCount(encounter: Encounter, monsterId: string, count: number
 export const monsterCount = (encounter: Encounter, find: (id: string) => Monster | undefined): number =>
   encounter.monsters.reduce((sum, m) => sum + (find(m.monsterId) ? m.count : 0), 0);
 
+/** Where a monster is used, also as an NPC's: the running fight's name (null: not in it), and the encounters' names. */
+export function usesOf(
+  monsterId: string,
+  fight: Fight | null,
+  encounters: readonly Encounter[],
+): { fight: string | null; encounters: string[] } {
+  const uses = (list: readonly { monsterId: string | null }[]) => list.some((one) => one.monsterId === monsterId);
+  return {
+    fight: fight && uses([...fight.order, ...fight.escorted]) ? fight.name : null,
+    encounters: encounters.filter((e) => uses([...e.monsters, ...e.npcs])).map((e) => e.name),
+  };
+}
+
 /** Whether a fight would have anyone to fight: a monster that still exists, or an NPC who fights. */
 export const canStart = (encounter: Encounter, find: (id: string) => Monster | undefined): boolean =>
   monsterCount(encounter, find) > 0 ||

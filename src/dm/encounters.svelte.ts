@@ -7,6 +7,7 @@ import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts
 import type { LoadedFile } from './file.ts';
 import { joinedWith, type Here } from './file-changes.ts';
 import { aboutId, aboutPage, isAbout, newestFirst, newSession, type DmSession } from './session.ts';
+import { OtherTabs } from './other-tabs.ts';
 import { dmSettings } from './settings.svelte.ts';
 import { byAge, changeOf, DmStore, idsIn, laidOver, type DmChange } from './store.ts';
 import { typing } from '../typed.svelte.ts';
@@ -45,6 +46,11 @@ class EncountersState {
    * them back over the file's).
    */
   loads = $state(0);
+  /**
+   * The fight as it is now was changed in another tab. That one tells the players whose turn it is; said by both, an
+   * older turn could arrive after a newer one.
+   */
+  fightFromElsewhere = false;
   /** Counts the changes made here (not shown anywhere, so not state). */
   private changes = 0;
   /** Every change the database doesn't hold yet: the unsaved ones, and those on their way there. */
@@ -58,6 +64,7 @@ class EncountersState {
   private store: Promise<DmStore> | null = null;
   /** The first campaign as made here, with the party typed in before campaigns had their own. */
   private made: DmCampaign | null = null;
+  private readonly otherTabs = new OtherTabs('encounters', () => this.load(true));
 
   private database(): Promise<DmStore> {
     this.store ??= DmStore.open().then(async (store) => {
@@ -110,7 +117,10 @@ class EncountersState {
   /** Writes what is still the newest of a change. */
   private async keep(entry: Unsaved): Promise<boolean> {
     const ok = await this.run((store) => store.write(this.newestOf(entry)));
-    if (ok) this.pending.delete(entry);
+    if (ok) {
+      this.pending.delete(entry);
+      this.otherTabs.tell();
+    }
     return ok;
   }
 
@@ -151,8 +161,10 @@ class EncountersState {
    * quick "+ New" while the database still opens) must not be undone by it: the read starts only after the writes of
    * the changes so far, and runs again when another change comes during it. Without that the read put back the list
    * from before the new encounter, whose page then said "not found". What the database didn't take stays on screen.
+   * `told`: another tab changed something (OtherTabs).
    */
-  async load(): Promise<void> {
+  async load(told = false): Promise<void> {
+    this.otherTabs.listen();
     await this.catchUp();
     const read = await this.run(async (store) => {
       let seen: number;
@@ -190,7 +202,9 @@ class EncountersState {
       this.campaigns = byAge(over.campaigns);
       this.list = over.list.sort((a, b) => b.changed.localeCompare(a.changed));
       this.sessions = over.sessions;
-      this.fight = over.fight && fightOf(over.fight, this.campaignOf(over.fight));
+      const now = over.fight && fightOf(over.fight, this.campaignOf(over.fight));
+      if (told && JSON.stringify(now) !== JSON.stringify(this.fight)) this.fightFromElsewhere = true;
+      this.fight = now;
     });
     this.unread = !read;
     // Without a database the area still works until the page is closed.
@@ -341,6 +355,7 @@ class EncountersState {
    * the next change writes the whole fight again anyway.
    */
   setFight(fight: Fight): Promise<boolean> {
+    this.fightFromElsewhere = false;
     this.fight = fight;
     return this.write({ fight: $state.snapshot(fight) as Fight });
   }

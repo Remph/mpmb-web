@@ -20,6 +20,7 @@ import {
   roundsLeft,
   sortOrder,
   startFight,
+  usesOf,
   withCondition,
   withCount,
   withFallen,
@@ -122,6 +123,22 @@ describe('an encounter', () => {
 
   it('leaves out a monster that is gone (an own one deleted since)', () => {
     expect(combatantsFor(withCount(encounter, 'own:gone', 2), find, []).length).toBe(4);
+  });
+});
+
+describe('where a monster is used', () => {
+  it('names the running fight and the encounters, also for an NPC with its block', () => {
+    const road: Encounter = {
+      ...newEncounter('enc:2', 'The road', new Date('2026-12-10T20:00:00Z'), CAMPAIGN),
+      npcs: [{ id: 'pim', monsterId: 'own:sprite', name: 'Old Pim', role: 'escorted' }],
+    };
+    const all = [encounter, road];
+    expect(usesOf('own:sprite', null, all)).toEqual({ fight: null, encounters: [encounter.name, 'The road'] });
+    // On the road only Old Pim has a sprite's block, and he is escorted: beside the order.
+    const onTheRoad = startFight('fight:1', road, combatantsFor(road, find, ['Ana']), find);
+    expect(usesOf('own:sprite', onTheRoad, all).fight).toBe('The road');
+    expect(usesOf('own:grist', onTheRoad, all)).toEqual({ fight: null, encounters: [encounter.name] });
+    expect(usesOf('own:other', onTheRoad, all)).toEqual({ fight: null, encounters: [] });
   });
 });
 
