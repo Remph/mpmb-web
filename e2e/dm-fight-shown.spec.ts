@@ -113,6 +113,7 @@ test('the encounter of a running fight leads to it, and its notes are read there
   expect(await height()).toBeGreaterThan(folded);
   await press(page, 'Show less');
   expect(await height()).toBe(folded);
+  await expect(read.getByRole('button', { name: 'Show all' })).toBeFocused();
 
   // Starting over asks first; another encounter says that its start ends this fight, as before.
   await go(page, 'Encounters');

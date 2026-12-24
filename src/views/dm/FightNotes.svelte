@@ -14,14 +14,20 @@
   const id = $props.id();
   let open = $state(false);
   let whole = $state(0);
-  let seen = $state(0);
-  // With "Show all" on, all of it is seen: the button must stay to fold it again.
-  const long = $derived(open || whole > seen + 1);
+  /** How much is seen of it folded. Measured a moment after "Show less", so kept while all of it is open: the button would
+      go for that moment, and the keyboard's place with it. */
+  let folded = $state(0);
+  const measure = (height: number | null | undefined) => {
+    if (!open) folded = height ?? 0;
+  };
+  const long = $derived(open || whole > folded + 1);
 </script>
 
 <section class="panel" aria-labelledby={id}>
   <h2 {id}>{d.notes}</h2>
-  <div class="text" class:open bind:clientHeight={seen}><p bind:offsetHeight={whole}>{text.trim()}</p></div>
+  <div class="text" class:open bind:clientHeight={null, measure}>
+    <p bind:offsetHeight={whole}>{text.trim()}</p>
+  </div>
   {#if long}
     <button type="button" class="flush" aria-expanded={open} onclick={() => (open = !open)}>
       {open ? d.notesLess : d.notesAll}
