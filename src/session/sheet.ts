@@ -107,6 +107,14 @@ export abstract class SessionSheet extends SessionOpen {
   }
 
   /**
+   * Has MPMB add the ability scores up again, through the same dialog and in line too. It takes the columns as they are
+   * once its turn comes and sends none: the page's numbers can be older than a change that went in line before it.
+   */
+  addUpScores(): Promise<void> {
+    return this.inLine(() => this.client.scores([]));
+  }
+
+  /**
    * Picks an option of one of MPMB's menus on the Build screen's Choices step (see the worker's `pick`).
    * In line like setScores, so that three quick taps on invocations pick three.
    */

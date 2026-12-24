@@ -36,6 +36,7 @@
   import type { Texts } from '../../i18n.ts';
   import { ABILITIES, shown, valueOf } from '../../play/read.ts';
   import { readSpells } from '../../play/spells.ts';
+  import { typing } from '../../typed.svelte.ts';
   import { unsentFor } from '../../build/spell-drafts.svelte.ts';
   import { readOnly } from '../../session.svelte.ts';
   import type { OpenCharacter, Session, Step } from '../../session.svelte.ts';
@@ -443,6 +444,8 @@
    * and the information on screen doesn't know the background yet.
    */
   async function suggest() {
+    // A change by hand waits a moment before it goes to MPMB: it goes now, not on top of the suggestion.
+    typing.flush();
     const fresh = (await session.builderInfo()) ?? info;
     if (!fresh) return;
     info = fresh;
@@ -665,6 +668,7 @@
         {disabled}
         {change}
         setScores={(changes) => session.setScores(changes)}
+        addUp={() => session.addUpScores()}
         {t}
         guided={!!guided}
       />

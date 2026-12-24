@@ -51,6 +51,8 @@
     disabled: boolean;
     change: (steps: Step[]) => void;
     setScores: (changes: ScoreChange[]) => Promise<void>;
+    /** Runs MPMB's dialog with the columns as they are, so that it writes their totals onto the sheet. */
+    addUp: () => Promise<void>;
     t: Texts;
     /**
      * In the guide for new players: the feats & level-ups column hides while it adds nothing,
@@ -59,7 +61,7 @@
     guided?: boolean;
   }
 
-  let { info, disabled, change, setScores, t, guided = false }: Props = $props();
+  let { info, disabled, change, setScores, addUp, t, guided = false }: Props = $props();
 
   /**
    * Columns written but not yet read back from MPMB: shown meanwhile, so quick taps count from them. Raw
@@ -164,13 +166,6 @@
     return true;
   }
 
-  /** Runs MPMB's dialog with the columns as they are, so that it writes their totals onto the sheet. */
-  function apply(): Promise<void> {
-    const column = info.scores.columns.findIndex((c) => c.type === 'base');
-    // A plain copy: `base` can be the Build screen's state (a proxy), which can't go to the worker.
-    return column === -1 ? Promise.resolve() : setScores([{ column, scores: [...base] }]);
-  }
-
   /**
    * One rule for picking: numbers change the sheet as you tap, so there is no "Put them
    * on the sheet" to press. When the sheet's totals lag behind the columns (a new background resets its column and
@@ -187,11 +182,11 @@
   const stuck = $derived(stale && (disabled || (tried?.lag === lag && tried.after !== null && tried.after !== info)));
   $effect(() => {
     if (!lag || disabled || tried?.lag === lag) return;
-    // apply() reads and writes the session's state: untracked, so only a new reading of the sheet runs this again.
+    // addUp() reads and writes the session's state: untracked, so only a new reading of the sheet runs this again.
     untrack(() => {
       const run = { lag, after: null };
       tried = run;
-      void apply().finally(() => {
+      void addUp().finally(() => {
         if (tried === run) tried = { lag, after: untrack(() => info) };
       });
     });
@@ -267,7 +262,7 @@
   {#if stuck}
     <div class="stale">
       <span>{t.buildScoresStale}</span>
-      <button type="button" class="primary" {disabled} onclick={() => void apply()}>{t.buildScoresApply}</button>
+      <button type="button" class="primary" {disabled} onclick={() => void addUp()}>{t.buildScoresApply}</button>
     </div>
   {:else}
     <p class="live">{t.buildScoresLive}</p>

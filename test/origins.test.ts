@@ -136,19 +136,16 @@ describe('ability scores', () => {
   });
 
   test('a new background resets its column; the dialog with the columns as they are puts the totals on the sheet', () => {
-    let info: BuilderInfo | null = null;
-    const { engine, write } = withAnswer(() => {
-      const columns = info?.scores.columns ?? [];
-      const base = columns.findIndex((c) => c.type === 'base');
-      return [{ column: base, scores: columns[base]?.scores ?? [] }];
-    });
+    const { engine, write } = withAnswer(() => []);
     engine.edit('Background', 'Sage');
-    info = infoOf(engine);
+    const info = infoOf(engine);
+    const base = info.scores.columns.filter((c) => c.type === 'base');
     expect(info.scores.columns.filter((c) => c.type === 'background')[0]?.scores).toEqual([0, 0, 0, 0, 0, 0]);
     // MPMB leaves the old totals on the sheet until its dialog runs.
     expect(info.scores.totals).toEqual([14, 9, 16, 19, 10, 18]);
     write();
     expect(engine.stats.errors).toEqual([]);
     expect(infoOf(engine).scores.totals).toEqual([14, 9, 16, 19, 9, 16]);
+    expect(infoOf(engine).scores.columns.filter((c) => c.type === 'base')).toEqual(base);
   });
 });

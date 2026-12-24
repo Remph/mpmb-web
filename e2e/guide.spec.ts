@@ -4,6 +4,7 @@
 // "Start playing". These tests start from an empty browser, unlike the others (e2e/no-guide.ts).
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { holdableAnswers } from './hold-answers.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -291,4 +292,73 @@ test('a guided Fighter: books, class, species, background, the score suggestion,
   await expect(rail.getByRole('link', { name: 'Done: to the play view' })).toBeVisible({ timeout: STARTUP });
   await expect(rail.getByRole('switch', { name: 'Guide for new players' })).toHaveAttribute('aria-checked', 'false');
   expect(errors).toEqual([]);
+});
+
+test('the score suggestion wins over older numbers: tapped while MPMB still works, or right after a change by hand', async ({
+  page,
+}) => {
+  const answers = await holdableAnswers(page);
+  await answerAskUser(page);
+  await page.goto('./');
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.getByRole('dialog', { name: 'Want a guide?' }).getByRole('button', { name: 'Guide me' }).click();
+  const rail = page.getByRole('navigation', { name: 'Steps' });
+  const step = (name: string) => rail.getByRole('button', { name: startsWith(name) });
+  const saved = () => expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const takeBackground = async (name: string) => {
+    await step('Background').click();
+    await page
+      .getByRole('button', { name: startsWith(name) })
+      .first()
+      .click();
+    await page.getByRole('button', { name: `Take ${name}` }).click();
+  };
+  await step('Class & level').click({ timeout: STARTUP });
+  await page.getByRole('button', { name: 'Choose a class' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: startsWith('Fighter') })
+    .click();
+  await expect(page.getByText('MPMB filled in hit dice, saving throws')).toBeVisible();
+  await takeBackground('Soldier');
+  await saved();
+
+  // Numbers of the player's own, with the Soldier's bonus on them.
+  const suggest = page.getByRole('button', { name: 'Use the suggestion for a Fighter' });
+  await step('Ability scores').click();
+  await suggest.click();
+  await expect(step('Ability scores')).toContainText('17 · 13 · 15 · 8 · 12 · 10');
+  await page.getByRole('button', { name: 'Type in', exact: true }).click();
+  const strength = page.getByRole('textbox', { name: 'Base Strength' });
+  // The rail shows the new scores a moment before the box does.
+  await expect(strength).toHaveValue('15');
+  await strength.fill('9');
+  await strength.press('Tab');
+  await expect(step('Ability scores')).toContainText('11 · 13 · 15 · 8 · 12 · 10');
+  await saved();
+
+  // Two changes in line, the second a background that resets its column: the step then has the scores added up again.
+  // That once came after the suggestion and wrote the 9 back.
+  await answers.hold();
+  await step('Class & level').click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Mira');
+  await page.getByRole('textbox', { name: 'Name' }).press('Tab');
+  await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+  await takeBackground('Sage');
+  await step('Ability scores').click();
+  await suggest.click();
+  await answers.letThrough();
+  // The standard array with the Sage's +2 on Constitution and +1 on Wisdom.
+  await expect(step('Ability scores')).toContainText('15 · 13 · 16 · 8 · 13 · 10');
+  await saved();
+
+  // A change by hand goes to MPMB a moment later: it once came after a suggestion tapped right away, and undid it.
+  const base = page.getByRole('combobox', { name: 'Base Strength' });
+  await expect(base).toHaveValue('15');
+  await base.selectOption('8');
+  await suggest.click();
+  await page.waitForTimeout(1500);
+  await saved();
+  await expect(base).toHaveValue('15');
+  await expect(step('Ability scores')).toContainText('15 · 13 · 16 · 8 · 13 · 10');
 });
