@@ -87,6 +87,8 @@ describe('the own monster store', () => {
   });
 });
 
+const NOW = new Date('2026-12-16T18:00:00Z');
+
 describe('the campaign file', () => {
   const mill: Encounter = {
     id: 'enc:mill',
@@ -124,7 +126,7 @@ describe('the campaign file', () => {
     };
     const about: DmSession = { ...session, id: aboutId(CAMPAIGN.id), title: '', date: '' };
     const away: DmSession = { ...session, id: 'sess:2', campaignId: 'camp:other' };
-    const loaded = readFile(fileText(CAMPAIGN, [mill, other], [session, about, away], [grist, srd]));
+    const loaded = readFile(fileText(CAMPAIGN, [mill, other], [session, about, away], [grist, srd], {}, [], NOW));
     expect(loaded).toEqual({
       campaign: CAMPAIGN,
       monsters: [grist],
@@ -134,7 +136,36 @@ describe('the campaign file', () => {
       pictures: {},
       characters: [],
       skipped: 0,
+      cut: false,
+      saved: NOW.toISOString(),
     });
+  });
+
+  it('keeps long notes whole, and says when something was longer than a file may be', () => {
+    const long = 'x'.repeat(MAX_NOTES);
+    const block = { ...grist, groups: [{ kind: 'actions' as const, entries: [{ name: 'Claw', text: long }] }] };
+    const terrain = [{ ...mill.terrain[0]!, text: long }];
+    const file = (notes: string, count = 1) =>
+      readFile(
+        fileText(
+          CAMPAIGN,
+          [
+            {
+              ...mill,
+              notes,
+              terrain,
+              npcs: Array.from({ length: count }, (_, i) => ({ ...mill.npcs[0]!, id: `n${i}` })),
+            },
+          ],
+          [],
+          [block],
+        ),
+      );
+    expect(file(long)).toMatchObject({ encounters: [{ notes: long, terrain }], monsters: [block], cut: false });
+    expect(file(`${long}x`)).toMatchObject({ encounters: [{ notes: long }], cut: true });
+    // Read again, a file that fits says nothing.
+    expect(file('Short.')).toMatchObject({ cut: false });
+    expect(file('Short.', 201)).toMatchObject({ cut: true });
   });
 
   it('carries the pictures of monsters, NPCs and items, and nothing else that calls itself one', () => {
@@ -169,6 +200,8 @@ describe('the campaign file', () => {
       pictures: {},
       characters: [],
       skipped: 0,
+      cut: false,
+      saved: null,
     });
   });
 
@@ -235,6 +268,8 @@ describe('the campaign file', () => {
       pictures: {},
       characters: [],
       skipped: 0,
+      cut: false,
+      saved: null,
     });
   });
 
@@ -291,6 +326,8 @@ describe('the campaign file', () => {
       pictures: {},
       characters: [],
       skipped: 0,
+      cut: false,
+      saved: null,
     });
   });
 

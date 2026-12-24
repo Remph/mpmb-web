@@ -202,7 +202,16 @@ describe.each(samples('campaign-file'))('a campaign file ($file)', ({ text }) =>
 
   it('is read with everything that is in it', () => {
     const { campaign, encounters, sessions, monsters, pictures, characters } = saved;
-    expect(read()).toMatchObject({ campaign, encounters, sessions, monsters, pictures, characters, skipped: 0 });
+    expect(read()).toMatchObject({
+      campaign,
+      encounters,
+      sessions,
+      monsters,
+      pictures,
+      characters,
+      skipped: 0,
+      cut: false,
+    });
   });
 
   it('has every field that a new one has', () => {
@@ -235,7 +244,7 @@ describe.each(samples('campaign-file'))('a campaign file ($file)', ({ text }) =>
         opened.syncParty.cast(campaign.sync?.id),
       ),
     ) as LoadedFile;
-    const sorted = (file: LoadedFile) => ({
+    const sorted = ({ saved: _when, ...file }: LoadedFile) => ({
       ...file,
       encounters: byId(file.encounters),
       sessions: byId(file.sessions),

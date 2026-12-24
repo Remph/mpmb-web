@@ -53,6 +53,10 @@ export interface LoadedFile {
   characters: CastMember[];
   /** Monsters, encounters and sessions in the file (or its campaign) that couldn't be read. */
   skipped: number;
+  /** Something in it was longer than the app takes, and is cut short. */
+  cut: boolean;
+  /** When it was saved (ISO), or null when it doesn't say. */
+  saved: string | null;
 }
 
 /** Why a file can't be loaded at all. */
@@ -61,6 +65,15 @@ export type FileProblem = 'notJson' | 'notOurs' | 'newer';
 /** Texts in a file are cut at this length, so a broken or hostile file can't fill the browser's storage. */
 const MAX_TEXT = 20_000;
 const MAX_ITEMS = 200;
+
+/** Whether something was cut since this was last set to false. Reading waits for nothing, so one read at a time. */
+let cut = false;
+
+/** The first `max` of a text or a list. */
+function upTo<T extends string | unknown[]>(value: T, max: number): T {
+  if (value.length > max) cut = true;
+  return value.slice(0, max) as T;
+}
 
 /**
  * The file's text, ready to download: a campaign with its encounters and sessions, and the own monsters (never the
@@ -112,16 +125,18 @@ export function fileName(name: string, now = new Date()): string {
 export type Obj = Record<string, unknown>;
 export const isObj = (value: unknown): value is Obj =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-export const text = (value: unknown): string => (typeof value === 'string' ? value.slice(0, MAX_TEXT) : '');
+export const text = (value: unknown): string => (typeof value === 'string' ? upTo(value, MAX_TEXT) : '');
+/** Notes, and a stat block's or a terrain effect's words: as long as the app's own boxes let them be. */
+const longText = (value: unknown): string => (typeof value === 'string' ? upTo(value, MAX_NOTES) : '');
 export const num = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
-export const list = (value: unknown): unknown[] => (Array.isArray(value) ? value.slice(0, MAX_ITEMS) : []);
+export const list = (value: unknown): unknown[] => (Array.isArray(value) ? upTo(value, MAX_ITEMS) : []);
 /** Six numbers or nulls, in ABILITIES order. */
 const six = (value: unknown): (number | null)[] => ABILITIES.map((_, i) => num(list(value)[i]));
 
 function entryOf(value: unknown): Entry | null {
   if (!isObj(value)) return null;
-  const entry = { name: text(value.name), text: text(value.text) };
+  const entry = { name: text(value.name), text: longText(value.text) };
   return entry.name || entry.text ? entry : null;
 }
 
@@ -158,7 +173,7 @@ function blockOf(value: Obj): MonsterData {
     defences: Object.fromEntries(
       DEFENCES.filter((key) => text(defences[key])).map((key): [Defence, string] => [key, text(defences[key])]),
     ),
-    notes: list(value.notes).map(text).filter(Boolean),
+    notes: list(value.notes).map(longText).filter(Boolean),
     groups: list(value.groups)
       .map(groupOf)
       .filter((g): g is Group => g !== null),
@@ -179,7 +194,10 @@ export function monsterOf(value: unknown): Monster | null {
   const id = text(value.id);
   const block = blockOf(value);
   if (!id.startsWith('own:') || !block.name) return null;
-  const phases = unique(list(value.phases).map(phaseOf), (phase) => phase.id).slice(0, MAX_PHASES);
+  const phases = upTo(
+    unique(list(value.phases).map(phaseOf), (phase) => phase.id),
+    MAX_PHASES,
+  );
   return { id, source: 'own', ...block, ...(phases.length ? { phases } : {}) };
 }
 
@@ -223,12 +241,10 @@ const MAX_PICTURES = 1000;
 
 const picturesOf = (value: unknown): Record<string, Picture> =>
   Object.fromEntries(
-    Object.entries(isObj(value) ? value : {})
-      .slice(0, MAX_PICTURES)
-      .flatMap(([id, kept]) => {
-        const picture = id.startsWith('own:') || id.startsWith('srd:') ? pictureFrom(kept) : null;
-        return picture ? [[id, picture]] : [];
-      }),
+    upTo(Object.entries(isObj(value) ? value : {}), MAX_PICTURES).flatMap(([id, kept]) => {
+      const picture = id.startsWith('own:') || id.startsWith('srd:') ? pictureFrom(kept) : null;
+      return picture ? [[id, picture]] : [];
+    }),
   );
 
 function npcOf(value: unknown): Npc | null {
@@ -242,7 +258,7 @@ function treasureOf(value: unknown): Treasure | null {
   if (!isObj(value)) return null;
   const id = text(value.id);
   // Within what the Lager takes, like the editor's fields: the loot pile sends these rows there.
-  const name = text(value.name).trim().slice(0, LAGER_LIMITS.itemName);
+  const name = upTo(text(value.name).trim(), LAGER_LIMITS.itemName);
   const count = whole(value.count, LAGER_LIMITS.count);
   const kind = TREASURE_KINDS.find((k) => k === value.kind);
   if (!id || !name || count === null || !kind) return null;
@@ -261,7 +277,7 @@ function terrainOf(value: unknown): Terrain | null {
     at,
     when: TERRAIN_WHEN.find((when) => when === value.when) ?? 'every',
     round: whole(value.round, TERRAIN_LIMITS.round) ?? 1,
-    text: text(value.text),
+    text: longText(value.text),
   };
 }
 
@@ -331,7 +347,7 @@ function encounterIn(value: unknown, campaignId: string): Encounter | null {
     campaignId,
     party: encounterPartyOf(value.party),
     name,
-    notes: text(value.notes),
+    notes: longText(value.notes),
     monsters: unique(list(value.monsters).map(encounterMonsterOf), (m) => m.monsterId),
     npcs: unique(list(value.npcs).map(npcOf), (npc) => npc.id),
     treasure: unique(list(value.treasure).map(treasureOf), (t) => t.id),
@@ -358,7 +374,7 @@ function partIn(value: unknown): SessionPart | null {
   return {
     id,
     title: text(value.title).trim(),
-    text: typeof value.text === 'string' ? value.text.slice(0, MAX_NOTES) : '',
+    text: longText(value.text),
     encounters: [...new Set(list(value.encounters).map(text).filter(Boolean))],
   };
 }
@@ -390,6 +406,7 @@ export function readFile(source: string): LoadedFile | FileProblem {
   if (parsed === undefined) return 'notJson';
   if (!isObj(parsed) || parsed.format !== FILE_FORMAT) return 'notOurs';
   if ((num(parsed.version) ?? 0) > FILE_VERSION) return 'newer';
+  cut = false;
   const readCampaign = campaignOf(parsed.campaign);
   const all = Array.isArray(parsed.monsters) ? parsed.monsters : [];
   const readMonsters = all.map(monsterOf);
@@ -404,7 +421,7 @@ export function readFile(source: string): LoadedFile | FileProblem {
   ).length;
   const encounters = unique(readEncounters, (e) => e.id);
   const sessions = unique(readSessions, (s) => s.id);
-  return {
+  const file = {
     campaign: readCampaign && !isUntouched(readCampaign, encounters, sessions) ? readCampaign : null,
     monsters: unique(readMonsters, (m) => m.id),
     encounters,
@@ -413,8 +430,33 @@ export function readFile(source: string): LoadedFile | FileProblem {
     pictures: picturesOf(parsed.pictures),
     characters: readCampaign?.sync ? castFrom(parsed.characters) : [],
     skipped: unread,
+    saved: Number.isNaN(Date.parse(text(parsed.saved))) ? null : dateOf(parsed.saved),
   };
+  // After all of it was read.
+  return { ...file, cut };
 }
+
+/** An item as a file gives it back, to compare; what a file would cut short is never the same as what it gives back. */
+function content(read: () => object | null): string {
+  cut = false;
+  const item = read();
+  return JSON.stringify([item, cut]);
+}
+const same =
+  <T>(read: (item: T) => object | null) =>
+  (a: T, b: T): boolean =>
+    content(() => read(a)) === content(() => read(b));
+
+/**
+ * Whether two things say the same, as far as a campaign file holds them: when an encounter was last changed doesn't
+ * count, and neither does the order in which an older version of the app stored the fields.
+ */
+export const sameInFile = {
+  campaign: same<DmCampaign>(campaignOf),
+  encounter: same<Encounter>((one) => encounterIn({ ...one, changed: '' }, one.campaignId)),
+  session: same<DmSession>((one) => sessionIn(one, one.campaignId)),
+  monster: same<Monster>(monsterOf),
+};
 
 /** A new own monster's id: "own:" and a random UUID. */
 export const newId = (): string => `own:${crypto.randomUUID()}`;

@@ -58,6 +58,9 @@ test('a campaign file brings the encounters and the party to another device', as
   await ipad
     .locator('input[type=file]')
     .setInputFiles({ name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(renamed) });
+  const window = ipad.getByRole('dialog', { name: 'Replace what is here?' });
+  await expect(window.getByRole('listitem')).toHaveText(['1 encounter: Ambush at the old mill']);
+  await window.getByRole('button', { name: 'Load the file' }).click();
   await expect(ipad.getByLabel('Name', { exact: true })).toHaveValue('Ambush at the burnt mill');
 });
 

@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
+  import { MAX_NOTES } from '../../dm/session.ts';
   import { newTerrain, TERRAIN_LIMITS, TERRAIN_WHEN, type Terrain, type TerrainWhen } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { appliesOnLeaving, savesTyped, typing } from '../../typed.svelte.ts';
@@ -106,6 +107,7 @@
             <span>{d.terrainText}</span>
             <textarea
               rows="3"
+              maxlength={MAX_NOTES}
               {@attach savesTyped(
                 () => row.text,
                 (text) => set(row.id, { text }),

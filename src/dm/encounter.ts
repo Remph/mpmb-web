@@ -237,7 +237,13 @@ export function withCount(encounter: Encounter, monsterId: string, count: number
   return { ...encounter, monsters };
 }
 
-export const monsterCount = (encounter: Encounter): number => encounter.monsters.reduce((sum, m) => sum + m.count, 0);
+export const monsterCount = (encounter: Encounter, find: (id: string) => Monster | undefined): number =>
+  encounter.monsters.reduce((sum, m) => sum + (find(m.monsterId) ? m.count : 0), 0);
+
+/** Whether a fight would have anyone to fight: a monster that still exists, or an NPC who fights. */
+export const canStart = (encounter: Encounter, find: (id: string) => Monster | undefined): boolean =>
+  monsterCount(encounter, find) > 0 ||
+  encounter.npcs.some((npc) => npc.role === 'fights' && find(npc.monsterId) !== undefined);
 
 /** Players first in the order they were typed, then each monster kind's creatures, numbered when there are several. */
 export function combatantsFor(

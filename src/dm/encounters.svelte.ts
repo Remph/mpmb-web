@@ -2,9 +2,10 @@
 // (store.ts) on every change. One state for all of them: a campaign and what belongs to it are written together. Like
 // the own monsters (own.svelte.ts): read when the area opens, a failure remembered and shown, the database opened
 // afresh on the next try.
-import { isUntouched, newCampaign, withNames, type DmCampaign } from './campaign.ts';
+import { newCampaign, type DmCampaign } from './campaign.ts';
 import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts';
 import type { LoadedFile } from './file.ts';
+import { joinedWith, type Here } from './file-changes.ts';
 import { aboutId, aboutPage, isAbout, newestFirst, newSession, type DmSession } from './session.ts';
 import { dmSettings } from './settings.svelte.ts';
 import { byAge, changeOf, DmStore, idsIn, laidOver, type DmChange } from './store.ts';
@@ -278,31 +279,26 @@ class EncountersState {
     return this.write({ campaigns: fresh, gone: { campaigns: [id], encounters, sessions } });
   }
 
+  /** The open campaign, and everything here, as plain copies. */
+  here(): Pick<Here, 'open' | 'campaigns' | 'encounters' | 'sessions'> {
+    return $state.snapshot({
+      open: this.campaign!,
+      campaigns: this.campaigns,
+      encounters: this.list,
+      sessions: this.sessions,
+    }) as Pick<Here, 'open' | 'campaigns' | 'encounters' | 'sessions'>;
+  }
+
   /**
-   * What a campaign file holds, added to what is here, keeping when each encounter was last changed. A file with its
-   * campaign adds or replaces that one and opens it; the empty campaign of a first visit makes room for it. An older
-   * file has no campaign: its encounters and names go into the open one, but an encounter that is here already stays
-   * in its campaign, with who is in it. So do the sessions of a file whose campaign can't be read.
+   * What a campaign file holds, added to what is here (joinedWith), keeping when each encounter was last changed. Its
+   * campaign is open then.
    */
   async addFile(file: Pick<LoadedFile, 'campaign' | 'encounters' | 'sessions' | 'party'>): Promise<boolean> {
     if (!this.ready) await this.load();
     // The fields are drawn afresh for the file. A text typed while it was read, saved only as its box goes away, would
     // write the list from before the file back.
     typing.flush();
-    const open = this.campaign!;
-    const names = file.party ?? [];
-    const campaign = file.campaign ?? withNames($state.snapshot(open) as DmCampaign, names.join(','));
-    const room =
-      file.campaign && open.id !== campaign.id && isUntouched(open, this.list, this.sessions) ? [open.id] : [];
-    const encounters = file.encounters.map((encounter): Encounter => {
-      if (file.campaign) return { ...encounter, campaignId: campaign.id };
-      const here = $state.snapshot(this.list.find((e) => e.id === encounter.id)) as Encounter | undefined;
-      return { ...encounter, campaignId: here?.campaignId ?? campaign.id, party: here?.party ?? encounter.party };
-    });
-    const sessions = file.sessions.map((session): DmSession => {
-      const here = file.campaign ? undefined : this.sessions.find((s) => s.id === session.id);
-      return { ...session, campaignId: here?.campaignId ?? campaign.id };
-    });
+    const { campaign, room, encounters, sessions } = joinedWith(file, this.here());
     const ids = new Set([...encounters, ...sessions].map((item) => item.id));
     this.campaigns = [...this.campaigns.filter((c) => c.id !== campaign.id && !room.includes(c.id)), campaign].sort(
       (a, b) => a.created.localeCompare(b.created),

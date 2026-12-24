@@ -114,6 +114,18 @@ export function dayText(date: string, lang: Lang, d: { played: string }, today: 
   return past ? fill(d.played, { date: day }) : day;
 }
 
+/** A moment in words, "16 December at 19:42"; the year only when it isn't this one. */
+export function momentText(iso: string, locale: string, now = new Date()): string {
+  const at = new Date(iso);
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+    day: 'numeric',
+    month: 'long',
+    ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(at);
+}
+
 /** Notes as they are shown: plain text, or a box to read aloud, with who speaks ('' for the narrator). */
 export type NotePiece = { aloud: false; text: string } | { aloud: true; who: string; text: string };
 

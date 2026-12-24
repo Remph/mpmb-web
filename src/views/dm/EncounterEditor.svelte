@@ -13,6 +13,7 @@
   import { crValue, initiativeOf, signed, type Monster } from '../../dm/monster.ts';
   import { playersIn, type DmCampaign } from '../../dm/campaign.ts';
   import {
+    canStart,
     monsterCount,
     TREASURE_KINDS,
     withCount,
@@ -26,6 +27,7 @@
   import { LAGER_LIMITS } from '../../lager/lager.ts';
   import { iconPicture, type Picture } from '../../dm/pictures.ts';
   import { dmHref } from '../../dm/route.ts';
+  import { MAX_NOTES } from '../../dm/session.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { appliesOnLeaving, savesTyped, typing } from '../../typed.svelte.ts';
@@ -60,7 +62,8 @@
       return monster ? [{ monster, count }] : [];
     }),
   );
-  const total = $derived(monsterCount(encounter));
+  const total = $derived(monsterCount(encounter, find));
+  const startable = $derived(canStart(encounter, find));
   /** "CR 9, 3 × CR 1/4": the challenge ratings, highest first, each counted once (no XP: milestones). */
   const ratings = $derived.by(() => {
     const counts = rows
@@ -196,8 +199,8 @@
       {#if encounters.fight}
         <p class="warn">{fill(d.fightRunning, { name: encounters.fight.name })}</p>
       {/if}
-      <button type="button" class="primary" disabled={!total} onclick={start}>{d.startFight}</button>
-      {#if !total}<p class="hint">{d.addFirst}</p>{/if}
+      <button type="button" class="primary" disabled={!startable} onclick={start}>{d.startFight}</button>
+      {#if !startable}<p class="hint">{d.addFirst}</p>{/if}
     </div>
   </section>
 
@@ -400,6 +403,7 @@
         <span>{d.notes}</span>
         <textarea
           rows="4"
+          maxlength={MAX_NOTES}
           {@attach savesTyped(
             () => encounter.notes,
             (text) => save({ notes: text }),

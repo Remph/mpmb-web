@@ -2,6 +2,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- initiative, rounds and hit points of test fights */
 import { describe, expect, it } from 'vitest';
 import {
+  canStart,
   combatantsFor,
   isDown,
   combatantIn,
@@ -81,8 +82,19 @@ const dice = (...rolls: number[]) => {
 };
 
 describe('an encounter', () => {
+  it('starts a fight with a monster that still exists, or with an NPC who fights', () => {
+    const gone = withCount({ ...encounter, monsters: [] }, 'own:deleted', 3);
+    const npc = { id: 'pim', monsterId: 'own:sprite', name: 'Old Pim' };
+    expect(canStart(encounter, find)).toBe(true);
+    expect(monsterCount(gone, find)).toBe(0);
+    expect(canStart(gone, find)).toBe(false);
+    expect(canStart({ ...gone, npcs: [{ ...npc, role: 'escorted' }] }, find)).toBe(false);
+    expect(canStart({ ...gone, npcs: [{ ...npc, role: 'fights' }] }, find)).toBe(true);
+    expect(canStart({ ...gone, npcs: [{ ...npc, monsterId: 'own:deleted', role: 'fights' }] }, find)).toBe(false);
+  });
+
   it('counts its monsters; a count of 0 takes a kind out', () => {
-    expect(monsterCount(encounter)).toBe(4);
+    expect(monsterCount(encounter, find)).toBe(4);
     expect(withCount(encounter, 'own:sprite', 1).monsters).toEqual([
       { monsterId: 'own:sprite', count: 1 },
       { monsterId: 'own:grist', count: 1 },

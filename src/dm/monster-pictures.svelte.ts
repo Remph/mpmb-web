@@ -6,6 +6,8 @@ import { PictureStore } from './picture-store.ts';
 class MonsterPictures {
   /** By the monster's id; a monster that isn't here has its usual icon. */
   all: Record<string, Picture> = $state.raw({});
+  /** False until the database was read: there may be pictures that don't show. */
+  read = $state(false);
   private store: Promise<PictureStore> | null = null;
   /** What was changed here since the last read began: a read that was under way must not undo it. */
   private since: Record<string, Picture | null> = {};
@@ -27,6 +29,7 @@ class MonsterPictures {
     try {
       const read = await (await this.open()).all();
       this.with(this.since, read);
+      this.read = true;
     } catch {
       this.store = null;
     }

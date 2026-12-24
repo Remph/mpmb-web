@@ -6,7 +6,7 @@
   import { fill } from '../../i18n.ts';
   import type { DmCampaign } from '../../dm/campaign.ts';
   import { playersIn } from '../../dm/campaign.ts';
-  import { monsterCount, type Encounter, type Fight } from '../../dm/encounter.ts';
+  import { canStart, type Encounter, type Fight } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { dmHref } from '../../dm/route.ts';
@@ -27,7 +27,7 @@
   let { encounter, campaign, find, d, onout }: Props = $props();
   let starting = $state(false);
 
-  const total = $derived(monsterCount(encounter));
+  const startable = $derived(canStart(encounter, find));
   const running = $derived(encounters.fight?.encounterId === encounter.id);
   /** "4 × Bandit, Bandit Captain". */
   const monsters = $derived(
@@ -50,15 +50,15 @@
 <div class="encounter">
   <div class="what">
     <a href={dmHref({ place: 'encounters', id: encounter.id })}>{encounter.name}</a>
-    <small>{total ? monsters : d.noMonstersYet}</small>
-    {#if encounters.fight && !running && total}
+    <small>{monsters || d.noMonstersYet}</small>
+    {#if encounters.fight && !running && startable}
       <small class="warn">{fill(d.fightRunning, { name: encounters.fight.name })}</small>
     {/if}
   </div>
   {#if running}
     <a class="button" href={dmHref({ place: 'fight' })}>{d.toFight}</a>
   {:else}
-    <button type="button" disabled={!total} onclick={() => (starting = true)}>{d.startFight}</button>
+    <button type="button" disabled={!startable} onclick={() => (starting = true)}>{d.startFight}</button>
   {/if}
   {#if onout}
     <button type="button" class="boxed out" aria-label={fill(d.takeOutHere, { name: encounter.name })} onclick={onout}>

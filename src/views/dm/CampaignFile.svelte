@@ -1,7 +1,8 @@
 <!--
   The campaign file: the open campaign with its encounters and sessions, and the own monsters, saved and loaded from the
   foot of the campaign's page, the encounter list and the monster list. Loading adds: a campaign, monster, encounter or
-  session with the same id replaces the one here (it is the same one, maybe newer), the rest stays. Under the monster
+  session with the same id replaces the one here (it is the same one, newer or older: LoadFileWindow asks when they
+  differ), the rest stays. Under the monster
   list a third button brings monsters in from Foundry VTT (foundry.ts).
 -->
 <script lang="ts">
@@ -9,20 +10,23 @@
   import { download } from '../../download.ts';
   import { campaignName, isUntouched } from '../../dm/campaign.ts';
   import { fileName, fileText, readFile, type LoadedFile } from '../../dm/file.ts';
+  import { changesIn, isEmpty, joinedWith, withoutMonsters, type FileChanges } from '../../dm/file-changes.ts';
   import { readFoundry } from '../../dm/foundry.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { dmHref, dmPlace } from '../../dm/route.ts';
-  import { isAbout } from '../../dm/session.ts';
+  import { isAbout, momentText } from '../../dm/session.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { typing } from '../../typed.svelte.ts';
   import { goOnFrom } from './go-on.ts';
+  import LoadFileWindow from './LoadFileWindow.svelte';
 
   interface Props {
     d: DmTexts;
+    locale: string;
     /** After a file was loaded, with what it held. */
     onloaded?: (loaded: LoadedFile) => void;
     /** The line on what the file holds; the monster list leaves it out, its column has no room to spare. */
@@ -34,7 +38,7 @@
     onfoundry?: (monsters: Monster[], goOn: (to: string) => boolean) => void;
   }
 
-  let { d, onloaded, hint = true, onfoundry }: Props = $props();
+  let { d, locale, onloaded, hint = true, onfoundry }: Props = $props();
   let foundryInput: HTMLInputElement | undefined = $state();
 
   /** What loading a file did, shown under the buttons. */
@@ -46,15 +50,28 @@
     !campaign || (!ownMonsters.list.length && isUntouched(campaign, encounters.list, encounters.sessions)),
   );
 
-  function save(): void {
+  /** What the own monsters and their pictures couldn't be read, by name; tried once more first. */
+  async function unread(): Promise<string[]> {
+    if (!ownMonsters.read) await ownMonsters.load();
+    if (!monsterPictures.read) await monsterPictures.load();
+    return [...(ownMonsters.read ? [] : [d.savedMonsters]), ...(monsterPictures.read ? [] : [d.savedPictures])];
+  }
+
+  async function save(): Promise<void> {
     // A tap on a button leaves the cursor in the box on an iPad: what was just typed belongs in the file too.
     typing.flush();
+    // Only waited for when something wasn't read: a browser may refuse a download that comes long after the tap.
+    const missing = ownMonsters.read && monsterPictures.read ? [] : await unread();
     if (!campaign) return;
     const text = fileText(campaign, encounters.list, encounters.sessions, ownMonsters.list, monsterPictures.all, [
       ...syncParty.cast(campaign.sync?.id),
     ]);
     download(new Blob([text], { type: 'application/json' }), fileName(campaign.name));
+    note = missing.length ? fill(d.savedWithout, { what: missing.join(', ') }) : '';
   }
+
+  /** A file that would replace something different, until the game master says what to do. */
+  let asked = $state.raw<{ name: string; file: LoadedFile; changes: FileChanges } | null>(null);
 
   async function load(): Promise<void> {
     const file = input?.files?.[0];
@@ -76,6 +93,30 @@
       note = d.fileNewer;
       return;
     }
+    note = '';
+    // Compared with what is here by now: all of it read, and with what is still being typed.
+    if (!encounters.ready) await encounters.load();
+    if ((loaded.monsters.length || Object.keys(loaded.pictures).length) && (await unread()).length) {
+      note = d.saveFailed;
+      return;
+    }
+    typing.flush();
+    const here = { ...encounters.here(), monsters: $state.snapshot(ownMonsters.list), pictures: monsterPictures.all };
+    const changes = changesIn(loaded, joinedWith(loaded, here), here);
+    if (isEmpty(changes)) await take(loaded);
+    else asked = { name: file.name, file: loaded, changes };
+  }
+
+  async function answer(keep: boolean): Promise<void> {
+    if (!asked) return;
+    const { file, changes } = asked;
+    asked = null;
+    const ids = changes.monsters.map(({ id }) => id);
+    await take(keep ? withoutMonsters(file, ids) : file);
+  }
+
+  /** Adds what a file holds to what is here, and says what that was. */
+  async function take(loaded: LoadedFile): Promise<void> {
     const kept = [
       loaded.monsters.length ? await ownMonsters.save(...loaded.monsters) : true,
       loaded.campaign || loaded.encounters.length || loaded.sessions.length || loaded.party?.length
@@ -94,9 +135,12 @@
       ...(sessions ? [counted(d.sessionOne, d.sessionMany, sessions)] : []),
       ...(loaded.party?.length ? [fill(d.loadedParty, { names: loaded.party.join(', ') })] : []),
     ];
-    const skipped = loaded.skipped ? ` ${fill(d.skipped, { count: loaded.skipped })}` : '';
+    const skipped = [
+      ...(loaded.skipped ? [fill(d.skipped, { count: loaded.skipped })] : []),
+      ...(loaded.cut ? [d.fileCut] : []),
+    ];
     const done = what.length ? fill(d.loaded, { what: what.join(', ') }) : d.loadedNothing;
-    note = kept ? `${done}${skipped}` : d.saveFailed;
+    note = kept ? [done, ...skipped].join(' ') : d.saveFailed;
     if (!kept) return;
     if (loaded.campaign) leaveOthers(loaded.campaign.id);
     onloaded?.(loaded);
@@ -177,6 +221,20 @@
 </div>
 {#if hint}<p class="hint">{d.fileHint}</p>{/if}
 {#if note}<p class="note" role="status">{note}</p>{/if}
+
+{#if asked}
+  <LoadFileWindow
+    file={asked.name}
+    when={asked.file.saved ? momentText(asked.file.saved, locale) : ''}
+    changes={asked.changes}
+    onload={(keep) => void answer(keep)}
+    onclose={() => {
+      asked = null;
+      note = d.notLoaded;
+    }}
+    {d}
+  />
+{/if}
 
 <style>
   .files {
