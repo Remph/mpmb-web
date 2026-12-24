@@ -33,6 +33,8 @@ async function device(
 async function startFight(mara: Page): Promise<void> {
   await mara.goto('./#/dm/encounters');
   await mara.getByRole('button', { name: '+ New' }).click();
+  // The page of the encounter before stays until the new one is stored; only the new one's name is picked.
+  await expect(mara.getByLabel('Name', { exact: true })).toBeFocused();
   await mara.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = mara.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('goblin warrior');
