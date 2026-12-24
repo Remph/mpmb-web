@@ -24,9 +24,12 @@ test('two tabs change the same encounter, and both changes stay', async ({ conte
   await first.getByLabel('Name', { exact: true }).fill('The mill');
   await first.getByLabel('Name', { exact: true }).press('Tab');
   await expect(second.getByLabel('Name', { exact: true })).toHaveValue('The mill');
-  // While a text is typed here, the other tab's change comes in around it.
+  // While a text is typed here, the other tab's change comes in around it. Tapped by script: a real click takes the
+  // focus out of the second tab, which saves its text in the same millisecond, as no game master's hands could.
   await second.getByLabel('Notes').pressSequentially('The wolf ');
-  await first.getByRole('button', { name: 'One more: Wolf' }).click();
+  await first
+    .getByRole('button', { name: 'One more: Wolf' })
+    .evaluate((button: { click: () => void }) => button.click());
   await expect(second.locator('.stepper b')).toHaveText('2');
   await second.getByLabel('Notes').pressSequentially('is tame.');
   await second.getByLabel('Notes').press('Tab');
