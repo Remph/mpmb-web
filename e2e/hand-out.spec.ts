@@ -5,7 +5,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- rolls the test sets */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Offer } from '../src/offers/protocol.ts';
-import { CODES, device, fightWithLoot, table } from './hand-out-table.ts';
+import { CODES, READING, device, fightWithLoot, table } from './hand-out-table.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -14,7 +14,7 @@ const STARTUP = 120_000;
 async function openHandOut(page: Page, item: string): Promise<Locator> {
   await page.getByRole('region', { name: 'Loot pile' }).getByRole('button', { name: 'Hand out' }).click();
   const window = page.getByRole('dialog', { name: `Loot pile Hand out ${item}` });
-  await expect(window.getByRole('region', { name: 'What it does' })).toBeVisible();
+  await expect(window.getByRole('region', { name: 'What it does' })).toBeVisible({ timeout: READING });
   return window;
 }
 

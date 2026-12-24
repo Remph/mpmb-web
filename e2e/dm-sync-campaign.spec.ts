@@ -7,6 +7,7 @@ import { applyOps, EMPTY_LAGER } from '../src/lager/lager.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { encounterStored } from './dm-prepare.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
+import { READING } from './hand-out-table.ts';
 
 const LAGER = applyOps(
   EMPTY_LAGER,
@@ -215,6 +216,8 @@ test('a hand-out starts at the fight’s campaign, or asks for it', async ({ pag
   await fight(page, 'Fenn', 'Bell Clapper');
   await pile(page).getByRole('button', { name: 'Hand out' }).click();
   const window = page.getByRole('dialog');
+  // The window grows when the list of items is there; a click just then would miss.
+  await expect(window).toContainText('Only the name goes along', { timeout: READING });
   await expect(window.getByRole('radio')).toHaveCount(2);
   await expect(window.getByRole('radio', { checked: true })).toHaveCount(0);
   await expect(window.getByRole('button', { name: 'Hand out', exact: true })).toHaveCount(0);

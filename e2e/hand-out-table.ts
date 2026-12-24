@@ -8,6 +8,9 @@ import { NO_GUIDE } from './no-guide.ts';
 
 export const CODES = { Mara: 'cedar-falcon-moss-tide', Bram: 'amber-quill-stone-fern', Cora: 'lumen-harbor-twig-salt' };
 
+/** Starting the engine for the list of items takes a while in a fresh browser on a slow machine. */
+export const READING = 60_000;
+
 /** Mara leads Ashfall, Bram and Cora play in it. */
 export function table(): FakeSync {
   const service = new FakeSync();

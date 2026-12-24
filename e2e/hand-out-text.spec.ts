@@ -3,10 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { currentCharacter } from './reference.ts';
 import { restore } from './restore.ts';
-import { device, encounterWithGoblin, fightWithLoot, startFight, table } from './hand-out-table.ts';
-
-/** Starting the engine for the list takes a while in a fresh browser on a slow machine. */
-const READING = 60_000;
+import { READING, device, encounterWithGoblin, fightWithLoot, startFight, table } from './hand-out-table.ts';
 
 const SCRIPT = `var iFileName = "Testing gear.js";
 RequiredSheetVersion("24.0.0");
