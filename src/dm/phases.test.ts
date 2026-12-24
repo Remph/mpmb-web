@@ -235,7 +235,7 @@ describe('back to the phase before', () => {
     const f = start(nextTurn(hurt));
     expect(boss(f).phases).toHaveLength(1);
     const old = { ...f, order: f.order.map(({ phases: _p, ...c }) => c) } as unknown as Fight;
-    expect(boss(fightOf(old)).phases).toEqual([]);
+    expect(boss(fightOf(old, '')).phases).toEqual([]);
   });
 });
 

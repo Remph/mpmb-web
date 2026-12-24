@@ -7,8 +7,15 @@ import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts
 import type { LoadedFile } from './file.ts';
 import { aboutId, aboutPage, isAbout, newestFirst, newSession, type DmSession } from './session.ts';
 import { dmSettings } from './settings.svelte.ts';
-import { DmStore, type CampaignChange } from './store.ts';
+import { byAge, changeOf, DmStore, idsIn, laidOver, type DmChange } from './store.ts';
 import { typing } from '../typed.svelte.ts';
+
+/** A change that the database didn't take yet. */
+interface Unsaved {
+  /** Its place in the order they were made. */
+  nr: number;
+  change: DmChange;
+}
 
 class EncountersState {
   /** The oldest first; at least one once the first read is done. */
@@ -24,15 +31,23 @@ class EncountersState {
   fight: Fight | null = $state(null);
   /** False until the first read is done, so nothing flashes "no fight running" on a reload. */
   ready = $state(false);
-  failed = $state(false);
+  /** The last read of the database failed: what it holds isn't all on screen. */
+  private unread = $state(false);
+  /** Changes that couldn't be written, the oldest first. They are on screen, and gone once the page is closed. */
+  private unsaved: Unsaved[] = $state.raw([]);
+  readonly failed: boolean = $derived(this.unread || this.unsaved.length > 0);
   /**
    * Counts the campaign files loaded. The open encounter's and campaign's fields are keyed on it: they keep their own
    * copies of names and notes, which a file replacing them would otherwise leave stale (and the next blur would write
    * them back over the file's).
    */
   loads = $state(0);
-  /** Counts the changes made here, for load() (not shown anywhere, so not state). */
+  /** Counts the changes made here (not shown anywhere, so not state). */
   private changes = 0;
+  /** By id: the newest change that writes or deletes it. An older one, tried again later, leaves it alone. */
+  private readonly newest = new Map<string, number>();
+  /** The unsaved changes being tried again, or null. */
+  private catchingUp: Promise<void> | null = null;
   /** Settles when every change's write so far is done, failed or not. */
   private written: Promise<unknown> = Promise.resolve();
   private store: Promise<DmStore> | null = null;
@@ -64,38 +79,66 @@ class EncountersState {
     if ((await store.settle(this.first())) && dmSettings.current.party.length) dmSettings.set({ party: [] });
   }
 
-  /** Runs a change against the database; false (and remembered) when it fails. */
-  private async run(change: (store: DmStore) => Promise<void>): Promise<boolean> {
+  /**
+   * Runs work against the database, a second time with it opened afresh when it fails: a connection can break (an
+   * update in another tab closes it, a tablet drops it in the background) while the next one works. False when neither
+   * did.
+   */
+  private async run(work: (store: DmStore) => Promise<void>, again = true): Promise<boolean> {
+    const opened = this.database();
     try {
-      await change(await this.database());
-      this.failed = false;
+      await work(await opened);
       return true;
     } catch {
-      this.store = null;
-      this.failed = true;
-      return false;
+      if (this.store === opened) this.store = null;
+      return again ? this.run(work, false) : false;
     }
   }
 
-  /** A change: counted, and its write is waited for by a read that runs at the same time (load). */
-  private change(write: (store: DmStore) => Promise<void>): Promise<boolean> {
+  /** Writes what is still the newest of a change. */
+  private keep({ nr, change }: Unsaved): Promise<boolean> {
+    return this.run((store) => store.write(changeOf(change, (id) => this.newest.get(id) === nr)));
+  }
+
+  /**
+   * A change: counted, and its write is waited for by a read that runs at the same time (load). One that can't be
+   * written is kept and goes out with the next that can.
+   */
+  private write(change: DmChange): Promise<boolean> {
     this.changes += 1;
-    const done = this.run(write);
+    const entry = { nr: this.changes, change };
+    idsIn(change).forEach((id) => this.newest.set(id, entry.nr));
+    const done = this.keep(entry).then(async (ok) => {
+      if (ok) {
+        await this.catchUp();
+        // The database works again after a failed read: what it holds belongs on screen.
+        if (this.unread) void this.load();
+      } else this.unsaved = [...this.unsaved, entry].sort((a, b) => a.nr - b.nr);
+      return ok;
+    });
     this.written = Promise.all([this.written, done]);
     return done;
   }
 
-  private write(change: CampaignChange): Promise<boolean> {
-    return this.change((store) => store.change(change));
+  /** Tries the unsaved changes again, each on its own: one the browser has no room for doesn't hold up the rest. */
+  private catchUp(): Promise<void> {
+    this.catchingUp ??= this.unsaved
+      .reduce<Promise<void>>(async (before, entry) => {
+        await before;
+        if (await this.keep(entry)) this.unsaved = this.unsaved.filter((other) => other !== entry);
+      }, Promise.resolve())
+      .finally(() => (this.catchingUp = null));
+    return this.catchingUp;
   }
 
   /**
    * Reads the campaigns, the encounters and the fight; called each time the area opens. A change made meanwhile (a
    * quick "+ New" while the database still opens) must not be undone by it: the read starts only after the writes of
    * the changes so far, and runs again when another change comes during it. Without that the read put back the list
-   * from before the new encounter, whose page then said "not found".
+   * from before the new encounter, whose page then said "not found". What the database didn't take stays on screen.
    */
   async load(): Promise<void> {
+    await this.catchUp();
     const read = await this.run(async (store) => {
       let seen: number;
       let campaigns: DmCampaign[];
@@ -111,11 +154,27 @@ class EncountersState {
         sessions = await store.sessions();
         fight = await store.fight();
       } while (seen !== this.changes);
-      this.campaigns = campaigns;
-      this.list = list;
-      this.sessions = sessions;
-      this.fight = fight && fightOf(fight);
+      const left = this.unsaved.map(({ nr, change }) => changeOf(change, (id) => this.newest.get(id) === nr));
+      const over = left.reduce<{
+        campaigns: DmCampaign[];
+        list: Encounter[];
+        sessions: DmSession[];
+        fight: Fight | null;
+      }>(
+        (now, change) => ({
+          campaigns: laidOver(now.campaigns, change.campaigns, change.gone?.campaigns),
+          list: laidOver(now.list, change.encounters, change.gone?.encounters),
+          sessions: laidOver(now.sessions, change.sessions, change.gone?.sessions),
+          fight: change.fight === undefined ? now.fight : change.fight,
+        }),
+        { campaigns, list, sessions, fight },
+      );
+      this.campaigns = byAge(over.campaigns);
+      this.list = over.list.sort((a, b) => b.changed.localeCompare(a.changed));
+      this.sessions = over.sessions;
+      this.fight = over.fight && fightOf(over.fight, this.campaignOf(over.fight));
     });
+    this.unread = !read;
     // Without a database the area still works until the page is closed.
     if (!read && !this.campaigns.length) this.campaigns = [this.first()];
     this.ready = true;
@@ -131,6 +190,11 @@ class EncountersState {
     const changed = { ...($state.snapshot(encounter) as Encounter), changed: new Date().toISOString() };
     this.list = [changed, ...this.list.filter((e) => e.id !== changed.id)];
     return this.write({ encounters: [changed] });
+  }
+
+  /** For a fight that doesn't say its campaign itself: its encounter's, else the open one. */
+  private campaignOf(fight: Fight): string {
+    return this.list.find((e) => e.id === fight.encounterId)?.campaignId ?? this.campaign?.id ?? '';
   }
 
   /** The encounters of one campaign, the newest changed first. */
@@ -265,12 +329,12 @@ class EncountersState {
    */
   setFight(fight: Fight): Promise<boolean> {
     this.fight = fight;
-    return this.change((store) => store.putFight($state.snapshot(fight) as Fight));
+    return this.write({ fight: $state.snapshot(fight) as Fight });
   }
 
   endFight(): Promise<boolean> {
     this.fight = null;
-    return this.change((store) => store.endFight());
+    return this.write({ fight: null });
   }
 }
 

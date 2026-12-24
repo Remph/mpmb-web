@@ -102,3 +102,107 @@ describe('the encounters state', () => {
     expect(again.list.map((e) => e.id)).toEqual(['enc:new']);
   });
 });
+
+describe('a write that fails', () => {
+  const FAIL = () => Promise.reject(new Error('connection lost'));
+  /** The next writes of campaigns, encounters and sessions fail, so many times. */
+  const failNext = async (times: number) => {
+    const { DmStore: Store } = await import('./store.ts');
+    const spy = vi.spyOn(Store.prototype, 'change');
+    Array.from({ length: times }).forEach(() => spy.mockImplementationOnce(FAIL));
+    return spy;
+  };
+  const started = async () => {
+    const encounters = await fresh();
+    await encounters.load();
+    return encounters;
+  };
+  const afterReload = () => {
+    vi.resetModules();
+    return started();
+  };
+  const other = (id: string) => newEncounter(id, id, new Date(), CAMPAIGN);
+
+  it('is tried again at once on a database opened afresh', async () => {
+    const encounters = await started();
+    const session = encounters.addSession('Session 1', 'Part');
+    await vi.waitFor(async () => expect((await indexedDB.databases()).length).toBe(1));
+    const open = vi.spyOn(indexedDB, 'open');
+    await failNext(1);
+    expect(await encounters.changeSession(session.id, (now) => ({ ...now, title: 'The drowned bell' }))).toBe(true);
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(encounters.failed).toBe(false);
+    expect((await afterReload()).sessions[0]?.title).toBe('The drowned bell');
+  });
+
+  it('keeps the warning until it is written, and goes out with the next one', async () => {
+    const encounters = await started();
+    await encounters.changeCampaign(encounters.campaign!.id, (now) => now);
+    await failNext(2);
+    expect(await encounters.save(other('enc:lost'))).toBe(false);
+    expect(encounters.failed).toBe(true);
+    expect(await encounters.save(other('enc:next'))).toBe(true);
+    expect(encounters.failed).toBe(false);
+    expect((await afterReload()).list.map((e) => e.id).sort()).toEqual(['enc:lost', 'enc:next']);
+  });
+
+  it('that keeps failing keeps the warning, and the others are written all the same', async () => {
+    const encounters = await started();
+    const { DmStore: Store } = await import('./store.ts');
+    const write = Store.prototype.change;
+    // One change is too big for the browser, whatever comes after it.
+    vi.spyOn(Store.prototype, 'change').mockImplementation(function (this: DmStore, change) {
+      return change.encounters?.some((e) => e.id === 'enc:big') ? FAIL() : write.call(this, change);
+    });
+    await encounters.save(other('enc:big'));
+    expect(await encounters.save(other('enc:small'))).toBe(true);
+    expect(encounters.failed).toBe(true);
+    // Opening the area again reads the database and still shows what it doesn't hold.
+    await encounters.load();
+    expect(encounters.list.map((e) => e.id).sort()).toEqual(['enc:big', 'enc:small']);
+    expect(encounters.failed).toBe(true);
+    // Made smaller, or deleted: nothing is left to say.
+    await encounters.remove('enc:big');
+    expect(encounters.failed).toBe(false);
+    expect((await afterReload()).list.map((e) => e.id)).toEqual(['enc:small']);
+  });
+
+  it('never goes out over something newer', async () => {
+    const encounters = await started();
+    await encounters.save(other('enc:mill'));
+    await failNext(2);
+    const old = encounters.save({ ...other('enc:mill'), name: 'Old' });
+    const later = encounters.save({ ...other('enc:mill'), name: 'New' });
+    await Promise.all([old, later]);
+    await encounters.save(other('enc:next'));
+    const again = await afterReload();
+    expect(again.list.find((e) => e.id === 'enc:mill')?.name).toBe('New');
+  });
+
+  it('of the fight is written with the next change, and an ended one stays ended', async () => {
+    const encounters = await started();
+    const { DmStore: Store } = await import('./store.ts');
+    const fight = startFight('fight:1', other('enc:mill'), []);
+    vi.spyOn(Store.prototype, 'putFight').mockImplementationOnce(FAIL).mockImplementationOnce(FAIL);
+    expect(await encounters.setFight(fight)).toBe(false);
+    await encounters.save(other('enc:next'));
+    expect(encounters.failed).toBe(false);
+    expect((await afterReload()).fight?.id).toBe('fight:1');
+
+    const running = await afterReload();
+    const { DmStore: Later } = await import('./store.ts');
+    vi.spyOn(Later.prototype, 'endFight').mockImplementationOnce(FAIL).mockImplementationOnce(FAIL);
+    expect(await running.endFight()).toBe(false);
+    await running.load();
+    expect(running.fight).toBeNull();
+    expect((await afterReload()).fight).toBeNull();
+  });
+
+  it('of the first read is tried once more', async () => {
+    const { DmStore: Store } = await import('./store.ts');
+    vi.spyOn(Store.prototype, 'campaigns').mockImplementationOnce(FAIL);
+    const encounters = await started();
+    expect(encounters.failed).toBe(false);
+    expect(encounters.campaigns).toHaveLength(1);
+  });
+});

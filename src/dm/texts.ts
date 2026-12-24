@@ -290,7 +290,7 @@ export const dmTexts = {
     endYes: 'Beenden',
     noFight: 'Gerade läuft kein Kampf. Beginne einen bei einer Begegnung.',
     fightStorageFailed:
-      'Dieser Browser behält hier keine Daten der App: Begegnungen und Kampf bleiben nur, bis die Seite zu ist.',
+      'Nicht alles ist gespeichert: Was fehlt, bleibt nur, bis die Seite zu ist. Mit der nächsten Änderung versucht die App es noch einmal.',
     cond_blinded: 'Blind',
     cond_charmed: 'Bezaubert',
     cond_deafened: 'Taub',
@@ -749,7 +749,7 @@ export const dmTexts = {
     endYes: 'End it',
     noFight: 'No fight is running. Start one from an encounter.',
     fightStorageFailed:
-      'This browser keeps no data for the app here: encounters and the fight last only until the page is closed.',
+      'Not everything is saved: what is missing lasts only until the page is closed. The app tries again with your next change.',
     cond_blinded: 'Blinded',
     cond_charmed: 'Charmed',
     cond_deafened: 'Deafened',

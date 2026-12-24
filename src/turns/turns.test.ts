@@ -20,6 +20,7 @@ const one = (key: string, kind: Combatant['kind'], name: string, hp: number | nu
 const fight = (turn: number, order: Combatant[]): Fight => ({
   id: 'f',
   encounterId: null,
+  campaignId: '',
   name: 'Ambush',
   round: 3,
   turn,
