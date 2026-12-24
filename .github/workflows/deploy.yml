@@ -23,176 +23,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Everything that runs the dependencies' code (install, tests, build, browser tests) runs in the first two jobs,
-  # `build` and `browser-tests`, side by side and without the FTP login: they have no environment and so no secrets.
-  # `upload` needs both, so one red check or one red part of the browser tests stops it.
-  #
-  # This one runs every check but the browser tests, and hands on the built dist/.
+  # Everything that runs the dependencies' code (install, tests, build, browser tests) runs in these jobs, without the
+  # FTP login: they have no environment and get no secrets. `upload` needs them all, so one red check or one red part
+  # of the browser tests stops it.
   #
   # Every job has a time limit: without one GitHub lets a stuck job run for 6 hours, and every later deploy waits for
   # it. The limits are several times what the job normally takes.
-  build:
+  checks:
+    uses: ./.github/workflows/checks.yml
+    with:
+      before-merge: false
+
+  # A browser test that failed and passed on its repeat doesn't stop the upload. It gets an issue instead, so that it is
+  # looked at: it can be a real bug. The upload doesn't wait for this job. The only one that may write to the
+  # repository, and only issues; like the upload it installs no packages.
+  report-flaky:
+    needs: checks
+    # Also when another test is red both times.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
-    # Normally 2 to 3 minutes.
-    timeout-minutes: 15
-    # An empty MariaDB next to the job for the database tests (pnpm test:db), gone when the job ends. Pinned by
-    # digest like the actions below: mariadb:10.11 as of 2026-11-21 (to update: the tag's digest on Docker Hub).
-    # The passwords are for this throwaway container only; nothing outside the job can reach it.
-    services:
-      mariadb:
-        image: mariadb@sha256:e5fe75b2b9de0eb9f6f9a4d9c97272fb3a7480e389ccd487a786bab2a12cc0d7
-        env:
-          MARIADB_ROOT_PASSWORD: root-test
-        ports:
-          - 3306:3306
-        # The job's steps start once the database answers (the image's own health check).
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s --health-timeout=5s --health-retries=24
-    # The actions are pinned to commits (what the tag pointed to when it was added), so a moved tag can't change
-    # what runs. To update: look up the new tag's commit and change every use.
-    # The first four steps are written once, here; browser-tests repeats them (YAML anchors).
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
     steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      # The pnpm version comes from package.json ("packageManager"); naming one here as well fails when they differ.
-      - &setup-pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - &setup-node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: pnpm
 
-      # minimumReleaseAge (pnpm-workspace.yaml) keeps versions out that are less than a day old.
-      - &install
-        name: Install
-        run: pnpm install --frozen-lockfile
-
-      # The same checks as before every pull request; a red one stops the upload.
-      - name: Test
-        run: pnpm test
-
-      # The service's tests on a real database (server/README.md, "Tests"), which `pnpm test` skips: three empty
-      # databases, one per test file, and the user tools/test-db.ts expects.
-      - name: Database tests
-        env:
-          TEST_DB_HOST: 127.0.0.1
-          MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
-        run: |
-          docker exec "$MARIADB_CONTAINER" mariadb -uroot -proot-test -e "
-            CREATE DATABASE mpmb_test; CREATE DATABASE mpmb_lager_test; CREATE DATABASE mpmb_app_test;
-            CREATE DATABASE mpmb_offers_test;
-            CREATE USER 'mpmb'@'%' IDENTIFIED BY 'mpmb-test';
-            GRANT ALL ON mpmb_test.* TO 'mpmb'@'%'; GRANT ALL ON mpmb_lager_test.* TO 'mpmb'@'%';
-            GRANT ALL ON mpmb_app_test.* TO 'mpmb'@'%'; GRANT ALL ON mpmb_offers_test.* TO 'mpmb'@'%';"
-          pnpm test:db
-
-      - name: Type check
-        run: pnpm check
-
-      # The build names its commit on the start page and links to that source (src/version.ts). The code has no
-      # built-in service or policy: this copy's come from here (docs/self-hosting.md).
-      - name: Build
-        env:
-          VITE_SYNC_URL: https://sync.remph.de
-          VITE_PRIVACY_URL: https://remph.de/privacy
-          VITE_PRIVACY_URL_DE: https://remph.de/de/privacy
-          VITE_DEFAULT_THEME: campfire
-        # A build that lost one of them would quietly go live without sync, without its privacy link or in
-        # another theme.
-        run: |
-          pnpm build
-          for url in "$VITE_SYNC_URL" "$VITE_PRIVACY_URL" "$VITE_PRIVACY_URL_DE"; do
-            grep -rqF "$url" dist/assets || { echo "The build doesn't name $url"; exit 1; }
-          done
-          grep -qF "data-default-theme=\"$VITE_DEFAULT_THEME\"" dist/index.html ||
-            { echo "The build doesn't start in $VITE_DEFAULT_THEME"; exit 1; }
-
-      # include-hidden-files: dist/.htaccess (the headers) starts with a dot, which the action leaves out otherwise.
-      - name: Hand the build to the upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: dist
-          path: dist/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
+          pattern: browser-test-report-*
+          path: reports/
 
-  # The browser tests (e2e/) are the only ones that run the worker, the page's headers, the pop-ups and the update of
-  # saved characters together. All of them run in Firefox and in Chrome, which don't always do the same. For each
-  # browser they are shared out over five machines, whole files each: two tests at once on one machine meet races
-  # (playwright.config.ts), one at a time on five machines doesn't. Each part makes the test build for itself; the
-  # build that goes online comes from the job above.
-  browser-tests:
-    runs-on: ubuntu-24.04
-    # Normally 3 minutes. Longer than its steps' own limits together, so that a stuck step fails by itself and the error
-    # files are still kept: a job that runs out of time skips that step.
-    timeout-minutes: 30
-    strategy:
-      # A red part doesn't stop the others: one run shows every failed test.
-      fail-fast: false
-      matrix:
-        browser: [firefox, chrome]
-        # For more parts, only add numbers here: the total below counts them, so no part can be left out. More isn't
-        # always faster (docs/deploy.md), and GitHub runs at most 20 jobs at once on the free plan.
-        shard: [1, 2, 3, 4, 5]
-        # What each browser needs; these add no machines. `--no-shell`: the full Chromium only, without Playwright's
-        # small headless one, which the tests don't use (playwright.chrome.config.ts).
-        include:
-          - browser: firefox
-            install: firefox
-            command: pnpm e2e
-          - browser: chrome
-            install: --no-shell chromium
-            command: pnpm e2e:chrome
-    steps:
-      - *checkout
-      - *setup-pnpm
-      - *setup-node
-      - *install
-
-      # Without --with-deps: GitHub's machine has what both browsers need. That option gets some 50 more Ubuntu packages
-      # (fonts, codecs), and on some days their server is so slow that it took 12 minutes. A download that is stuck is
-      # started once more.
-      - name: Install the browser
-        timeout-minutes: 5
-        run: |
-          timeout --kill-after=10 120 pnpm exec playwright install ${{ matrix.install }} || {
-            echo "::warning::The browser wasn't installed within 2 minutes or failed. Trying once more."
-            timeout --kill-after=10 120 pnpm exec playwright install ${{ matrix.install }}
-          }
-
-      # Normally 1 to 3 minutes; a red test can wait 3 minutes for its own limit.
-      # Parts for each browser: all jobs of the matrix, divided by its two browsers.
-      - name: Browser tests
-        timeout-minutes: 20
-        run: ${{ matrix.command }} --shard=${{ matrix.shard }}/$((${{ strategy.job-total }} / 2))
-
-      # The error files (what the page showed, for each failed test) say why a test is red; the log alone names only
-      # the line that waited. Open them from the run's page on GitHub. One name per browser and part: a name can't be
-      # used twice.
-      - name: Keep the failed browser tests' error files
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-test-results-${{ matrix.browser }}-${{ matrix.shard }}
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: An issue for each test that passed only on the repeat
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/flaky-tests.ts reports
 
   # The upload: the only job with the FTP login. It runs no dependency code: a fresh checkout for
-  # scripts/deploy.sh and the header check (plain Node, no packages), and the build from the job `build`.
+  # scripts/deploy.sh and the header check (plain Node, no packages), and the build from the checks.
   #
   # GitHub picks the machine, in one of several clouds, and the FTP server may not answer all of them. A job can't
   # change its machine, so the upload is five times the same job: one whose machine gets no answer uploads nothing and
   # stays green, and only then the next one starts, on another machine. The rest is skipped. The steps are written
   # once, here; the others repeat them (a YAML anchor).
   upload:
-    # All of it: with a matrix, that means every part.
-    needs: [build, browser-tests]
+    # All of them: every part of the browser tests too.
+    needs: checks
     runs-on: ubuntu-24.04
     # Normally 1 to 2 minutes. Very generous, so that it never cuts a slow upload off halfway; what can get stuck
     # before the upload has a shorter limit of its own.

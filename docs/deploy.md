@@ -5,11 +5,18 @@ How this repository's own copy goes live, at <https://remph.de/mpmb/>. To run a 
 the last step's `tools/live-headers.ts` call.
 
 Every push to `main` (a merged pull request) runs
-`.github/workflows/deploy.yml`. Two kinds of jobs run side by side:
+`.github/workflows/deploy.yml`. It starts with the checks in `.github/workflows/checks.yml`, side by side:
 
 - `build`: unit tests, database tests (a MariaDB container), type check, and the build that goes online.
-- `browser-tests`, six of them: the browser tests in Firefox and in Chrome, for each browser shared out over three
+- `browser-tests`, ten of them: the browser tests in Firefox and in Chrome, for each browser shared out over five
   machines, one test at a time on each.
+
+The same checks run on every pull request before its merge (`.github/workflows/pull-request.yml`), because GitHub's
+machines are slower than most and set up differently: a test can be green everywhere else and red there. Three things
+differ. The browser tests are shared out over three machines each, so that a deploy and a pull request fit into the 20
+jobs GitHub runs at once on the free plan. The new and changed ones run up to five times more (`changed-tests`,
+`tools/changed-tests.ts`). And nothing is repeated: a test that fails now and then is red. Pull requests with only `.md`
+files have no run, so run `pnpm format:check` by hand for those.
 
 Only when all of them are green, `upload` starts: `scripts/deploy.sh` uploads `dist/` into that folder over FTP with
 TLS. It is the only kind of job with the FTP login: it gets just the built `dist/` and runs no dependency code. The
@@ -33,11 +40,16 @@ browser), so a deploy never touches them.
   server has changed: "Re-run failed jobs" tries one more machine, and if that keeps failing, the server is down or
   blocks GitHub's machines (each job's "Set up job" names its cloud). Only do that on the newest run: a rerun uploads
   that run's own build, so an older one would put an older version online.
-- A red browser test stops the run before the upload; the other parts still finish, so one run shows every failed
-  test. The error files (what the page showed when each test failed) are on the run's page on GitHub, under Artifacts,
-  as `browser-test-results-firefox-1` to `-chrome-5` (the browser and the number of the part), for 7 days. "Re-run failed jobs" repeats only the red
-  part and then uploads, on the newest run only, as above, and within a day: the build is kept that long. Later, use
-  "Re-run all jobs", which builds again.
+- A browser test that fails twice stops the run before the upload; the other parts still finish, so one run shows every
+  failed test. The error files (what the page showed when each test failed) are on the run's page on GitHub, under
+  Artifacts, as `browser-test-results-firefox-1` to `-chrome-5` (the browser and the number of the part), for 7 days.
+  "Re-run failed jobs" repeats only the red part and then uploads, on the newest run only, as above, and within a day: the
+  build is kept that long. Later, use "Re-run all jobs", which builds again.
+- A browser test that passes only on the repeat doesn't stop the upload. The job `report-flaky` makes an issue for it
+  ("Flaky browser test: ...", `tools/flaky-tests.ts`), or adds a comment when that issue is still open. Such a test meets
+  a race, and that can be a real bug of the app that players meet too (a mark set right before a reload was once lost that
+  way). So find the race first: a probe that holds back the one answer the test waits for. Then fix the app or the
+  test's wait, and close the issue with the fix. When only `report-flaky` is red, the upload went through.
 - Every job has a time limit (`timeout-minutes`), because a stuck one would hold up every later deploy for up to 6 hours.
   A job that runs out of time shows as cancelled, not as red ("has exceeded the maximum execution time" in the run's
   annotations), and nothing after it starts: use "Re-run failed jobs", which repeats cancelled ones too, on the newest
@@ -45,7 +57,7 @@ browser), so a deploy never touches them.
   halfway. Should that happen all the same, the app keeps working, and the next deploy finishes the job.
 - Playwright shares out whole test files, by their number of tests, not by how long they take. When one part takes much
   longer than the others, look for one slow file. For another part in each browser, add the number to `shard`
-  in the workflow. Try the new number first: where the cuts fall decides, so one part more can be slower (with the files of
+  in `checks.yml`. Try the new number first: where the cuts fall decides, so one part more can be slower (with the files of
   December 2026, five parts are faster than four and than six).
 - The folder needs Apache with `mod_headers`: `public/.htaccess` sends the two cross-origin isolation
   headers the pop-ups depend on, keeps `index.html` fresh and caches the hashed build files.
@@ -54,6 +66,10 @@ browser), so a deploy never touches them.
   set to `main` only, and in it the secrets `DEPLOY_HOST` (the server name in its TLS certificate),
   `DEPLOY_USER`, `DEPLOY_PASSWORD` and `DEPLOY_DIR` (`/` for such a user). Then Actions, "Deploy to
   remph.de", Run workflow with "dry run" ticked, and read the list of uploads and deletions.
+- Setup, once, in a public repository: in Settings, Actions, General, let the workflows of pull requests from forks wait
+  for approval for all external contributors, not only first-time ones. A pull request from a fork runs its own version of
+  the workflows. It gets no secrets and a token that can only read, but it uses the machines a deploy needs. Before
+  approving a run, look at what the pull request changes in `.github/`, `package.json` and `tools/`.
 - Safety nets: no upload without `index.html`, `.htaccess` and `assets/` in the build, and none into
   a folder that has subfolders the app doesn't make (a wrong `DEPLOY_DIR` pointing at the site's root).
   The new build files go up before `index.html`, and the old ones are removed last, so the app keeps

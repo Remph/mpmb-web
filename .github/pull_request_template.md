@@ -10,13 +10,14 @@
 
 ## Checks
 
-<!-- Run before reporting done; GitHub doesn't check pull requests here. -->
+<!-- The first four before pushing. GitHub runs them all on the pull request: link that run, green on the last commit. -->
 
 - [ ] `pnpm test`:
 - [ ] `pnpm check`:
 - [ ] `pnpm build`:
 - [ ] `pnpm format:check`:
-- [ ] `pnpm e2e` and `pnpm e2e:chrome` (or both as `pnpm e2e:both`):
+- [ ] Browser tests the change can touch, in both browsers:
+- [ ] GitHub's run:
 
 ## Screenshots
 
