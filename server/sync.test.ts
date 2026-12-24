@@ -3,7 +3,7 @@
 // skipped otherwise. The clock is the test's, so leases and lock-outs run out without waiting.
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ADMIN_OVERALL, LONGEST_WINDOW_MS, MAX_FAILURES, WINDOW_MS } from './attempts.ts';
 import { CODE_WORDS } from './codes.ts';
 import { service, SWEEP_EVERY_MS } from './app.ts';
@@ -448,21 +448,23 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     const ipad = await signIn(code, 'iPad');
     const sheet = 'the whole sheet';
     await save(laptop, 0, sheet);
-    const rows = vi.spyOn(db, 'rows');
-    const read = async () => {
-      const answers = await Promise.all(rows.mock.results.map((result) => result.value as Promise<unknown>));
-      return JSON.stringify(answers).includes(sheet);
+    const { rows } = db;
+    let read = '';
+    db.rows = async <T>(...query: Parameters<Db['rows']>) => {
+      const found = await rows<T>(...query);
+      read += JSON.stringify(found);
+      return found;
     };
     try {
       expect((await call('POST', `/characters/${ID}/lease`, {}, laptop)).status).toBe(OK);
       expect((await call('POST', `/characters/${ID}/lease`, {}, laptop)).status).toBe(OK);
       expect((await call('POST', `/characters/${ID}/lease`, {}, ipad)).status).toBe(LOCKED);
       expect((await call('DELETE', `/characters/${ID}`, { version: SECOND }, laptop)).status).toBe(CONFLICT);
-      expect(await read()).toBe(false);
+      expect(read).not.toContain(sheet);
       expect((await call('GET', `/characters/${ID}`, undefined, ipad)).body.data).toBe(sheet);
-      expect(await read()).toBe(true);
+      expect(read).toContain(sheet);
     } finally {
-      rows.mockRestore();
+      db.rows = rows;
     }
   });
 
