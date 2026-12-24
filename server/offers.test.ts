@@ -394,6 +394,29 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     expect(after.replies[2]?.roll).toBeNull();
   });
 
+  it('starts a roll-off once: asked again, it keeps the rolls and the round', async () => {
+    const { anna, bram, cora, dana } = await table();
+    const { id } = (await offer(anna, { name: 'Wand of Web' })).body as unknown as Offer;
+    await Promise.all([answer(bram, id, true), answer(cora, id, true), answer(dana, id, true)]);
+    await decide(anna, id, { roll: true });
+    const rolled = (await call('POST', `/offers/${id}/roll`, {}, bram)).body as unknown as Offer;
+    expect(rolled.replies[0]?.roll).not.toBeNull();
+    // The answer to the first request got lost, or the game master's other device still showed the button.
+    const again = await decide(anna, id, { roll: true });
+    expect(again.status).toBe(OK);
+    expect(again.body).toEqual(rolled);
+
+    // In the second round after a tie, Dana is out and stays out.
+    await db.change('UPDATE offers SET round = 1 WHERE id = ?', [id]);
+    await db.change('UPDATE offer_replies SET roll = NULL, rolling = 0 WHERE offer_id = ? AND player_id = ?', [
+      id,
+      await idOf('Dana'),
+    ]);
+    const second = (await decide(anna, id, { roll: true })).body as unknown as Offer;
+    expect(second).toMatchObject({ state: 'rolling', round: 1 });
+    expect(second.replies.map((reply) => reply.rolling)).toEqual([true, true, false]);
+  });
+
   it('gives an offer for one player to them at once, and hides it from the rest', async () => {
     const { anna, bram, cora } = await table();
     const made = (await offer(anna, { name: 'Wand of Web', to: 'Bram' })).body as unknown as Offer;
