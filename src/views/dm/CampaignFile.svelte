@@ -7,6 +7,7 @@
   file; in the Session place it also reminds the game master to save one (file-saves.ts).
 -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { counted, fill } from '../../i18n.ts';
   import { download } from '../../download.ts';
   import { campaignName, isUntouched } from '../../dm/campaign.ts';
@@ -68,6 +69,13 @@
   let now = $state.raw(new Date());
   const savedLine = $derived(last ? fill(d.fileSaved, { when: daysAgo(last.saved, locale, now) }) : d.fileSavedNever);
   const due = $derived(remind && !empty && campaign !== undefined && fileDue(campaign, last, now));
+
+  /** As of now, and with what another tab saved or changed while this line wasn't on screen. */
+  function refresh() {
+    now = new Date();
+    dmSettings.followFiles();
+  }
+  onMount(refresh);
 
   /** What the own monsters and their pictures couldn't be read, by name; tried once more first. */
   async function unread(): Promise<string[]> {
@@ -224,7 +232,7 @@
   }}
 />
 
-<svelte:document onvisibilitychange={() => (now = new Date())} />
+<svelte:document onvisibilitychange={refresh} />
 
 <div class="files">
   <button type="button" class:primary={due} disabled={empty} onclick={save}>{d.saveFile}</button>

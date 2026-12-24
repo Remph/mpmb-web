@@ -122,6 +122,14 @@ describe('whether more is here than the file just loaded holds', () => {
     expect(more({}, withoutMonsters(saved(), [warden.id]))).toBe(true);
   });
 
+  it('is yes for what was changed while the file was being stored', () => {
+    expect(more({ campaigns: [{ ...bell, name: 'The Bell' }] })).toBe(true);
+    expect(more({ encounters: [{ ...mill, notes: 'A trapdoor.' }] })).toBe(true);
+    expect(more({ monsters: [{ ...warden, ac: 19 }] })).toBe(true);
+    // When an encounter was last changed says nothing.
+    expect(more({ encounters: [{ ...mill, changed: LATER.toISOString() }] })).toBe(false);
+  });
+
   it('is yes when not all of the file could be read', () => {
     expect(more({}, { ...saved(), skipped: 1 })).toBe(true);
     expect(more({}, { ...saved(), cut: true })).toBe(true);

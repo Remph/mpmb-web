@@ -41,6 +41,13 @@ describe('what is kept per campaign', () => {
     expect(withFile({}, 'new', { saved: OLD, changed: false })).toEqual({ new: { saved: OLD, changed: false } });
   });
 
+  it('is never a day still to come: a clock that was ahead would put the reminder off until then', () => {
+    const AHEAD = '2027-12-24T12:00:00.000Z';
+    const today = { saved: NOW.toISOString(), changed: false };
+    expect(withFile(files, 'mail', { saved: AHEAD, changed: false }, NOW)['mail']).toEqual(today);
+    expect(withFile({ mail: { saved: AHEAD, changed: true } }, 'mail', today, NOW)['mail']).toEqual(today);
+  });
+
   it('is only what was stored whole', () => {
     expect(isFileSave({ saved: OLD, changed: true })).toBe(true);
     expect([{ saved: 'soon', changed: true }, { saved: OLD }, null, OLD].some(isFileSave)).toBe(false);

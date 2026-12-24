@@ -20,11 +20,13 @@ export const isFileSave = (value: unknown): value is FileSave => {
   return typeof saved === 'string' && !Number.isNaN(Date.parse(saved)) && typeof changed === 'boolean';
 };
 
-/** With a campaign saved, or loaded from a file (an older one than the last doesn't turn the date back). */
-export function withFile(files: FileSaves, id: string, { saved, changed }: FileSave): FileSaves {
-  const before = files[id]?.saved;
-  const newest = before !== undefined && Date.parse(before) > Date.parse(saved) ? before : saved;
-  return { ...files, [id]: { saved: newest, changed } };
+/**
+ * With a campaign saved, or loaded from a file (an older one than the last doesn't turn the date back). A date still to
+ * come, from a clock that was ahead, counts as now: kept, it would hold the reminder back until that day.
+ */
+export function withFile(files: FileSaves, id: string, { saved, changed }: FileSave, now = new Date()): FileSaves {
+  const dates = [saved, files[id]?.saved ?? saved].map((date) => Math.min(Date.parse(date), now.getTime()));
+  return { ...files, [id]: { saved: new Date(Math.max(...dates)).toISOString(), changed } };
 }
 
 /** With a change in one campaign, or in what every file holds (null); the same object when that says nothing new. */

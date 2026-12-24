@@ -2,7 +2,8 @@
 // that is only opened and left, or a fight, must not bring the reminder.
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { newEncounter, startFight, type Loot } from './encounter.ts';
+import type { DmCampaign } from './campaign.ts';
+import { newEncounter, startFight, type Encounter, type Loot } from './encounter.ts';
 import type { Monster } from './monster.ts';
 import { parseStatBlock, templateText } from './parse.ts';
 
@@ -61,6 +62,25 @@ it('own monsters and pictures are in every file', async () => {
   expect(await after(() => ownMonsters.save({ ...shade, ac: 19 }))).toEqual(['bell', 'mail']);
   expect(await after(() => monsterPictures.set({ 'srd:wolf': 'icon:dog' }))).toEqual(['bell', 'mail']);
   expect(await after(() => ownMonsters.remove(shade.id))).toEqual(['bell', 'mail']);
+});
+
+it('a file that goes into a campaign here changes it, and only where it says something else', async () => {
+  const { encounters, mill, after } = await area();
+  const file = (one: Encounter, campaign: DmCampaign | null = null) => ({
+    campaign,
+    encounters: [one],
+    sessions: [],
+    party: null,
+  });
+  expect(await after(() => encounters.addFile(file(mill())))).toEqual([]);
+  expect(await after(() => encounters.addFile(file({ ...mill(), notes: 'Older flour.' })))).toEqual(['bell']);
+  // An encounter of a file without a campaign goes into the one that is open.
+  const ferry = newEncounter('enc:ferry', 'The ferry', new Date(), encounters.campaign!);
+  expect(await after(() => encounters.addFile(file(ferry)))).toEqual(['bell']);
+  expect(await after(() => encounters.addFile({ ...file(mill()), party: ['Mira'] }))).toEqual(['bell']);
+  // One that goes over to the file's campaign is gone from its own.
+  const mail = encounters.campaigns.find(({ name }) => name === 'The Night Mail')!;
+  expect(await after(() => encounters.addFile(file(mill(), mail)))).toEqual(['bell', 'mail']);
 });
 
 it('the same saved again is no change, and neither is a fight with what it leaves', async () => {

@@ -78,3 +78,24 @@ test('a campaign loaded on another device goes by the date of its file', async (
   await expect(saveButton(tablet)).toHaveClass(/primary/);
   await other.close();
 });
+
+test('a file saved in one tab counts in the other, also when that one showed no line meanwhile', async ({
+  context,
+}) => {
+  const notes = await context.newPage();
+  await visit(notes, '2026-12-01');
+  await rename(notes, 'The Drowned Bell');
+  const fight = await context.newPage();
+  await visit(fight, '2026-12-06');
+  await expect(saveButton(fight)).toHaveClass(/primary/);
+  await go(fight, 'Fight');
+  await expect(line(fight)).toHaveCount(0);
+
+  await notes.bringToFront();
+  await visit(notes, '2026-12-06');
+  await saveFile(notes);
+  await fight.bringToFront();
+  await go(fight, 'Session');
+  await expect(line(fight)).toHaveText('Last saved as a file today.');
+  await expect(saveButton(fight)).not.toHaveClass(/primary/);
+});

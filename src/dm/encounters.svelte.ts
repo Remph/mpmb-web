@@ -336,6 +336,19 @@ class EncountersState {
     }) as Pick<Here, 'open' | 'campaigns' | 'encounters' | 'sessions'>;
   }
 
+  /** One thing of a loaded file changes its campaign, and the one it was in here before. */
+  private changedBy<T extends { id: string }>(
+    item: T,
+    here: readonly T[],
+    same: (a: T, b: T) => boolean,
+    campaignOf: (item: T) => string,
+  ): void {
+    const old = here.find(({ id }) => id === item.id);
+    if (old && same(old, item)) return;
+    dmSettings.changedSinceFile(campaignOf(item));
+    if (old) dmSettings.changedSinceFile(campaignOf(old));
+  }
+
   /**
    * What a campaign file holds, added to what is here (joinedWith), keeping when each encounter was last changed. Its
    * campaign is open then.
@@ -347,6 +360,11 @@ class EncountersState {
     // write the list from before the file back.
     typing.flush();
     const { campaign, room, encounters, sessions } = joinedWith(file, this.here());
+    // A file without a campaign goes into the one that is open, which then holds more than its own last file.
+    const home = (one: { campaignId: string }) => one.campaignId;
+    this.changedBy(campaign, this.campaigns, sameInFile.campaign, ({ id }) => id);
+    encounters.forEach((one) => this.changedBy(one, this.list, sameInFile.encounter, home));
+    sessions.forEach((one) => this.changedBy(one, this.sessions, sameInFile.session, home));
     const ids = new Set([...encounters, ...sessions].map((item) => item.id));
     this.campaigns = [...this.campaigns.filter((c) => c.id !== campaign.id && !room.includes(c.id)), campaign].sort(
       (a, b) => a.created.localeCompare(b.created),

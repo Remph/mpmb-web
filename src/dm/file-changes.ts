@@ -111,26 +111,36 @@ export const withoutMonsters = (file: LoadedFile, ids: readonly string[]): Loade
   pictures: Object.fromEntries(Object.entries(file.pictures).filter(([id]) => !ids.includes(id))),
 });
 
-/** Whether something here isn't in the file its campaign was just loaded from: what stayed beside it, or was cut short. */
+/**
+ * Whether something here isn't in the file its campaign was just loaded from: what stayed beside it, was cut short, or
+ * was changed while the file was still being stored.
+ */
 export function holdsMore(
   file: LoadedFile,
   id: string,
-  here: Pick<Here, 'encounters' | 'sessions' | 'monsters' | 'pictures'>,
+  here: Pick<Here, 'campaigns' | 'encounters' | 'sessions' | 'monsters' | 'pictures'>,
 ): boolean {
-  const beside = (items: readonly { id: string }[], inFile: readonly { id: string }[]) =>
-    items.some((item) => !inFile.some((one) => one.id === item.id));
+  const more = <T extends { id: string }>(items: readonly T[], inFile: readonly T[], same: (a: T, b: T) => boolean) =>
+    items.some((item) => !inFile.some((one) => one.id === item.id && same(item, one)));
   return (
     file.cut ||
     file.skipped > 0 ||
-    beside(
+    more(
+      here.campaigns.filter((one) => one.id === id),
+      file.campaign ? [file.campaign] : [],
+      sameInFile.campaign,
+    ) ||
+    more(
       here.encounters.filter((one) => one.campaignId === id),
       file.encounters,
+      sameInFile.encounter,
     ) ||
-    beside(
+    more(
       here.sessions.filter((one) => one.campaignId === id),
       file.sessions,
+      sameInFile.session,
     ) ||
-    beside(here.monsters, file.monsters) ||
-    Object.keys(here.pictures).some((monster) => file.pictures[monster] === undefined)
+    more(here.monsters, file.monsters, sameInFile.monster) ||
+    Object.entries(here.pictures).some(([monster, picture]) => file.pictures[monster] !== picture)
   );
 }
