@@ -73,6 +73,8 @@ let base: string;
 let now = START;
 /** Runs before each of the service's transactions starts: a test can let another request in first. */
 let beforeTransaction: () => Promise<void> = () => Promise.resolve();
+/** Gets what each of the service's reads outside a transaction brings back. */
+let onRead: (rows: unknown[]) => void = () => undefined;
 
 interface Answer {
   status: number;
@@ -189,6 +191,11 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     await db.change(`DROP TABLE IF EXISTS ${TABLES.join(', ')}`);
     const watched: Db = {
       ...db,
+      rows: async <T>(...query: Parameters<Db['rows']>) => {
+        const found = await db.rows<T>(...query);
+        onRead(found);
+        return found;
+      },
       transaction: async (work) => {
         await beforeTransaction();
         return db.transaction(work);
@@ -536,12 +543,9 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     const ipad = await signIn(code, 'iPad');
     const sheet = 'the whole sheet';
     await save(laptop, 0, sheet);
-    const { rows } = db;
     let read = '';
-    db.rows = async <T>(...query: Parameters<Db['rows']>) => {
-      const found = await rows<T>(...query);
-      read += JSON.stringify(found);
-      return found;
+    onRead = (rows) => {
+      read += JSON.stringify(rows);
     };
     try {
       expect((await call('POST', `/characters/${ID}/lease`, {}, laptop)).status).toBe(OK);
@@ -552,7 +556,7 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
       expect((await call('GET', `/characters/${ID}`, undefined, ipad)).body.data).toBe(sheet);
       expect(read).toContain(sheet);
     } finally {
-      db.rows = rows;
+      onRead = () => undefined;
     }
   });
 
