@@ -132,6 +132,42 @@ test('the browser takes a mark back like typed text', async ({ page }) => {
   await expect(notes(page)).toHaveValue('bell');
 });
 
+test('web addresses in the notes are links, with a name where the game master gives one', async ({ page, context }) => {
+  await context.route(/example\.org/, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Elsewhere</h1>' }),
+  );
+  await page.goto('./#/dm/session');
+  await session(page, ': Links');
+  await edit(page);
+  // Two in neighbouring lines, the first with a # that isn't a mark.
+  await notes(page).fill('#Stats:# https://example.org/list#aboleth\nRooms: chapel');
+  await notes(page).press('ControlOrMeta+End');
+  await notes(page).press('ControlOrMeta+Shift+ArrowLeft');
+  await press(page, 'Link');
+  await page.keyboard.insertText('https://example.org/rooms');
+  await expect(notes(page)).toHaveValue(
+    '#Stats:# https://example.org/list#aboleth\nRooms: [chapel](https://example.org/rooms)',
+  );
+  await press(page, 'Done');
+
+  const links = page.locator('.notes').getByRole('link');
+  await expect(links).toHaveText(['example.org/list#aboleth', 'chapel']);
+  await expect(page.locator('.notes b')).toHaveText('Stats:');
+  // A tap at the lower edge of the first one's words is still the first one's, though the next one's tap area begins there.
+  const box = await links.first().boundingBox();
+  if (!box) throw new Error('The link is not on the page');
+  const [stats] = await Promise.all([
+    context.waitForEvent('page'),
+    page.mouse.click(box.x + 20, box.y + box.height - 3),
+  ]);
+  await expect(stats).toHaveURL('https://example.org/list#aboleth');
+  await stats.close();
+  const [rooms] = await Promise.all([context.waitForEvent('page'), links.last().click()]);
+  await expect(rooms).toHaveURL('https://example.org/rooms');
+  // The notes stay open where they were.
+  await expect(links).toHaveCount(2);
+});
+
 test('notes about the campaign stand beside its party', async ({ page }) => {
   await page.goto('./#/dm/session');
   await expect(parts(page)).toHaveText(['Party']);
