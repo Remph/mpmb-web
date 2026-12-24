@@ -5,7 +5,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { OFFER_KEEP_MS, OFFER_LIMITS, type Offer } from '../src/offers/protocol.ts';
+import { OFFER_KEEP_MS, OFFER_LIMITS, WON_COUNTS_MS, type Offer } from '../src/offers/protocol.ts';
 import { TURN_KEEP_MS, type TurnNews } from '../src/turns/protocol.ts';
 import { service } from './app.ts';
 import { newInvite } from './campaigns.ts';
@@ -592,13 +592,19 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     await db.change(
       `INSERT INTO offers (campaign_id, name, note, state, created, updated) VALUES ${Array.from(
         { length: OFFER_LIMITS.won - 1 },
-        () => "(1, 'x', '', 'won', 0, 0)",
+        () => "(1, 'x', '', 'won', ?, ?)",
       ).join(', ')}`,
+      Array<number>(2 * (OFFER_LIMITS.won - 1)).fill(now),
     );
     expect((await offer(anna, { name: 'One too many', to: 'Bram' })).status).toBe(CONFLICT);
     // Ending one makes room again.
     expect((await decide(anna, id, { lager: true })).status).toBe(OK);
     expect((await offer(anna, { name: 'Fits now', to: 'Bram' })).status).toBe(OK);
+    expect((await offer(anna, { name: 'One too many', to: 'Bram' })).status).toBe(CONFLICT);
+    // Left lying for a month, they are in nobody's way, and still there for their winners.
+    now += WON_COUNTS_MS;
+    expect((await offer(anna, { name: 'A month later', to: 'Bram' })).status).toBe(OK);
+    expect(await list(anna)).toHaveLength(OFFER_LIMITS.won + 1);
   });
 
   it('keeps ended offers in the list for an hour, running ones for good', async () => {

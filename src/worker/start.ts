@@ -11,6 +11,9 @@
 // its own server and the sync service, the worker nothing at all. So an empty hidden frame, whose policy adds "no
 // connections" to the app's, starts it. A worker file with a policy header of its own would need every host to send
 // that header with scripts, and some web servers hand out .js files without the headers set for the folder.
+//
+// The worker's messages arrive as objects of that frame, not of the page: `instanceof Uint8Array` is false for them, and
+// Svelte's $state doesn't follow changes made inside them. Copy one before changing it in place.
 import type { WorkerLike } from './client.ts';
 import type { ToWorker } from './protocol.ts';
 import scriptUrl from './engine.worker.ts?worker&url';
@@ -35,22 +38,37 @@ function workerBlob(): Promise<string> {
 /** What the frame's policy adds to the app's, which it takes over as well. */
 const WORKER_POLICY = "connect-src 'none'";
 
-let frameLoaded: Promise<typeof Worker> | null = null;
+/** A frame without a page of its own to fetch loads in milliseconds; one that takes this long (ms) never will. */
+const FRAME_LIMIT = 30_000;
 
-/** The hidden frame's own Worker: a worker made with it takes the frame's policy. The frame stays, made on first use. */
+let inFrame: { frame: HTMLIFrameElement; ready: Promise<typeof Worker> } | null = null;
+
+/**
+ * The hidden frame's own Worker: a worker made with it takes the frame's policy. The frame stays, made on first use, and
+ * again when something took it off the page (a browser extension that tidies up frames, say): its Worker starts nothing
+ * any more then.
+ */
 function workerInFrame(): Promise<typeof Worker> {
-  frameLoaded ??= new Promise((resolve, reject) => {
-    const frame = document.createElement('iframe');
-    frame.hidden = true;
-    frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="${WORKER_POLICY}">`;
+  if (inFrame?.frame.isConnected) return inFrame.ready;
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="${WORKER_POLICY}">`;
+  const ready = new Promise<typeof Worker>((resolve, reject) => {
     frame.onload = () => {
-      const inside = frame.contentWindow as (Window & { Worker: typeof Worker }) | null;
-      if (inside) resolve(inside.Worker);
-      else reject(new Error('no frame to start in'));
+      try {
+        // Throws when something else was loaded in the frame's place.
+        resolve((frame.contentWindow as Window & { Worker: typeof Worker }).Worker);
+      } catch (err) {
+        reject(err as Error);
+      }
     };
-    document.body.append(frame);
+    setTimeout(() => reject(new Error('the frame it starts in did not load')), FRAME_LIMIT);
   });
-  return frameLoaded;
+  // A frame that failed makes room for a new one next time.
+  ready.catch(() => frame.remove());
+  document.body.append(frame);
+  inFrame = { frame, ready };
+  return ready;
 }
 
 /**
@@ -65,11 +83,11 @@ class BlobWorker implements WorkerLike {
   private ended = false;
 
   constructor(url: Promise<string>, workerClass: Promise<typeof Worker>) {
-    Promise.all([url, workerClass]).then(
-      ([u, FrameWorker]) => this.start(u, FrameWorker),
-      (err: unknown) =>
+    Promise.all([url, workerClass])
+      .then(([u, FrameWorker]) => this.start(u, FrameWorker))
+      .catch((err: unknown) =>
         this.onerror?.(new ErrorEvent('error', { message: `The engine could not load: ${String(err)}` })),
-    );
+      );
   }
 
   private start(url: string, FrameWorker: typeof Worker): void {

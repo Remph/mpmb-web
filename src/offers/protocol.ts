@@ -51,10 +51,12 @@ const NOTE_MAX = 4000;
 /** Offers a campaign may have waiting at once: a stuck device can't fill the table. */
 const OPEN_MAX = 20;
 /**
- * Won items of a campaign that nobody has put into a character yet. More than a group collects by forgetting some
- * (written in by hand, say), few enough to read every few seconds; the game master can end each of them.
+ * Won items of a campaign that nobody has put into a character yet, counted for WON_COUNTS_MS: few enough to read every
+ * few seconds. Older ones don't count, or a group that never puts its items away could hand out nothing any more one
+ * day: the game master ends a hand-out from its fight's loot pile, and that fight is long gone.
  */
 const WON_MAX = 100;
+export const WON_COUNTS_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const OFFER_LIMITS = { name: NAME_MAX, note: NOTE_MAX, open: OPEN_MAX, won: WON_MAX } as const;
 

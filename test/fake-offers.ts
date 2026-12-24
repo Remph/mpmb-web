@@ -8,6 +8,7 @@ import {
   OFFER_LIMITS,
   ROLL_SIDES,
   settle,
+  WON_COUNTS_MS,
   type Offer,
   type OfferState,
 } from '../src/offers/protocol.ts';
@@ -119,7 +120,8 @@ export class FakeOffers {
     if (input.request !== undefined && known) return answer(OK, structuredClone(known));
     const open = this.offers.filter((offer) => offer.campaign === campaign && DECIDABLE.includes(offer.state));
     if (open.length >= OFFER_LIMITS.open) return refuse(CONFLICT, 'too many offers');
-    const won = this.offers.filter((offer) => offer.campaign === campaign && offer.state === 'won');
+    const since = this.host.clock() - WON_COUNTS_MS;
+    const won = this.offers.filter((o) => o.campaign === campaign && o.state === 'won' && o.updated > since);
     if (won.length >= OFFER_LIMITS.won) return refuse(CONFLICT, 'too many offers');
     const offer: Offer = {
       id: this.offers.length + 1,

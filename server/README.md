@@ -38,8 +38,8 @@ IndexedDB as the copy it works on and sends changes here at most every 5 seconds
   that version is a new one does the page read the Lager itself. `GET /offers` and `GET /turns` stay for pages opened
   before the app was updated.
 - **Hand-outs.** The game master offers an item to the campaign or gives it to one player. A campaign has at most 20
-  that wait for answers and 100 won ones that nobody has put into a character yet. When a winner leaves the campaign
-  before that, the item goes back to the game master. Ended hand-outs are deleted after 30 days.
+  that wait for answers and 100 won in the last 30 days that nobody has put into a character yet. When a winner leaves
+  the campaign before that, the item goes back to the game master. Ended hand-outs are deleted after 30 days.
 
 | Route                           | Body                       | Answer                                                                                                                        |
 | ------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

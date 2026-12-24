@@ -160,9 +160,16 @@ export async function takeSignInTry(db: Db, address: string, now: number): Promi
   for (const [key, limit] of shared) await takeTry(db, key, now, limit);
 }
 
-/** Forgets the address's own tries after a right code; the shared counts stay, or any player could reset them. */
+/**
+ * After a right code: forgets the address's own tries, and takes this one off the shared counts again. Those keep the
+ * wrong tries of others, or any player could reset them; and a right one left in them would let a player who signs in
+ * over and over keep everyone else waiting.
+ */
 export async function clearSignInTries(db: Db, address: string): Promise<void> {
   await clearTries(db, triesKey('login', address));
+  for (const [key] of sharedCounts(address)) {
+    await db.change('UPDATE attempts SET failures = failures - 1 WHERE address = ? AND failures > 0', [key]);
+  }
 }
 
 /** Forgets the tries of `key` after a right one. */

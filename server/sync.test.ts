@@ -324,11 +324,24 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     expect(await loginFrom(code, '2001:db8:2:9::1')).toBe(OK);
     // The last one before everyone waits, then the first that does; it leaves no count of its own.
     await counted(SIGN_IN_ALL_KEY, SIGN_IN_OVERALL.max - 1);
-    expect(await loginFrom(code, '203.0.113.30')).toBe(OK);
+    expect(await loginFrom(WRONG, '203.0.113.30')).toBe(UNAUTHORIZED);
     expect(await loginFrom(code, '203.0.113.31')).toBe(TOO_MANY);
     expect(await countedAddresses()).not.toContain('login:203.0.113.31');
     now += SIGN_IN_OVERALL.windowMs;
     expect(await loginFrom(code, '203.0.113.31')).toBe(OK);
+  });
+
+  it('takes a right code off the shared counts again, and leaves the wrong tries of others in them', async () => {
+    const code = await addPlayer('Aria');
+    const wide = 'login:2001:db8:1::/48';
+    await counted(SIGN_IN_ALL_KEY, 7);
+    await counted(wide, 3);
+    await inTurn(MAX_FAILURES + 1, () => loginFrom(code, '2001:db8:1:2::1'));
+    const shared = await db.rows('SELECT address, failures FROM attempts ORDER BY failures');
+    expect(shared).toEqual([
+      { address: wide, failures: 3 },
+      { address: SIGN_IN_ALL_KEY, failures: 7 },
+    ]);
   });
 
   it('keeps the newest request ids of the Lager', async () => {

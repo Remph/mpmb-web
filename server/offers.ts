@@ -9,6 +9,7 @@ import {
   OFFER_LIMITS,
   ROLL_SIDES,
   settle,
+  WON_COUNTS_MS,
   type Offer,
   type OfferAnswer,
   type OfferState,
@@ -204,8 +205,8 @@ export async function makeOffer(context: Context, device: Device, body: Record<s
     );
     if (Number(open?.n) >= OFFER_LIMITS.open) throw new Refusal(CONFLICT, 'too many offers');
     const [won] = await tx.rows<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM offers WHERE campaign_id = ? AND state = 'won'",
-      [campaign],
+      "SELECT COUNT(*) AS n FROM offers WHERE campaign_id = ? AND state = 'won' AND updated > ?",
+      [campaign, now - WON_COUNTS_MS],
     );
     if (Number(won?.n) >= OFFER_LIMITS.won) throw new Refusal(CONFLICT, 'too many offers');
     const { insertId } = await tx.change(
