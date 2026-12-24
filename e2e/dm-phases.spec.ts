@@ -2,6 +2,7 @@
 // a fight under the hit points, with what is new marked; taken back when it was too early; kept over a reload.
 /* eslint-disable ts-patterns/no-magic-numbers -- hit points and counts of the invented boss */
 import { expect, test, type Page } from '@playwright/test';
+import { encounterStored } from './dm-prepare.ts';
 
 const KEEPER = [
   'The Bellkeeper',
@@ -54,6 +55,7 @@ async function makeBoss(page: Page): Promise<void> {
 async function beginFight(page: Page): Promise<void> {
   await page.goto('./#/dm/encounters');
   await page.getByRole('button', { name: '+ New' }).click();
+  await encounterStored(page);
   await page.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = page.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('Bellkeeper');

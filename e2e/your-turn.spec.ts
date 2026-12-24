@@ -2,7 +2,7 @@
 // once, then each turn of the fight shows on the players' devices as "Your turn" or "You're next", and the bars go
 // when the fight ends. Made-up names only.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { beginAnyway } from './dm-prepare.ts';
+import { beginAnyway, encounterStored } from './dm-prepare.ts';
 import { NO_GUIDE } from './no-guide.ts';
 import { FakeSync } from '../test/fake-sync.ts';
 import { routeSync } from './fake-service.ts';
@@ -33,6 +33,7 @@ async function device(
 async function startFight(mara: Page): Promise<void> {
   await mara.goto('./#/dm/encounters');
   await mara.getByRole('button', { name: '+ New' }).click();
+  await encounterStored(mara);
   // The page of the encounter before stays until the new one is stored; only the new one's name is picked.
   await expect(mara.getByLabel('Name', { exact: true })).toBeFocused();
   await mara.getByRole('button', { name: '+ Add monsters' }).click();

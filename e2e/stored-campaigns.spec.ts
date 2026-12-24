@@ -83,7 +83,11 @@ async function walk(page: Page): Promise<void> {
   await expect(page.getByLabel('Notes')).toHaveValue('The water is knee-deep.\nThe rope is rotten.');
 
   await go(page, 'Monsters');
-  await page.getByRole('link', { name: /^The Bellkeeper/ }).click();
+  // In the list: the encounter still drawn for a moment names the same monster, as a link too.
+  await page
+    .locator('.list')
+    .getByRole('link', { name: /^The Bellkeeper/ })
+    .click();
   const block = page.locator('.block');
   await expect(block.getByRole('heading', { name: 'The Bellkeeper' })).toBeVisible();
   await expect(block.locator('.face img')).toHaveCount(1);

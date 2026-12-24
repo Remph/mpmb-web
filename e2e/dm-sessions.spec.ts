@@ -86,6 +86,8 @@ test('a session is planned in parts, and its fight starts from the notes', async
   // The same encounter in another part; taken out there it stays here and in the list.
   await page.goBack();
   await parts(page).getByText('Notes').click();
+  // The ferry's part is still drawn for a moment, with the same button.
+  await expect(parts(page).and(page.locator('[aria-current]'))).toHaveText('Notes');
   await press(page, '+ Encounter here');
   await press(page, 'Bandits at the landing');
   await expect(page.getByRole('link', { name: 'Bandits at the landing' })).toBeVisible();
@@ -216,6 +218,8 @@ test('typed notes survive a fast way out, and stay with their session', async ({
   await notes(page).press('ControlOrMeta+End');
   await page.keyboard.type('!');
   await page.goBack();
+  // Back at the fight, not only at its address: a tap on Session before that leaves the notes open as they were.
+  await expect(notes(page)).toHaveCount(0);
   await go(page, 'Session');
   await expect(page.getByText('Typed and gone, and more!')).toBeVisible();
   await page.reload();

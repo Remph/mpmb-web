@@ -2,6 +2,7 @@
 // an encounter without typing a name, stay there without a connection, and an older service changes nothing.
 import { expect, test, type Page } from '@playwright/test';
 import { FakeSync } from '../test/fake-sync.ts';
+import { encounterStored } from './dm-prepare.ts';
 import { CODE, connect, routeSync } from './fake-service.ts';
 
 const BRAM = 2;
@@ -105,6 +106,7 @@ test('who plays whom is filled in from Sync, and a hand-out names the characters
   await source(page).selectOption('Sync: Ashfall');
   await go(page, 'Encounters');
   await page.getByRole('button', { name: '+ New' }).click();
+  await encounterStored(page);
   await page.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = page.getByRole('dialog', { name: 'Add monsters' });
   await picker.getByLabel('Search').fill('goblin warrior');

@@ -2,13 +2,13 @@
 // actions back on its turn, a d6 for what recharges), and terrain that reminds the game master on its initiative count.
 /* eslint-disable ts-patterns/no-magic-numbers -- initiative counts, rounds and dots the test taps */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { beginAnyway } from './dm-prepare.ts';
+import { beginAnyway, encounterStored } from './dm-prepare.ts';
 
 /** An encounter with these monsters (as the search finds them) and the players Ana and Bo; its page is open. */
 async function prepare(page: Page, monsters: string[]): Promise<void> {
   await page.goto('./#/dm/encounters');
   await page.getByRole('button', { name: '+ New' }).click();
-  await expect(page.getByRole('button', { name: '+ Add monsters' })).toBeVisible();
+  await encounterStored(page);
   await page.getByRole('button', { name: '+ Add monsters' }).click();
   const picker = page.getByRole('dialog', { name: 'Add monsters' });
   await monsters.reduce<Promise<void>>(
