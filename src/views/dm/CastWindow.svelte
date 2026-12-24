@@ -8,7 +8,7 @@
   import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
-  import { withTurnsOn } from '../../dm/settings.ts';
+  import { turnsOnFor, withTurnsOn } from '../../dm/settings.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -101,6 +101,8 @@
   {/if}
   {#if campaign}
     <p class="switch"><Switch label={d.castOn} {on} onchange={(value) => (switched = value)} /></p>
+    <!-- It shows on for a campaign that never had it, but closing the window with the X leaves it off. -->
+    {#if on && !turnsOnFor(saved, campaign.id)}<p class="hint part">{d.castNotYet}</p>{/if}
     {#if party.length}
       <div class="pairs">
         {#each party as name (name)}

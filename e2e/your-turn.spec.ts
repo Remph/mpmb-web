@@ -65,7 +65,7 @@ test('each turn of the fight shows on the device of whoever plays it, and goes w
 
   // Off until the game master says who plays whom; nothing goes out before.
   const party = mara.getByRole('complementary');
-  await expect(party).toContainText('Not shown on players’ devices.');
+  await expect(party).toContainText('Players don’t see on their devices whose turn it is.');
   expect(service.turns.turns).toEqual([]);
   await party.getByRole('button', { name: 'Who plays whom' }).click();
   const cast = mara.getByRole('dialog', { name: 'Your turn on players’ devices Who plays whom' });

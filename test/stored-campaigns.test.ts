@@ -127,6 +127,7 @@ function fresh() {
     npcs: [NPC, { ...NPC, id: 'npc:beside', role: 'escorted' }],
     treasure: [TREASURE, { ...TREASURE, id: 'carried', from: MONSTER.id }],
     terrain: [newTerrain('new', 'New')],
+    left: [{ id: 'left', name: 'New', kind: 'coins', count: 1, source: '', sent: false, fight: 'fight:before' }],
   };
   const find = () => MONSTER;
   const begun = startFight('fight:new', encounter, combatantsFor(encounter, find, []), find);
@@ -257,10 +258,10 @@ describe.each(samples('campaign-file'))('a campaign file ($file)', ({ text }) =>
 describe('the samples', () => {
   it('are compared with something in every list', () => {
     const { encounters, fights } = fresh();
-    const { monsters, npcs, treasure, terrain } = encounters;
+    const { monsters, npcs, treasure, terrain, left } = encounters;
     const { order, escorted, carried, loot, reminders, history } = fights;
     const [first] = order;
-    const lists = { monsters, npcs, treasure, terrain, order, escorted, carried, loot, reminders, history };
+    const lists = { monsters, npcs, treasure, terrain, left, order, escorted, carried, loot, reminders, history };
     const all = { ...lists, conditions: first!.conditions, phases: first!.phases };
     expect(Object.entries(all).flatMap(([name, list]) => (list.length ? [] : [name]))).toEqual([]);
   });

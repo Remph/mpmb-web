@@ -38,6 +38,7 @@ test('the characters of a campaign on Sync are in a new encounter without typing
 
   await expect(source(page).getByRole('option')).toHaveText(['Only names I type', 'Sync: Ashfall']);
   await expect(party(page)).toContainText('No names typed in yet.');
+  await expect(party(page)).toContainText('Pick your campaign above and the names come from Sync.');
   await source(page).selectOption('Sync: Ashfall');
   await expect(party(page).locator('li')).toHaveText([/Wren, the Bold\s*played by Bram/, /Pip\s*played by Cora/]);
   await expect(party(page)).toContainText("Sync hands over only a character's name and who plays it.");
@@ -97,7 +98,7 @@ test('the characters of a campaign on Sync are in a new encounter without typing
   await expect(party(page).locator('li b')).toHaveText(['Tolan']);
 });
 
-test('who plays whom is filled in from Sync', async ({ page, context }) => {
+test('who plays whom is filled in from Sync, and a hand-out names the characters', async ({ page, context }) => {
   await routeSync(context, service());
   await connect(page, 'Laptop');
   await page.goto('./#/dm/session');
@@ -109,6 +110,9 @@ test('who plays whom is filled in from Sync', async ({ page, context }) => {
   await picker.getByLabel('Search').fill('goblin warrior');
   await picker.getByRole('button', { name: 'Add Goblin Warrior' }).click();
   await picker.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: '+ Add treasure' }).click();
+  await page.keyboard.type('Bell Clapper');
+  await page.getByLabel('Where from').selectOption('');
   await page.getByRole('button', { name: 'Start the fight' }).click();
   const initiative = page.getByRole('dialog', { name: 'Initiative' });
   await initiative.getByLabel('Initiative of Wren, the Bold').fill('18');
@@ -118,6 +122,22 @@ test('who plays whom is filled in from Sync', async ({ page, context }) => {
   const cast = page.getByRole('dialog', { name: /Who plays whom/ });
   await expect(cast.getByRole('combobox', { name: 'Wren, the Bold', exact: true })).toHaveValue('Bram');
   await expect(cast.getByRole('combobox', { name: 'Pip', exact: true })).toHaveValue('Cora');
+  // The switch shows on for a campaign that never had it, but only Save makes it so.
+  await expect(cast).toContainText('Not on yet: it only starts with Save.');
+  await cast.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Who plays whom' }).click();
+  await expect(cast.getByRole('switch')).toBeChecked();
+  await expect(cast).not.toContainText('Not on yet');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Hand out' }).click();
+  const handOut = page.getByRole('dialog', { name: /Hand out Bell Clapper/ });
+  // The hand-out waits for the list of items, which a fresh browser reads for a while.
+  await expect(handOut).toContainText('Only the name goes along', { timeout: 60_000 });
+  await expect(handOut.getByRole('radio', { name: 'Wren, the Bold Bram gets it straight away' })).toBeVisible();
+  await handOut.getByRole('radio', { name: 'Pip Cora gets it straight away' }).check();
+  await handOut.getByRole('button', { name: 'Hand out', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Loot pile' })).toContainText('✓ Cora gets it');
 });
 
 test('a service that doesn’t name characters yet, or no sync code, offers typed names only', async ({
@@ -129,12 +149,26 @@ test('a service that doesn’t name characters yet, or no sync code, offers type
   await routeSync(context, fake);
   await page.goto('./#/dm/session');
   await expect(party(page)).toContainText('No names typed in yet.');
+  await expect(party(page)).toContainText('With a sync code (on the start page), the names of your group');
   await expect(source(page)).toHaveCount(0);
 
   await connect(page, 'Laptop');
   await page.goto('./#/dm/session');
   await expect.poll(() => fake.log.filter((request) => request === 'GET /campaigns').length).toBeGreaterThan(0);
   await expect(party(page)).toContainText('No names typed in yet.');
+  await expect(source(page)).toHaveCount(0);
+  await expect(party(page)).toContainText("Nothing comes here from the players' sheets.");
+});
+
+test('who only plays in a campaign hears how names could come from Sync', async ({ page, context }) => {
+  const fake = new FakeSync();
+  fake.addPlayer('Anna', CODE);
+  fake.addPlayer('Cora', 'lumen-harbor-twig-salt');
+  fake.addCampaign('Coras Table', 'Cora', ['Anna']);
+  await routeSync(context, fake);
+  await connect(page, 'Laptop');
+  await page.goto('./#/dm/session');
+  await expect(party(page)).toContainText('If you lead a campaign on Sync, the names come from there');
   await expect(source(page)).toHaveCount(0);
 });
 

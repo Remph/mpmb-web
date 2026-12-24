@@ -1,9 +1,10 @@
 <!--
   The fight: the round, the turn and "Next turn: <name>" with the order under it on the left; the stat block of
   whoever has the turn beside it. A tap on anyone in the order shows their block without moving the turn. On a player's
-  turn the block is the next monster to act. "All" (under the loot) shows one block per kind of monster side by side. The
-  right column: the party with its NPCs (one that fights is in the order too; an escorted one only here) and the loot
-  pile. Below 1000 px it goes under the order. Foundry stays the map: nothing here draws one.
+  turn the block is the next monster to act; a monster just slain stays until a tap or the next turn. "All" (under the
+  loot) shows one block per kind of monster side by side. The right column: the party with its NPCs (one that fights is
+  in the order too; an escorted one only here), the encounter's notes and the loot pile. Below 1000 px it goes under the
+  order. Foundry stays the map: nothing here draws one. While no fight runs: what the last ones left in their loot piles.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
@@ -33,16 +34,15 @@
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { blockAt, blockOf, blocksIn, phaseAt, withoutPhase, withPhase } from '../../dm/phases.ts';
   import { dmHref } from '../../dm/route.ts';
-  import { isFree } from '../../dm/loot.ts';
+  import { hasNoOwner, isFree } from '../../dm/loot.ts';
   import { turnsOnFor } from '../../dm/settings.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
-  import { hintOf, ledCampaignOf, syncCampaignOf } from '../../dm/sync-campaign.ts';
+  import { syncPlaceOf } from '../../dm/sync-campaign.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import { linesAt, stillComes, type Terrain } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { inUnits } from '../../dm/units.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
-  import { POLL_MS } from '../../news/feed.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
@@ -50,7 +50,9 @@
   import Choice from './Choice.svelte';
   import CastWindow from './CastWindow.svelte';
   import Conditions from './Conditions.svelte';
+  import FightNotes from './FightNotes.svelte';
   import HitPoints from './HitPoints.svelte';
+  import LeftLoot from './LeftLoot.svelte';
   import { lootText } from './loot-text.ts';
   import LootPile from './LootPile.svelte';
   import PhaseBar from './PhaseBar.svelte';
@@ -81,20 +83,32 @@
 
   const fight = $derived(encounters.fight);
   const current = $derived(fight?.order[fight.turn]);
-  /** The block in the middle: the one looked at, or whoever has the turn, or on a player's turn the next monster. */
+  /** The block that shows by itself: whoever has the turn, or on a player's turn the next monster. */
+  const usual = $derived(fight && current?.kind === 'player' ? (nextMonster(fight) ?? current) : current);
+  /** The turn this is, also after another tab went on. */
+  const turnNow = $derived(fight ? `${fight.id} ${fight.round} ${fight.turn}` : '');
+  /**
+   * The one whose block was open as it fell, in which turn. It stays open: with the next monster in its place, a second
+   * tap on Damage would hurt that one, and a wrong number would have to be looked for in the order.
+   */
+  let slain: { key: string; turn: string } | null = $state(null);
   const shown = $derived.by(() => {
     if (!fight || !current) return undefined;
-    const looked = looking ? combatantIn(fight, looking) : undefined;
-    if (looked) return looked;
-    return current.kind === 'player' ? (nextMonster(fight) ?? current) : current;
+    const key = looking ?? (slain?.turn === turnNow ? slain.key : null);
+    return (key ? combatantIn(fight, key) : undefined) ?? usual;
   });
   const eyebrow = $derived.by(() => {
     if (!current || !shown) return '';
     if (shown.key === current.key)
       return current.kind === 'player' ? fill(d.playersTurn, { name: current.name }) : d.itsTurn;
-    if (looking) return d.lookingAt;
-    return fill(d.upNext, { name: current.name });
+    if (slain?.key === shown.key && slain.turn === turnNow && isDown(shown)) return d.slainNow;
+    return shown.key === usual?.key ? fill(d.upNext, { name: current.name }) : d.lookingAt;
   });
+  /** Opens someone's block; the usual one follows the turn again. */
+  function show(key: string | undefined) {
+    looking = key === undefined || key === usual?.key ? null : key;
+    slain = null;
+  }
   /** In "All": the other kinds of monster (one in another phase counts as one), with how many of them still stand. */
   const others = $derived.by(() => {
     if (!fight) return [];
@@ -119,10 +133,10 @@
   };
 
   /** What the fight's campaign says about its campaign on Sync, where the loot, the hand-outs and "Your turn" go. */
-  const hint = $derived(hintOf(fight?.campaignId ?? null, encounters.campaigns, dmSettings.current));
-  const at = $derived(fight ? syncCampaignOf(hint, campaigns?.list ?? null) : null);
-  const led = $derived(fight ? ledCampaignOf(hint, campaigns?.list ?? null) : null);
-  const linked = $derived(at !== null && at === hint.link);
+  const place = $derived(
+    syncPlaceOf(fight?.campaignId ?? null, encounters.campaigns, dmSettings.current, campaigns?.list ?? null),
+  );
+  const led = $derived(fight ? place.led : null);
 
   // "Your turn": after each turn (and when the fight opens), whose turn it is goes to the players' devices of the
   // fight's campaign, if that is switched on under "Who plays whom". The store sends only a turn the service doesn't
@@ -148,15 +162,6 @@
     const campaign = turnCampaign;
     void untrack(() => store.send(campaign, turn));
   });
-  // The campaigns say which are this player's and which they lead; asked for until the service answers, or a page
-  // opened before the Wi-Fi was there would send no turn and no loot all evening.
-  $effect(() => {
-    const store = campaigns;
-    if (!store || !lager?.on || store.list !== null) return;
-    void untrack(() => store.refresh());
-    const timer = setInterval(() => void store.refresh(), POLL_MS);
-    return () => clearInterval(timer);
-  });
   let casting = $state(false);
   /** Why the players don't see this turn though they should; null while all is well, or it is switched off. */
   const turnProblem = $derived.by(() => {
@@ -175,16 +180,23 @@
   const change = (next: Fight) => encounters.setFight(next);
   function next() {
     if (!fight) return;
-    looking = null;
+    show(undefined);
     change(nextTurn(fight));
   }
   function back() {
     if (!fight) return;
-    looking = null;
+    show(undefined);
     change(previousTurn(fight));
   }
-  const harm = (key: string, amount: number) => fight && change(withHarm(fight, key, amount));
-  const fallen = (key: string, down: boolean) => fight && change(withFallen(fight, key, down));
+  /** A change to someone's hit points, who may fall by it. */
+  function hit(key: string, next: Fight) {
+    const before = fight && combatantIn(fight, key);
+    const after = combatantIn(next, key);
+    if (before && after && !isDown(before) && isDown(after)) slain = { key, turn: turnNow };
+    change(next);
+  }
+  const harm = (key: string, amount: number) => fight && hit(key, withHarm(fight, key, amount));
+  const fallen = (key: string, down: boolean) => fight && hit(key, withFallen(fight, key, down));
   const addCondition = (key: string, condition: ConditionKey, rounds: number | null) =>
     fight && change(withCondition(fight, key, condition, rounds));
   const removeCondition = (key: string, condition: ConditionKey) =>
@@ -223,13 +235,28 @@
   }
 
   let ending = $state(false);
-  /** The loot that goes with the fight when it ends: neither in a Lager nor handed out. */
-  const unsent = $derived(fight ? fight.loot.filter((row) => isFree(row, offers)) : []);
+  const loot = $derived(fight ? fight.loot.map((row) => ({ ...row, fight: fight.id })) : []);
+  /** The loot the question at the end names: neither in a Lager nor handed out. */
+  const unsent = $derived(loot.filter((row) => isFree(row, offers)));
+  /** The fight's encounter, which keeps that loot; none once it was deleted. */
+  const encounter = $derived(encounters.list.find((e) => e.id === fight?.encounterId));
+  /** While no fight runs: the open campaign's encounters whose fights left loot. */
+  const left = $derived(
+    fight || !encounters.campaign ? [] : encounters.of(encounters.campaign.id).filter((e) => e.left.length),
+  );
+  let noFight: HTMLElement | undefined = $state();
+  /** What was pressed is gone with what it was in. */
+  async function focusNoFight() {
+    await tick();
+    noFight?.querySelector('a')?.focus({ preventScroll: true });
+  }
   async function endFight() {
     ending = false;
     // The players' bars go with the fight.
     if (turns && turnTarget !== null) void turns.end(turnTarget);
-    await encounters.endFight();
+    const ended = encounters.endFight((row) => hasNoOwner(row, offers));
+    await focusNoFight();
+    await ended;
   }
 
   const PERCENT = 100;
@@ -262,9 +289,16 @@
 {#if !encounters.ready}
   <!-- A moment while the fight is read. -->
 {:else if !fight || !current || !shown}
-  <p class="panel empty">
+  <p class="panel empty" bind:this={noFight}>
     {d.noFight} <a href={dmHref({ place: 'encounters', id: fight?.encounterId ?? null })}>{d.encounters}</a>
   </p>
+  {#if left.length}
+    <div class="left-loot">
+      {#each left as one (one.id)}
+        <LeftLoot encounter={one} {lager} {offers} {campaigns} oncleared={() => void focusNoFight()} {d} {t} />
+      {/each}
+    </div>
+  {/if}
 {:else}
   <div class="fight" class:all={dmSettings.current.blocks === 'all'} bind:this={screen}>
     <div class="side">
@@ -295,7 +329,7 @@
                 class:down
                 aria-current={i === fight.turn ? 'step' : undefined}
                 aria-pressed={c.key === shown.key}
-                onclick={() => (looking = i === fight.turn ? null : c.key)}
+                onclick={() => show(c.key)}
               >
                 <b class="init">{c.initiative ?? '–'}</b>
                 {@render picture(c)}
@@ -341,9 +375,9 @@
       <section class="panel main" class:turn-now={shown.key === current.key}>
         <div class="eyebrow">
           <p>{eyebrow}</p>
-          {#if looking && shown.key !== current.key}
-            <button type="button" onclick={() => (looking = null)}>
-              {fill(d.backTo, { name: current.name })}
+          {#if usual && shown.key !== usual.key}
+            <button type="button" onclick={() => show(undefined)}>
+              {fill(usual.key === current.key ? d.backTo : d.toNext, { name: usual.name })}
             </button>
           {/if}
         </div>
@@ -466,7 +500,7 @@
                   class:shown={c.key === shown.key}
                   class:down={isDown(c)}
                   aria-pressed={c.key === shown.key}
-                  onclick={() => (looking = c.key === current.key ? null : c.key)}
+                  onclick={() => show(c.key)}
                 >
                   {@render picture(c)}
                   <span class="who">
@@ -487,7 +521,19 @@
           </ul>
         {/if}
       </section>
-      <LootPile {fight} {lager} {offers} {campaigns} {at} {led} {linked} {d} {t} />
+      {#if encounter?.notes.trim()}<FightNotes text={encounter.notes} {d} />{/if}
+      <LootPile
+        rows={loot}
+        name={fight.name}
+        campaignId={fight.campaignId}
+        party={players}
+        {place}
+        {lager}
+        {offers}
+        {campaigns}
+        {d}
+        {t}
+      />
       <!-- What is set once an evening or tapped once a fight: out of the way of the turns. -->
       <div class="settings">
         <Choice
@@ -503,7 +549,11 @@
           <div class="ask" role="alert">
             <p>{d.endAsk}</p>
             {#if unsent.length}
-              <p class="left">{fill(d.endLoot, { items: unsent.map((row) => lootText(row, d)).join(', ') })}</p>
+              <p class="left">
+                {fill(encounter ? d.endLoot : d.endLootGone, {
+                  items: unsent.map((row) => lootText(row, d)).join(', '),
+                })}
+              </p>
             {/if}
             <button type="button" class="danger" onclick={endFight}>{d.endYes}</button>
             <button type="button" onclick={() => (ending = false)}>{d.keep}</button>
@@ -519,7 +569,7 @@
       party={players}
       campaignId={fight?.campaignId ?? ''}
       {led}
-      {linked}
+      linked={place.linked}
       {campaigns}
       onclose={() => (casting = false)}
       {d}
@@ -584,6 +634,14 @@
     align-items: center;
     min-height: var(--tap);
     color: var(--accent);
+  }
+
+  .left-loot {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+    gap: 0.625rem;
+    align-items: start;
+    margin-top: 0.625rem;
   }
 
   .numbers {

@@ -18,7 +18,7 @@ import type { StoredBrowser } from '../test/stored-campaigns/stored.ts';
 const OUT = 'test/stored-campaigns';
 const PORT = 4186;
 /** Counts the samples of one version of the browser's database (browser-4.json, browser-4.1.json); 0 for a new one. */
-const REVISION = 1;
+const REVISION = 2;
 
 const KEEPER = [
   'The Bellkeeper',
@@ -141,9 +141,9 @@ interface Treasure {
 async function addTreasure(page: Page, { name, kind, count, from }: Treasure): Promise<void> {
   await press(page, '+ Add treasure');
   const row = page.locator('.treasure > li').last();
-  await type(row.getByLabel('What'), name);
+  if (kind !== 'coins') await type(row.getByLabel('What'), name);
   await row.getByLabel('Kind').selectOption(kind);
-  await type(row.getByLabel('How many'), String(count));
+  await type(row.getByLabel(kind === 'coins' ? 'How much' : 'How many'), String(count));
   await row.getByLabel('Where from').selectOption(from);
 }
 
@@ -268,10 +268,14 @@ async function campaigns(page: Page): Promise<void> {
 
   // Its names are typed, so its first loot asks which campaign on Sync it is.
   await addTreasure(page, { name: 'Fare', kind: 'coins', count: 4, from: 'Found afterwards' });
+  // Nobody gets this one: it stays with the encounter after the fight.
+  await addTreasure(page, { name: 'Sealed letter', kind: 'magic', count: 1, from: 'Found afterwards' });
+  await picture(page, 'Change picture: Sealed letter', { search: 'diamond', name: 'Diamond' });
   await press(page, 'Start the fight');
   await press(dialog(page, 'Initiative'), 'Begin round 1');
   await page.waitForURL(/#\/dm\/fight$/);
-  await press(page, 'To the Lager');
+  const loot = page.getByRole('region', { name: 'Loot pile' });
+  await press(loot.getByRole('listitem').filter({ hasText: 'Gold' }), 'To the Lager');
   const which = dialog(page, 'Which campaign is this?');
   await which.getByRole('radio', { name: /Moonwell/ }).check();
   await press(which, 'To the Lager');

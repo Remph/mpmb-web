@@ -3,7 +3,7 @@
 // the own monsters (own.svelte.ts): read when the area opens, a failure remembered and shown, the database opened
 // afresh on the next try.
 import { newCampaign, type DmCampaign } from './campaign.ts';
-import { encounterOf, fightOf, type Encounter, type Fight } from './encounter.ts';
+import { encounterOf, fightOf, withLeft, type Encounter, type Fight, type Loot, type LootChange } from './encounter.ts';
 import type { LoadedFile } from './file.ts';
 import { joinedWith, type Here } from './file-changes.ts';
 import { aboutId, aboutPage, isAbout, newestFirst, newSession, type DmSession } from './session.ts';
@@ -31,6 +31,8 @@ class EncountersState {
   /** The sessions of every campaign and the pages about them, in no order (sessionsOf, about). */
   sessions: DmSession[] = $state([]);
   fight: Fight | null = $state(null);
+  /** The encounter just made, until its page has picked its name to be typed over. */
+  fresh: string | null = null;
   /** Loot rows on their way to the Lager or to a player, by id: whether they got there isn't known yet. */
   underway: string[] = $state([]);
   /** False until the first read is done, so nothing flashes "no fight running" on a reload. */
@@ -365,9 +367,45 @@ class EncountersState {
     return this.write({ fight: $state.snapshot(fight) as Fight });
   }
 
-  endFight(): Promise<boolean> {
+  /**
+   * The encounter of the running fight with the loot that stays there once the fight ends, or none when nothing does. Its
+   * encounter can be deleted by then: the loot goes with the fight.
+   */
+  private leaving(open: (row: Loot) => boolean): Encounter[] {
+    const fight = this.fight;
+    const encounter = fight && this.list.find((e) => e.id === fight.encounterId);
+    if (!encounter || !(encounter.left.length || fight.loot.some(open))) return [];
+    const kept = $state.snapshot(withLeft(encounter, fight, open)) as Encounter;
+    // In its place in the list: nobody changed the encounter itself.
+    this.list = this.list.map((e) => (e.id === kept.id ? kept : e));
+    return [kept];
+  }
+
+  /** A new fight, in place of one still running. `open`: which loot of that one stays with its encounter (withLeft). */
+  startFight(fight: Fight, open: (row: Loot) => boolean): Promise<boolean> {
+    const encounters = this.leaving(open);
+    this.fightFromElsewhere = false;
+    this.fight = fight;
+    return this.write({ encounters, fight: $state.snapshot(fight) as Fight });
+  }
+
+  endFight(open: (row: Loot) => boolean): Promise<boolean> {
+    const encounters = this.leaving(open);
     this.fight = null;
-    return this.write({ fight: null });
+    return this.write({ encounters, fight: null });
+  }
+
+  /**
+   * Changes the loot of a fight, by its id, wherever it is by now: a row can still be on its way to the Lager or to the
+   * players when the fight ends.
+   */
+  async changeLoot(fight: string, change: LootChange): Promise<boolean> {
+    if (this.fight?.id === fight) return this.setFight({ ...this.fight, loot: change(this.fight.loot) });
+    const encounter = this.list.find((e) => e.left.some((row) => row.fight === fight));
+    if (!encounter) return true;
+    const mine = change(encounter.left.filter((row) => row.fight === fight));
+    const left = encounter.left.map((row) => mine.find((one) => one.id === row.id) ?? row);
+    return this.save({ ...encounter, left });
   }
 
   /** Runs work that sends loot rows, which count as on their way until it is done, whatever becomes of it. */

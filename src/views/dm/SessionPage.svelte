@@ -16,6 +16,7 @@
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { localDay } from '../../local-day.ts';
+  import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import { savesTyped, typing } from '../../typed.svelte.ts';
   import { tabInk } from '../tab-ink.ts';
@@ -31,11 +32,24 @@
     find: (id: string) => Monster | undefined;
     /** The sync service's campaigns, for the party's characters. */
     campaigns?: CampaignList | null;
+    /** Whether this copy of the app has a sync service, also before there is a code for it. */
+    syncHere?: boolean;
+    /** Which loot is handed out, for a fight started from here in place of another. */
+    offers?: OfferStore | null;
     d: DmTexts;
     lang: Lang;
   }
 
-  let { session: sessionId, part: partId, find, campaigns = null, d, lang }: Props = $props();
+  let {
+    session: sessionId,
+    part: partId,
+    find,
+    campaigns = null,
+    syncHere = false,
+    offers = null,
+    d,
+    lang,
+  }: Props = $props();
 
   /** So many sessions are listed before "Show all": on an upright iPad the list stands over the page. */
   const LISTED = 5;
@@ -354,6 +368,7 @@
                 editing={editing === shown}
                 fresh={fresh === shown}
                 {find}
+                {offers}
                 {d}
                 onedit={(on) => {
                   editing = on ? shown : null;
@@ -364,7 +379,7 @@
               />
             {/key}
           {:else if onAbout}
-            <PartyPart {campaign} {campaigns} {d} />
+            <PartyPart {campaign} {campaigns} {syncHere} {d} />
             <div class="foot">
               {#if deleting === campaignId}
                 <p role="alert">{askFor(campaign)}</p>

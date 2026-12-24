@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Campaign } from '../sync/api.ts';
 import { newCampaign } from './campaign.ts';
 import { DEFAULT_SETTINGS } from './settings.ts';
-import { hintOf, ledCampaignOf, syncCampaignOf } from './sync-campaign.ts';
+import { hintOf, ledCampaignOf, syncCampaignOf, syncPlaceOf } from './sync-campaign.ts';
 
 const of = (id: number, name: string, leads: boolean): Campaign => ({
   id,
@@ -82,5 +82,21 @@ describe('what a campaign here says about it', () => {
       link: null,
       answer: 1,
     });
+  });
+});
+
+describe('where the things of a campaign here go', () => {
+  const mine = {
+    ...newCampaign('The Drowned Bell', new Date('2026-12-22T20:00:00Z')),
+    sync: { id: 3, name: 'Moonwell' },
+  };
+  const typed = newCampaign('The Night Mail', new Date('2026-12-22T21:00:00Z'));
+  const place = (id: string | null, list: Campaign[] | null) =>
+    syncPlaceOf(id, [mine, typed], { ...DEFAULT_SETTINGS, syncCampaigns: { [typed.id]: 1 } }, list);
+
+  it('is the campaign its characters come from, or the one that was answered', () => {
+    expect(place(mine.id, [table, moonwell])).toEqual({ at: 3, led: 3, linked: true });
+    expect(place(typed.id, [table, moonwell])).toEqual({ at: 1, led: null, linked: false });
+    expect(place(null, [])).toEqual({ at: null, led: null, linked: false });
   });
 });

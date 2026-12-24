@@ -3,7 +3,7 @@
 // put back the empty list, and the new encounter's page showed "not found").
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newEncounter, startFight } from './encounter.ts';
+import { newEncounter, startFight, withSent, type Encounter, type Loot } from './encounter.ts';
 import type { DmStore } from './store.ts';
 
 /** No campaign with this id is stored: such an encounter goes into the first one. */
@@ -65,7 +65,7 @@ describe('the encounters state', () => {
     vi.resetModules();
     const encounters = await fresh();
     const loading = encounters.load();
-    const ending = encounters.endFight();
+    const ending = encounters.endFight(() => true);
     await Promise.all([loading, ending]);
     expect(encounters.fight).toBeNull();
   });
@@ -100,6 +100,63 @@ describe('the encounters state', () => {
     const again = await fresh();
     await again.load();
     expect(again.list.map((e) => e.id)).toEqual(['enc:new']);
+  });
+});
+
+describe('loot nobody has when the fight ends', () => {
+  const row = (id: string): Loot => ({ id, name: id, kind: 'magic', count: 1, source: '', sent: false });
+  /** A fight at the mill with two things in its pile, the lantern handed out already. */
+  async function fought() {
+    const encounters = await fresh();
+    await encounters.load();
+    const mill = newEncounter('enc:mill', 'The mill', new Date('2026-12-01'), CAMPAIGN);
+    await encounters.save(mill);
+    // Saved within the same millisecond, the list after a reload could show either first.
+    await vi.waitUntil(() => new Date().toISOString() > encounters.list[0]!.changed);
+    await encounters.save(newEncounter('enc:next', 'The bridge', new Date('2026-12-02'), CAMPAIGN));
+    await encounters.setFight({ ...startFight('fight:1', mill, []), loot: [row('bell'), row('lantern')] });
+    return { encounters, mill };
+  }
+  const open = (one: Loot) => one.id === 'bell';
+  const leftAt = (list: readonly Encounter[]) =>
+    list.find((e) => e.id === 'enc:mill')!.left.map(({ id, fight }) => `${id} of ${fight}`);
+
+  it('stays with the encounter, also after a reload, and doesn’t move it up the list', async () => {
+    const { encounters } = await fought();
+    await encounters.endFight(open);
+    expect(leftAt(encounters.list)).toEqual(['bell of fight:1']);
+    expect(encounters.list.map((e) => e.id)).toEqual(['enc:next', 'enc:mill']);
+    vi.resetModules();
+    const again = await fresh();
+    await again.load();
+    expect(again.fight).toBeNull();
+    expect(leftAt(again.list)).toEqual(['bell of fight:1']);
+    expect(again.list.map((e) => e.id)).toEqual(['enc:next', 'enc:mill']);
+  });
+
+  it('stays too when another fight takes the place of its own', async () => {
+    const { encounters } = await fought();
+    await encounters.startFight(startFight('fight:2', encounters.list[0]!, []), open);
+    expect(encounters.fight?.id).toBe('fight:2');
+    expect(leftAt(encounters.list)).toEqual(['bell of fight:1']);
+  });
+
+  it('is marked where it is by then: in the fight, or at the encounter', async () => {
+    const { encounters } = await fought();
+    await encounters.changeLoot('fight:1', withSent(['lantern']));
+    expect(encounters.fight?.loot.map((one) => one.sent)).toEqual([false, true]);
+    await encounters.endFight(open);
+    await encounters.changeLoot('fight:1', withSent(['bell'], 'Ashfall'));
+    expect(encounters.list.find((e) => e.id === 'enc:mill')!.left).toMatchObject([{ sent: true, lager: 'Ashfall' }]);
+    // Cleared meanwhile, or of a fight that isn't there: nothing to mark, and nothing comes back.
+    expect(await encounters.changeLoot('fight:gone', withSent(['bell']))).toBe(true);
+  });
+
+  it('goes with the fight when its encounter was deleted', async () => {
+    const { encounters } = await fought();
+    await encounters.remove('enc:mill');
+    await encounters.endFight(open);
+    expect(encounters.list.map((e) => e.id)).toEqual(['enc:next']);
   });
 });
 
@@ -230,7 +287,7 @@ describe('a write that fails', () => {
     const running = await afterReload();
     const { DmStore: Later } = await import('./store.ts');
     vi.spyOn(Later.prototype, 'endFight').mockImplementationOnce(FAIL).mockImplementationOnce(FAIL);
-    expect(await running.endFight()).toBe(false);
+    expect(await running.endFight(() => true)).toBe(false);
     await running.load();
     expect(running.fight).toBeNull();
     expect((await afterReload()).fight).toBeNull();

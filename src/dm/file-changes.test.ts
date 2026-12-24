@@ -36,6 +36,15 @@ const saved = (from: Here = here): LoadedFile => {
 const changed = (file: LoadedFile, now: Here) => changesIn(file, joinedWith(file, now), now);
 
 describe('what a campaign file would replace', () => {
+  it('is never the loot a fight left here, which no file knows of', () => {
+    const left = [
+      { id: 't', name: 'Bell', kind: 'magic' as const, count: 1, source: '', sent: false, fight: 'fight:1' },
+    ];
+    const now = { ...here, encounters: [{ ...mill, left }] };
+    expect(isEmpty(changed(saved(now), now))).toBe(true);
+    expect(joinedWith(saved(), now).encounters[0]?.left).toEqual(left);
+  });
+
   it('is nothing when it holds what is here, whatever was opened and saved since', () => {
     const touched = { ...here, encounters: [{ ...mill, changed: LATER.toISOString() }] };
     expect(isEmpty(changed(saved(), here))).toBe(true);

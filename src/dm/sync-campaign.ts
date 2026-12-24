@@ -51,3 +51,24 @@ export function ledCampaignOf(hint: SyncHint, list: readonly Campaign[] | null):
   if (at === 'ask') return led.length > 1 ? 'ask' : (led[0]?.id ?? null);
   return led.some((campaign) => campaign.id === at) ? at : null;
 }
+
+/** Where the things of one of the game master's campaigns go on Sync. */
+export interface SyncPlace {
+  /** Whose Lager gets its loot (syncCampaignOf). */
+  at: number | 'ask' | null;
+  /** Whose players get its hand-outs and "Your turn" (ledCampaignOf). */
+  led: number | 'ask' | null;
+  /** It takes its characters from there: nothing to ask or change. */
+  linked: boolean;
+}
+
+export function syncPlaceOf(
+  id: string | null,
+  campaigns: readonly DmCampaign[],
+  settings: Pick<DmSettings, 'syncCampaigns' | 'turns'>,
+  list: readonly Campaign[] | null,
+): SyncPlace {
+  const hint = hintOf(id, campaigns, settings);
+  const at = syncCampaignOf(hint, list);
+  return { at, led: ledCampaignOf(hint, list), linked: at !== null && at === hint.link };
+}

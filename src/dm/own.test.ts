@@ -109,8 +109,16 @@ describe('the campaign file', () => {
       { id: 'g1', name: 'Rising water', at: 20, when: 'every', round: 1, text: 'DC 13 Strength save.' },
       { id: 'g2', name: 'Falling stones', at: -1, when: 'from', round: 3, text: '' },
     ],
+    left: [],
     changed: '2026-12-09T20:00:00.000Z',
   };
+
+  it('leaves out the loot a fight left here', () => {
+    const left = [{ ...mill.treasure[0]!, source: '', sent: false, fight: 'fight:1' }];
+    const text = fileText(CAMPAIGN, [{ ...mill, left }], [], [], {}, [], NOW);
+    expect(text).not.toContain('fight:1');
+    expect(readFile(text)).toMatchObject({ encounters: [mill] });
+  });
 
   it('holds one campaign with its encounters and the own monsters, and reads them back the same', () => {
     const srd: Monster = { ...grist, id: 'srd:wolf', source: 'srd', name: 'Wolf' };

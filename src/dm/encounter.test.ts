@@ -28,6 +28,8 @@ import {
   withInitiative,
   withoutCondition,
   withoutOffers,
+  withLeft,
+  goldFrom,
   withoutReminder,
   withOffer,
   withSent,
@@ -400,12 +402,28 @@ describe('NPCs and treasure', () => {
   });
 
   it('marks a loot row as sent', () => {
-    expect(withSent(fight(), 't3').loot[0]?.sent).toBe(true);
-    expect(withSent(fight(), 't3', 'Ashfall').loot[0]).toMatchObject({ sent: true, lager: 'Ashfall' });
+    const { loot } = fight();
+    expect(withSent(['t3'])(loot)[0]?.sent).toBe(true);
+    expect(withSent(['t3'], 'Ashfall')(loot)[0]).toMatchObject({ sent: true, lager: 'Ashfall' });
     // Handed out, then taken back: as if it never was.
-    const handed = withOffer(fight(), 't3', 7);
-    expect(handed.loot[0]?.offer).toBe(7);
-    expect(withoutOffers(handed, ['t3'])).toEqual(fight());
+    const handed = withOffer('t3', 7)(loot);
+    expect(handed[0]?.offer).toBe(7);
+    expect(withoutOffers(['t3'])(handed)).toEqual(loot);
+  });
+
+  it('leaves the loot nobody has at the encounter, each row with its fight', () => {
+    const f = withHarm(withHarm(fight(), 'm:srd:goblin-warrior:1', 99), 'm:srd:goblin-warrior:2', 99);
+    const open = (row: { id: string }) => row.id === 't3';
+    const { left } = withLeft(withParty, f, open);
+    expect(left).toEqual([{ ...f.loot.find((row) => row.id === 't3'), fight: f.id }]);
+    // Fought again: the same treasure doesn't lie there twice, also when it found its owner this time.
+    const other = { ...left[0]!, id: 'older' };
+    const again = { ...f, id: 'fight:again' };
+    expect(withLeft({ ...withParty, left: [other, ...left] }, again, open).left).toEqual([
+      other,
+      { ...left[0], fight: 'fight:again' },
+    ]);
+    expect(withLeft({ ...withParty, left: [other, ...left] }, again, () => false).left).toEqual([other]);
   });
 
   it('keeps its campaign; one kept without it takes the one it is given', () => {
@@ -419,6 +437,8 @@ describe('NPCs and treasure', () => {
   it('reads encounters and fights kept before NPCs and loot existed', () => {
     const { npcs: _n, treasure: _t, ...old } = withParty;
     expect(encounterOf(old as Encounter)).toMatchObject({ npcs: [], treasure: [] });
+    const { left: _left, ...before } = withParty;
+    expect(encounterOf(before as Encounter)).toEqual(withParty);
     const { escorted: _e, carried: _c, loot: _l, ...oldFight } = fight();
     expect(fightOf(oldFight as Fight, 'camp:1')).toMatchObject({ escorted: [], carried: [], loot: [] });
   });
@@ -532,5 +552,17 @@ describe('terrain in the fight', () => {
     expect(previousTurn(f).reminders).toEqual(['water']);
     const done = withoutReminder(turns(3, withoutReminder(fight(), 'wind')), 'water');
     expect(previousTurn(done).reminders).toEqual([]);
+  });
+});
+
+describe('gold as people type it', () => {
+  it('is the amount, with what they put around and into it', () => {
+    const typed = ['250', ' 250 gp', '1,250', '1.250 GM', '1 250 Goldstücke', "1'250'000 gold"];
+    expect(typed.map(goldFrom)).toEqual([250, 250, 1250, 1250, 1250, 1_250_000]);
+  });
+
+  it('is none when it is something else, or could be read two ways', () => {
+    const typed = ['', '0', 'a purse', '3 rubies', '2.5', '12,50', '1,2500', '-4', 'Gold'];
+    expect(typed.flatMap((text) => goldFrom(text) ?? [])).toEqual([]);
   });
 });

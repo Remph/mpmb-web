@@ -54,11 +54,9 @@ test('NPCs fight along or are escorted, and the loot goes to the Lager', async (
   await page.getByLabel('What').nth(0).fill('Potion of Healing');
   await page.getByLabel('What').nth(0).press('Tab');
   await page.getByRole('button', { name: '+ Add treasure' }).click();
-  await page.getByLabel('What').nth(1).fill('Gold');
-  await page.getByLabel('What').nth(1).press('Tab');
   await page.getByLabel('Kind').nth(1).selectOption('coins');
-  await page.getByLabel('How many').nth(1).fill('7');
-  await page.getByLabel('How many').nth(1).press('Tab');
+  await page.getByLabel('How much').fill('7');
+  await page.getByLabel('How much').press('Tab');
   await page.getByLabel('Where from').nth(1).selectOption('');
 
   await page.getByRole('button', { name: '+ Type a name' }).click();
