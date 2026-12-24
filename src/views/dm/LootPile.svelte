@@ -1,25 +1,28 @@
 <!--
   The fight's loot pile: what the fallen monsters dropped and what was found afterwards, each "To the Lager" (the
-  campaign's Lager, with its own ops), and "All to the Lager" in the head. A row sent says "In the Lager". A single
-  magic item can also be handed out to the players (HandOutWindow); its row then follows the hand-out, with its
-  answers a tap away.
+  Lager of the fight's campaign, with its own ops), and "All to the Lager" in the head. A row sent says whose Lager it
+  is in. A single magic item can also be handed out to the players (HandOutWindow); its row then follows the hand-out,
+  with its answers a tap away.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
   import { withOffer, withoutOffers, withSent, type Fight, type Loot } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
   import { dmItems } from '../../dm/items.svelte.ts';
-  import { lootOps } from '../../dm/loot.ts';
+  import { isFree, lootOps, offerOf } from '../../dm/loot.ts';
+  import { dmSettings } from '../../dm/settings.svelte.ts';
   import { treasureIcon } from '../../dm/icons.ts';
   import type { DmTexts } from '../../dm/texts.ts';
-  import type { LagerStore } from '../../lager/lager.svelte.ts';
+  import type { LagerCampaign, LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import { answered } from '../../offers/offers.ts';
   import type { Offer } from '../../offers/protocol.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import { slow } from '../../slow.svelte.ts';
   import HandOutWindow from './HandOutWindow.svelte';
+  import { lootText } from './loot-text.ts';
+  import LootCampaignWindow from './LootCampaignWindow.svelte';
   import Picture from './Picture.svelte';
 
   interface Props {
@@ -27,30 +30,46 @@
     lager: LagerStore | null;
     offers?: OfferStore | null;
     campaigns?: CampaignList | null;
+    /** The fight's campaign on Sync, whose Lager gets the loot (sync-campaign.ts). */
+    at?: number | 'ask' | null;
+    /** The same for hand-outs, which only its game master can make. */
+    led?: number | 'ask' | null;
+    /** It is the one its campaign takes the characters from: nothing to change here. */
+    linked?: boolean;
     d: DmTexts;
     t: Texts;
   }
 
-  let { fight, lager, offers = null, campaigns = null, d, t }: Props = $props();
+  let { fight, lager, offers = null, campaigns = null, at = null, led = null, linked = false, d, t }: Props = $props();
   /** The row whose hand-out window is open. */
   let handing = $state<Loot | null>(null);
   /** What went wrong last: no group for a row, or no answer from the service. */
   let problem: string | null = $state(null);
-  let sending = $state(false);
+  const sending = $derived(fight.loot.some((row) => encounters.underway.includes(row.id)));
 
+  /** Whose Lager to read: none while it isn't clear, so that no other campaign's stands in for it. */
+  const from = $derived.by((): LagerCampaign => {
+    if (typeof at === 'number') return at;
+    // In no campaign: the service answers with what it says then.
+    return !campaigns || (at === null && campaigns.list !== null) ? null : 'none';
+  });
   // The Lager's groups are needed to know where a row goes: read them while the pile is on screen.
-  $effect(() => lager?.watch());
+  $effect(() => {
+    const campaign = from;
+    const store = lager;
+    if (!store) return undefined;
+    return untrack(() => {
+      const unpin = store.pin(campaign);
+      const stop = store.watch();
+      return () => {
+        stop();
+        unpin();
+      };
+    });
+  });
+  const nameOf = (id: number): string | undefined => campaigns?.named(id)?.name;
+  const inLager = (campaign: string | undefined): string => (campaign ? fill(d.inLagerOf, { campaign }) : d.inLager);
 
-  /**
-   * A row's hand-out, while it counts: one taken back leaves the row free again. 'gone': the service no longer lists it
-   * (it ended over an hour ago).
-   */
-  const offerOf = (row: Loot): Offer | 'gone' | null => {
-    if (row.offer === undefined) return null;
-    const offer = offers?.find(row.offer);
-    if (!offer) return 'gone';
-    return offer.state === 'cancelled' ? null : offer;
-  };
   // The service forgets a hand-out an hour after it ended, so a row taken back drops its mark now: later it would
   // read "handed out" and could never go to the Lager.
   $effect(() => {
@@ -63,8 +82,7 @@
       if (now) void encounters.setFight(withoutOffers(now, back));
     });
   });
-  const free = (row: Loot): boolean => !row.sent && offerOf(row) === null;
-  const open = $derived(fight.loot.filter(free));
+  const open = $derived(fight.loot.filter((row) => isFree(row, offers)));
   /** One magic item (not a stack) goes to one player. */
   const handable = (row: Loot): boolean => Boolean(offers?.on) && row.kind === 'magic' && row.count === 1;
   // Read ahead of the first tap, so the hand-out window opens with the item's text instead of growing under a finger.
@@ -83,7 +101,7 @@
     if (offer.state === 'rolling') return d.handedRolling;
     if (offer.state === 'won') return fill(d.handedWon, { name: offer.winner ?? '?' });
     if (offer.state === 'taken') return fill(d.handedTaken, { name: offer.winner ?? '' });
-    if (offer.state === 'lager') return d.inLager;
+    if (offer.state === 'lager') return inLager(nameOf(offer.campaign));
     return d.handedGone;
   }
 
@@ -92,7 +110,20 @@
     const now = encounters.fight;
     if (now) await encounters.setFight(withOffer(now, row.id, offer.id));
   }
-  const ready = $derived(Boolean(lager?.on && lager.lager));
+  const ready = $derived(Boolean(lager?.on && (at === 'ask' || (at === from && lager.lager))));
+
+  /** The question which campaign this is: the rows that wait for its answer, or [] when only the answer changes. */
+  let which = $state<readonly Loot[] | null>(null);
+  async function answer(campaign: number): Promise<void> {
+    const rows = which ?? [];
+    which = null;
+    dmSettings.answerCampaign(fight.campaignId, campaign);
+    if (!rows.length || !lager) return;
+    // Its Lager is pinned once the answer is through the page.
+    await tick();
+    await lager.refresh();
+    await send(rows);
+  }
 
   const kindText = (row: Loot) => d[`kind_${row.kind}`];
   const sourceText = (row: Loot) => (row.source ? fill(d.lootFrom, { name: row.source }) : d.lootFound);
@@ -102,26 +133,39 @@
   /** Sends rows one after the other; the fight marks each one that got through. */
   async function send(rows: readonly Loot[]) {
     if (!lager || sending) return;
-    sending = true;
+    if (at === 'ask') {
+      which = rows;
+      return;
+    }
+    const store = lager;
+    const campaign = from;
+    const name = typeof campaign === 'number' ? nameOf(campaign) : undefined;
     problem = null;
-    const sent = await rows.reduce<Promise<string[]>>(async (before, row) => {
-      const done = await before;
-      // No answer for the row before: each further one would wait as long, with all the buttons off.
-      if (problem === d.lagerFailed) return done;
-      const current = lager.lager;
-      const plan = current && lootOps(row, current, fight.name, () => crypto.randomUUID());
-      if (!plan) {
-        problem = d.lagerNoGroup;
-        return done;
-      }
-      const ok = await lager.ask(plan.ops);
-      if (!ok) problem = d.lagerFailed;
-      return ok ? [...done, row.id] : done;
-    }, Promise.resolve([]));
-    sending = false;
-    // The fight as it is now: a turn may have passed while the rows were on their way.
-    const now = encounters.fight;
-    if (now && sent.length) await encounters.setFight(sent.reduce((f, id) => withSent(f, id), now));
+    await encounters.onTheWay(
+      rows.map((row) => row.id),
+      async () => {
+        const sent = await rows.reduce<Promise<string[]>>(async (before, row) => {
+          const done = await before;
+          // No answer for the row before: each further one would wait as long, with all the buttons off.
+          if (problem === d.lagerFailed || problem === d.lagerUnread) return done;
+          if (!store.lager) {
+            problem = d.lagerUnread;
+            return done;
+          }
+          const plan = lootOps(row, store.lager, fight.name, () => crypto.randomUUID());
+          if (!plan) {
+            problem = d.lagerNoGroup;
+            return done;
+          }
+          const ok = await store.ask(plan.ops, campaign);
+          if (!ok) problem = d.lagerFailed;
+          return ok ? [...done, row.id] : done;
+        }, Promise.resolve([]));
+        // The fight as it is now: a turn may have passed while the rows were on their way.
+        const now = encounters.fight;
+        if (now && sent.length) await encounters.setFight(sent.reduce((f, id) => withSent(f, id, name), now));
+      },
+    );
   }
 </script>
 
@@ -138,17 +182,13 @@
         <li>
           <Picture picture={row.picture} icon={treasureIcon(row.name, row.kind)} />
           <div class="what">
-            <b>
-              {row.kind === 'coins'
-                ? `${row.count} ${d.gold}`
-                : row.name}{#if row.kind !== 'coins' && row.count > 1}{' '}× {row.count}{/if}
-            </b>
+            <b>{lootText(row, d)}</b>
             <span>{kindText(row)} · {sourceText(row)}</span>
           </div>
           {#if row.sent}
-            <span class="sent">{d.inLager}</span>
-          {:else if offerOf(row)}
-            {@const offer = offerOf(row)}
+            <span class="sent">{inLager(row.lager)}</span>
+          {:else if offerOf(row, offers)}
+            {@const offer = offerOf(row, offers)}
             {#if offer}
               <span class="sent">{handedText(offer)}</span>
               {#if offer !== 'gone' && offers}
@@ -172,6 +212,14 @@
   {:else}
     <p class="hint">{d.lootNone}</p>
   {/if}
+  {#if open.length && typeof at === 'number' && (campaigns?.list?.length ?? 0) > 1}
+    <div class="goes">
+      <p class="hint">{fill(d.goesToLager, { campaign: nameOf(at) ?? '' })}</p>
+      {#if !linked}
+        <button type="button" class="flush" disabled={sending} onclick={() => (which = [])}>{d.change}</button>
+      {/if}
+    </div>
+  {/if}
   {#if lager && !lager.on}
     <!-- A build without a sync service offers no code on the start page, so don't send the DM looking for one. -->
     <p class="hint">{lager.available ? d.lagerOff : d.lagerNoService}</p>
@@ -189,12 +237,28 @@
     key={`${fight.id}:${row.id}`}
     {offers}
     {campaigns}
-    onhanded={(offer) => void handed(row, offer)}
+    {led}
+    onhanded={(offer) => {
+      if (led === 'ask') dmSettings.answerCampaign(fight.campaignId, offer.campaign);
+      return handed(row, offer);
+    }}
     onlager={() => {
       handing = null;
       void send([row]);
     }}
     onclose={() => (handing = null)}
+    {d}
+    {t}
+  />
+{/if}
+
+{#if which && campaigns?.list}
+  <LootCampaignWindow
+    campaigns={campaigns.list}
+    now={typeof at === 'number' ? at : null}
+    action={which.length ? d.toLager : d.castSave}
+    onpick={(campaign) => void answer(campaign)}
+    onclose={() => (which = null)}
     {d}
     {t}
   />
@@ -261,10 +325,28 @@
     gap: 0.5rem;
   }
 
+  /* It can name a campaign: a long one wraps instead of running out of the column. */
   .sent {
-    flex: none;
+    min-width: 0;
     color: var(--ok);
     font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .goes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .goes .hint {
+    flex: 1 1 9rem;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .hint {

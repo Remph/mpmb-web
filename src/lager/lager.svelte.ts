@@ -1,6 +1,6 @@
 // A campaign's Lager as the open page keeps it: read from the sync service, asked again every few seconds
 // while someone looks at it, and changed by small ops. Which campaign follows the open character's setting; a
-// character without one (and the game master's area) gets the player's first campaign, as the service picks it.
+// character without one gets the player's first campaign, as the service picks it. The game master's fight pins its own.
 // A change shows at once (applyOps) and is replaced by the service's answer. Without an answer it stays on screen and
 // goes out again until it arrives (unsent.ts keeps it over a reload), so a bad line never locks the Lager or loses a
 // tap. Only what must not happen twice at the table (Take, Store) is asked with a yes or no: ask().
@@ -91,6 +91,8 @@ export class LagerStore {
   private changes = 0;
   /** The campaign the Lager above belongs to: another one starts over (its version means nothing for this one). */
   private shown: LagerCampaign = null;
+  /** Where the page says whose Lager it means (pin); null while the open character says it. */
+  private pinned: { campaign: LagerCampaign } | null = $state.raw(null);
   private readonly storage: KeyValues | null;
   private readonly retryMs: number;
   private readonly news: NewsFeed;
@@ -101,7 +103,7 @@ export class LagerStore {
     private readonly player: () => string | null,
     private readonly clock: () => number = Date.now,
     /** Which campaign's Lager to show (the open character's). */
-    private readonly campaign: () => LagerCampaign = () => null,
+    private readonly characters: () => LagerCampaign = () => null,
     {
       storage = browserStorage(),
       retryMs = RETRY_MS,
@@ -121,7 +123,19 @@ export class LagerStore {
 
   /** The campaign the Lager shows now. */
   get of(): LagerCampaign {
-    return this.campaign();
+    return this.pinned ? this.pinned.campaign : this.characters();
+  }
+
+  /**
+   * Shows this campaign's Lager whatever the open character plays in, until the function returned is called: the game
+   * master's fight has a campaign of its own.
+   */
+  pin(campaign: LagerCampaign): () => void {
+    const pin = { campaign };
+    this.pinned = pin;
+    return () => {
+      if (this.pinned === pin) this.pinned = null;
+    };
   }
 
   get on(): boolean {
@@ -177,7 +191,7 @@ export class LagerStore {
       this.status = 'off';
       return false;
     }
-    const campaign = this.campaign();
+    const campaign = this.of;
     if (campaign !== this.shown) this.startOver(campaign);
     if (campaign === 'none') {
       this.status = 'none';
@@ -258,9 +272,10 @@ export class LagerStore {
   /**
    * Makes a change that other things depend on (an item goes into a sheet only if the Lager lets it go): without an
    * answer it is taken back after two tries, and this resolves false. The service may have it all the same.
+   * With `campaign` it is meant for that one's Lager, and not asked at all while another one's shows.
    */
-  ask(ops: readonly Op[]): Promise<boolean> {
-    return this.add(ops, ASK_TRIES);
+  ask(ops: readonly Op[], campaign: LagerCampaign = this.shown): Promise<boolean> {
+    return campaign === this.shown ? this.add(ops, ASK_TRIES) : Promise.resolve(false);
   }
 
   private add(ops: readonly Op[], tries: number | null): Promise<boolean> {

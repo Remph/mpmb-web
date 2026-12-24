@@ -28,6 +28,11 @@ class DmSettingsState {
       // Not remembered, but the change still shows for this visit.
     }
   }
+
+  /** Which of the sync service's campaigns a campaign here is, as the game master answered. */
+  answerCampaign(id: string, campaign: number): void {
+    this.set(({ syncCampaigns }) => ({ syncCampaigns: { ...syncCampaigns, [id]: campaign } }));
+  }
 }
 
 export const dmSettings = new DmSettingsState();

@@ -29,6 +29,8 @@ class EncountersState {
   /** The sessions of every campaign and the pages about them, in no order (sessionsOf, about). */
   sessions: DmSession[] = $state([]);
   fight: Fight | null = $state(null);
+  /** Loot rows on their way to the Lager or to a player, by id: whether they got there isn't known yet. */
+  underway: string[] = $state([]);
   /** False until the first read is done, so nothing flashes "no fight running" on a reload. */
   ready = $state(false);
   /** The last read of the database failed: what it holds isn't all on screen. */
@@ -335,6 +337,16 @@ class EncountersState {
   endFight(): Promise<boolean> {
     this.fight = null;
     return this.write({ fight: null });
+  }
+
+  /** Runs work that sends loot rows, which count as on their way until it is done, whatever becomes of it. */
+  async onTheWay<T>(rows: readonly string[], work: () => Promise<T>): Promise<T> {
+    this.underway = [...this.underway, ...rows];
+    try {
+      return await work();
+    } finally {
+      this.underway = this.underway.filter((id) => !rows.includes(id));
+    }
   }
 }
 

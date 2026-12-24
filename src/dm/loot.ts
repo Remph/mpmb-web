@@ -1,8 +1,9 @@
 // The fight's loot pile to the group's Lager, with the Lager's own ops, so the sync service needs no
 // change. Magic items go to the first group that keeps a place per item, materials to the
-// first group with counts (counting up a row of the same name), coins to the gold. Handing out to one player isn't
-// built yet.
+// first group with counts (counting up a row of the same name), coins to the gold. And how a row's hand-out stands.
 import { COPPER_PER_GOLD, IN_LAGER, sameItem, type Lager, type Op } from '../lager/lager.ts';
+import type { OfferStore } from '../offers/offers.svelte.ts';
+import type { Offer } from '../offers/protocol.ts';
 import type { Loot } from './encounter.ts';
 
 export interface LootSend {
@@ -25,3 +26,18 @@ export function lootOps(row: Loot, lager: Lager, note: string, newId: () => stri
     group: group.name,
   };
 }
+
+/**
+ * A row's hand-out, while it counts: one taken back leaves the row free again. 'gone': the service no longer lists it
+ * (it ended over an hour ago).
+ */
+export function offerOf(row: Loot, offers: Pick<OfferStore, 'find'> | null): Offer | 'gone' | null {
+  if (row.offer === undefined) return null;
+  const offer = offers?.find(row.offer);
+  if (!offer) return 'gone';
+  return offer.state === 'cancelled' ? null : offer;
+}
+
+/** Still in the pile: neither in the Lager nor handed out. */
+export const isFree = (row: Loot, offers: Pick<OfferStore, 'find'> | null): boolean =>
+  !row.sent && offerOf(row, offers) === null;

@@ -206,3 +206,18 @@ describe('a write that fails', () => {
     expect(encounters.campaigns).toHaveLength(1);
   });
 });
+
+describe('loot on its way', () => {
+  it('is known until its answer is there, whatever that is', async () => {
+    const encounters = await fresh();
+    let answer: (ok: boolean) => void = () => undefined;
+    const sending = encounters.onTheWay(['t1', 't2'], () => new Promise<boolean>((resolve) => (answer = resolve)));
+    const other = encounters.onTheWay(['t3'], () => Promise.reject(new Error('refused')));
+    expect(encounters.underway).toEqual(['t1', 't2', 't3']);
+    await expect(other).rejects.toThrow('refused');
+    expect(encounters.underway).toEqual(['t1', 't2']);
+    answer(true);
+    expect(await sending).toBe(true);
+    expect(encounters.underway).toEqual([]);
+  });
+});
