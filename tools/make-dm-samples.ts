@@ -3,7 +3,8 @@
 // are named after their format's version, and one that is there is never written over: tests open the old ones for good,
 // so that a change can't break the campaigns people have.
 //
-// For a new format: give it something to fill in below, then run it.
+// For a new format: give it something to fill in below, then run it. A field that is new without a new version: the same,
+// and raise REVISION first.
 // Usage: node tools/make-dm-samples.ts
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +17,8 @@ import type { StoredBrowser } from '../test/stored-campaigns/stored.ts';
 
 const OUT = 'test/stored-campaigns';
 const PORT = 4186;
+/** Counts the samples of one version of the browser's database (browser-4.json, browser-4.1.json); 0 for a new one. */
+const REVISION = 1;
 
 const KEEPER = [
   'The Bellkeeper',
@@ -66,13 +69,14 @@ MagicItemsList["lantern of low tide"] = {
   descriptionFull : ["Its light shows what the water hides."]
 };`;
 
-/** Anna leads Ashfall, where three characters are on Sync; its Lager has a place for loot. */
+/** Anna leads Ashfall, where three characters are on Sync; its Lager has a place for loot. And Moonwell, still empty. */
 function service(): FakeSync {
   const fake = new FakeSync();
   fake.addPlayer('Anna', CODE);
   fake.addPlayer('Bram', 'amber-quill-stone-fern');
   fake.addPlayer('Cora', 'lumen-harbor-twig-salt');
   fake.addCampaign('Ashfall', 'Anna', ['Bram', 'Cora']);
+  fake.addCampaign('Moonwell', 'Anna', []);
   const plays = (player: number, id: string, name: string) => {
     const mine = fake.characters.get(player) ?? new Map();
     mine.set(id, { id, version: 1, deleted: false, meta: { name }, data: '', updated: 0, device: 0, lease: null });
@@ -262,6 +266,19 @@ async function campaigns(page: Page): Promise<void> {
   await page.getByRole('switch', { name: 'Fenn' }).click();
   await addMonster(page, 'Mill Shade');
 
+  // Its names are typed, so its first loot asks which campaign on Sync it is.
+  await addTreasure(page, { name: 'Fare', kind: 'coins', count: 4, from: 'Found afterwards' });
+  await press(page, 'Start the fight');
+  await press(dialog(page, 'Initiative'), 'Begin round 1');
+  await page.waitForURL(/#\/dm\/fight$/);
+  await press(page, 'To the Lager');
+  const which = dialog(page, 'Which campaign is this?');
+  await which.getByRole('radio', { name: /Moonwell/ }).check();
+  await press(which, 'To the Lager');
+  await page.getByText('✓ In Moonwell’s Lager').waitFor();
+  await press(page, 'End the fight');
+  await press(page, 'End it');
+
   await tab(page, 'Session');
   await page.getByLabel('Campaign', { exact: true }).selectOption('The Drowned Bell');
 }
@@ -348,6 +365,8 @@ async function fight(page: Page): Promise<void> {
   await page.waitForURL(/#\/dm\/fight$/);
   await press(page, 'Who plays whom');
   const cast = dialog(page, /Who plays whom/);
+  await cast.getByRole('combobox', { name: 'Wren, the Bold' }).selectOption('Bram');
+  await cast.getByRole('combobox', { name: 'Pip' }).selectOption('Nobody');
   await press(cast, 'Save');
 
   await next(page, 'The Bellkeeper');
@@ -382,7 +401,7 @@ async function fight(page: Page): Promise<void> {
 
   const loot = page.getByRole('region', { name: 'Loot pile' });
   await press(loot.getByRole('listitem').filter({ hasText: 'Potion of Healing' }), 'To the Lager');
-  await loot.getByText('✓ In the Lager').waitFor();
+  await loot.getByText('✓ In Ashfall’s Lager').waitFor();
   await press(loot.getByRole('listitem').filter({ hasText: 'Lantern of Low Tide' }), 'Hand out');
   const handOut = dialog(page, /Hand out Lantern of Low Tide/);
   await handOut.getByText('Its light shows what the water hides.').waitFor();
@@ -430,8 +449,8 @@ const stored = (page: Page): Promise<StoredBrowser> =>
   });
 
 /** Writes a sample, unless its format has one. */
-function keep(name: string, version: number, text: string): void {
-  const file = path.join(OUT, `${name}-${version}.json`);
+function keep(name: string, version: number, text: string, revision = 0): void {
+  const file = path.join(OUT, `${name}-${version}${revision ? `.${revision}` : ''}.json`);
   if (fs.existsSync(file)) console.log(`${file} is there already and stays as it is.`);
   else {
     fs.writeFileSync(file, text);
@@ -467,7 +486,7 @@ try {
   const kept = await stored(page);
   const main = kept.databases.find(({ name }) => name === 'mpmb-web-dm')!;
   keep('campaign-file', (JSON.parse(file) as { version: number }).version, file);
-  keep('browser', main.version, `${JSON.stringify(kept, null, 1)}\n`);
+  keep('browser', main.version, `${JSON.stringify(kept, null, 1)}\n`, REVISION);
 } finally {
   await browser.close();
   await server.close();

@@ -123,7 +123,9 @@ samples('browser').forEach(({ file, text }) => {
     const loot = page.getByRole('region', { name: 'Loot pile' }).getByRole('listitem');
     await expect(loot).toHaveText([/Lantern of Low Tide/, /70 Gold/, /Potion of Healing/, /River pearl/]);
     await expect(loot.nth(0)).toContainText('✓ Handed out');
-    await expect(loot.nth(2)).toContainText('✓ In the Lager');
+    // An older fight didn't keep whose Lager it was.
+    // "✓ In the Lager" and "✓ In Ashfall’s Lager" match, "To the Lager" doesn't. Try it: https://regex101.com/?regex=%E2%9C%93+In+%28the%7CAshfall%E2%80%99s%29+Lager&testString=%E2%9C%93+In+the+Lager
+    await expect(loot.nth(2)).toContainText(/✓ In (the|Ashfall’s) Lager/);
 
     await order.nth(1).click();
     const main = page.locator('.main');

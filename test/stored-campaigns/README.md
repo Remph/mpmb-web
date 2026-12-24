@@ -8,7 +8,8 @@ are what the tests open to prove it: `test/stored-campaigns.test.ts` (the stores
 - `campaign-file-<version>.json`: a campaign file, as "Save the campaign" downloads it. The number is the file's `version`.
 - `browser-<version>.json`: everything the game master's area keeps in a browser: its databases (campaigns, encounters,
   sessions, own monsters, a fight in its second round, pictures, add-on scripts) and its settings. The number is the
-  version of the database `mpmb-web-dm`.
+  version of the database `mpmb-web-dm`. `browser-4.1.json` is version 4 too, with fields that came without a new
+  version: the fight's campaign, whose Lager a loot row went to, and in the settings which campaign on Sync is which.
 
 Every field the app can store is filled in. All names and texts are made up, the monsters are from the SRD.
 
@@ -29,3 +30,6 @@ Every field the app can store is filled in. All names and texts are made up, the
 3. Run `node tools/make-dm-samples.ts` (about half a minute, needs the browser tests' Firefox). It writes the versions
    that aren't there yet and never touches one that is.
 4. Walk past the new things in the two tests.
+
+New fields the old code can live without need no new version (a tab still open with the old app would refuse a newer
+database). Then raise `REVISION` in the tool instead: the sample gets the version's next number after a dot.
