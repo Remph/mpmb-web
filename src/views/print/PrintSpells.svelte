@@ -4,7 +4,7 @@
   what a turn needs: its kind of action, range and duration.
 -->
 <script lang="ts">
-  import { fill } from '../../i18n.ts';
+  import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { CASTING_KINDS, castingTime, spellLevelName, spellRangeText } from '../../play/labels.ts';
   import { paperSpells, spellMarks } from '../../play/print.ts';
@@ -54,7 +54,7 @@
       spell.concentration ? t.printConcentration : '',
       spell.ritual ? t.printRitual : '',
       spell.mark.atWill && level > 0 ? t.spellAtWill.toLocaleLowerCase(t.locale) : '',
-      spell.mark.charges === null ? '' : fill(t.spellCharges, { count: spell.mark.charges }),
+      spell.mark.charges === null ? '' : counted(t.spellChargesOne, t.spellCharges, spell.mark.charges),
     ]
       .filter(Boolean)
       // The line breaks between two facts, never inside one ("7 charges").

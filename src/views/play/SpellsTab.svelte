@@ -6,7 +6,7 @@
 <script lang="ts">
   import { spellsHref } from '../../build/choose-link.ts';
   import { localMeasures } from '../../decimals.ts';
-  import { fill } from '../../i18n.ts';
+  import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
   import { spellLevelName, castingTime, spellRangeText } from '../../play/labels.ts';
@@ -228,7 +228,9 @@
 {#snippet tags(spell: Spell, level: number)}
   {#if spell.mark.always}<span class="tag">{t.spellAlways}</span>{/if}
   {#if spell.mark.atWill && level > 0}<span class="tag">{t.spellAtWill}</span>{/if}
-  {#if spell.mark.charges !== null}<span class="tag">{fill(t.spellCharges, { count: spell.mark.charges })}</span>{/if}
+  {#if spell.mark.charges !== null}<span class="tag">
+      {counted(t.spellChargesOne, t.spellCharges, spell.mark.charges)}
+    </span>{/if}
   {#if spell.concentration}<span class="tag plain">{t.spellConcentration}</span>{/if}
   {#if spell.ritual}<span class="tag plain">{t.spellRitual}</span>{/if}
 {/snippet}
