@@ -392,7 +392,8 @@ export interface LagerFile {
 
 /**
  * The ops that put a list file into the Lager, with new ids, or null when the file isn't one. Texts are cut to the
- * service's limits rather than refused: a long item text shouldn't stop the whole import.
+ * service's limits rather than refused: a long item text shouldn't stop the whole import. A list longer than a Lager can
+ * be is refused; one that takes several requests isn't (LagerStore.importList).
  */
 export function importOps(value: unknown, newId: () => string): Op[] | null {
   const file = value as LagerFile | null;
@@ -422,7 +423,33 @@ export function importOps(value: unknown, newId: () => string): Op[] | null {
   if (Number.isSafeInteger(file.copper))
     ops.push({ op: 'gold', to: clamp(file.copper as number, LAGER_LIMITS.copper) });
   if (typeof file.goldNote === 'string') ops.push({ op: 'goldNote', note: text(file.goldNote, LAGER_LIMITS.goldNote) });
-  return ops.length && ops.length <= LAGER_LIMITS.ops ? ops : null;
+  const items = ops.filter((op) => op.op === 'add').length;
+  const fits = file.groups.length <= LAGER_LIMITS.groups && items <= LAGER_LIMITS.items;
+  return ops.length && fits ? ops : null;
+}
+
+/**
+ * The most text one request of a long list carries: with letters that take three bytes each it still stays under what
+ * the service takes in one (12 MiB).
+ */
+const REQUEST_CHARS = 3_000_000;
+
+/** The ops in as many requests as they need, in their order: a group comes before what goes into it. */
+export function inRequests(ops: readonly Op[], maxOps: number = LAGER_LIMITS.ops, maxChars = REQUEST_CHARS): Op[][] {
+  const requests: Op[][] = [];
+  let chars = 0;
+  for (const op of ops) {
+    const more = JSON.stringify(op).length;
+    const last = requests.at(-1);
+    if (last && last.length < maxOps && chars + more <= maxChars) {
+      last.push(op);
+      chars += more;
+    } else {
+      requests.push([op]);
+      chars = more;
+    }
+  }
+  return requests;
 }
 
 /**
