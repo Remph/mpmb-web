@@ -10,6 +10,11 @@ export type TurnSent = 'sending' | 'sent' | 'offline' | 'refused';
 
 interface Wanted {
   campaign: number;
+  /**
+   * The turn's fight, by id; never sent. Two fights of the same party can begin with the same turn, and the end between
+   * them may have gone out from another tab: the second one's would count as there already.
+   */
+  fight: string | null;
   /** null: the fight ended. */
   turn: TurnSend | null;
 }
@@ -68,14 +73,14 @@ export class TurnStore {
     return this.feed.watch(this);
   }
 
-  /** The game master's fight after a turn; a turn the service already has isn't sent again. */
-  send(campaign: number, turn: TurnSend): Promise<void> {
-    return this.push({ campaign, turn });
+  /** The game master's fight (its id) after a turn; a turn of it the service already has isn't sent again. */
+  send(campaign: number, fight: string, turn: TurnSend): Promise<void> {
+    return this.push({ campaign, fight, turn });
   }
 
   /** The fight ended: the players' bars go away. */
   end(campaign: number): Promise<void> {
-    return this.push({ campaign, turn: null });
+    return this.push({ campaign, fight: null, turn: null });
   }
 
   /**

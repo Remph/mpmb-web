@@ -166,7 +166,8 @@
     );
     const store = turns;
     const campaign = turnCampaign;
-    void untrack(() => store.send(campaign, turn));
+    const { id } = fight;
+    void untrack(() => store.send(campaign, id, turn));
   });
   let casting = $state(false);
   /** Why the players don't see this turn though they should; null while all is well, or it is switched off. */
