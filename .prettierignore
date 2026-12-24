@@ -9,6 +9,7 @@ vendor/versions/*/
 src/engine/data/
 src/dm/data/
 test/characters/*.json
+test/stored-campaigns/*.json
 test/sheets/
 test-results
 playwright-report

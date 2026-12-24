@@ -6,3 +6,4 @@
 vendor/mpmb/** linguist-vendored
 src/engine/data/*.json linguist-generated
 test/characters/*.json linguist-generated
+test/stored-campaigns/*.json linguist-generated

@@ -1,6 +1,8 @@
 // The game master's add-on scripts in the browser's IndexedDB, in a database of their own ("mpmb-web-dm-scripts"), as
 // the monsters' pictures are (picture-store.ts): the one with the campaigns and the running fight doesn't change for
 // them.
+import { committed, done } from '../store/idb.ts';
+
 const DB_NAME = 'mpmb-web-dm-scripts';
 const SCRIPTS = 'scripts';
 
@@ -12,12 +14,6 @@ export interface DmScript {
   /** When it was added (ISO). */
   added: string;
 }
-
-const done = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    request.addEventListener('success', () => resolve(request.result));
-    request.addEventListener('error', () => reject(request.error ?? new Error('IndexedDB request failed')));
-  });
 
 export class ScriptStore {
   private constructor(private readonly db: IDBDatabase) {}
@@ -43,12 +39,6 @@ export class ScriptStore {
     const store = tx.objectStore(SCRIPTS);
     gone.forEach((id) => store.delete(id));
     put.forEach((script) => store.put(script));
-    return new Promise((resolve, reject) => {
-      const failed = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
-      tx.addEventListener('complete', () => resolve());
-      tx.addEventListener('error', failed);
-      tx.addEventListener('abort', failed);
-      tx.commit();
-    });
+    return committed(tx);
   }
 }

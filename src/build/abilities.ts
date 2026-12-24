@@ -14,8 +14,8 @@ const POINT_MAX = 15;
 /** From this score on, each point buy step costs two points. */
 const POINT_DOUBLE_FROM = 13;
 /** What a typed-in score may be (MPMB's own fields take anything; the rules know 1 to 30). */
-export const TYPED_MIN = 1;
-export const TYPED_MAX = 30;
+const TYPED_MIN = 1;
+const TYPED_MAX = 30;
 
 export type Method = 'array' | 'points' | 'typed';
 

@@ -269,11 +269,11 @@ const STYLE = `
     --backdrop: linear-gradient(180deg, #eadcf7, rgb(247 240 245 / 0) 26rem) #f7f0f5;
     --bar: linear-gradient(100deg, #48309a, #7448ad 55%, #8c4a8e); --on-bar: #fff3cf; --on-bar-muted: #ece0fa;
     --ink: #2a1a40; --ink-muted: #625579; --paper: #f7f0f5; --surface: #fffbf6; --line: #e7dae6; --field: #fbf5f6;
-    --accent: #5b3fa6; --accent-soft: #eee5f9; --on-accent: #fff; --hover: #f6ecf1; --danger: #b3261e;
+    --accent: #5b3fa6; --accent-soft: #eee5f9; --on-accent: #ffffff; --hover: #f6ecf1; --danger: #b3261e;
     --gp: #8a5f00;
     --shadow: 0 0 0 1px rgb(42 26 64 / 7%), 0 1px 2px -1px rgb(42 26 64 / 10%), 0 3px 8px rgb(42 26 64 / 5%); }
   @media (prefers-color-scheme: dark) { :root {
-    --backdrop: radial-gradient(70rem 24rem at 50% 100%, rgb(255 138 61 / 9%), transparent),
+    --backdrop: radial-gradient(70rem 24rem at 50% 100%, rgb(255 138 61 / 0.09), transparent),
       linear-gradient(180deg, #080517, rgb(14 9 32 / 0) 26rem) #0e0920;
     --bar: linear-gradient(100deg, #0b0720, #1f1444); --on-bar: #fff3cf; --on-bar-muted: #c9bce6;
     --ink: #f3ead6; --ink-muted: #b5a8cf; --paper: #0e0920; --surface: #1a1233; --line: #33285a; --field: #140d29;

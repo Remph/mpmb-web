@@ -1,7 +1,7 @@
 // The words of a turn in MPMB's rules text ("As a Bonus Action, I can …"), found so the print sheet can give each the
 // colour of its kind: what a feature costs is seen without reading it. MPMB's texts are English in every language.
 
-export type ActionKind = 'action' | 'bonus' | 'reaction';
+type ActionKind = 'action' | 'bonus' | 'reaction';
 
 /** A piece of the text, and the kind of action it names (null for everything between). */
 export interface ActionPiece {

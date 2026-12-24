@@ -84,6 +84,9 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
   repo's `docs/upstream.md`.
 - TypeScript strict. Tests with the code, especially for pure logic and for anything that must match
   Acrobat's behaviour (reference characters).
+- A new format of what the DM view stores (its database, the campaign file) adds its own samples to
+  `test/stored-campaigns/` (how: the README there). The old ones stay and are never edited: people's campaigns look
+  like them.
 - Laptops and touch first: touch targets of at least 44 px, nothing hover-only, no stray scroll bars
   from 1024 to 2560 px wide, one clear main action per place. The iPad (768 to 1180 px) must work.
 - Text boxes and selects have at least 16 px text (`1rem`), MPMB's dialogs too: phones zoom in on smaller

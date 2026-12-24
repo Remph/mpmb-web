@@ -17,7 +17,7 @@ export interface Uses {
 }
 
 /** A spell in a list: its name as written, and its own uses (null: the line's uses are shared, or it is no name). */
-export interface ListedSpell {
+interface ListedSpell {
   text: string;
   uses: Uses | null;
 }

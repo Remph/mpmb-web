@@ -6,7 +6,7 @@ import { partyMembers, partyNames, type DmCampaign, type PartyMember } from './c
 import { castFrom } from './file.ts';
 import type { Campaign, CastMember } from '../sync/api.ts';
 
-export const SYNC_PARTY_KEY = 'mpmb-web.dm-sync-party';
+const SYNC_PARTY_KEY = 'mpmb-web.dm-sync-party';
 
 type Casts = Record<string, CastMember[]>;
 

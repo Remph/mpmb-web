@@ -58,7 +58,7 @@ async function campaignRows(db: Queries, playerId: number): Promise<CampaignRow[
 }
 
 /** Where this device's player plays or leads, with who else is in each. */
-export async function campaigns({ db }: Context, device: Device): Promise<{ campaigns: CampaignInfo[] }> {
+async function campaigns({ db }: Context, device: Device): Promise<{ campaigns: CampaignInfo[] }> {
   const rows = await campaignRows(db, device.playerId);
   const members = rows.length
     ? await db.rows<{ campaign_id: number; name: string }>(
