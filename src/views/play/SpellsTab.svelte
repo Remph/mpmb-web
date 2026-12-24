@@ -209,7 +209,7 @@
 </script>
 
 {#snippet mark(spell: Spell)}
-  {@const cls = spell.mark.always ? 'always' : spell.mark.prepared ? 'prep' : 'no'}
+  {const cls = $derived(spell.mark.always ? 'always' : spell.mark.prepared ? 'prep' : 'no')}
   {#if spell.mark.prepared !== null && !spell.mark.always}
     <button
       type="button"
@@ -236,11 +236,11 @@
 {/snippet}
 
 {#snippet rolls(entry: Entry)}
-  {@const r = rollsOf(entry)}
+  {const r = $derived(rollsOf(entry))}
   {#if r.attack !== null || r.damage}
     <span class="rolls">
       {#if r.attack !== null}
-        {@const bonus = r.attack}
+        {const bonus = $derived(r.attack)}
         <RollBadge
           label={fill(t.diceRollLabel, {
             title: fill(t.spellAttackOf, { name: entry.spell.fullName }),
@@ -251,7 +251,7 @@
         />
       {/if}
       {#if r.damage}
-        {@const damage = r.damage}
+        {const damage = $derived(r.damage)}
         <RollBadge
           label={fill(t.diceRollLabel, {
             title: fill(t.diceDamageTitle, { name: entry.spell.fullName }),
@@ -326,7 +326,7 @@
     <div class="level">
       <h2 id={`spell-level-${block.level}`}>{levelName(block.level)}</h2>
       {#if block.slots}
-        {@const s = block.slots}
+        {const s = $derived(block.slots)}
         <span class="slots">
           <Dots
             total={Math.min(s.total, s.boxes.length)}
@@ -342,7 +342,7 @@
     </div>
     <ul>
       {#each block.entries as entry (`${entry.spell.page}${entry.spell.row}`)}
-        {@const spell = entry.spell}
+        {const spell = $derived(entry.spell)}
         <li class:off={spell.mark.prepared === false}>
           {@render mark(spell)}
           <button type="button" class="boxed spell" aria-haspopup="dialog" onclick={() => (details = entry)}>
@@ -365,7 +365,7 @@
       {/each}
     </ul>
     {#if block.addRow}
-      {@const addRow = block.addRow}
+      {const addRow = $derived(block.addRow)}
       <button
         type="button"
         class="add-row plus"
@@ -401,7 +401,7 @@
 
 {#snippet rowActions()}
   {#if shown}
-    {@const spell = shown}
+    {const spell = $derived(shown)}
     <button
       type="button"
       aria-haspopup="menu"

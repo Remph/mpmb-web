@@ -55,7 +55,7 @@
         {#if f.used === 0}
           <span class="muted">{t.dawnFull}</span>
         {:else if f.dice}
-          {@const dice = f.dice}
+          {const dice = $derived(f.dice)}
           <span class="roll">
             <Stepper
               text={`+${regained[f.row] ?? 0}`}

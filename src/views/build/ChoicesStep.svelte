@@ -185,7 +185,7 @@
         {#if section.heading}<p class="heading">{section.heading}</p>{/if}
         <ul>
           {#each section.options as option, o (option.value)}
-            {@const open = opened.includes(openKey(selected, option))}
+            {const open = $derived(opened.includes(openKey(selected, option)))}
             <li>
               <button
                 type="button"

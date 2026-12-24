@@ -181,7 +181,7 @@
       {#if group.location}<h3>{group.location}</h3>{/if}
       <ul>
         {#each group.items as item (item.nameField)}
-          {@const potion = potionOf(item.name)}
+          {const potion = $derived(potionOf(item.name))}
           <li class="row item">
             <textarea
               class="name"
@@ -225,7 +225,7 @@
                 {disabled}
                 onclick={() => (detailsOf = item.nameField)}
               >
-                {#if item.weight}{@const weight = localNumber(item.weight, t.locale)}{item.amount !== null
+                {#if item.weight}{const weight = $derived(localNumber(item.weight, t.locale))}{item.amount !== null
                     ? fill(t.weightEach, { weight })
                     : weight}{:else}<span class="none">{t.itemNoWeight}</span>{/if}
               </button>

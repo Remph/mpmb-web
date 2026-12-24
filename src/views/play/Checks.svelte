@@ -97,7 +97,7 @@
     </thead>
     <tbody>
       {#each abilities as a (a.key)}
-        {@const e = edgeOf(a)}
+        {const e = $derived(edgeOf(a))}
         <tr>
           <th scope="row">{t[`ability${a.key}`]}</th>
           <td class="score">{a.score}</td>
@@ -136,7 +136,7 @@
   </div>
   <ul class="skills">
     {#each skills as s (s.key)}
-      {@const e = edgeOf(s)}
+      {const e = $derived(edgeOf(s))}
       <li>
         <button
           type="button"

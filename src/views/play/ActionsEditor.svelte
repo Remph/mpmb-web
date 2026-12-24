@@ -83,7 +83,7 @@
       {#if !rows.length}<p class="none">{t.actionEditNone}</p>{/if}
       <ul>
         {#each rows as row (row.field)}
-          {@const isHid = hiddenRow(kind, row)}
+          {const isHid = $derived(hiddenRow(kind, row))}
           <li class="row" data-field={row.field}>
             {#if row.from.length}
               <span class="name" class:hid={isHid}>{row.text}</span>
@@ -126,7 +126,7 @@
         {/each}
       </ul>
       {#if empty}
-        {@const field = empty}
+        {const field = $derived(empty)}
         <button type="button" class="own plus flush" {disabled} onclick={() => void addOwn(field)}>
           {OWN_LABEL[kind]}
         </button>

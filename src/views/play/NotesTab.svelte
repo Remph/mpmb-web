@@ -107,8 +107,8 @@
 
 <div use:tabPage={{ tab: on }}>
   {#if page}
-    {@const i = pages.indexOf(page)}
-    {@const f = notesFields(page.prefix)}
+    {const i = $derived(pages.indexOf(page))}
+    {const f = $derived(notesFields(page.prefix))}
     <section class="panel" aria-labelledby="page-title">
       <header>
         <h2 id="page-title">{titleOf(page, i)}</h2>

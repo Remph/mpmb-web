@@ -121,7 +121,7 @@
   </header>
   <div class="skills">
     {#each saves as save (save.key)}
-      {@const line = saveLine(save)}
+      {const line = $derived(saveLine(save))}
       <button
         type="button"
         class="skill"
@@ -155,8 +155,8 @@
   {#if sources.length}
     <ul class="sources">
       {#each sources as source, i (i)}
-        {@const choice = choices.filter((c) => c.source === source.source)[0]}
-        {@const text = skillText(source, t)}
+        {const choice = $derived(choices.filter((c) => c.source === source.source)[0])}
+        {const text = $derived(skillText(source, t))}
         <li>
           <b>{source.source}</b>
           <span class="text" lang={text.text === source.text ? 'en' : undefined}>
@@ -175,7 +175,7 @@
   <p class="at-once">{t.buildTicksAtOnce}</p>
   <div class="skills">
     {#each SKILLS as [key] (key)}
-      {@const line = skillLine(key)}
+      {const line = $derived(skillLine(key))}
       <button
         type="button"
         class="skill"

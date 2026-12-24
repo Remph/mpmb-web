@@ -40,7 +40,7 @@
               <span class="prof" class:no={!a.saveProficient} title={a.saveProficient ? t.proficient : undefined}
               ></span>{a.save}
             {:else}
-              {@const title = fill(t.saveTitle, { ability: t[`ability${a.key}`] })}
+              {const title = $derived(fill(t.saveTitle, { ability: t[`ability${a.key}`] }))}
               <button
                 type="button"
                 class="boxed roll"
@@ -62,7 +62,7 @@
   <h2 id="companion-skills-title">{t.skills}</h2>
   <ul class="skills">
     {#each companion.skills as s (s.key)}
-      {@const name = t[`skill${s.key}`]}
+      {const name = $derived(t[`skill${s.key}`])}
       <li>
         <button
           type="button"

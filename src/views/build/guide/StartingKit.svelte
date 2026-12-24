@@ -39,7 +39,7 @@
     <h2 id="kits-title">{t.kitsTitle}</h2>
     <p class="line">{t.kitsLine}</p>
     {#if kits.classKits}
-      {@const classKits = kits.classKits}
+      {const classKits = $derived(kits.classKits)}
       <div class="group" role="group" aria-labelledby="kits-class">
         <b id="kits-class" lang="en">{classKits.name}</b>
         <div class="options">
@@ -60,7 +60,7 @@
       </div>
     {/if}
     {#if kits.backgroundKit}
-      {@const background = kits.backgroundKit}
+      {const background = $derived(kits.backgroundKit)}
       <div class="group" role="group" aria-labelledby="kits-background">
         <b id="kits-background" lang="en">{background.name}</b>
         <div class="options">

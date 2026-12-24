@@ -150,7 +150,7 @@
 
 {#if !hidden && element !== skip}
   {#if type === 'view' || type === 'cluster'}
-    {@const children = element.elements ?? []}
+    {const children = $derived(element.elements ?? [])}
     {#if type === 'cluster'}
       <fieldset class="group {self}" class:row class:top class:centered class:fill style={size}>
         {#if label}<legend class:bold>{label}</legend>{/if}
@@ -223,7 +223,7 @@
       {CLOSING_IDS.includes(id) && label ? closerLabel(String(element.name), t) : label || id}
     </button>
   {:else if type === 'popup' || type === 'list_box'}
-    {@const entries = listEntries(state[id])}
+    {const entries = $derived(listEntries(state[id]))}
     <select
       class:fill
       style={size}
@@ -239,7 +239,7 @@
       {/each}
     </select>
   {:else if type === 'hier_list_box'}
-    {@const entries = listEntries(state[id])}
+    {const entries = $derived(listEntries(state[id]))}
     {#snippet tree(list: ListEntry[], at: string[])}
       <ul role={at.length ? 'group' : 'tree'}>
         {#each list as entry (entry.label)}

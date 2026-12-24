@@ -228,11 +228,11 @@
           {#if row.sent}
             <span class="sent">{inLager(row.lager)}</span>
           {:else if offerOf(row, offers)}
-            {@const offer = offerOf(row, offers)}
+            {const offer = $derived(offerOf(row, offers))}
             {#if offer}
               <span class="sent">{handedText(offer)}</span>
               {#if offer !== 'gone' && offers}
-                {@const store = offers}
+                {const store = $derived(offers)}
                 <button type="button" class="flush" onclick={() => (store.opened = offer.id)}>
                   {d.handOutAnswers}
                 </button>
@@ -274,7 +274,7 @@
 </section>
 
 {#if handing && offers && campaigns}
-  {@const row = handing}
+  {const row = $derived(handing)}
   <HandOutWindow
     {row}
     key={`${row.fight}:${row.id}`}

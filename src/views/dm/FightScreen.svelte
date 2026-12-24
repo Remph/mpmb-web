@@ -331,7 +331,7 @@
 
 <!-- An NPC's own picture, else its monster's; the icon speaks of the monster, not of the name it goes by here. -->
 {#snippet picture(c: Combatant)}
-  {@const monster = c.monsterId ? find(c.monsterId) : undefined}
+  {const monster = $derived(c.monsterId ? find(c.monsterId) : undefined)}
   <Picture
     picture={c.picture ?? monsterPictures.of(c.monsterId)}
     icon={monsterIcon(monster?.name ?? c.name, monster?.kind ?? '')}
@@ -389,7 +389,7 @@
       <section class="panel line-up" aria-label={d.order}>
         <ol class="order">
           {#each fight.order as c, i (c.key)}
-            {@const down = isDown(c)}
+            {const down = $derived(isDown(c))}
             {@render terrainLines(i)}
             <li
               class="place"
@@ -485,8 +485,8 @@
           {/if}
         </div>
         {#if shown.kind !== 'player' && shown.monsterId && find(shown.monsterId)}
-          {@const monster = find(shown.monsterId)!}
-          {@const phase = phaseAt(monster, shown)}
+          {const monster = $derived(find(shown.monsterId)!)}
+          {const phase = $derived(phaseAt(monster, shown))}
           <StatBlock
             monster={{ ...blockAt(monster, phase), name: shown.name }}
             before={phase === -1 ? null : blockAt(monster, phase - 1)}
@@ -573,7 +573,7 @@
               dice={dmSettings.current.dice}
             >
               {#snippet face()}
-                {@const kind = find(monster.id) ?? monster}
+                {const kind = $derived(find(monster.id) ?? monster)}
                 <Picture picture={monsterPictures.of(kind.id)} icon={monsterIcon(kind.name, kind.kind)} />
               {/snippet}
             </StatBlock>

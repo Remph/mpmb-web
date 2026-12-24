@@ -150,7 +150,7 @@
 {/snippet}
 
 {#snippet more(effect: Effect)}
-  {@const count = moreChanges(effect)}
+  {const count = $derived(moreChanges(effect))}
   <details class="fold">
     <summary>{count ? fill(t.effectMoreSet, { count: String(count) }) : t.effectMore}</summary>
     <div class="more">
@@ -194,8 +194,8 @@
       </div>
     </details>
     {#each list as effect, i (effect.id)}
-      {@const on = effectOn(effect)}
-      {@const rows = weaponRows(fields, effect.weaponAbility)}
+      {const on = $derived(effectOn(effect))}
+      {const rows = $derived(weaponRows(fields, effect.weaponAbility))}
       <fieldset class="effect" disabled={on}>
         <legend class="sr">{effect.name || t.addEffect}</legend>
         <label class="name">

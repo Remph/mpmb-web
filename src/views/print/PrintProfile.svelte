@@ -88,7 +88,7 @@
   {#if people.length || pictures.symbol}
     <div class="people" class:alone={people.length < 2} class:marked={pictures.symbol}>
       {#each people as group (group.label)}
-        {@const names = listedNames(group.value)}
+        {const names = $derived(listedNames(group.value))}
         <div>
           <h2>{group.label}</h2>
           {#if names}

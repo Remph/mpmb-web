@@ -200,10 +200,10 @@
   <!-- No aria-live here: a screen reader would read the whole block again on every pick and every switch. -->
   <section class="panel block-panel" bind:this={blockPanel}>
     {#if current}
-      {@const phases = current.phases ?? []}
-      {@const at = looked.id === current.id && looked.at <= phases.length ? looked.at : 0}
+      {const phases = $derived(current.phases ?? [])}
+      {const at = $derived(looked.id === current.id && looked.at <= phases.length ? looked.at : 0)}
       {#if phases.length}
-        {@const id = current.id}
+        {const id = $derived(current.id)}
         <div class="phases">
           <PhaseTabs
             count={phases.length + 1}
@@ -247,7 +247,7 @@
         {/if}
       </div>
       {#if deleting === current.id}
-        {@const id = current.id}
+        {const id = $derived(current.id)}
         <div class="confirm" role="alertdialog" aria-labelledby="delete-ask">
           <p id="delete-ask">{[fill(d.deleteAsk, { name: current.name }), ...goesWith(id)].join(' ')}</p>
           <div class="answers">
@@ -257,7 +257,7 @@
         </div>
       {/if}
       {#if picturing === current.id}
-        {@const id = current.id}
+        {const id = $derived(current.id)}
         <PictureWindow
           name={current.name}
           picture={monsterPictures.of(id)}

@@ -221,12 +221,12 @@
 
 <!-- What it is: its drawing beside the text, its rarity in the rarity's colour, and who can use it. -->
 {#snippet item(offer: Offer)}
-  {@const found = noteOf(offer) ? null : lookup(offer)}
-  {@const rarity = rarityOf(offer)}
-  {@const said = found ? /attunement/i.test(found.prerequisite) : false}
-  {@const needs = found
-    ? [found.attunement && !said ? t.needsAttunement : '', found.prerequisite].filter(Boolean).join(' · ')
-    : ''}
+  {const found = $derived(noteOf(offer) ? null : lookup(offer))}
+  {const rarity = $derived(rarityOf(offer))}
+  {const said = $derived(found ? /attunement/i.test(found.prerequisite) : false)}
+  {const needs = $derived(
+    found ? [found.attunement && !said ? t.needsAttunement : '', found.prerequisite].filter(Boolean).join(' · ') : '',
+  )}
   <div class="picture" class:small={rolledOff(offer)}><ItemPicture name={offer.name} /></div>
   {#if rarity || needs}
     <p class="item">
@@ -237,8 +237,8 @@
 {/snippet}
 
 {#snippet lookedUp(offer: Offer)}
-  {@const found = lookup(offer)}
-  {@const note = noteOf(offer)}
+  {const found = $derived(lookup(offer))}
+  {const note = $derived(noteOf(offer))}
   {#if note}
     <RulesText text={note} label={t.offerRules} />
   {:else if nowhereToLook(offer)}
@@ -257,7 +257,7 @@
 <!-- In a roll-off a die for everyone in it, and a line for those who aren't; before it, who wants the item. -->
 {#snippet replies(offer: Offer)}
   {#if rolledOff(offer)}
-    {@const others = offer.replies.filter((reply) => !inRollOff(reply))}
+    {const others = $derived(offer.replies.filter((reply) => !inRollOff(reply)))}
     <ul class="dice" class:many={offer.replies.length - others.length > 3}>
       {#each ownFirst(offer.replies.filter(inRollOff)) as reply (reply.player)}
         <li>
@@ -296,7 +296,7 @@
 {/snippet}
 
 {#if shown?.kind === 'answer'}
-  {@const offer = shown.offer}
+  {const offer = $derived(shown.offer)}
   <Modal
     title={offer.name}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
@@ -319,7 +319,7 @@
     {/snippet}
   </Modal>
 {:else if shown?.kind === 'roll'}
-  {@const offer = shown.offer}
+  {const offer = $derived(shown.offer)}
   <Modal
     title={fill(t.offerRollTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
@@ -334,15 +334,15 @@
     <p class="hint">{t.offerRollHint}</p>
     {@render failed()}
     {#snippet actions()}
-      {@const rolled = replyOf(offer, player ?? '')?.roll !== null}
+      {const rolled = $derived(replyOf(offer, player ?? '')?.roll !== null)}
       <button type="button" class="primary" disabled={offers.busy || rolled} onclick={() => void offers.roll(offer.id)}>
         {rolled ? t.offerRolled : t.offerRoll}
       </button>
     {/snippet}
   </Modal>
 {:else if shown?.kind === 'won' && wonOffer}
-  {@const offer = wonOffer}
-  {@const name = pendingName ?? (into?.name || t.unnamed)}
+  {const offer = $derived(wonOffer)}
+  {const name = $derived(pendingName ?? (into?.name || t.unnamed))}
   <Modal
     title={fill(t.offerWonTitle, { item: offer.name })}
     eyebrow={fill(t.offerBy, { gm: gmOf(offer) })}
@@ -406,9 +406,9 @@
     {/snippet}
   </Modal>
 {:else if shown?.kind === 'decide'}
-  {@const offer = shown.offer}
-  {@const wants = wanting(offer)}
-  {@const deciding = ['open', 'contested', 'rolling'].includes(offer.state)}
+  {const offer = $derived(shown.offer)}
+  {const wants = $derived(wanting(offer))}
+  {const deciding = $derived(['open', 'contested', 'rolling'].includes(offer.state))}
   <Modal
     title={offer.name}
     eyebrow={t.offerAnswers}
@@ -487,7 +487,7 @@
     {/snippet}
   </Modal>
 {:else if shown?.kind === 'result'}
-  {@const offer = shown.offer}
+  {const offer = $derived(shown.offer)}
   <Modal
     title={t.offerResultTitle}
     eyebrow={offer.name}

@@ -137,7 +137,7 @@
     {t}
   />
 {:else if open?.kind === 'collect' && shownAmmo}
-  {@const a = shownAmmo}
+  {const a = $derived(shownAmmo)}
   <Modal title={fill(t.ammoCollectTitle, { name: a.name })} onescape={() => (open = null)} closeLabel={t.close}>
     <p class="hint">{fill(t.ammoCollectText, { count: a.used })}</p>
     <div class="choices">

@@ -85,7 +85,7 @@
       <h3>{group.title}</h3>
       <div class="beasts">
         {#each group.beasts as beast (beast.name)}
-          {@const ticked = isKnown(beast)}
+          {const ticked = $derived(isKnown(beast))}
           <button
             type="button"
             class="beast"

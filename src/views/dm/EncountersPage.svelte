@@ -70,7 +70,7 @@
     {/if}
     <ul class="list">
       {#each shown as encounter (encounter.id)}
-        {@const total = encounter.monsters.reduce((sum, m) => sum + m.count, 0)}
+        {const total = $derived(encounter.monsters.reduce((sum, m) => sum + m.count, 0))}
         <li>
           <a
             href={dmHref({ place: 'encounters', id: encounter.id })}

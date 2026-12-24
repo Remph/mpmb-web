@@ -140,7 +140,7 @@
       <h3 id="icons-{group}">{d[`icons_${group}`]}</h3>
       <div class="grid">
         {#each icons as icon (icon.key)}
-          {@const label = iconName(icon.key, lang)}
+          {const label = $derived(iconName(icon.key, lang))}
           <button
             type="button"
             aria-pressed={icon.key === pressed}

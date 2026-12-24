@@ -125,11 +125,11 @@
   {:else}
     {#if shownTemplates.length === 0}<p class="muted">{t.companionNone}</p>{/if}
     {#each shownTemplates as tpl (tpl.key)}
-      {@const open = expanded[tpl.key] || tpl.creatures.length <= FIRST_SHOWN + 1}
+      {const open = $derived(expanded[tpl.key] || tpl.creatures.length <= FIRST_SHOWN + 1)}
       <fieldset>
         <legend>{tpl.menuName}</legend>
         {#each open ? tpl.creatures : tpl.creatures.slice(0, FIRST_SHOWN) as c (idOf(tpl, c))}
-          {@const id = idOf(tpl, c)}
+          {const id = $derived(idOf(tpl, c))}
           <label class="option-row opt" {@attach revealIf(id)}>
             <input
               type="radio"

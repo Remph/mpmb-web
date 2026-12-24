@@ -69,7 +69,7 @@
 
 <!-- A line of an ability's text; its uses are read from it as written, whatever the units shown. -->
 {#snippet words(group: Group, entry: Entry, written: string)}
-  {@const list = uses ? listUses(group, entry, written) : null}
+  {const list = $derived(uses ? listUses(group, entry, written) : null)}
   {#if list}
     <span class="spells">
       <span><MarkedText text={list.lead} {dice} /></span>
@@ -118,9 +118,9 @@
     <p class="saveslabel"><b>{d.saves}</b> <span>{d.savesHint}</span></p>
     <ul>
       {#each ABILITIES as ability, i (ability)}
-        {@const save = saveOf(monster, i)}
-        {@const check = abilityMod(monster, i)}
-        {@const proficient = monster.saves[i] !== null && monster.saves[i] !== undefined}
+        {const save = $derived(saveOf(monster, i))}
+        {const check = $derived(abilityMod(monster, i))}
+        {const proficient = $derived(monster.saves[i] !== null && monster.saves[i] !== undefined)}
         <li
           class:prof={proficient}
           aria-label={fill(proficient ? d.savesLabelProficient : d.savesLabel, {
@@ -148,7 +148,7 @@
   {#if monster.groups.length}
     <div class="boxes">
       {#each monster.groups as group, g (g)}
-        {@const legendary = uses ? legendaryUses(group, d.legendary) : null}
+        {const legendary = $derived(uses ? legendaryUses(group, d.legendary) : null)}
         <section class="box {group.kind}">
           <div class="title">
             <h3>
@@ -160,9 +160,9 @@
             {#if legendary}{@render dots(legendary)}{/if}
           </div>
           {#each group.entries as entry, e (e)}
-            {@const [first, ...more] = textLines(entry.text)}
-            {@const change = before ? changeOf(before, group, entry) : null}
-            {@const limited = uses ? usesOf(group, entry) : null}
+            {const [first, ...more] = $derived(textLines(entry.text))}
+            {const change = $derived(before ? changeOf(before, group, entry) : null)}
+            {const limited = $derived(uses ? usesOf(group, entry) : null)}
             <div class="entry" class:limited lang={textLang}>
               {#if limited}<span class="count">{@render dots(limited)}</span>{/if}
               <p>

@@ -364,7 +364,7 @@
       {#if encounter.npcs.length}
         <ul class="rows npcs" bind:this={npcList}>
           {#each encounter.npcs as npc (npc.id)}
-            {@const monster = find(npc.monsterId)}
+            {const monster = $derived(find(npc.monsterId))}
             <li>
               <PictureButton
                 name={npc.name}

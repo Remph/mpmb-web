@@ -282,7 +282,7 @@
         </span>
         <span class="hit">
           {#if isAttackRoll(attack.toHit)}
-            {@const mark = markOf(attack)}
+            {const mark = $derived(markOf(attack))}
             <button
               type="button"
               class="boxed badge"
@@ -300,7 +300,7 @@
             <span class="badge">{attack.toHit}</span>
           {/if}
           {#if attack.damage}
-            {@const damage = damageOf(attack)}
+            {const damage = $derived(damageOf(attack))}
             {#if damage}
               <button
                 type="button"
@@ -378,7 +378,7 @@
       <span class="muted">{anyFeatureRule ? t.featuresTapToRead : t.tapToUse}</span>
     </div>
     {#each features as feature (feature.row)}
-      {@const rule = featureRules.get(feature.row)}
+      {const rule = $derived(featureRules.get(feature.row))}
       <div class="uses">
         {#if rule}
           <button
@@ -475,8 +475,8 @@
       />
     {:else}
       {#each groups as group (group.kind)}
-        {@const shown = group.items.findIndex((_, i) => ruleOpen === ruleKey(group, i))}
-        {@const rule = shown >= 0 ? group.items[shown]?.rule : null}
+        {const shown = $derived(group.items.findIndex((_, i) => ruleOpen === ruleKey(group, i)))}
+        {const rule = $derived(shown >= 0 ? group.items[shown]?.rule : null)}
         <div class="group {group.kind}">
           <span class="kind">{group.label}</span>
           <div class="chips">

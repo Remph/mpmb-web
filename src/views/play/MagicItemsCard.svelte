@@ -86,14 +86,14 @@
         {/if}
       {/each}
       {#if openItem}
-        {@const kind = kindOf(openItem)}
+        {const kind = $derived(kindOf(openItem))}
         <div class="text" id="magic-text">
           <b>{openItem.name}</b>
           {#if kind}<p class="kind">{kind}</p>{/if}
           {#if openItem.description}<p>{openItem.description}</p>{/if}
           {#if openPotion}
-            {@const itemPotion = openPotion}
-            {@const name = openItem.name}
+            {const itemPotion = $derived(openPotion)}
+            {const name = $derived(openItem.name)}
             <DrinkButton {name} {disabled} onclick={(from) => ondrink(name, itemPotion, from)} {t} />
           {/if}
           <!-- MPMB's own attunement box: ticking it applies the item's features, unticking removes them.

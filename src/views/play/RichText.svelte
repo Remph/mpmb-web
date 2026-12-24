@@ -57,7 +57,9 @@
             {choose.label}
           </a>{:else if run.role === 'name'}<b class="name">
             {@render words(paper ? run.text.replace(/^◆\s*/, '') : run.text)}
-          </b>{:else if run.role === 'usage'}{@const uses = paper ? null : usageCount(run.text)}<span class="usage">
+          </b>{:else if run.role === 'usage'}{const uses = $derived(paper ? null : usageCount(run.text))}<span
+            class="usage"
+          >
             {#if uses}{@render words(uses.before)}<span class="sr">{uses.count}×</span><span
                 class="dots"
                 aria-hidden="true"

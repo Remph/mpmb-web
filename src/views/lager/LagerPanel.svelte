@@ -313,7 +313,7 @@
 </Modal>
 
 {#if byId(typing)}
-  {@const item = byId(typing) as LagerItem}
+  {const item = $derived(byId(typing) as LagerItem)}
   <NumberPad
     title={fill(t.lagerCountTitle, { name: item.name })}
     hint={fill(several ? t.lagerCountHintSeveral : t.lagerCountHint, { count: item.count })}

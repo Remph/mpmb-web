@@ -529,7 +529,7 @@
 {#snippet stepList()}
   <ol class="stations">
     {#each BUILD_STEPS as key (key)}
-      {@const state = waiting(key) ? 'open' : notChosen(summaries[key]) ? 'full' : 'empty'}
+      {const state = $derived(waiting(key) ? 'open' : notChosen(summaries[key]) ? 'full' : 'empty')}
       {@render station(stepTitles[key], summaries[key], state, step === key, () => go(key))}
     {/each}
   </ol>
@@ -538,7 +538,7 @@
 {#snippet guideList()}
   <ol class="stations" aria-label={t.guideSteps}>
     {#each gSteps as key (key)}
-      {@const state = waiting(key) ? 'open' : key !== 'ready' && isDone(key) ? 'full' : 'empty'}
+      {const state = $derived(waiting(key) ? 'open' : key !== 'ready' && isDone(key) ? 'full' : 'empty')}
       {@render station(guideTitles[key], guideSummaries[key], state, gStep === key, () => void goGuide(key))}
     {/each}
   </ol>
@@ -614,7 +614,7 @@
 
   <div class="main">
     {#if guided && info && gStep !== 'ready'}
-      {@const card = cards[gStep]}
+      {const card = $derived(cards[gStep])}
       <GuideCard
         eyebrow={fill(t.guideStepOf, { n: String(gIndex + 1), total: String(gSteps.length) })}
         title={card.title}

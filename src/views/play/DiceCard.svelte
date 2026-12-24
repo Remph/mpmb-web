@@ -149,7 +149,7 @@
         <span class="dice">
           {#if shown.kind === 'd20'}
             {#each shown.roll.rolls as die, i (i)}
-              {@const kept = i === shown.roll.keptIndex}
+              {const kept = $derived(i === shown.roll.keptIndex)}
               <span
                 class="die"
                 class:drop={!kept}
@@ -197,7 +197,7 @@
         </button>
       </span>
     {:else if shown.kind === 'heal'}
-      {@const heal = shown}
+      {const heal = $derived(shown)}
       <!-- Drinking already healed: Undo is the way back from a mis-tap, nothing rolls again. It goes once the hit
            points or the count changed otherwise (damage, a second drink): writing the old values back would undo
            that too. -->
