@@ -1,6 +1,7 @@
 // Opening and leaving one character, and who may change it: this tab or another (store/tab-lock.ts), this device or
 // another of the player's (the lease, sync/sync.svelte.ts).
 import { SHEET_ID } from '../engine/sheet-id.ts';
+import { homebrew } from '../homebrew/switches.svelte.ts';
 import { savesSpells } from '../play/spells.ts';
 import { loadSheetPack } from '../sheet-versions.ts';
 import { fill } from '../i18n.ts';
@@ -204,6 +205,8 @@ export abstract class SessionOpen extends SessionPoints {
       status: 'opening',
       images: { ...stored.data.images },
     };
+    // In a campaign this device hasn't heard of yet: its house rules need its name on a tab.
+    if (homebrew.outdated && this.sync.auto) void this.campaigns.refresh();
     // This opening, not a later one of the same character (read back: Svelte's state wraps the object).
     const shown = this.current;
     try {

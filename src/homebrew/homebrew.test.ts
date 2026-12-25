@@ -3,7 +3,7 @@ import { languages } from '../i18n.ts';
 import { ui } from '../texts/both.ts';
 import { ruleTexts } from './house-rule.ts';
 import { HOUSE_RULES } from './rules.ts';
-import { parseSwitches } from './switches.svelte.ts';
+import { parseSwitches } from './per-campaign.ts';
 
 /** The {names} a text has filled in. */
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();

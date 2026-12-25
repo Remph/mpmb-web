@@ -167,6 +167,14 @@
   /** After an undo the sheet's update waits here too; the line under the top bar can be closed. */
   const update = $derived(open.meta.sheetUpdate?.undone ? open.meta.sheetUpdate : null);
 
+  /** Rules that count for every sheet stand with what else does; split by campaign, under this sheet's campaign. */
+  const homebrewEntry = $derived<Entry>({
+    id: 'homebrew',
+    name: t.homebrewTitle,
+    line: rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.menuHomebrewNone,
+    go: () => (rules = true),
+  });
+
   /** What the player does. */
   const actions = $derived<Entry[]>([
     { id: 'build', name: t.menuBuild, line: t.menuBuildLine, go: () => build(false) },
@@ -242,6 +250,7 @@
     ...(synced
       ? [{ id: 'campaign', name: t.campaignSetting, line: campaignNow, off: busy, go: () => (campaign = true) }]
       : []),
+    ...(homebrew.split ? [homebrewEntry] : []),
     {
       id: 'earlier',
       name: t.menuEarlier,
@@ -264,12 +273,7 @@
   const everySheet = $derived<Entry[]>([
     { id: 'look', name: t.lookTitle, line: lookShown, go: () => (looks = true) },
     { id: 'language', name: t.menuLanguage, line: t.menuLanguageNow, go: toggleLanguage },
-    {
-      id: 'homebrew',
-      name: t.homebrewTitle,
-      line: rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.menuHomebrewNone,
-      go: () => (rules = true),
-    },
+    ...(homebrew.split ? [] : [homebrewEntry]),
     { id: 'about', name: t.aboutTitle, line: t.aboutMenuLine, hint: true, go: () => (about = true) },
   ]);
 </script>
@@ -279,7 +283,7 @@
 {:else if scripts}
   <AddOnsWindow {session} {open} {onclose} {t} />
 {:else if rules}
-  <HomebrewWindow {onclose} {t} />
+  <HomebrewWindow {session} {onclose} {t} />
 {:else if looks}
   <LookWindow {onclose} {session} {t} />
 {:else if colors}
