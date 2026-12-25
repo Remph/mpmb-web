@@ -16,6 +16,8 @@ export interface Look {
   sheetColors: boolean;
   /** The start page shows the character changed last bigger than the others. */
   lastPlayedBig: boolean;
+  /** The start page's tiles are small: more characters at once, with fewer details. */
+  smallTiles: boolean;
 }
 
 /**
@@ -26,7 +28,13 @@ export interface Look {
 // Read the way the build read it (any case), or "Campfire" would paint Campfire first and then switch to Purple.
 const DEFAULT_THEME: Theme = themeSetting(import.meta.env.VITE_DEFAULT_THEME) ?? APP_THEME;
 
-export const DEFAULT_LOOK: Look = { theme: DEFAULT_THEME, mode: 'device', sheetColors: true, lastPlayedBig: true };
+export const DEFAULT_LOOK: Look = {
+  theme: DEFAULT_THEME,
+  mode: 'device',
+  sheetColors: true,
+  lastPlayedBig: true,
+  smallTiles: false,
+};
 
 /** Where the look is kept; public/look.js reads the same key. */
 export const LOOK_KEY = 'mpmb-web.look';
@@ -71,6 +79,7 @@ function storedChoices(raw: string | null): Partial<Look> {
   if (isMode(stored.mode)) choices.mode = stored.mode;
   if (typeof stored.sheetColors === 'boolean') choices.sheetColors = stored.sheetColors;
   if (typeof stored.lastPlayedBig === 'boolean') choices.lastPlayedBig = stored.lastPlayedBig;
+  if (typeof stored.smallTiles === 'boolean') choices.smallTiles = stored.smallTiles;
   return choices;
 }
 

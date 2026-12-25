@@ -167,3 +167,55 @@ test('the face picked in the portrait stays in view on the start page', async ({
   await page.getByRole('link', { name: '← Characters' }).click();
   await expect.poll(top).toBeLessThan(before);
 });
+
+test('small tiles stand side by side with fewer details, and stay small after a reload', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await lineUp(page, 'Maximiliane-Friederike von und zu Hohenstein');
+  await expect(slab(page, 'Brannoc')).toContainText('Dragonborn');
+
+  await page.getByRole('button', { name: 'Look' }).click();
+  const look = page.getByRole('dialog', { name: 'Look' });
+  const sizes = look.getByRole('group', { name: /^Tiles on the start page/ });
+  await expect(sizes.getByRole('button', { name: 'Big' })).toHaveAttribute('aria-pressed', 'true');
+  await sizes.getByRole('button', { name: 'Small' }).click();
+  await expect(sizes.getByRole('button', { name: 'Small' })).toHaveAttribute('aria-pressed', 'true');
+  await look.getByRole('button', { name: 'Done' }).click();
+  await page.reload();
+
+  const brannoc = slab(page, 'Brannoc');
+  await expect(brannoc).toContainText('Paladin 8, Warlock 2');
+  await expect(brannoc).not.toContainText('Dragonborn');
+  await expect(brannoc).not.toContainText('Changed');
+  await expect.poll(() => pixels(page, 'Brannoc')).toBe(320);
+  // The one played last is still the widest.
+  await expect
+    .poll(async () => (await widthOf(page, 'Brannoc')) / (await widthOf(page, 'Odalys')))
+    .toBeGreaterThan(1.7);
+
+  for (const width of [320, 390, 500, 699, 700, 820, 1024, 1180, 2560]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => sideways(page), `${width} px wide`).toBe(0);
+    // No name grows out of its tile's upper edge.
+    for (const tile of await page.locator('.slab').all()) {
+      const [box, name] = [await tile.boundingBox(), await tile.locator('.name').boundingBox()];
+      expect(name?.y ?? 0, `${width} px wide`).toBeGreaterThanOrEqual(box?.y ?? 0);
+    }
+  }
+  // On a phone two stand side by side, below the wide one.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const top = async (name: string) => (await slab(page, name).boundingBox())?.y ?? 0;
+  await expect.poll(async () => (await top('Odalys')) - (await top('Maximiliane'))).toBe(0);
+  expect(await top('Odalys')).toBeGreaterThan(await top('Brannoc'));
+
+  await page.getByRole('button', { name: 'More for Odalys' }).click();
+  await expect(page.getByRole('dialog', { name: 'Odalys' }).getByRole('button', { name: 'Back up' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await slab(page, 'Odalys').getByRole('link').click();
+  await expect(
+    slab(page, 'Odalys')
+      .getByText('Opening …')
+      .or(page.getByRole('tab', { name: 'Profile' })),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});

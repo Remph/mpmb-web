@@ -10,6 +10,7 @@ import { changedText } from './changed.ts';
 import outlines from './emblems.json' with { type: 'json' };
 import { emblemOf } from './emblems.ts';
 import { keepPicture, pictureRead } from './portrait.ts';
+import { levelsKept, withoutSubclasses } from './slab.svelte.ts';
 
 describe('emblems', () => {
   it('go by the class named first', () => {
@@ -26,6 +27,14 @@ describe('emblems', () => {
   it('are all drawn, by artists the About window names', () => {
     expect(Object.keys(outlines)).toEqual(Object.keys(EMBLEMS_DRAWN));
     for (const [, artist] of Object.values(EMBLEMS_DRAWN)) expect(ICON_ARTISTS).toContain(artist);
+  });
+});
+
+describe('the class line', () => {
+  it('drops the subclasses where there is no room, and never breaks before a level', () => {
+    const classes = 'Paladin (Oath of Devotion) 8, Warlock (Fiend Patron) 2';
+    expect(withoutSubclasses(classes)).toBe('Paladin 8, Warlock 2');
+    expect(levelsKept('Paladin 8, Warlock 2')).toBe('Paladin\u00a08, Warlock\u00a02');
   });
 });
 

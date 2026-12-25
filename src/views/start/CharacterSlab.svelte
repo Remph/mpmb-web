@@ -1,18 +1,17 @@
 <!--
-  One character on the start page: a slanted slab in the colour of their sheet, with the portrait or the class emblem.
+  One character on the start page, as a big tile: a slanted slab in the colour of their sheet, with the portrait or the class emblem.
   All of it opens the character; "•••" in its corner opens the window with the backup and Delete.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
   import { look } from '../../look.svelte.ts';
-  import { pictureKind, SAFE_PICTURE, type PictureKind } from '../../play/pictures.ts';
   import type { Session } from '../../session.svelte.ts';
   import { changedText } from '../../start/changed.ts';
   import { emblemOf } from '../../start/emblems.ts';
-  import { keepPicture, pictureRead } from '../../start/portrait.ts';
+  import { levelsKept, Slab, withoutSubclasses } from '../../start/slab.svelte.ts';
   import type { CharacterMeta } from '../../store/characters.ts';
   import Emblem from './Emblem.svelte';
-  import { mock } from '../../start/mock.svelte.ts';
   import SlabPicture from './SlabPicture.svelte';
 
   interface Props {
@@ -35,97 +34,52 @@
   /** Below it only the class and the level: "Paladin (Oath of Devotion) 8" would push the name into the picture. */
   const LONG_FROM = 330;
 
-  const name = $derived(character.name || t.unnamed);
-  // "Paladin (Oath of Devotion) 8, Warlock (Fiend Patron) 2" → "Paladin 8, Warlock 2"
-  // Try it: https://regex101.com/?regex=%20%5C(%5B%5E)%5D*%5C)&flags=g&testString=Paladin%20(Oath%20of%20Devotion)%208
-  const short = $derived(width < LONG_FROM ? character.classes.replace(/ \([^)]*\)/g, '') : character.classes);
-  // A level never starts a line: "Warlock 2" breaks before "Warlock". A space before a digit, as in "Paladin 8".
-  // Try it: https://regex101.com/?regex=%20(%3F%3D%5Cd)&flags=g&testString=Paladin%208%2C%20Warlock%202
-  const classes = $derived(short.replace(/ (?=\d)/g, '\u00a0'));
-  /** The longest word of the name: it sets the letters' size where the slab is too narrow for it. */
-  const longest = $derived(Math.max(...name.split(' ').map((word) => word.length)));
-  const thumb = $derived(character.portrait && SAFE_PICTURE.test(character.portrait) ? character.portrait : '');
-  const opening = $derived(session.opening === character.id);
-  const lease = $derived(session.sync.heldElsewhere(character.id));
-  const mark = $derived(session.sync.mark(character));
-  const synced = $derived(
-    lease
-      ? fill(t.syncCardOpenOn, { device: lease.device })
-      : mark === 'synced'
-        ? t.syncCardSynced
-        : mark === 'waiting'
-          ? session.sync.auto
-            ? t.syncCardWaiting
-            : t.syncCardHereOnly
-          : '',
+  const slab = new Slab(
+    untrack(() => session),
+    () => character,
+    () => t,
   );
-
-  let full = $state<{ thumb: string; src: string } | null>(null);
-  let measured = $state<{ thumb: string; kind: PictureKind } | null>(null);
-  const picture = $derived(full?.thumb === thumb ? full.src : (thumb && pictureRead(character.id, thumb)) || thumb);
-  // Until it is measured, a PNG counts as a figure: the app keeps photos as JPEG.
-  const kind = $derived(
-    measured?.thumb === thumb ? measured.kind : thumb.startsWith('data:image/png') ? 'figure' : 'photo',
-  );
-
-  $effect(() => {
-    const [id, small] = [character.id, thumb];
-    if (small) void Promise.all([measure(small), sharpen(id, small)]).catch(() => undefined);
-  });
-
-  async function measure(small: string) {
-    measured = { thumb: small, kind: await pictureKind(small) };
-  }
-
-  /** Puts the full picture in the small one's place once the browser has decoded it, so nothing blinks. */
-  async function sharpen(id: string, small: string) {
-    if (pictureRead(id, small)) return;
-    const src = await session.portraitOf(id);
-    if (!src) return;
-    const image = new Image();
-    image.src = src;
-    await image.decode();
-    keepPicture(id, small, src);
-    full = { thumb: small, src };
-  }
+  const classes = $derived(levelsKept(width < LONG_FROM ? withoutSubclasses(character.classes) : character.classes));
 </script>
 
 <div
   class={[
     'slab',
-    { big, wide: !stacked && width >= WIDE_FROM, cut: thumb && kind !== 'photo', bust: thumb && kind === 'bust' },
+    {
+      big,
+      wide: !stacked && width >= WIDE_FROM,
+      cut: slab.picture && slab.kind !== 'photo',
+      bust: slab.picture && slab.kind === 'bust',
+    },
   ]}
   role="listitem"
   data-sheet={look.current.sheetColors ? character.color : undefined}
   style:--slab-width="{width}px"
-  style:--longest={longest}
+  style:--longest={slab.longest}
 >
-  <a class="card" aria-busy={opening} href={`#/character/${character.id}`}>
+  <a class="card" aria-busy={slab.opening} href={`#/character/${character.id}`}>
     <span class="ground">
-      {#if picture}
-        <span class="picture"><SlabPicture src={picture} face={character.homebrew?.face} {kind} /></span>
+      {#if slab.picture}
+        <span class="picture">
+          <SlabPicture src={slab.picture} face={character.homebrew?.face} kind={slab.kind} />
+        </span>
       {:else}
         <Emblem emblem={emblemOf(character.classes)} />
       {/if}
     </span>
     <span class="text">
-      <span class="name">{name}</span>
+      <span class="name">{slab.name}</span>
       {#if classes}<span class="line">{classes}</span>{/if}
       {#if character.species}<span class="line">{character.species}</span>{/if}
-      {#if mock.numbers && mock.values[name]}
-        <span class="numbers">
-          <span><b>{mock.values[name][0]}</b>{t.locale.startsWith('de') ? 'TP' : 'HP'}</span><span><b>{mock.values[name][1]}</b>{t.locale.startsWith('de') ? 'RK' : 'AC'}</span>
-        </span>
-      {/if}
       <!-- "Opening …" lies over the line, which keeps its room: nothing moves under a finger, also where the line
            needs two rows. -->
-      <span class={['state', { opening }]}>
+      <span class={['state', { opening: slab.opening }]}>
         <span class="was">
-          {changedText(character.updated, t)}{#if synced}, <span class={{ strong: mark !== 'synced' || lease }}>
-              {synced}
+          {changedText(character.updated, t)}{#if slab.sync.text}, <span class={{ strong: !slab.sync.calm }}>
+              {slab.sync.text}
             </span>{/if}
         </span>
-        {#if opening}<span class="opening-mark">{t.cardOpening}</span>{/if}
+        {#if slab.opening}<span class="opening-mark">{t.cardOpening}</span>{/if}
       </span>
       {#if character.sheetUpdate && !character.sheetUpdate.seen}
         <span class="state strong">{fill(t.updListMark, { to: character.sheetUpdate.to })}</span>
@@ -136,7 +90,7 @@
     type="button"
     class="boxed more"
     aria-haspopup="dialog"
-    aria-label={fill(t.cardMore, { name })}
+    aria-label={fill(t.cardMore, { name: slab.name })}
     onclick={onmore}
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -307,11 +261,6 @@
   .line {
     line-height: 1.3;
   }
-
-  .numbers { display: flex; gap: 1.25rem; margin-top: 0.25rem; font-weight: 700; font-size: 0.875rem; }
-  .numbers span { display: flex; align-items: baseline; gap: 0.3rem; }
-  .numbers b { font-family: var(--font-display, var(--font)); font-weight: 900; font-size: 1.5rem; line-height: 1.1; }
-  .big .numbers b { font-size: 2rem; }
 
   .state {
     display: grid;

@@ -1,7 +1,6 @@
 <!--
-  The Look window: the theme, light or dark, whether characters show their sheet colour, and whether the start
-  page shows the one played last bigger. Like the
-  language, it counts for this browser and acts at once, nothing to save. Opened from the start page and the
+  The Look window: the theme, light or dark, whether characters show their sheet colour, and the start page: big or
+  small tiles, and whether the one played last is bigger. Like the language, it counts for this browser and acts at once, nothing to save. Opened from the start page and the
   sheet menu.
 -->
 <script lang="ts">
@@ -10,7 +9,6 @@
   import { look } from '../look.svelte.ts';
   import Modal from '../popups/Modal.svelte';
   import type { Session } from '../session.svelte.ts';
-  import { mock } from '../start/mock.svelte.ts';
   import OnOffSwitch from './OnOffSwitch.svelte';
   import SheetColorWindow from './SheetColorWindow.svelte';
   import { sheetColorName } from './sheet-color-names.ts';
@@ -98,15 +96,20 @@
           </div>
         {/if}
       </div>
-      {#if mock.place === 'look'}
-        <div class="setting">
-          <span id="look-size">{t.locale.startsWith('de') ? 'Kacheln auf der Startseite' : 'Tiles on the start page'}<small>{t.locale.startsWith('de') ? 'Klein zeigt mehr Charaktere auf einmal, mit weniger Angaben.' : 'Small ones show more characters at once, with fewer details.'}</small></span>
-          <span class="seg two" role="group" aria-labelledby="look-size">
-            <button type="button" aria-pressed={!mock.small} onclick={() => (mock.small = false)}>{t.locale.startsWith('de') ? 'Groß' : 'Big'}</button>
-            <button type="button" aria-pressed={mock.small} onclick={() => (mock.small = true)}>{t.locale.startsWith('de') ? 'Klein' : 'Small'}</button>
-          </span>
-        </div>
-      {/if}
+      <div class="setting">
+        <span id="look-tiles">{t.lookTiles}<small>{t.lookTilesLine}</small></span>
+        <span class="seg two" role="group" aria-labelledby="look-tiles">
+          {#each [false, true] as small (small)}
+            <button
+              type="button"
+              aria-pressed={look.current.smallTiles === small}
+              onclick={() => look.set({ smallTiles: small })}
+            >
+              {small ? t.lookTilesSmall : t.lookTilesBig}
+            </button>
+          {/each}
+        </span>
+      </div>
       <div class="setting">
         <span id="look-last">{t.lookLast}<small>{t.lookLastLine}</small></span>
         <OnOffSwitch
@@ -308,7 +311,9 @@
     border-radius: 0.5rem;
   }
 
-  .seg.two { grid-template-columns: repeat(2, minmax(5rem, 1fr)); }
+  .seg.two {
+    grid-template-columns: repeat(2, minmax(5rem, 1fr));
+  }
 
   .seg button {
     padding: 0 0.75rem;
@@ -334,7 +339,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .seg {
+    .seg:not(.two) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
