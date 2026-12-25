@@ -14,7 +14,7 @@ import { keptWeaponMarks, readWeaponMarks } from '../play/edge.ts';
 import { keepChoices, readChoices } from '../play/attack-setup.ts';
 import { copyHomebrew, describeCharacter } from '../store/characters.ts';
 import type { Beast } from '../play/wild-shapes.ts';
-import type { MagicItemDetail } from '../engine/magic-item-text.ts';
+import type { MagicItemDetail, SimilarMagicItem } from '../engine/magic-item-text.ts';
 import type { FieldViews } from '../worker/views.ts';
 import type { OtherScript, OpenCharacter, Step, StepsFrom } from './types.ts';
 import { readOnly, expected, fieldOf } from './types.ts';
@@ -215,6 +215,11 @@ export abstract class SessionSheet extends SessionOpen {
   /** One magic item of MPMB's list by its name, for the Lager; null also when MPMB doesn't know it. */
   magicItem(name: string): Promise<MagicItemDetail | null> {
     return this.read(() => this.client.magicItem(name));
+  }
+
+  /** The magic item whose name is most like one MPMB doesn't know, for the Lager; null when none is like it. */
+  similarMagicItem(name: string): Promise<SimilarMagicItem | null> {
+    return this.read(() => this.client.similarMagicItem(name));
   }
 
   /** What MPMB's spell dialogs offer and hold, for the Spells step. */

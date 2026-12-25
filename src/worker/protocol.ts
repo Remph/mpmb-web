@@ -115,6 +115,8 @@ export type Command =
   | { type: 'wildShapeOptions' }
   /** One magic item's entry from MPMB's list, by its name or a version's name (MagicItemDetail, or null). */
   | { type: 'magicItem'; name: string }
+  /** The magic item whose name is most like one MPMB doesn't know (SimilarMagicItem, or null). */
+  | { type: 'similarMagicItem'; name: string }
   /**
    * Every magic item MPMB and these add-on scripts know (ScriptItems), read from a blank sheet that opens for it and
    * asks nobody anything; only for a worker of its own.

@@ -79,6 +79,7 @@ export const ONLY_READ: ReadonlySet<Command['type']> = new Set<Command['type']>(
   'companionOptions',
   'wildShapeOptions',
   'magicItem',
+  'similarMagicItem',
   'scriptItems',
   'values',
   'prepared',

@@ -1077,6 +1077,8 @@ export const en = {
   lagerVersion: 'Version',
   lagerVersionNone: 'Choose a version …',
   lagerMpmbKnows: 'MPMB knows “{name}”: {rarity}, with its text.',
+  lagerMpmbSimilar: 'Similar in MPMB’s list: “{name}”, {rarity}, with its text.',
+  lagerMpmbRenames: 'Filling in corrects the name too.',
   lagerFillIn: 'Fill in from MPMB’s list',
   lagerAddIt: 'Add to the Lager',
   lagerAddToCount: 'Add {count} to {name}',

@@ -612,6 +612,7 @@
                 changeOn={(id, steps) => session.changeOn(id, steps)}
                 load={() => session.builderInfo()}
                 magicItem={(name) => session.magicItem(name)}
+                similarMagicItem={(name) => session.similarMagicItem(name)}
                 lager={session.lager}
                 {t}
               />

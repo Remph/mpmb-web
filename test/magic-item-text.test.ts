@@ -1,6 +1,6 @@
 // One magic item's entry read from MPMB's MagicItemsList on the engine (src/engine/magic-item-text.ts).
 import { describe, expect, test } from 'vitest';
-import { magicItemScript, readMagicItem } from '../src/engine/magic-item-text.ts';
+import { magicItemScript, readMagicItem, similarMagicItem } from '../src/engine/magic-item-text.ts';
 import { filledItem } from '../src/lager/mpmb-item.ts';
 import { openSheet, referenceSheet } from './characters.ts';
 
@@ -41,6 +41,24 @@ describe('reading one magic item', () => {
 
   test("a version's own name finds its item, with that version", () => {
     expect(read('armor +2')).toMatchObject({ name: 'Armor, +1, +2, or +3', version: '+2 Armor (Very Rare)' });
+  });
+
+  test('a misspelled, shortened or longer name finds the most similar item, or its version', () => {
+    const similar = (name: string) => similarMagicItem((script) => engine.evaluate(script), name);
+    expect(similar('Cloak of Protecion')).toMatchObject({ item: { name: 'Cloak of Protection' }, sameWords: true });
+    // The second name MPMB gives Heward's Handy Haversack.
+    expect(similar('Handy Haversak')?.item.name).toBe("Heward's Handy Haversack");
+    // A version's second name.
+    expect(similar('Feather Token Anchor')).toMatchObject({
+      item: { name: "Quaal's Feather Token", version: 'Anchor (Uncommon)' },
+      sameWords: true,
+    });
+    expect(similar('Potion of Poison Resistence')).toMatchObject({
+      item: { name: 'Potion of Resistance', version: 'Poison' },
+      sameWords: true,
+    });
+    expect(similar('Sun Blade (heirloom)')).toMatchObject({ item: { name: 'Sun Blade' }, sameWords: false });
+    expect(similar('Animated Dagger')).toBeNull();
   });
 
   test('Bag of Tricks: a version with a table', () => {
