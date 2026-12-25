@@ -1,7 +1,7 @@
 <!--
   The Look window: the theme, light or dark, whether characters show their sheet colour, and the start page: big or
-  small tiles, and whether the one played last is bigger. Like the language, it counts for this browser and acts at once, nothing to save. Opened from the start page and the
-  sheet menu.
+  small tiles, and whether the one played last is bigger. Like the language, it counts for this browser and acts at
+  once, nothing to save. Opened from the start page and the sheet menu.
 -->
 <script lang="ts">
   import { fill, type Texts } from '../i18n.ts';

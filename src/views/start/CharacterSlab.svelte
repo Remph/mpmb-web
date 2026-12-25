@@ -1,6 +1,6 @@
 <!--
-  One character on the start page, as a big tile: a slanted slab in the colour of their sheet, with the portrait or the class emblem.
-  All of it opens the character; "•••" in its corner opens the window with the backup and Delete.
+  One character on the start page, as a big tile: a slanted slab in the colour of their sheet, with the portrait or the
+  class emblem. All of it opens the character; "•••" in its corner opens the window with the backup and Delete.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

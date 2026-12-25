@@ -27,22 +27,26 @@ const picture = (page: Page, figure: boolean): Promise<{ src: string; thumb: str
     return { src: draw(320), thumb: draw(80) };
   })()`);
 
-/** Three characters from a backup: the paladin with a photo (changed last), Odalys with a figure, `last` without. */
-async function lineUp(page: Page, last = 'Wren'): Promise<void> {
+/**
+ * Characters from a backup: the paladin with a photo (changed last), Odalys with a figure, `last` and any `others`
+ * (with as much text as a tile can hold: three classes, a new sheet version) without a picture.
+ */
+async function lineUp(page: Page, last = 'Wren', ...others: string[]): Promise<void> {
   await page.goto('./');
   const data = currentCharacter('paladin8-warlock2');
   const character = (
     id: string,
     name: string,
     updated: string,
-    more: { color?: string; portrait?: { src: string; thumb: string } },
+    more: { full?: boolean; color?: string; portrait?: { src: string; thumb: string } },
   ) => ({
     id,
     name,
-    classes: 'Paladin (Oath of Devotion) 8, Warlock 2',
+    classes: more.full ? 'Barbarian 5, Artificer 3, Sorcerer 2' : 'Paladin (Oath of Devotion) 8, Warlock 2',
     species: 'Dragonborn (Chromatic, Lightning)',
     created: updated,
     updated,
+    ...(more.full ? { sheetUpdate: { from: '24.2.0', to: '24.2.1', date: '', seen: false, changes: 1 } } : {}),
     ...(more.color ? { color: more.color } : {}),
     ...(more.portrait ? { portrait: more.portrait.thumb } : {}),
     data: { ...data, ...(more.portrait ? { images: { portrait: more.portrait } } : {}) },
@@ -51,8 +55,9 @@ async function lineUp(page: Page, last = 'Wren'): Promise<void> {
     character('brannoc', 'Brannoc', DAY, { color: 'red', portrait: await picture(page, false) }),
     character('odalys', 'Odalys', EARLIER, { color: 'green', portrait: await picture(page, true) }),
     character('wren', last, FIRST, {}),
+    ...others.map((name, i) => character(`other-${i}`, name, FIRST, { full: true })),
   ]);
-  await expect(page.locator('.slab')).toHaveCount(3);
+  await expect(page.locator('.slab')).toHaveCount(3 + others.length);
 }
 
 const slab = (page: Page, name: string) => page.locator('.slab', { hasText: name });
@@ -221,4 +226,35 @@ test('small tiles stand side by side with fewer details, and stay small after a 
   await slab(page, 'Odalys').getByRole('link').click();
   await expect(page.getByRole('heading', { name: 'Odalys', level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('no letter of a small tile lies beyond its slanted edge, and a long word stays in one piece', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mpmb-web.look', JSON.stringify({ smallTiles: true })));
+  await lineUp(page, 'Thunderhammer Wobblebottom', 'Maximiliane-Friederike von und zu Hohenstein');
+  // Every line of text whose upper end the tile's left edge cuts, and every word on two lines.
+  const damaged = () =>
+    page.evaluate(`[...document.querySelectorAll('.slab')].flatMap((tile) => {
+      const box = tile.getBoundingClientRect();
+      const slant = parseFloat(getComputedStyle(tile).getPropertyValue('--slant'));
+      const range = document.createRange();
+      const cut = [...tile.querySelectorAll('.text > *')].filter((part) => {
+        range.selectNodeContents(part);
+        return [...range.getClientRects()].some(
+          (line) => line.left < box.left + slant * (1 - (line.top - box.top) / box.height) - 1.5,
+        );
+      });
+      const name = tile.querySelector('.name').firstChild;
+      const broken = [...name.data.matchAll(/[^ -]+/g)].filter((word) => {
+        range.setStart(name, word.index);
+        range.setEnd(name, word.index + word[0].length);
+        return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1;
+      });
+      return [...cut.map((part) => 'cut: ' + part.textContent.trim()), ...broken.map((word) => 'broken: ' + word[0])];
+    })`);
+  for (const width of [320, 390, 640, 820, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    // The page measures itself and shares out its rows a frame later.
+    await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
+    await expect.poll(damaged, `${width} px wide`).toEqual([]);
+  }
 });

@@ -124,9 +124,15 @@
     margin-left: calc(var(--slab-gap) - var(--slant));
   }
 
+  /*
+   * The text stays in the lower part, where the slanted left edge has come out as far as the letters: further up it
+   * would cut them off. The two parts keep their ratio, so a lot of text makes the row taller. In the ratio, 14 is
+   * --slant less --text-left and 18 is --text-left, in px. The upper part also keeps the text clear of "•••".
+   */
   .card {
     isolation: isolate;
     display: grid;
+    grid-template-rows: 14fr 18fr;
     align-items: end;
     color: inherit;
     text-decoration: none;
@@ -172,14 +178,14 @@
     width: 60%;
   }
 
-  /* In the tile's flow: a very long name makes the row taller, and stays clear of "•••" and the cut-off corner. */
   .text {
     position: relative;
     display: grid;
+    grid-row: 2;
     gap: 0.125rem;
     width: max-content;
     max-width: var(--text-width);
-    margin: 2.5rem 0 0.75rem var(--text-left);
+    margin: 0 0 0.75rem var(--text-left);
     font-size: 0.875rem;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -208,8 +214,8 @@
 
   .name {
     font-family: var(--font-display, var(--font));
-    /* The widest letters, as in CharacterSlab. */
-    font-size: max(0.875rem, min(var(--name-size), calc(var(--text-width) / var(--longest) / 0.62)));
+    /* The widest letters, as in CharacterSlab. The least size still holds 13 of them on a line ("Thunderhammer"). */
+    font-size: max(0.8125rem, min(var(--name-size), calc(var(--text-width) / var(--longest) / 0.62)));
     font-variation-settings: 'CASL' 1;
     font-weight: 900;
     line-height: 1.06;
@@ -303,6 +309,11 @@
   @media (max-width: 699px) {
     .slab {
       --text-left: 0.875rem;
+    }
+
+    /* The same with this --slant and --text-left. */
+    .card {
+      grid-template-rows: 8fr 14fr;
     }
   }
 
