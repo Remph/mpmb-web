@@ -1772,6 +1772,10 @@ export const en = {
   lookSheetLine:
     'Each character in its sheet colour (Sheet menu, “Sheet colour”). Purple, MPMB’s default, keeps the theme’s colour.',
   lookSheetNow: 'This character: {color}',
+  lookTiles: 'Tiles on the start page',
+  lookTilesLine: 'Small ones show more characters at once, with fewer details.',
+  lookTilesBig: 'Big',
+  lookTilesSmall: 'Small',
   lookLast: 'Last played bigger',
   lookLastLine: 'On the start page, the character you changed last gets the biggest place.',
   sheetColorTitle: 'Sheet colour',

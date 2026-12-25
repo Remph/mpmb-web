@@ -1810,6 +1810,10 @@ export const de = {
   lookSheetLine:
     'Jeder Charakter in seiner Bogenfarbe (im Bogenmenü unter „Bogenfarbe“). Lila, MPMBs Standard, behält die Farbe des Farbschemas.',
   lookSheetNow: 'Dieser Charakter: {color}',
+  lookTiles: 'Kacheln auf der Startseite',
+  lookTilesLine: 'Kleine zeigen mehr Charaktere auf einmal, mit weniger Angaben.',
+  lookTilesBig: 'Groß',
+  lookTilesSmall: 'Klein',
   lookLast: 'Zuletzt gespielt größer',
   lookLastLine: 'Auf der Startseite bekommt der zuletzt geänderte Charakter den größten Platz.',
   sheetColorTitle: 'Bogenfarbe',

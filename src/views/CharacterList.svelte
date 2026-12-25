@@ -1,6 +1,6 @@
 <!--
-  The start page: the characters in this browser as a line-up of slanted slabs, the one played last bigger than the
-  others, then importing PDFs, the game master's area and backups.
+  The start page: the characters in this browser as a line-up of slanted slabs, big or small, the one played last wider
+  than the others, then importing PDFs, the game master's area and backups.
 -->
 <script lang="ts">
   import { BREAKPOINTS } from '../breakpoints.ts';
@@ -11,12 +11,13 @@
   import { MPMB_DOWNLOAD, MPMB_PATREON } from '../mpmb-links.ts';
   import type { Session } from '../session.svelte.ts';
   import { look } from '../look.svelte.ts';
-  import { slabRows } from '../start/rows.ts';
+  import { BIG_TILES, slabRows, SMALL_TILES } from '../start/rows.ts';
   import { dueForBackup, isSafari } from '../store/backup-reminder.ts';
   import Notes from './Notes.svelte';
   import CharacterSlab from './start/CharacterSlab.svelte';
   import CharacterWindow from './start/CharacterWindow.svelte';
   import Emblem from './start/Emblem.svelte';
+  import SmallSlab from './start/SmallSlab.svelte';
   import SyncLine from './sync/SyncLine.svelte';
 
   interface Props {
@@ -49,9 +50,10 @@
   const ROWS_MAX = 1312;
   let width = $state(Math.min(window.innerWidth, ROWS_MAX));
   const big = $derived(look.current.lastPlayedBig);
-  const rows = $derived(slabRows(session.characters, width, big));
-  /** On phones the slabs lie below each other (the media queries' own width, src/breakpoints.ts). */
-  const stacked = $derived(width < BREAKPOINTS.phone);
+  const small = $derived(look.current.smallTiles);
+  const rows = $derived(slabRows(session.characters, width, big, small ? SMALL_TILES : BIG_TILES));
+  /** On phones the big slabs lie below each other (the media queries' own width, src/breakpoints.ts). */
+  const stacked = $derived(!small && width < BREAKPOINTS.phone);
   /** A slab's width in px: its share of the row, where the big one has two. */
   const slabWidth = (row: number, index: number): number => {
     if (stacked) return width;
@@ -163,21 +165,21 @@
   </p>
 </div>
 
-<div class={['rows', { many: rows.length > 1, unread: !session.listed }]} bind:clientWidth={width}>
+<div class={['rows', { small, many: rows.length > 1 && !small, unread: !session.listed }]} bind:clientWidth={width}>
   {#if rows.length}
     <div class="characters" role="list">
       {#each rows as row, r (r)}
         <div class="row" role="presentation">
           {#each row as character, i (character.id)}
-            <CharacterSlab
-              {session}
-              {character}
-              big={big && r === 0 && i === 0}
-              width={slabWidth(r, i)}
-              {stacked}
-              onmore={() => (moreOf = character.id)}
-              {t}
-            />
+            {const shared = $derived({
+              session,
+              character,
+              big: big && r === 0 && i === 0,
+              width: slabWidth(r, i),
+              onmore: () => (moreOf = character.id),
+              t,
+            })}
+            {#if small}<SmallSlab {...shared} />{:else}<CharacterSlab {...shared} {stacked} />{/if}
           {/each}
         </div>
       {/each}
@@ -372,6 +374,13 @@
     height: clamp(300px, 44vh, 380px);
   }
 
+  .small .row {
+    /* The same angle as the big ones. */
+    --slant: 32px;
+    height: auto;
+    min-height: 232px;
+  }
+
   .low {
     display: flex;
     --slant: 22px;
@@ -465,6 +474,13 @@
     .many .row:first-child {
       display: block;
       height: auto;
+    }
+
+    /* Two or three side by side, so they keep their upright shape. */
+    .small .row {
+      --slant: 22px;
+      display: flex;
+      min-height: 160px;
     }
 
     .low {

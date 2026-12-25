@@ -59,6 +59,15 @@ describe('parseLook', () => {
   });
 });
 
+describe("the start page's tiles", () => {
+  it('are big until someone picks small ones, and stay as picked', () => {
+    expect(parseLook(null).smallTiles).toBe(false);
+    const kept = JSON.stringify(lookToKeep(JSON.stringify({ mode: 'dark' }), { smallTiles: true }));
+    expect(parseLook(kept)).toEqual({ ...DEFAULT_LOOK, mode: 'dark', smallTiles: true });
+    expect(parseLook(JSON.stringify({ smallTiles: 'yes' })).smallTiles).toBe(false);
+  });
+});
+
 describe('parseLook with a host default theme', () => {
   const campfireBuild = { ...DEFAULT_LOOK, theme: 'campfire' as const };
 
