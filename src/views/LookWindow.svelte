@@ -7,6 +7,7 @@
   import { fill, type Texts } from '../i18n.ts';
   import { hasOneMode, MODES, sheetColorChoice, THEMES, type Mode, type Theme } from '../look.ts';
   import { look } from '../look.svelte.ts';
+  import { backTo, returnTo, type Back } from '../popups/back.ts';
   import Modal from '../popups/Modal.svelte';
   import type { Session } from '../session.svelte.ts';
   import OnOffSwitch from './OnOffSwitch.svelte';
@@ -15,12 +16,14 @@
 
   interface Props {
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     /** For the open character's sheet colour, when one is open. */
     session?: Session;
     t: Texts;
   }
 
-  let { onclose, session, t }: Props = $props();
+  let { onclose, back, session, t }: Props = $props();
 
   const themeText = (theme: Theme): { title: string; line: string } =>
     ({
@@ -38,12 +41,17 @@
   const color = $derived(session?.current ? sheetColorChoice(session.current.fields['Color.Theme']?.value) : null);
   /** The sheet colour chooser, shown in this window's place. */
   let colors = $state(false);
+  const wayBack = returnTo();
+  function backFromColors() {
+    wayBack.from('colour');
+    colors = false;
+  }
 </script>
 
 {#if colors && session}
-  <SheetColorWindow {session} {onclose} {t} />
+  <SheetColorWindow {session} {onclose} back={backTo(t.lookTitle, backFromColors, t)} {t} />
 {:else}
-  <Modal title={t.lookTitle} onescape={onclose} closeLabel={t.close} wide>
+  <Modal title={t.lookTitle} onescape={onclose} closeLabel={t.close} {back} wide>
     <h3 id="look-themes">{t.lookThemes}</h3>
     <div class="themes" role="group" aria-labelledby="look-themes">
       {#each THEMES as theme (theme)}
@@ -90,7 +98,13 @@
                 color: sheetColorName(t, color),
               })}
             </span>
-            <button type="button" class="change" aria-describedby="look-sheet-now" onclick={() => (colors = true)}>
+            <button
+              type="button"
+              class="change"
+              aria-describedby="look-sheet-now"
+              onclick={() => (colors = true)}
+              {@attach wayBack.entry('colour')}
+            >
               {t.buildChange}
             </button>
           </div>

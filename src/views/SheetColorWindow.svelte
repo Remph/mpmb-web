@@ -7,6 +7,7 @@
   import { COLOR_THEME_BOOKMARK, colorThemeAnswer, SHEET_COLOR_CHOICES, sheetColorChoice } from '../look.ts';
   import type { SheetColorChoice } from '../look.ts';
   import { look } from '../look.svelte.ts';
+  import type { Back } from '../popups/back.ts';
   import Modal from '../popups/Modal.svelte';
   import { readOnly, type Session } from '../session.svelte.ts';
   import { sheetColorName } from './sheet-color-names.ts';
@@ -14,10 +15,12 @@
   interface Props {
     session: Session;
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
-  let { session, onclose, t }: Props = $props();
+  let { session, onclose, back, t }: Props = $props();
 
   const open = $derived(session.current);
   const saved = $derived(sheetColorChoice(open?.fields['Color.Theme']?.value));
@@ -45,7 +48,7 @@
   }
 </script>
 
-<Modal title={t.sheetColorTitle} onescape={onclose} closeLabel={t.close} wide>
+<Modal title={t.sheetColorTitle} onescape={onclose} closeLabel={t.close} {back} wide>
   <p class="line">{t.sheetColorLine}</p>
   <div class="colors" role="group" aria-label={t.sheetColorTitle}>
     {#each SHEET_COLOR_CHOICES as color (color)}

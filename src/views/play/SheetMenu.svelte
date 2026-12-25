@@ -12,6 +12,7 @@
   import type { Texts } from '../../i18n.ts';
   import { valueOf } from '../../play/read.ts';
   import type { OpenCharacter, Session } from '../../session.svelte.ts';
+  import { backTo, returnTo } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import MenuTree from '../MenuTree.svelte';
   import AddOnsWindow from './AddOnsWindow.svelte';
@@ -33,6 +34,8 @@
     open: OpenCharacter;
     onclose: () => void;
     toggleLanguage: () => void;
+    /** Back from a window that the page behind shows (Print): the entry that opened it. */
+    from?: string | null;
     /** Opens the print window (the play view only; the Build screen has nothing to print from). */
     onprint?: () => void;
     /** Opens "Fill MPMB PDF"; left out where the menu doesn't offer it. */
@@ -42,7 +45,7 @@
     t: Texts;
   }
 
-  let { session, open, onclose, toggleLanguage, onprint, onfillpdf, oncompanion, t }: Props = $props();
+  let { session, open, onclose, toggleLanguage, from = null, onprint, onfillpdf, oncompanion, t }: Props = $props();
 
   // MPMB's bookmarks: "Functions" is its menu; the page jumps under "Navigation" mean nothing here.
   const MENU_ROOT = 'Functions';
@@ -76,12 +79,20 @@
   ]);
   const level = $derived(Number(valueOf(open.fields, 'Character Level')) || 0);
   const units = $derived<UnitSystem>(valueOf(open.fields, 'Unit System') === 'metric' ? 'metric' : 'imperial');
-  /** The "Add-on scripts" window, shown in this window's place. */
-  let scripts = $state(false);
-  /** The homebrew window, shown in this window's place too. */
-  let rules = $state(false);
-  /** The rollback window, the same. */
-  let rollback = $state(false);
+  /** The window shown in this one's place, by the id of the entry that opened it. */
+  type Inner = 'scripts' | 'homebrew' | 'earlier' | 'look' | 'colour' | 'campaign' | 'about';
+  let inner = $state<Inner | null>(null);
+  const wayBack = returnTo(untrack(() => from));
+  const back = $derived(
+    backTo(
+      t.sheetMenu,
+      () => {
+        if (inner) wayBack.from(inner);
+        inner = null;
+      },
+      t,
+    ),
+  );
   /** The open character's restore points, newest first; null while they are read. */
   let points = $state<RestorePoint[] | null>(null);
   $effect(() => {
@@ -95,15 +106,8 @@
     if (points === null) return '…';
     return points[0] ? pointWhen(points[0].at, new Date(), t.locale, t.pointTodayInline) : t.menuRollbackNone;
   });
-  /** The Look window, in this window's place as well. */
-  let looks = $state(false);
-  /** The sheet colour chooser, the same. */
-  let colors = $state(false);
   const color = $derived(sheetColorChoice(valueOf(open.fields, 'Color.Theme')));
-  /** The About window, the same. */
-  let about = $state(false);
-  /** The Campaign window, the same; only with a sync code, since the campaigns are the service's. */
-  let campaign = $state(false);
+  /** The campaigns are the service's, so their window comes only with a sync code. */
   const synced = $derived(session.sync.account !== null);
   $effect(() => {
     // Only `synced` may start a read: refresh() reads the list it then replaces, and an effect tracking that read
@@ -172,7 +176,7 @@
     id: 'homebrew',
     name: t.homebrewTitle,
     line: rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.menuHomebrewNone,
-    go: () => (rules = true),
+    go: () => (inner = 'homebrew'),
   });
 
   /** What the player does. */
@@ -219,7 +223,7 @@
       name: t.addOnsTitle,
       line: addOnNames.length ? fill(t.menuAddOnsLoaded, { count: addOnNames.length }) : t.menuAddOnsNone,
       off: busy,
-      go: () => (scripts = true),
+      go: () => (inner = 'scripts'),
     },
   ]);
   const settings = $derived<Entry[]>([
@@ -245,10 +249,10 @@
       line: unread ? '…' : sheetColorName(t, color),
       dot: unread ? undefined : `var(--sheet-${color})`,
       off: busy,
-      go: () => (colors = true),
+      go: () => (inner = 'colour'),
     },
     ...(synced
-      ? [{ id: 'campaign', name: t.campaignSetting, line: campaignNow, off: busy, go: () => (campaign = true) }]
+      ? [{ id: 'campaign', name: t.campaignSetting, line: campaignNow, off: busy, go: () => (inner = 'campaign') }]
       : []),
     ...(homebrew.split ? [homebrewEntry] : []),
     {
@@ -256,7 +260,7 @@
       name: t.menuEarlier,
       line: newestPoint,
       off: busy || points === null,
-      go: () => (rollback = true),
+      go: () => (inner = 'earlier'),
     },
     {
       id: 'reset',
@@ -271,27 +275,27 @@
 
   /** What counts for every sheet in this browser. */
   const everySheet = $derived<Entry[]>([
-    { id: 'look', name: t.lookTitle, line: lookShown, go: () => (looks = true) },
+    { id: 'look', name: t.lookTitle, line: lookShown, go: () => (inner = 'look') },
     { id: 'language', name: t.menuLanguage, line: t.menuLanguageNow, go: toggleLanguage },
     ...(homebrew.split ? [] : [homebrewEntry]),
-    { id: 'about', name: t.aboutTitle, line: t.aboutMenuLine, hint: true, go: () => (about = true) },
+    { id: 'about', name: t.aboutTitle, line: t.aboutMenuLine, hint: true, go: () => (inner = 'about') },
   ]);
 </script>
 
-{#if rollback && points}
-  <RollbackWindow {session} {points} {onclose} {t} />
-{:else if scripts}
-  <AddOnsWindow {session} {open} {onclose} {t} />
-{:else if rules}
-  <HomebrewWindow {session} {onclose} {t} />
-{:else if looks}
-  <LookWindow {onclose} {session} {t} />
-{:else if colors}
-  <SheetColorWindow {session} {onclose} {t} />
-{:else if campaign}
-  <CampaignWindow {session} {onclose} {t} />
-{:else if about}
-  <AboutWindow {onclose} {t} />
+{#if inner === 'earlier' && points}
+  <RollbackWindow {session} {points} {onclose} {back} {t} />
+{:else if inner === 'scripts'}
+  <AddOnsWindow {session} {open} {onclose} {back} {t} />
+{:else if inner === 'homebrew'}
+  <HomebrewWindow {session} {onclose} {back} {t} />
+{:else if inner === 'look'}
+  <LookWindow {onclose} {session} {back} {t} />
+{:else if inner === 'colour'}
+  <SheetColorWindow {session} {onclose} {back} {t} />
+{:else if inner === 'campaign'}
+  <CampaignWindow {session} {onclose} {back} {t} />
+{:else if inner === 'about'}
+  <AboutWindow {onclose} {back} {t} />
 {:else}
   <Modal title={open.meta.name || t.unnamed} spoken={t.sheetMenu} onescape={onclose} closeLabel={t.close} wide glow>
     {#if !session.client.answersPopUps}
@@ -301,7 +305,7 @@
     <div class="page">
       <div class="actions" role="group" aria-label={t.menuCharacter}>
         {#each actions as entry (entry.id)}
-          <button type="button" class="boxed" disabled={entry.off} onclick={entry.go}>
+          <button type="button" class="boxed" disabled={entry.off} onclick={entry.go} {@attach wayBack.entry(entry.id)}>
             <b>{entry.name}</b><small>{entry.line}</small>
           </button>
         {/each}
@@ -337,7 +341,7 @@
         <h3 id="every-title">{t.menuEverySheet}</h3>
         <div>
           {#each everySheet as entry (entry.id)}
-            <button type="button" onclick={entry.go}>
+            <button type="button" onclick={entry.go} {@attach wayBack.entry(entry.id)}>
               <span class="name">{entry.name}</span><span class={['value', { hint: entry.hint }]}>{entry.line}</span>
             </button>
           {/each}
@@ -356,7 +360,7 @@
 
 {#snippet rows(entries: Entry[])}
   {#each entries as entry (entry.id)}
-    <button type="button" class="boxed row" disabled={entry.off} onclick={entry.go}>
+    <button type="button" class="boxed row" disabled={entry.off} onclick={entry.go} {@attach wayBack.entry(entry.id)}>
       <span class={['name', { danger: entry.danger }]}>{entry.name}</span>
       <span class={['value', { hint: entry.hint }]}>
         {#if entry.dot}<span class="dot" style:--dot={entry.dot} aria-hidden="true"></span>{/if}{entry.line}

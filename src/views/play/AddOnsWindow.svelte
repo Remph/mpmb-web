@@ -12,6 +12,7 @@
   import { counted, fill } from '../../i18n.ts';
   import type { Texts, UiKey } from '../../i18n.ts';
   import { MPMB_SCRIPT_INDEX } from '../../mpmb-links.ts';
+  import type { Back } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { OpenCharacter, OtherScript, Session } from '../../session.svelte.ts';
 
@@ -19,10 +20,12 @@
     session: Session;
     open: OpenCharacter;
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
-  let { session, open, onclose, t }: Props = $props();
+  let { session, open, onclose, back, t }: Props = $props();
 
   /** A file picked in this window: where it came from (its name on the computer, or the other character) and its code. */
   interface Picked {
@@ -170,7 +173,7 @@
   }
 </script>
 
-<Modal title={t.addOnsTitle} onescape={onclose} closeLabel={t.close} wide>
+<Modal title={t.addOnsTitle} onescape={onclose} closeLabel={t.close} {back} wide>
   <p class="intro">{t.addOnsIntro}</p>
   <!-- What a script can do, said once where scripts come in: inside the
        sandbox it can't read other characters or send anything, but it can change this one and show pop-ups. -->

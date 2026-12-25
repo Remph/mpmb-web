@@ -11,6 +11,7 @@
   import type { RulePlace } from '../homebrew/per-campaign.ts';
   import { HOUSE_RULES } from '../homebrew/rules.ts';
   import { homebrew } from '../homebrew/switches.svelte.ts';
+  import type { Back } from '../popups/back.ts';
   import Modal from '../popups/Modal.svelte';
   import type { Session } from '../session.svelte.ts';
   import OnOffSwitch from './OnOffSwitch.svelte';
@@ -20,10 +21,12 @@
   interface Props {
     session: Session;
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
-  let { session, onclose, t }: Props = $props();
+  let { session, onclose, back, t }: Props = $props();
 
   // Read once when the window opens. Not in an $effect: refresh() reads the list it then replaces.
   void untrack(() => session.campaigns.refresh());
@@ -43,7 +46,7 @@
   });
 </script>
 
-<Modal title={t.homebrewTitle} onescape={onclose} closeLabel={t.close} wide>
+<Modal title={t.homebrewTitle} onescape={onclose} closeLabel={t.close} {back} wide>
   <p class="intro">{homebrew.split ? t.homebrewSplitIntro : t.homebrewIntro}</p>
   {#if homebrew.campaigns.length}
     <div class="row split">

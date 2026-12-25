@@ -1144,6 +1144,7 @@ export const en = {
   dawnRollName: '{name}: charges back',
   dawnApply: 'Dawn',
   sheetMenu: 'Sheet menu',
+  backTo: 'Back to {place}',
   language: 'Language',
   abilityStr: 'Strength',
   abilityDex: 'Dexterity',
