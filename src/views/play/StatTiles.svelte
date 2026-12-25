@@ -435,8 +435,10 @@
     white-space: nowrap;
   }
 
+  /* Three numbers ("12 · 15 · 17") fit only with their dots closer too. */
   .v.two.long {
     font-size: 0.875rem;
+    word-spacing: -0.15em;
   }
 
   /* "8d10 · 2d8" fits the 93 px a 360 px phone leaves inside the tile at this size. */
