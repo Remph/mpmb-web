@@ -137,3 +137,29 @@ test('a mark set right before a reload is kept, on a slow device too', async ({ 
   await chrome?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await expect(page.locator('.tiles .k small.against')).toHaveText('Foes: disadvantage', { timeout: AFTER_RELOAD });
 });
+
+test("a bonus for one class's spells gives each class a tile with its own save DC", async ({ page }) => {
+  // The blue field that adds to the Warlock's save DC on the spell sheet.
+  const paladin = currentCharacter('paladin8-warlock2');
+  Object.assign(paladin.fields, { 'P6.SSfront.BlueText.spellshead.dc.1': { value: '2' } });
+  await openRestored(page, {
+    id: 'two-dcs',
+    name: 'Test Two DCs',
+    classes: 'Paladin 8, Warlock 2',
+    data: paladin,
+  });
+  const tiles = page.locator('.tiles .tile');
+  await expect(tiles.filter({ hasText: 'Save DC (Paladin)' })).toContainText('16');
+  await expect(tiles.filter({ hasText: 'Save DC (Warlock)' })).toContainText('18');
+  for (const lang of ['en', 'de']) {
+    await page.evaluate((to) => localStorage.setItem('mpmb-web.lang', to), lang);
+    await page.reload();
+    await expect(tiles.filter({ hasText: lang === 'de' ? 'SG Warlock' : 'Warlock DC' })).toContainText('18', {
+      timeout: STARTUP,
+    });
+    const layout = (await page.evaluate(LAYOUT)) as Layout;
+    expect(layout.tiles.length, lang).toBe(TILES + 1);
+    const want = layout.tiles.map((tile) => ({ ...tile, width: layout.tiles[0]?.width, oneLine: true, cut: false }));
+    expect(layout.tiles, lang).toEqual(want);
+  }
+});

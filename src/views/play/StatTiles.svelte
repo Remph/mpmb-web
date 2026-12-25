@@ -15,6 +15,7 @@
   import { arrowOf, edgeOf, edgeWord as wordOf, isDouble } from '../../play/edge.ts';
   import type { DoubleMarks, Edge } from '../../play/edge.ts';
   import { readHitPoints, readNumbers, readRollMarks } from '../../play/read.ts';
+  import { readSaveDcs, saveDcLabels } from '../../play/save-dcs.ts';
   import { shownTiles, statColor, statSoft } from '../../play/stat-colors.ts';
   import type { StatKind } from '../../play/stat-colors.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -58,6 +59,7 @@
 
   const hp = $derived(readHitPoints(fields));
   const numbers = $derived(readNumbers(fields));
+  const saveDcs = $derived(readSaveDcs(fields));
   /** Initiative's advantage or disadvantage (the PDF's "Init Adv" and "Init Dis" boxes). */
   const initiativeMark = $derived(readRollMarks(fields).initiative);
   const initiativeEdge = $derived(edgeOf(initiativeMark));
@@ -98,12 +100,7 @@
       { label: t.initiative, value: numbers.initiative, kind: 'init', initiative: true },
       { label: t.speed, value: localMeasures(numbers.speed, t.locale), kind: 'speed' },
       { label: t.proficiency, short: t.tileProficiency, value: numbers.proficiency, kind: 'prof' },
-      ...numbers.spellSaveDcs.map((dc) => ({
-        label: t.spellSaveDc,
-        short: t.tileSpellDc,
-        value: dc,
-        kind: 'dc' as const,
-      })),
+      ...saveDcs.map((dc) => ({ ...saveDcLabels(dc, saveDcs.length > 1, t), value: dc.value, kind: 'dc' as const })),
       { label: t.passivePerception, short: t.tilePassivePerception, value: numbers.passivePerception, kind: 'pp' },
     ]),
   );

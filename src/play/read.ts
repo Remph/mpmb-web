@@ -133,8 +133,6 @@ export interface Numbers {
   initiative: string;
   speed: string;
   proficiency: string;
-  /** One per spellcasting ability the sheet shows (MPMB has room for two). */
-  spellSaveDcs: string[];
   passivePerception: string;
 }
 
@@ -144,9 +142,6 @@ export function readNumbers(fields: FieldViews): Numbers {
     initiative: shown(fields, 'Initiative bonus'),
     speed: shown(fields, 'Speed'),
     proficiency: shown(fields, 'Proficiency Bonus'),
-    spellSaveDcs: ['Spell save DC 1', 'Spell save DC 2']
-      .filter((name) => isShown(fields, name) && valueOf(fields, name) !== '')
-      .map((name) => shown(fields, name)),
     passivePerception: shown(fields, 'Passive Perception'),
   };
 }

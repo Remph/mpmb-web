@@ -509,6 +509,9 @@ export const de = {
   tileAc: 'RK',
   tileProficiency: 'Übung',
   tileSpellDc: 'Zauber-SG',
+  // Instead of "Zauber-SG" when the classes' save DCs differ: "SG Druid 23" beside "SG Cleric 20".
+  tileClassDc: 'SG {name}',
+  classSaveDc: 'Rettungswurf-SG ({name})',
   tilePassivePerception: 'Pass. Wahrn.',
   conditions: 'Zustände',
   exhaustion: 'Erschöpfung',
