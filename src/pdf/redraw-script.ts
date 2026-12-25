@@ -31,6 +31,9 @@ const RECOLOR = [
   '    }',
 ];
 
+/** Whether an opening script (of this export or an earlier one) puts the sheet's colours on. */
+export const setsColors = (script: string): boolean => script.includes('ApplyColorScheme(');
+
 /**
  * The script Acrobat runs when it opens the PDF: sets each of `fields` to its own value, so that Acrobat draws
  * it, then leaves `stamp` in the document info so it doesn't run again. MPMB's calculations stay off meanwhile

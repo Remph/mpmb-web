@@ -520,7 +520,11 @@ describe('drawing the values in Acrobat', () => {
     // Filled again: the header pictures may still be the blank's, so the same colour goes on again, and
     // the default colour has to replace the one the PDF has.
     expect(await recolors(await writeSheetPdf(teal, withColor('teal')))).toBe(true);
-    expect(await recolors(await writeSheetPdf(teal, withColor('purple')))).toBe(true);
+    const purple = await writeSheetPdf(teal, withColor('purple'));
+    expect(await recolors(purple)).toBe(true);
+    // Filled once more before Acrobat opened it: both sheets name the default colour now, but the pictures may
+    // still have the one before, and the script that would have replaced them goes.
+    expect(await recolors(await writeSheetPdf(purple, withColor('purple', 'Ilsa')))).toBe(true);
   });
 
   test("the values are drawn and the calculations back on when MPMB's colour functions fail", () => {

@@ -34,7 +34,7 @@ import type { FieldDef, SheetImages, SheetSnapshot, Trigger } from '../engine/ty
 import { FF } from '../engine/types.ts';
 import { savedRichValue } from '../engine/rich-text.ts';
 import { readSheetPdf } from './read-sheet.ts';
-import { REDRAW_MARK, redrawScript } from './redraw-script.ts';
+import { REDRAW_MARK, redrawScript, setsColors } from './redraw-script.ts';
 import { trackChangesFast } from './track-changes.ts';
 import { writeIcons } from './write-icons.ts';
 
@@ -261,6 +261,8 @@ class SheetWriter {
    * that show only through it.
    */
   private readonly undrawn: boolean;
+  /** The given PDF's opening script from an earlier export, when Acrobat hasn't run it yet: this export replaces it. */
+  private readonly pendingScript: string | undefined;
   /** The text fields whose value Acrobat must draw when it opens the PDF. */
   private readonly redraw: string[] = [];
 
@@ -275,8 +277,10 @@ class SheetWriter {
     const acroForm = lookDict(this.ctx, pdf.catalog.get(name('AcroForm')));
     if (!acroForm) throw new WrongSheetError('The PDF has no form.');
     this.acroForm = acroForm;
+    this.pendingScript = this.isUnopened() ? this.ownScript() : undefined;
     this.undrawn =
-      this.ctx.lookupMaybe(acroForm.get(name('NeedAppearances')), PDFBool)?.asBoolean() === true || this.isUnopened();
+      this.ctx.lookupMaybe(acroForm.get(name('NeedAppearances')), PDFBool)?.asBoolean() === true ||
+      this.pendingScript !== undefined;
     this.pageRefs = pdf.getPages().map((page) => page.ref);
     this.pageRefs.forEach((ref, i) =>
       lookArray(this.ctx, this.ctx.lookup(ref, PDFDict).get(name('Annots'))).forEach((a) =>
@@ -863,8 +867,9 @@ class SheetWriter {
   private writeRedraw(): void {
     this.acroForm.delete(name('NeedAppearances'));
     // Only the names of the colours are field values; MPMB's functions put them on the page. The given PDF counts
-    // too: one that is coloured already must go back to the character's default colours.
-    const recolor = isColored(this.target) || isColored(this.given);
+    // too: one that is coloured already must go back to the character's default colours. So does a script that
+    // hasn't run yet: its PDF may name the default colours while its pictures still have the ones before.
+    const recolor = isColored(this.target) || isColored(this.given) || setsColors(this.pendingScript ?? '');
     if (!this.redraw.length && !recolor) return;
     const before = this.pdf.catalog.get(name('OpenAction'));
     const action = this.ctx.obj({
