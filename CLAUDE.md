@@ -29,6 +29,10 @@ a MySQL or MariaDB (`server/README.md`, "Tests"). `pnpm dev` serves the app loca
   branch), never force-push, never rebase (merge `main` in instead).
 - The deny list in `.claude/settings.json` does not apply in the project's cloud threads (they ignore a
   repo's settings and hooks), so there the written rules here are the only guard.
+- In a PR or a commit message, no links that only the owner can open: no Claude artifacts (overview pages,
+  mock-ups), no project thread or session links, no visible "Requested by ..." line, no `Claude-Session:`
+  line. Links go in the thread. The hidden attribution comment, "Generated with Claude Code" and
+  `Co-Authored-By` stay.
 - One thread pushes to a branch at a time: the review thread during the review, the building thread
   again afterwards. After a merge, new work goes on a new branch. If the owner merged a PR before its review
   finished, further fixes go on a new branch with a new PR.
@@ -81,8 +85,9 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
 - A small fix round is one build thread, one branch, one PR and one review thread; bigger milestones
   get a thread each.
 - UI changes come with screenshots (laptop about 1440 px and iPad 820/1180 px, light and dark) and the
-  Playwright script in the project folder, plus a phone-viewable overview page. The group plays in Firefox, so
-  take them in Firefox. For dark shots set the Look window's mode (localStorage `mpmb-web.look`): Playwright's
+  Playwright script in the project folder, plus a phone-viewable overview page, linked in the thread. The PR says in
+  words what changed on screen and what was looked at. The group plays in Firefox, so take the screenshots in
+  Firefox. For dark shots set the Look window's mode (localStorage `mpmb-web.look`): Playwright's
   colour-scheme emulation fails under the app's COOP/COEP headers and quietly gives light shots.
   Include one shot of Campfire in light mode: it is the only light theme with a painted top bar, where words in the
   page's accent vanish.
