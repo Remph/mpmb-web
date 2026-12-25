@@ -138,7 +138,19 @@ test('a mark set right before a reload is kept, on a slow device too', async ({ 
   await expect(page.locator('.tiles .k small.against')).toHaveText('Foes: disadvantage', { timeout: AFTER_RELOAD });
 });
 
-test("a bonus for one class's spells gives each class a tile with its own save DC", async ({ page }) => {
+/** The save DC tile's lines: class, number, and whether a name is cut or a number leaves the tile. */
+const DC_LINES = `[...document.querySelectorAll('.tiles .dc-line')].map((line) => {
+  const [name, number] = line.children;
+  const right = line.closest('.tile').getBoundingClientRect().right;
+  return [
+    name.textContent,
+    number.textContent,
+    name.scrollWidth > name.clientWidth,
+    number.getBoundingClientRect().right > right,
+  ];
+})`;
+
+test("a bonus for one class's spells shows each class's save DC, still in six tiles", async ({ page }) => {
   // The blue field that adds to the Warlock's save DC on the spell sheet.
   const paladin = currentCharacter('paladin8-warlock2');
   Object.assign(paladin.fields, { 'P6.SSfront.BlueText.spellshead.dc.1': { value: '2' } });
@@ -149,17 +161,15 @@ test("a bonus for one class's spells gives each class a tile with its own save D
     data: paladin,
   });
   const tiles = page.locator('.tiles .tile');
-  await expect(tiles.filter({ hasText: 'Save DC (Paladin)' })).toContainText('16');
-  await expect(tiles.filter({ hasText: 'Save DC (Warlock)' })).toContainText('18');
-  for (const lang of ['en', 'de']) {
-    await page.evaluate((to) => localStorage.setItem('mpmb-web.lang', to), lang);
-    await page.reload();
-    await expect(tiles.filter({ hasText: lang === 'de' ? 'SG Warlock' : 'Warlock DC' })).toContainText('18', {
-      timeout: STARTUP,
-    });
-    const layout = (await page.evaluate(LAYOUT)) as Layout;
-    expect(layout.tiles.length, lang).toBe(TILES + 1);
-    const want = layout.tiles.map((tile) => ({ ...tile, width: layout.tiles[0]?.width, oneLine: true, cut: false }));
-    expect(layout.tiles, lang).toEqual(want);
-  }
+  await expect(tiles).toHaveCount(TILES);
+  await expect(tiles.filter({ hasText: 'Spell save DC' })).toHaveText(/Paladin\s*16\s*Warlock\s*18/);
+  const heights = () =>
+    page.evaluate(
+      "new Set([...document.querySelectorAll('.tiles .tile')].map((t) => Math.round(t.getBoundingClientRect().height))).size",
+    );
+  expect(await heights()).toBe(1);
+  expect(await page.evaluate(DC_LINES)).toEqual([
+    ['Paladin', '16', false, false],
+    ['Warlock', '18', false, false],
+  ]);
 });

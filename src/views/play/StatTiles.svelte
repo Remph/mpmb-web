@@ -15,7 +15,7 @@
   import { arrowOf, edgeOf, edgeWord as wordOf, isDouble } from '../../play/edge.ts';
   import type { DoubleMarks, Edge } from '../../play/edge.ts';
   import { readHitPoints, readNumbers, readRollMarks } from '../../play/read.ts';
-  import { readSaveDcs, saveDcLabels } from '../../play/save-dcs.ts';
+  import { readSaveDcs } from '../../play/save-dcs.ts';
   import { shownTiles, statColor, statSoft } from '../../play/stat-colors.ts';
   import type { StatKind } from '../../play/stat-colors.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -100,7 +100,7 @@
       { label: t.initiative, value: numbers.initiative, kind: 'init', initiative: true },
       { label: t.speed, value: localMeasures(numbers.speed, t.locale), kind: 'speed' },
       { label: t.proficiency, short: t.tileProficiency, value: numbers.proficiency, kind: 'prof' },
-      ...saveDcs.map((dc) => ({ ...saveDcLabels(dc, saveDcs.length > 1, t), value: dc.value, kind: 'dc' as const })),
+      { label: t.spellSaveDc, short: t.tileSpellDc, value: saveDcs[0]?.value ?? '', kind: 'dc' },
       { label: t.passivePerception, short: t.tilePassivePerception, value: numbers.passivePerception, kind: 'pp' },
     ]),
   );
@@ -218,6 +218,16 @@
           >
             <span class="k">{tile.label}</span><span class="v">{tile.value}</span>
           </button>
+        {:else if tile.kind === 'dc' && saveDcs.length > 1}
+          <!-- Each class's own DC, a line each: a tile per class would leave a row with a single tile. -->
+          <div class="tile dcs" style:--stat={statColor(tile.kind)} style:--stat-soft={statSoft(tile.kind)}>
+            <span class="sr">{tile.label}</span>
+            {#each saveDcs as dc (dc.value)}
+              <span class="dc-line">
+                <span class="k" title={dc.names.join(', ')}>{dc.names.join(', ') || tile.short}</span><b>{dc.value}</b>
+              </span>
+            {/each}
+          </div>
         {:else}
           <div class="tile" style:--stat={statColor(tile.kind)} style:--stat-soft={statSoft(tile.kind)}>
             {#if tile.short && tile.short !== tile.label}
@@ -402,6 +412,25 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+
+  .dcs {
+    justify-content: space-evenly;
+  }
+
+  /* The number never shrinks: a long name gives way. */
+  .dc-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem;
+  }
+
+  .dc-line b {
+    flex: none;
+    font-size: 1.0625rem;
+    font-weight: 800;
+    line-height: 1.2;
   }
 
   .sr {

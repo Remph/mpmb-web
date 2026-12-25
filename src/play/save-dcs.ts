@@ -1,8 +1,6 @@
 // The spell save DCs beside the hit points. Page 1 has a box per ability, and MPMB fills it for all classes that cast
 // with the ability at once: when a bonus counts for one of them only (an item for druid spells, on a druid who is a
 // cleric too), the box shows the lowest. The spell sheet has each class's own DC, the one the Spells tab shows.
-import { fill } from '../i18n.ts';
-import type { Texts } from '../i18n.ts';
 import type { FieldViews } from '../worker/views.ts';
 import { ABILITIES, isShown, shown, valueOf } from './read.ts';
 import { readSpells } from './spells.ts';
@@ -54,16 +52,4 @@ export function readSaveDcs(fields: FieldViews): SaveDc[] {
     owners.forEach((key) => add(onSpellSheet.get(key) || page1, [titled(key)]));
   });
   return [...dcs].map(([value, names]) => ({ value, names }));
-}
-
-/**
- * What a DC's box is called. Beside another one it names its classes, "Druid DC" and "Cleric DC", or nobody could tell
- * which is whose.
- */
-export function saveDcLabels(dc: SaveDc, several: boolean, t: Texts): { label: string; short: string } {
-  if (!several || dc.names.length === 0) return { label: t.spellSaveDc, short: t.tileSpellDc };
-  return {
-    label: fill(t.classSaveDc, { name: dc.names.join(', ') }),
-    short: fill(t.tileClassDc, { name: dc.names.join('/') }),
-  };
 }

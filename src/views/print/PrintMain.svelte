@@ -28,7 +28,7 @@
     valueOf,
     MAX_DOTS,
   } from '../../play/read.ts';
-  import { readSaveDcs, saveDcLabels } from '../../play/save-dcs.ts';
+  import { readSaveDcs } from '../../play/save-dcs.ts';
   import OUTLINES from '../../start/emblems.json' with { type: 'json' };
   import { emblemOf } from '../../start/emblems.ts';
   import type { FieldViews } from '../../worker/views.ts';
@@ -160,7 +160,9 @@
       <dd>{numbers.proficiency}</dd>
     </div>
     {#each saveDcs as dc (dc.value)}<div class="dc">
-        <dt>{saveDcs.length > 1 ? saveDcLabels(dc, true, t).short : t.spellSaveDc}</dt>
+        <dt>
+          {saveDcs.length > 1 && dc.names.length ? fill(t.classSaveDc, { name: dc.names.join('/') }) : t.spellSaveDc}
+        </dt>
         <dd>{dc.value}</dd>
       </div>{/each}
     <div class="perception">
