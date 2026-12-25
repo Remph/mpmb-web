@@ -12,7 +12,7 @@ import { readHidden } from '../play/action-edit.ts';
 import type { HiddenAction } from '../play/action-edit.ts';
 import { readWeaponMarks } from '../play/edge.ts';
 import type { DoubleMarks, WeaponMarks } from '../play/edge.ts';
-import type { Effect } from '../play/effects.ts';
+import type { Applied, Effect } from '../play/effects.ts';
 import { readFace, type Face } from '../play/pictures.ts';
 import type { InForm } from '../play/wild-shapes.ts';
 import { sheetColor, type SheetColor } from '../look.ts';
@@ -442,20 +442,8 @@ export function copyHomebrew(homebrew: CharacterHomebrew): CharacterHomebrew {
   };
 }
 
-function copyEffect(effect: Effect): Effect {
-  const applied = effect.applied;
-  if (!applied) return { ...effect, applied: null };
-  const { ac, bonuses, speed, skill, against, attackEdge } = applied;
-  return {
-    ...effect,
-    applied: {
-      ...(ac ? { ac: { ...ac } } : {}),
-      attacks: applied.attacks.map((a) => ({ ...a })),
-      ...(bonuses ? { bonuses: bonuses.map((b) => ({ ...b })) } : {}),
-      ...(speed ? { speed: { ...speed } } : {}),
-      ...(skill ? { skill: { ...skill } } : {}),
-      ...(against ? { against: { ...against } } : {}),
-      ...(attackEdge ? { attackEdge: { ...attackEdge } } : {}),
-    },
-  };
-}
+/** Everything the switch recorded, whole: a part left out here could not be put back when the effect goes off. */
+const copyEffect = (effect: Effect): Effect => ({
+  ...effect,
+  applied: effect.applied && (JSON.parse(JSON.stringify(effect.applied)) as Applied),
+});

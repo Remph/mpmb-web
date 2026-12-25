@@ -144,6 +144,29 @@ test("an effect's to hit raises the halberd's attack and takes it back", async (
   await expect(page.getByRole('button', { name: '+2 Halberd attack roll +8', exact: true })).toBeVisible();
 });
 
+test("an effect's speed counts for the encumbered speed too, and both come back", async ({ page }) => {
+  await openPaladin(page);
+  const card = page.locator('section[aria-labelledby=now-title]');
+  await card.getByRole('button', { name: '+ Effect' }).click();
+  const quick = page.getByRole('dialog', { name: 'Effects' }).locator('details.quick');
+  await quick.getByText('Quick change', { exact: true }).click();
+  await quick.getByRole('button', { name: 'Speed: More' }).click();
+  await quick.getByRole('button', { name: 'Speed: More' }).click();
+  await quick.getByRole('button', { name: 'Switch on now' }).click();
+
+  const window = page.getByRole('dialog', { name: 'Speed' });
+  const expectSpeeds = async (speed: string, encumbered: string) => {
+    await page.getByRole('button', { name: `Speed ${speed}, change`, exact: true }).click();
+    await expect(window.getByRole('textbox', { name: 'Encumbered' })).toHaveValue(encumbered);
+    await window.getByRole('button', { name: 'Cancel' }).click();
+    await expect(window).toHaveCount(0);
+  };
+  await expectSpeeds('12 m', '9 m');
+  await settled(page);
+  await card.getByRole('button', { name: 'Quick change' }).click();
+  await expectSpeeds('9 m', '6 m');
+});
+
 test('a quick change raises the AC at once and is gone once tapped off', async ({ page }) => {
   await openPaladin(page);
   const armorClass = page.getByRole('button', { name: /^Armour class \d/ });
