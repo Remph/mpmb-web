@@ -10,6 +10,7 @@
   import { look } from '../look.svelte.ts';
   import Modal from '../popups/Modal.svelte';
   import type { Session } from '../session.svelte.ts';
+  import { mock } from '../start/mock.svelte.ts';
   import OnOffSwitch from './OnOffSwitch.svelte';
   import SheetColorWindow from './SheetColorWindow.svelte';
   import { sheetColorName } from './sheet-color-names.ts';
@@ -97,6 +98,15 @@
           </div>
         {/if}
       </div>
+      {#if mock.place === 'look'}
+        <div class="setting">
+          <span id="look-size">{t.locale.startsWith('de') ? 'Kacheln auf der Startseite' : 'Tiles on the start page'}<small>{t.locale.startsWith('de') ? 'Klein zeigt mehr Charaktere auf einmal, mit weniger Angaben.' : 'Small ones show more characters at once, with fewer details.'}</small></span>
+          <span class="seg two" role="group" aria-labelledby="look-size">
+            <button type="button" aria-pressed={!mock.small} onclick={() => (mock.small = false)}>{t.locale.startsWith('de') ? 'Groß' : 'Big'}</button>
+            <button type="button" aria-pressed={mock.small} onclick={() => (mock.small = true)}>{t.locale.startsWith('de') ? 'Klein' : 'Small'}</button>
+          </span>
+        </div>
+      {/if}
       <div class="setting">
         <span id="look-last">{t.lookLast}<small>{t.lookLastLine}</small></span>
         <OnOffSwitch
@@ -297,6 +307,8 @@
     border: 1px solid var(--line);
     border-radius: 0.5rem;
   }
+
+  .seg.two { grid-template-columns: repeat(2, minmax(5rem, 1fr)); }
 
   .seg button {
     padding: 0 0.75rem;

@@ -12,6 +12,7 @@
   import { keepPicture, pictureRead } from '../../start/portrait.ts';
   import type { CharacterMeta } from '../../store/characters.ts';
   import Emblem from './Emblem.svelte';
+  import { mock } from '../../start/mock.svelte.ts';
   import SlabPicture from './SlabPicture.svelte';
 
   interface Props {
@@ -111,6 +112,11 @@
       <span class="name">{name}</span>
       {#if classes}<span class="line">{classes}</span>{/if}
       {#if character.species}<span class="line">{character.species}</span>{/if}
+      {#if mock.numbers && mock.values[name]}
+        <span class="numbers">
+          <span><b>{mock.values[name][0]}</b>{t.locale.startsWith('de') ? 'TP' : 'HP'}</span><span><b>{mock.values[name][1]}</b>{t.locale.startsWith('de') ? 'RK' : 'AC'}</span>
+        </span>
+      {/if}
       <!-- "Opening …" lies over the line, which keeps its room: nothing moves under a finger, also where the line
            needs two rows. -->
       <span class={['state', { opening }]}>
@@ -301,6 +307,11 @@
   .line {
     line-height: 1.3;
   }
+
+  .numbers { display: flex; gap: 1.25rem; margin-top: 0.25rem; font-weight: 700; font-size: 0.875rem; }
+  .numbers span { display: flex; align-items: baseline; gap: 0.3rem; }
+  .numbers b { font-family: var(--font-display, var(--font)); font-weight: 900; font-size: 1.5rem; line-height: 1.1; }
+  .big .numbers b { font-size: 2rem; }
 
   .state {
     display: grid;

@@ -6,7 +6,8 @@ const SLAB_WIDTH = 255;
 const MOST_PER_ROW = 4;
 
 /** How many slabs of the plain size fit side by side on a page this wide; on a phone they lie below each other. */
-function slabsPerRow(width: number): number {
+function slabsPerRow(width: number, small?: 'low' | 'select'): number {
+  if (small === 'select') return width < BREAKPOINTS.phone ? 2 : Math.min(8, Math.floor(width / 155));
   if (width < BREAKPOINTS.phone) return 1;
   return Math.min(MOST_PER_ROW, Math.max(2, Math.floor(width / SLAB_WIDTH)));
 }
@@ -26,13 +27,13 @@ function evenRows<T>(items: readonly T[], perRow: number): T[][] {
  * The rows on a page this wide, in the order of the list. `big`: the first counts as two. One slab left over joins the
  * first row where it fits, or takes the last of that row along to the next, rather than filling a row alone.
  */
-export function slabRows<T>(items: readonly T[], width: number, big: boolean): T[][] {
+export function slabRows<T>(items: readonly T[], width: number, big: boolean, small?: 'low' | 'select'): T[][] {
   if (!items.length) return [];
-  const perRow = slabsPerRow(width);
+  const perRow = slabsPerRow(width, small);
   if (perRow === 1) return [[...items]];
   if (!big) return evenRows(items, perRow);
   const first = perRow - 1;
-  const fitsWhole = width >= (items.length + 1) * SLAB_WIDTH;
+  const fitsWhole = width >= (items.length + 1) * (small === 'select' ? 155 : SLAB_WIDTH);
   if (items.length <= first || (items.length === first + 1 && fitsWhole)) return [[...items]];
   const lead = items.length === first + 1 ? Math.max(1, first - 1) : first;
   return [items.slice(0, lead), ...evenRows(items.slice(lead), perRow)];
