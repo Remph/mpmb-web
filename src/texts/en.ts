@@ -1,5 +1,6 @@
 // Every visible text in English. src/texts/de.ts has the same keys in German; the app loads only the one it shows
-// (src/i18n.ts, loadTexts), so the other language's texts don't make the first start slower.
+// (src/i18n.ts, loadTexts), so the other language's texts don't make the first start slower. A house rule's own texts are
+// with the rule (src/homebrew/).
 // `\u2011` is a non-breaking hyphen, so licence names like GPL-3.0 never wrap in the middle.
 export const en = {
   locale: 'en',
@@ -1123,7 +1124,6 @@ export const en = {
   shortRestTitle: 'Take a short rest?',
   longRestTitle: 'Take a long rest?',
   shortRestPactMagic: 'Warlock (Pact Magic) spell slots come back too.',
-  shortRestHalfHp: 'House rule: half your maximum hit points come back.',
   shortRestText: 'Features that come back on a short rest are full again. You spend hit dice yourself (tap them).',
   longRestText:
     'Hit points, all hit dice, spell slots and features that come back on a rest are full again; temporary hit points go; one level of exhaustion less. Charges that come back “at dawn” stay as they are.',
@@ -1625,10 +1625,6 @@ export const en = {
   buildColMagic: 'Magic',
   buildColTotal: 'Total',
   buildAllThree: '+1 to all three',
-  buildBgAnywhere: 'House rule: any abilities',
-  buildBgModes: 'How the background bonus is split',
-  buildBgSplit: '+2 and +1',
-  buildBgThree: 'Three +1',
   buildBgDone: 'Done ✓',
   buildBgOpen: 'Still open',
   buildNoBackgroundYet: 'Choose a background first: it gives +2 and +1 (or +1 to three abilities).',
@@ -1800,38 +1796,10 @@ export const en = {
   homebrewLine: "Your group's own rules, on top of MPMB's sheet",
   homebrewIntro:
     "Your group's rules that the app adds on top of MPMB's sheet. They count for every character in this browser and stay in the app: printing and Fill MPMB PDF leave them out.",
-  homebrewUltTitle: 'Ult charges',
-  homebrewUltLine: 'A meter on the left of the play view that goes up with your turns and attacks.',
-  homebrewHalfHpTitle: 'Short rest heals half',
-  homebrewHalfHpLine:
-    'A short rest gives back half your maximum hit points (rounded down); a long rest all of them, as always.',
-  homebrewNoAmmoTitle: 'No ammunition counting',
-  homebrewNoAmmoLine: 'Hides ammunition on the Combat tab. The sheet keeps its counters, for Fill MPMB PDF too.',
-  homebrewBgAnywhereTitle: 'Background boosts anywhere',
-  homebrewBgAnywhereLine:
-    "A background's +2 and +1 (or three +1) may go to any abilities, not only the three it names. It lands in MPMB's own column, so the PDF has it too.",
-  homebrewDoubleEdgeTitle: 'Double advantage and disadvantage',
-  homebrewDoubleEdgeLine:
-    'A roll can also have double advantage or disadvantage: three d20, keep the highest or the lowest. The PDF only knows plain advantage and disadvantage and shows that.',
   homebrewOnCount: 'On: {count}',
   switchOn: 'On',
   switchOff: 'Off',
   done: 'Done',
-  ultTitle: 'Ult charges',
-  ultEdit: 'Edit',
-  ultEditTitle: 'Ultimate ability',
-  ultName: 'Name',
-  ultNameHint: 'Name of your ult',
-  ultMax: 'Charges for the ult',
-  ultEditHint: 'Saved with this character, in the app only.',
-  ultShowAs: 'Show under Actions as',
-  ultKindnone: 'Don’t show',
-  ultKindaction: 'Action',
-  ultKindbonus: 'Bonus action',
-  ultKindreaction: 'Reaction',
-  ultText: 'Description',
-  ultTextHint: 'What the ult does. A tap on its tile under Actions shows it.',
-  ultTextEmpty: 'None yet',
   homebrewSource: 'Homebrew',
   speedEditTitle: 'Speed',
   speedEditSpeed: 'Speed',
@@ -1845,13 +1813,6 @@ export const en = {
   speedEditHint:
     "MPMB keeps what you change here as an extra on top of species, class and feats (as in the PDF). A number counts in the sheet's unit ({unit}), whatever unit follows it.",
   speedEditLabel: 'Speed {value}, change',
-  ultMore: '+1 charge',
-  ultLess: 'One charge less',
-  ultReady: 'Ready',
-  ultUse: 'Use ult',
-  ultTypeLabel: 'Ult charges: {charges} of {max}, type a number',
-  ultTypeTitle: 'Ult charges',
-  ultTypeHint: 'How many charges do you have? {max} at most.',
   menuLevelStep: 'From level {from} to {to}',
   menuAddOnsLoaded: '{count} loaded',
   menuHomebrewNone: 'none on',

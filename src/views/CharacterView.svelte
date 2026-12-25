@@ -43,8 +43,10 @@
   import { isEmptyCompanion } from '../play/companions.ts';
   import type { Companion } from '../play/companions.ts';
   import { restSteps } from '../play/write.ts';
+  import { ruleTexts } from '../homebrew/house-rule.ts';
+  import { shortRestHalfHp } from '../homebrew/short-rest-half-hp/rule.ts';
   import { homebrew } from '../homebrew/switches.svelte.ts';
-  import { readUlt } from '../homebrew/ult.ts';
+  import { readUlt } from '../homebrew/ult-charges/ult.ts';
   import { readEffects } from '../play/effects.ts';
   import { valueOf } from '../play/read.ts';
   import { flushSync, onDestroy, onMount, tick, untrack } from 'svelte';
@@ -216,7 +218,7 @@
     [
       t.shortRestText,
       pactSlots(open.fields) ? t.shortRestPactMagic : '',
-      homebrew.switches.shortRestHalfHp ? t.shortRestHalfHp : '',
+      homebrew.switches.shortRestHalfHp ? ruleTexts(shortRestHalfHp, t).restLine : '',
     ]
       .filter(Boolean)
       .join(' ');

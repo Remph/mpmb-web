@@ -17,17 +17,12 @@
     canLower,
     canRaise,
     changesOf,
-    freeCanPick,
-    freeColumnFor,
-    freeDone,
-    freeModeOf,
     methodOf,
     modifierOf,
     pickArray,
     pointsUsed,
     stepBonus,
     tapBackground,
-    tapFreeOne,
     toArray,
     toPoints,
     totalsOf,
@@ -36,7 +31,17 @@
     withScore,
     POINT_MIN,
   } from '../../build/abilities.ts';
-  import type { FreeMode, Method } from '../../build/abilities.ts';
+  import type { Method } from '../../build/abilities.ts';
+  import {
+    freeCanPick,
+    freeColumnFor,
+    freeDone,
+    freeModeOf,
+    tapFreeOne,
+  } from '../../homebrew/background-anywhere/bonus.ts';
+  import type { FreeMode } from '../../homebrew/background-anywhere/bonus.ts';
+  import { backgroundAnywhere } from '../../homebrew/background-anywhere/rule.ts';
+  import { ruleTexts } from '../../homebrew/house-rule.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
   import type { BuilderInfo } from '../../engine/builder.ts';
   import type { ScoreChange, ScoreColumn } from '../../engine/scores.ts';
@@ -128,6 +133,7 @@
   const ALL_ABILITIES = [0, 1, 2, 3, 4, 5];
   // The house rule lets the bonus go to any ability; MPMB's own dialog takes any number in its column anyway.
   const anywhere = $derived(homebrew.switches.bgAnywhere);
+  const own = $derived(ruleTexts(backgroundAnywhere, t));
   // A background without abilities MPMB can read (an older add-on) lets the bonus go anywhere too.
   const allowed = $derived(!anywhere && background?.abilities.length ? background.abilities : ALL_ABILITIES);
   const bgBonus = $derived(backgroundCol ? backgroundBonusOf(backgroundCol, allowed) : null);
@@ -408,9 +414,9 @@
       </p>
       {#if anywhere}
         <div class="anywhere">
-          <span class="tag">{t.buildBgAnywhere}</span>
-          <div class="seg" role="group" aria-label={t.buildBgModes}>
-            {#each [['split', t.buildBgSplit], ['three', t.buildBgThree]] as [key, label] (key)}
+          <span class="tag">{own.tag}</span>
+          <div class="seg" role="group" aria-label={own.modes}>
+            {#each [['split', own.split], ['three', own.three]] as [key, label] (key)}
               <button
                 type="button"
                 aria-pressed={freeMode === key}

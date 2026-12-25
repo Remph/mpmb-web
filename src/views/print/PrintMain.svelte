@@ -5,7 +5,9 @@
 <script lang="ts">
   import { hasProficiencies, moreProficiencies, readProficiencies } from '../../build/proficiencies.ts';
   import { localMeasures } from '../../decimals.ts';
-  import type { UltCharges } from '../../homebrew/ult.ts';
+  import { ruleTexts } from '../../homebrew/house-rule.ts';
+  import { ultCharges } from '../../homebrew/ult-charges/rule.ts';
+  import type { UltCharges } from '../../homebrew/ult-charges/ult.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { recoveryText } from '../../play/labels.ts';
@@ -295,8 +297,8 @@
             <!-- The ult as a count to write down, like a pool: its charges fill over a fight, too many for circles. -->
             <li>
               <span>
-                <b>{ult.name || t.ultTitle}</b>
-                {#if ult.name}<small>{t.ultTitle}</small>{/if}
+                <b>{ult.name || ruleTexts(ultCharges, t).ultTitle}</b>
+                {#if ult.name}<small>{ruleTexts(ultCharges, t).ultTitle}</small>{/if}
               </span>
               <i class="lead"></i>
               <span class="pool"><span class="write-on">{blank ? '' : ult.charges}</span> / {ult.max}</span>

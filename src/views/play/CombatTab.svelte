@@ -32,8 +32,10 @@
   import { slotClicks, usedText } from '../../play/rules.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
-  import { ultLines } from '../../homebrew/ult.ts';
-  import type { UltCharges } from '../../homebrew/ult.ts';
+  import { ruleTexts } from '../../homebrew/house-rule.ts';
+  import { ultCharges } from '../../homebrew/ult-charges/rule.ts';
+  import { ultLines } from '../../homebrew/ult-charges/ult.ts';
+  import type { UltCharges } from '../../homebrew/ult-charges/ult.ts';
   import AmmoPanel from './AmmoPanel.svelte';
   import Dots from './Dots.svelte';
   import EdgePopUp from './EdgePopUp.svelte';
@@ -202,14 +204,15 @@
   /** The ult's tile, first in its row: the one action the player waits a whole fight for. */
   const ultTile = $derived.by(() => {
     if (!ult || ult.kind === 'none') return null;
+    const own = ruleTexts(ultCharges, t);
     const lines = ultLines(ult);
-    const name = ult.name || t.ultEditTitle;
+    const name = ult.name || own.ultEditTitle;
     const full = ult.charges >= ult.max;
     return {
       kind: ult.kind,
       full,
       entry: {
-        item: { name, note: full ? t.ultReady : `${ult.charges}/${ult.max}`, from: [] },
+        item: { name, note: full ? own.ultReady : `${ult.charges}/${ult.max}`, from: [] },
         rule: lines.length ? { title: name, source: t.homebrewSource, lines } : null,
         key: 'ult',
         ult: true,

@@ -8,7 +8,7 @@ import { movedChoices, movePresses } from '../play/attack-edit.ts';
 import { readChoices, setupSteps, withChoice } from '../play/attack-setup.ts';
 import type { AttackSetup } from '../play/attack-setup.ts';
 import { copyHomebrew } from '../store/characters.ts';
-import type { UltCharges } from '../homebrew/ult.ts';
+import type { UltCharges } from '../homebrew/ult-charges/ult.ts';
 import type { CharacterHomebrew } from '../store/characters.ts';
 import type { Effect } from '../play/effects.ts';
 import type { Face } from '../play/pictures.ts';

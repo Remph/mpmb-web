@@ -6,7 +6,7 @@
   home. With `blank`, what changes during play (current hit points, used uses and slots) is left empty for a pencil.
 -->
 <script lang="ts">
-  import type { UltCharges } from '../../homebrew/ult.ts';
+  import type { UltCharges } from '../../homebrew/ult-charges/ult.ts';
   import type { Texts } from '../../i18n.ts';
   import type { SheetColor } from '../../look.ts';
   import { DEFAULT_NOTES_TITLE } from '../../play/notes.ts';

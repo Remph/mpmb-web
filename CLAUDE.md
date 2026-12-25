@@ -112,7 +112,8 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
   buttons, `.line-tabs`, `.option-row`, and the one look for a chosen button (`aria-pressed`, `aria-checked`). A
   button that is pressed but means something else ("used") sets its own look. A new kind of button, tab or chosen
   state needs the owner's pick first.
-- Every visible text in German and English (`src/texts/en.ts` and `de.ts`; a missing key is a type error). The app loads
+- Every visible text in German and English (`src/texts/en.ts` and `de.ts`; a missing key is a type error; a house rule's
+  own texts are in its folder, `docs/house-rules.md`). The app loads
   only the language on screen (`src/i18n.ts`, `loadTexts`); tests read both through `src/texts/both.ts`.
 - Comment non-obvious code; explain the "why", not the "what".
 - Comments say why the code is as it is, for any reader of this public repo. No project history in them: no
