@@ -8,7 +8,7 @@
   import { homebrew } from '../homebrew/switches.svelte.ts';
   import { look } from '../look.svelte.ts';
   import { lookLine } from '../look.ts';
-  import { backTo } from '../popups/back.ts';
+  import { backTo, returnTo } from '../popups/back.ts';
   import Modal from '../popups/Modal.svelte';
   import type { Session } from '../session.svelte.ts';
   import HomebrewWindow from './HomebrewWindow.svelte';
@@ -25,6 +25,12 @@
 
   let rules = $state(false);
   let looks = $state(false);
+  const wayBack = returnTo();
+  function backFrom(entry: 'rules' | 'looks') {
+    wayBack.from(entry);
+    rules = false;
+    looks = false;
+  }
   const rulesLine = $derived.by(() => {
     if (homebrew.split) return t.homebrewPerCampaign;
     const count = Object.values(homebrew.switches).filter(Boolean).length;
@@ -33,16 +39,16 @@
 </script>
 
 {#if rules}
-  <HomebrewWindow {session} {onclose} back={backTo(t.settingsTitle, () => (rules = false), t)} {t} />
+  <HomebrewWindow {session} {onclose} back={backTo(t.settingsTitle, () => backFrom('rules'), t)} {t} />
 {:else if looks}
-  <LookWindow {onclose} back={backTo(t.settingsTitle, () => (looks = false), t)} {session} {t} />
+  <LookWindow {onclose} back={backTo(t.settingsTitle, () => backFrom('looks'), t)} {session} {t} />
 {:else}
   <Modal title={t.settingsTitle} onescape={onclose} closeLabel={t.close}>
     <div class="tiles">
-      <button type="button" class="boxed tile" onclick={() => (rules = true)}>
+      <button type="button" class="boxed tile" onclick={() => (rules = true)} {@attach wayBack.entry('rules')}>
         <b>{t.homebrewTitle}</b><small>{rulesLine}</small>
       </button>
-      <button type="button" class="boxed tile" onclick={() => (looks = true)}>
+      <button type="button" class="boxed tile" onclick={() => (looks = true)} {@attach wayBack.entry('looks')}>
         <b>{t.lookTitle}</b><small>{lookLine(look.current, t)}</small>
       </button>
       <!-- The other language's name in that language ("Deutsch"); a tap switches at once and the window stays. -->

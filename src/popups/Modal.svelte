@@ -22,24 +22,50 @@
   /** The window on top when the current press began. */
   let pressedIn: HTMLDialogElement | null = null;
 
+  /** Where and when an arrow was last clicked to go back. */
+  let wentBack = { x: 0, y: 0, at: -Infinity };
+  /** The current press is the second of a double click on that arrow. */
+  let secondOnArrow = false;
+  /** A double click's second press comes this soon, and this close to the first. */
+  const DOUBLE_CLICK_MS = 400;
+  const DOUBLE_CLICK_PX = 22;
+
   /**
    * A window that closes while a finger is on it (as it lifts, on its X, or when the browser closes it on a tap) is
    * gone before the click of that tap arrives. The click then lands on whatever lay under the finger: on the Build
    * step's weapons a tap on the X went to the weapon button behind it, which opened the list again, so the window
    * seemed not to close. A click whose press began in a window that has closed since, and that lands outside it, is
-   * dropped. Listens once for the whole page, ahead of everything else (capture on window).
+   * dropped.
+   *
+   * A double click on the arrow back has its second press in the menu that is there by then, on whatever entry lies
+   * under the arrow: from the sheet's colour it opened Level up. That click is dropped too, unless it
+   * meets another arrow, where two quick taps mean two steps back.
+   *
+   * Listens once for the whole page, ahead of everything else (capture on window).
    */
   function watchStrayClicks(): void {
     if (typeof window === 'undefined') return;
-    window.addEventListener('pointerdown', () => (pressedIn = shown.at(-1) ?? null), true);
+    window.addEventListener(
+      'pointerdown',
+      (event) => {
+        pressedIn = shown.at(-1) ?? null;
+        secondOnArrow =
+          !(event.target instanceof Element && event.target.closest('dialog > .back')) &&
+          event.timeStamp - wentBack.at < DOUBLE_CLICK_MS &&
+          Math.hypot(event.clientX - wentBack.x, event.clientY - wentBack.y) < DOUBLE_CLICK_PX;
+      },
+      true,
+    );
     window.addEventListener(
       'click',
       (event) => {
         const was = pressedIn;
         pressedIn = null;
         // A key's click (detail 0) has no press to go with it.
-        if (!was || event.detail === 0 || (was.open && was.isConnected)) return;
-        if (event.target instanceof Node && was.contains(event.target)) return;
+        if (!was || event.detail === 0) return;
+        const closedSince = !was.open || !was.isConnected;
+        const inside = event.target instanceof Node && was.contains(event.target);
+        if (!secondOnArrow && (!closedSince || inside)) return;
         event.preventDefault();
         event.stopPropagation();
       },
@@ -222,6 +248,12 @@
     escape();
   }
 
+  function goBack(event: MouseEvent) {
+    // A key's click (detail 0) has no place.
+    if (event.detail > 0) wentBack = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+    back?.go();
+  }
+
   function cancel(event: Event) {
     event.preventDefault();
     escape();
@@ -286,7 +318,7 @@
     the way back or the X; their styles put them in the top corners, where people look for them.
   -->
   {#if back}
-    <button type="button" class="boxed back" aria-label={back.label} title={back.label} onclick={back.go}>
+    <button type="button" class="boxed back" aria-label={back.label} title={back.label} onclick={goBack}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
     </button>
   {/if}

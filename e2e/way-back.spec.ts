@@ -37,8 +37,11 @@ test('every window of the Sheet menu leads back to the entry it was opened from'
 
   // Look's own window for the sheet colour goes back one step at a time.
   await menu.getByRole('button', { name: /^Look/ }).click();
-  await page.getByRole('dialog', { name: 'Look' }).getByRole('button', { name: 'Change' }).click();
+  const change = page.getByRole('dialog', { name: 'Look' }).getByRole('button', { name: 'Change' });
+  await change.click();
   await back(page, 'Look').click();
+  await expect(change).toBeFocused();
+  await expect(change).toBeInViewport({ ratio: 1 });
   await back(page, 'Sheet menu').click();
   await expect(menu).toBeVisible();
 
@@ -72,6 +75,25 @@ test('Escape closes for good, before and after a way back, and the ☰ has the f
   }
 });
 
+test('a double click on the arrow only goes back, not on into the entry under it', async ({ page }) => {
+  await openRestored(page, PALADIN);
+  const menu = page.getByRole('dialog', { name: 'Sheet menu' });
+  await page.getByRole('button', { name: /Sheet menu/ }).click();
+  // On a laptop the menu's Level up and Companion lie where these two windows have their arrow.
+  for (const name of [/^Sheet colour/, /^Earlier save/]) {
+    await menu.getByRole('button', { name }).click();
+    await back(page, 'Sheet menu').dblclick();
+    await expect(menu).toBeVisible();
+    // A click that went through would have opened its window by then.
+    await page.waitForTimeout(300);
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+  }
+  // The entry under the arrow still answers a click of its own.
+  await menu.getByRole('button', { name: /^Companion/ }).click();
+  await expect(back(page, 'Sheet menu')).toBeVisible();
+});
+
 test('a companion window opened from the page has no way back to a menu', async ({ page }) => {
   await openRestored(page, PALADIN);
   await page.getByRole('button', { name: /Sheet menu/ }).click();
@@ -91,8 +113,10 @@ test("the start page's Settings on a phone get the way back too", async ({ page 
   await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).click();
   for (const name of [/^Homebrew rules/, /^Look/]) {
-    await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name }).click();
+    const entry = page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name });
+    await entry.click();
     await back(page, 'Settings').click();
+    await expect(entry).toBeFocused();
   }
   await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 });

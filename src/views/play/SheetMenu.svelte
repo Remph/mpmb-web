@@ -5,14 +5,14 @@
   else. Opened from the top bar of the play view and the Build screen.
 -->
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import { MAX_LEVEL } from '../../build/classes.ts';
   import type { UnitSystem } from '../../engine/builder.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { valueOf } from '../../play/read.ts';
   import type { OpenCharacter, Session } from '../../session.svelte.ts';
-  import { backTo } from '../../popups/back.ts';
+  import { backTo, returnTo } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import MenuTree from '../MenuTree.svelte';
   import AddOnsWindow from './AddOnsWindow.svelte';
@@ -82,30 +82,17 @@
   /** The window shown in this one's place, by the id of the entry that opened it. */
   type Inner = 'scripts' | 'homebrew' | 'earlier' | 'look' | 'colour' | 'campaign' | 'about';
   let inner = $state<Inner | null>(null);
-  /** The entry the player comes back from. */
-  let cameFrom: string | null = untrack(() => from);
+  const wayBack = returnTo(untrack(() => from));
   const back = $derived(
     backTo(
       t.sheetMenu,
       () => {
-        cameFrom = inner;
+        if (inner) wayBack.from(inner);
         inner = null;
       },
       t,
     ),
   );
-  /**
-   * Back in the menu, the entry the player came from has the focus and is on screen; on a phone the menu is longer
-   * than that. `autofocus` is what a window looks for when it opens. An entry that is off just then (the sheet still
-   * takes the new colour) can't have the focus, but is scrolled to all the same.
-   */
-  const returnTo = (id: string) => (el: HTMLButtonElement) => {
-    if (cameFrom !== id) return;
-    // Once: this runs again with every new value in the menu, and would pull a player who scrolled on back here.
-    cameFrom = null;
-    el.autofocus = true;
-    void tick().then(() => el.scrollIntoView({ block: 'nearest' }));
-  };
   /** The open character's restore points, newest first; null while they are read. */
   let points = $state<RestorePoint[] | null>(null);
   $effect(() => {
@@ -318,7 +305,7 @@
     <div class="page">
       <div class="actions" role="group" aria-label={t.menuCharacter}>
         {#each actions as entry (entry.id)}
-          <button type="button" class="boxed" disabled={entry.off} onclick={entry.go} {@attach returnTo(entry.id)}>
+          <button type="button" class="boxed" disabled={entry.off} onclick={entry.go} {@attach wayBack.entry(entry.id)}>
             <b>{entry.name}</b><small>{entry.line}</small>
           </button>
         {/each}
@@ -354,7 +341,7 @@
         <h3 id="every-title">{t.menuEverySheet}</h3>
         <div>
           {#each everySheet as entry (entry.id)}
-            <button type="button" onclick={entry.go} {@attach returnTo(entry.id)}>
+            <button type="button" onclick={entry.go} {@attach wayBack.entry(entry.id)}>
               <span class="name">{entry.name}</span><span class={['value', { hint: entry.hint }]}>{entry.line}</span>
             </button>
           {/each}
@@ -373,7 +360,7 @@
 
 {#snippet rows(entries: Entry[])}
   {#each entries as entry (entry.id)}
-    <button type="button" class="boxed row" disabled={entry.off} onclick={entry.go} {@attach returnTo(entry.id)}>
+    <button type="button" class="boxed row" disabled={entry.off} onclick={entry.go} {@attach wayBack.entry(entry.id)}>
       <span class={['name', { danger: entry.danger }]}>{entry.name}</span>
       <span class={['value', { hint: entry.hint }]}>
         {#if entry.dot}<span class="dot" style:--dot={entry.dot} aria-hidden="true"></span>{/if}{entry.line}
