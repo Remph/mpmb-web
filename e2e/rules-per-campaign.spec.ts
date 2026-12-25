@@ -147,9 +147,8 @@ test('the tabs fit a small phone in German, also with a long campaign name', asy
   await window.getByRole('button', { name: LONG }).click();
   const tooWide = await window.evaluate((dialog) =>
     [dialog, ...dialog.querySelectorAll('*')]
-      .filter(
-        (element) => element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== 'inline',
-      )
+      // An inline element (a word in bold) has a clientWidth of 0.
+      .filter((element) => element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1)
       .map((element) => `${element.tagName}.${element.className}`),
   );
   expect(tooWide).toEqual([]);
