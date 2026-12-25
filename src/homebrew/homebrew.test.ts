@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { languages } from '../i18n.ts';
+import { ui } from '../texts/both.ts';
+import { ruleTexts } from './house-rule.ts';
 import { HOUSE_RULES } from './rules.ts';
 import { parseSwitches } from './switches.svelte.ts';
 
@@ -20,6 +22,12 @@ describe('house rules', () => {
         key,
       ).toEqual(en?.map(([name, text]) => [name, placeholders(text)]));
       for (const [name, text] of [...(de ?? []), ...(en ?? [])]) expect(text.trim(), `${key}: ${name}`).not.toBe('');
+    }
+  });
+
+  test('each speaks the language on screen', () => {
+    for (const rule of HOUSE_RULES) {
+      for (const lang of languages) expect(ruleTexts(rule, ui[lang]), rule.key).toBe(rule.texts[lang]);
     }
   });
 });
