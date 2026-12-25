@@ -34,7 +34,7 @@ import type { FieldDef, SheetImages, SheetSnapshot, Trigger } from '../engine/ty
 import { FF } from '../engine/types.ts';
 import { savedRichValue } from '../engine/rich-text.ts';
 import { readSheetPdf } from './read-sheet.ts';
-import { REDRAW_MARK, redrawScript } from './redraw-script.ts';
+import { REDRAW_MARK, redrawScript, setsColors } from './redraw-script.ts';
 import { trackChangesFast } from './track-changes.ts';
 import { writeIcons } from './write-icons.ts';
 
@@ -43,6 +43,19 @@ const name = (key: string): PDFName => PDFName.of(key);
 /** "P6.SSfront.spells.name.0": made by spawning template SSfront with renaming, as page 6. */
 // Try it: https://regex101.com/?regex=%5E(P%5Cd%2B%5C.(%5B%5E.%5D%2B)%5C.)(.%2B)%24&testString=P6.SSfront.spells.name.0
 const SPAWNED = /^(P\d+\.([^.]+)\.)(.+)$/;
+
+/**
+ * The fields that name a colour of the sheet: the headers, dragon heads, HP dragon and save DCs, and each
+ * attack's. "P5.AScomp.BlueText.Comp.Use.Attack.1.Weight Title" is one on an extra companion page.
+ */
+// Try it: https://regex101.com/?regex=%5EColor%5C.%7CAttack%5C.%5Cd%2B%5C.Weight%20Title%24&testString=BlueText.Attack.1.Weight%20Title
+const COLOR_FIELD = /^Color\.|Attack\.\d+\.Weight Title$/;
+
+/** Whether a sheet has a colour other than the ones MPMB's blank sheet is drawn in. */
+const isColored = (sheet: SheetSnapshot): boolean =>
+  Object.entries(sheet.fields).some(
+    ([field, def]) => COLOR_FIELD.test(field) && !sameJson(def.value ?? '', def.defaultValue ?? ''),
+  );
 
 /** Keys a field inherits from its parents (PDF 1.7, 12.7.3.1), plus the text style ones it may. */
 const FIELD_KEYS = ['FT', 'Ff', 'V', 'DV', 'Opt', 'MaxLen', 'DA', 'Q', 'TU', 'TM', 'RV', 'DS', 'TI', 'I'] as const;
@@ -241,12 +254,15 @@ class SheetWriter {
   private readonly given: SheetSnapshot;
   private readonly target: SheetSnapshot;
   /**
-   * The given PDF was filled by a version of this writer that set /NeedAppearances, so none of its values has
-   * a drawing of its own: all filled fields need drawing, not only the ones this export changes. An empty field
+   * None of the given PDF's values has a drawing of its own: it was filled by a version of this writer that set
+   * /NeedAppearances, or Acrobat never opened and saved it, so its opening script hasn't drawn them yet. All
+   * filled fields need drawing then, not only the ones this export changes. An empty field
    * keeps the drawing it has: MPMB's white boxes that cover parts of a page ("Whiteout") are empty text fields
    * that show only through it.
    */
   private readonly undrawn: boolean;
+  /** The given PDF's opening script from an earlier export, when Acrobat hasn't run it yet: this export replaces it. */
+  private readonly pendingScript: string | undefined;
   /** The text fields whose value Acrobat must draw when it opens the PDF. */
   private readonly redraw: string[] = [];
 
@@ -261,7 +277,10 @@ class SheetWriter {
     const acroForm = lookDict(this.ctx, pdf.catalog.get(name('AcroForm')));
     if (!acroForm) throw new WrongSheetError('The PDF has no form.');
     this.acroForm = acroForm;
-    this.undrawn = this.ctx.lookupMaybe(acroForm.get(name('NeedAppearances')), PDFBool)?.asBoolean() === true;
+    this.pendingScript = this.isUnopened() ? this.ownScript() : undefined;
+    this.undrawn =
+      this.ctx.lookupMaybe(acroForm.get(name('NeedAppearances')), PDFBool)?.asBoolean() === true ||
+      this.pendingScript !== undefined;
     this.pageRefs = pdf.getPages().map((page) => page.ref);
     this.pageRefs.forEach((ref, i) =>
       lookArray(this.ctx, this.ctx.lookup(ref, PDFDict).get(name('Annots'))).forEach((a) =>
@@ -826,26 +845,40 @@ class SheetWriter {
   // its own value, and Acrobat draws it as if typed in. It runs once: the stamp it leaves in the document
   // info stops it the next time, also after Acrobat saved the PDF.
 
+  /** The opening script an earlier export left in the given PDF. */
+  private ownScript(): string | undefined {
+    const js = lookDict(this.ctx, this.pdf.catalog.get(name('OpenAction')))?.get(name('JS'));
+    const code = js instanceof PDFRef ? this.ctx.lookup(js) : js;
+    const text =
+      code instanceof PDFRawStream
+        ? new TextDecoder().decode(decodePDFRawStream(code).decode())
+        : textOf(this.ctx, code);
+    return text?.startsWith(REDRAW_MARK) ? text : undefined;
+  }
+
+  /** The given PDF has our opening script, but not the stamp the script leaves in the document info when it ran. */
+  private isUnopened(): boolean {
+    const script = this.ownScript();
+    if (script === undefined) return false;
+    const stamp = textOf(this.ctx, lookDict(this.ctx, this.ctx.trailerInfo.Info)?.get(name('MPMBWebDrawn')));
+    return !stamp || !script.includes(stamp);
+  }
+
   private writeRedraw(): void {
     this.acroForm.delete(name('NeedAppearances'));
-    if (!this.redraw.length) return;
-    const ours = (action: PDFObject | undefined): boolean => {
-      const js = lookDict(this.ctx, action)?.get(name('JS'));
-      const code = js instanceof PDFRef ? this.ctx.lookup(js) : js;
-      const text =
-        code instanceof PDFRawStream
-          ? new TextDecoder().decode(decodePDFRawStream(code).decode())
-          : textOf(this.ctx, code);
-      return text?.startsWith(REDRAW_MARK) ?? false;
-    };
+    // Only the names of the colours are field values; MPMB's functions put them on the page. The given PDF counts
+    // too: one that is coloured already must go back to the character's default colours. So does a script that
+    // hasn't run yet: its PDF may name the default colours while its pictures still have the ones before.
+    const recolor = isColored(this.target) || isColored(this.given) || setsColors(this.pendingScript ?? '');
+    if (!this.redraw.length && !recolor) return;
     const before = this.pdf.catalog.get(name('OpenAction'));
     const action = this.ctx.obj({
       S: 'JavaScript',
-      JS: textObject(this.ctx, redrawScript(this.redraw, crypto.randomUUID())),
+      JS: textObject(this.ctx, redrawScript(this.redraw, crypto.randomUUID(), recolor)),
     });
     // Another opening action (a page to show, a script) still runs after ours. Ours from an earlier export goes,
     // and what ran after it runs after the new one.
-    const next = before && ours(before) ? lookDict(this.ctx, before)?.get(name('Next')) : before;
+    const next = this.ownScript() !== undefined ? lookDict(this.ctx, before)?.get(name('Next')) : before;
     if (next) action.set(name('Next'), lookDict(this.ctx, next) ? next : this.ctx.obj({ S: 'GoTo', D: next }));
     this.pdf.catalog.set(name('OpenAction'), this.ctx.register(action));
   }

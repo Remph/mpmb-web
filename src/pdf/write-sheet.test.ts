@@ -497,6 +497,71 @@ describe('drawing the values in Acrobat', () => {
     expect(String((await openScript(twice))?.next)).toContain('hello();');
   });
 
+  test("a sheet colour that isn't MPMB's default: MPMB puts it on when the PDF opens", async () => {
+    const colored = await PDFDocument.load(await makeSheet());
+    const theme = colored.getForm().createTextField('Color.Theme');
+    theme.addToPage(colored.getPage(0), { x: 120, y: 10, width: 20, height: 10 });
+    theme.setText('purple');
+    theme.acroField.dict.set(PDFName.of('DV'), PDFString.of('purple'));
+    const blank = await colored.save();
+    const given = await readSheetPdf(blank);
+    const withColor = (value: string, name = '') => ({
+      ...given,
+      fields: {
+        ...given.fields,
+        Name: { ...given.fields.Name!, value: name },
+        'Color.Theme': { ...given.fields['Color.Theme']!, value },
+      },
+    });
+    const recolors = async (pdf: Uint8Array) => (await openScript(pdf))?.code.includes('ApplyColorScheme(');
+    expect(await recolors(await writeSheetPdf(blank, withColor('purple', 'Ilsa')))).toBe(false);
+    const teal = await writeSheetPdf(blank, withColor('teal'));
+    expect(await recolors(teal)).toBe(true);
+    // Filled again: the header pictures may still be the blank's, so the same colour goes on again, and
+    // the default colour has to replace the one the PDF has.
+    expect(await recolors(await writeSheetPdf(teal, withColor('teal')))).toBe(true);
+    const purple = await writeSheetPdf(teal, withColor('purple'));
+    expect(await recolors(purple)).toBe(true);
+    // Filled once more before Acrobat opened it: both sheets name the default colour now, but the pictures may
+    // still have the one before, and the script that would have replaced them goes.
+    expect(await recolors(await writeSheetPdf(purple, withColor('purple', 'Ilsa')))).toBe(true);
+  });
+
+  test("the values are drawn and the calculations back on when MPMB's colour functions fail", () => {
+    // The stand-in has none of MPMB's functions, so the first call throws.
+    const { log, doc, consoleLog } = runOpenScript(redrawScript(['Name'], 'stamp-1', true), { Name: 'Ilsa' });
+    expect(log).toHaveLength(1);
+    expect(doc).toMatchObject({ calculate: true, delay: false, info: { MPMBWebDrawn: 'stamp-1' } });
+    expect(consoleLog).toEqual([expect.stringContaining('could not set the sheet colours')]);
+  });
+
+  test('a PDF filled before but never opened in Acrobat: its values still get drawn', async () => {
+    const blank = await makeSheet();
+    const given = await readSheetPdf(blank);
+    const withSpell = (value: string) => ({
+      ...given,
+      fields: {
+        ...given.fields,
+        Name: { ...given.fields.Name!, value: 'Ilsa' },
+        Spell: { ...given.fields.Spell!, value },
+      },
+    });
+    const first = await writeSheetPdf(blank, withSpell('Fire Bolt'));
+    const target = withSpell('Light');
+    const values = { Name: 'Ilsa', Spell: 'Light' };
+    const drawn = async (pdf: Uint8Array) => runOpenScript((await openScript(pdf))?.code ?? '', values).log.length;
+    // Name didn't change, but the script that would have drawn it is replaced.
+    expect(await drawn(await writeSheetPdf(first, target))).toBe(2);
+
+    // Opened and saved, Acrobat has drawn Name: only the change is left.
+    const opened = await PDFDocument.load(first);
+    const stamp = /MPMBWebDrawn !== "([^"]+)"/.exec((await openScript(first))?.code ?? '')?.[1] ?? '';
+    opened.context
+      .lookup(opened.context.trailerInfo.Info, PDFDict)
+      .set(PDFName.of('MPMBWebDrawn'), PDFString.of(stamp));
+    expect(await drawn(await writeSheetPdf(await opened.save(), target))).toBe(1);
+  });
+
   test('no script when no text value changed', async () => {
     const blank = await makeSheet();
     expect(await openScript(await writeSheetPdf(blank, await readSheetPdf(blank)))).toBeUndefined();

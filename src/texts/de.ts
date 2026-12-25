@@ -1750,7 +1750,7 @@ export const de = {
   fillPdfAcrobat:
     'Öffne es in Adobe Acrobat oder dem kostenlosen Acrobat Reader: MPMBs Skripte und das Aussehen der Felder brauchen Acrobat. Andere PDF-Programme lassen manches weg.',
   fillPdfScript:
-    'Das PDF bekommt ein kleines Skript, mit dem Acrobat die Werte beim ersten Öffnen einmal zeichnet. Sonst ändert es nichts.',
+    'Das PDF bekommt ein kleines Skript, mit dem Acrobat die Werte und die Bogenfarbe beim ersten Öffnen einmal zeichnet. Sonst ändert es nichts.',
   fillPdfScriptLink: 'Skript ansehen',
   fillPdfConverted:
     'Das ist kein Colorful-A4-Bogen, also kam der Charakter über MPMBs eigenen Import hinein, wie beim Wechsel des Bogens in Acrobat. Klassenmerkmale, Notizen und was du von Hand geändert hast, können fehlen: prüfe sie in Acrobat.',

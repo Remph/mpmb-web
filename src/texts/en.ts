@@ -1713,7 +1713,7 @@ export const en = {
   fillPdfAcrobat:
     "Open it in Adobe Acrobat or the free Acrobat Reader: MPMB's scripts and the look of the fields need Acrobat. Other PDF viewers leave parts out.",
   fillPdfScript:
-    'The PDF gets a small script that has Acrobat draw the values once when it first opens. It changes nothing else.',
+    'The PDF gets a small script that has Acrobat draw the values and the sheet colour once when it first opens. It changes nothing else.',
   fillPdfScriptLink: 'See the script',
   fillPdfConverted:
     "This isn't a Colorful A4 sheet, so the character went in through MPMB's own import, as when you change sheets in Acrobat. Class features, notes and anything you changed by hand may be missing: check them in Acrobat.",
