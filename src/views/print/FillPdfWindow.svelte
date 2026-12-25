@@ -9,6 +9,7 @@
   import { fill } from '../../i18n.ts';
   import { MPMB_DOWNLOAD, MPMB_PATREON } from '../../mpmb-links.ts';
   import { REDRAW_SCRIPT_PATH } from '../../pdf/redraw-script.ts';
+  import type { Back } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { Session } from '../../session.svelte.ts';
   import { BUILD, sourceFileUrl } from '../../version.ts';
@@ -18,10 +19,12 @@
     /** The character's name, for the progress line. */
     name: string;
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
-  let { session, name, onclose, t }: Props = $props();
+  let { session, name, onclose, back, t }: Props = $props();
 
   // The filled PDF opens with a script of ours (redrawScript): say so, and show it, for anyone who wants to
   // be sure what it does. The link points at the source of this very build.
@@ -52,7 +55,7 @@
   }
 </script>
 
-<Modal title={t.fillPdfTitle} onescape={onclose} closeLabel={t.close}>
+<Modal title={t.fillPdfTitle} onescape={onclose} closeLabel={t.close} {back}>
   <p>{fill(t.fillPdfIntro, { version: SHEET_ID.version })}</p>
   <!-- MPMB's condition for this site: point people to the official sheet (see mpmb-links.ts). -->
   <p class="muted">

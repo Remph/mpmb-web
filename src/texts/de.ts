@@ -1174,6 +1174,7 @@ export const de = {
   dawnRollName: '{name}: zurückerhaltene Ladungen',
   dawnApply: 'Morgengrauen',
   sheetMenu: 'Bogenmenü',
+  backTo: 'Zurück: {place}',
   language: 'Sprache',
   abilityStr: 'Stärke',
   abilityDex: 'Geschicklichkeit',

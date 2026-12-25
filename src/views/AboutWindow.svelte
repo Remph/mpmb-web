@@ -9,16 +9,19 @@
   import type { Texts } from '../i18n.ts';
   import { GEAR_CREDIT, ICON_ARTISTS, ICON_LICENCE, ICON_SOURCE } from '../dm/icon-artists.ts';
   import { MPMB_DOWNLOAD, MPMB_PATREON } from '../mpmb-links.ts';
+  import type { Back } from '../popups/back.ts';
   import Modal from '../popups/Modal.svelte';
   import { privacyUrl } from '../privacy.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from '../version.ts';
 
   interface Props {
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
-  let { onclose, t }: Props = $props();
+  let { onclose, back, t }: Props = $props();
 
   // The window gets the texts, not the language; their locale is the language's code.
   const privacy = $derived(privacyUrl(t.locale === 'de' ? 'de' : 'en'));
@@ -33,7 +36,7 @@
   );
 </script>
 
-<Modal title={t.aboutTitle} onescape={onclose} closeLabel={t.close} wide>
+<Modal title={t.aboutTitle} onescape={onclose} closeLabel={t.close} {back} wide>
   <p class="lead">{t.lead} {t.status}</p>
 
   <section class="thanks" aria-labelledby="about-thanks">

@@ -9,6 +9,7 @@
   import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import type { Back } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { CompanionCreature, CompanionTemplate } from '../../engine/companion-options.ts';
   import { offeredLevels } from '../../play/companions.ts';
@@ -24,10 +25,12 @@
     onsummon: (creature: CompanionCreature, level: number | null) => void;
     onempty: () => void;
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
-  let { templates, page, highestSlot, onsummon, onempty, onclose, t }: Props = $props();
+  let { templates, page, highestSlot, onsummon, onempty, onclose, back, t }: Props = $props();
 
   /** How many creatures a template shows before "Show N more" (Find Familiar alone offers over a dozen). */
   const FIRST_SHOWN = 3;
@@ -119,7 +122,7 @@
   }
 </script>
 
-<Modal {title} onescape={onclose} closeLabel={t.close}>
+<Modal {title} onescape={onclose} closeLabel={t.close} {back}>
   {#if templates === null}
     <p class="muted">{t.companionLoading}</p>
   {:else}

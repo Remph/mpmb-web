@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import type { Texts } from '../../i18n.ts';
+  import type { Back } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { PrintPart } from '../../play/print.ts';
 
@@ -17,6 +18,8 @@
     blank: boolean;
     onprint: (parts: PrintPart[], choices: { ready: boolean; blank: boolean }) => void;
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
@@ -28,6 +31,7 @@
     blank: startBlank,
     onprint,
     onclose,
+    back,
     t,
   }: Props = $props();
   // The window's own copy: closing without printing changes nothing.
@@ -54,7 +58,7 @@
   }
 </script>
 
-<Modal title={t.printTitle} onescape={onclose} closeLabel={t.close}>
+<Modal title={t.printTitle} onescape={onclose} closeLabel={t.close} {back}>
   <p class="intro">{t.printIntro}</p>
   <fieldset>
     <legend>{t.printParts}</legend>

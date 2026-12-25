@@ -5,6 +5,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
+  import type { Back } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import { readOnly, type Session } from '../../session.svelte.ts';
   import RadioList from '../RadioList.svelte';
@@ -13,10 +14,12 @@
   interface Props {
     session: Session;
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
-  let { session, onclose, t }: Props = $props();
+  let { session, onclose, back, t }: Props = $props();
 
   const open = $derived(session.current);
   const campaigns = $derived(session.campaigns);
@@ -36,7 +39,7 @@
   }
 </script>
 
-<Modal title={fill(t.campaignTitle, { name })} onescape={onclose} closeLabel={t.close}>
+<Modal title={fill(t.campaignTitle, { name })} onescape={onclose} closeLabel={t.close} {back}>
   {#if campaigns.list?.length}
     <div class="names">
       <RadioList

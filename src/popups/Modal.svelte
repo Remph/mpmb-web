@@ -11,6 +11,8 @@
   const shown: HTMLDialogElement[] = [];
   /** When a window last left the page. */
   let leftAt = -Infinity;
+  /** The openers of that window, for one that takes over from it. */
+  let leftOpeners: Element[] = [];
   /**
    * A window that opens this soon after another one left takes over from it (the Sheet menu's Look, a rest from the
    * phone's More, whose window the worker sends a moment later). Nobody opens two windows by hand that fast.
@@ -50,6 +52,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { Snippet } from 'svelte';
+  import type { Back } from './back.ts';
   import { holdsKeyboardBack } from './first-focus.ts';
   import { insideUnshrunk } from '../press.ts';
 
@@ -90,6 +93,8 @@
      * very-rare"). With 'plain' the glow has the app's accent. Its content paints with --tone.
      */
     loot?: string;
+    /** The menu this window took the place of: an arrow before the title leads back there. The X still closes for good. */
+    back?: Back;
     children: Snippet;
     actions?: Snippet;
   }
@@ -109,6 +114,7 @@
     side = false,
     unasked = false,
     loot = '',
+    back,
     children,
     actions,
   }: Props = $props();
@@ -122,6 +128,7 @@
     return () => {
       shown.splice(shown.indexOf(own), 1);
       leftAt = performance.now();
+      leftOpeners = openers;
     };
   });
 
@@ -144,9 +151,18 @@
    * to the first one still on the page (the ☰ button). Read when the component is created, before the window
    * underneath is gone.
    */
-  const active = typeof document === 'undefined' ? null : document.activeElement;
+  const focused = typeof document === 'undefined' ? null : document.activeElement;
+  /** The page itself has the focus when nothing does, and is nowhere to go back to. */
+  const active = focused?.tagName === 'BODY' ? null : focused;
   const outer = active?.closest('dialog');
-  const openers: Element[] = [...(active ? [active] : []), ...((outer && openersOf.get(outer)) ?? [])];
+  // Two windows that stand in different places of the page (the Sheet menu and Print): the old one can be gone
+  // before this one is created, and its openers with it.
+  const gone = !active && performance.now() - leftAt < TAKES_OVER_MS;
+  const openers: Element[] = [
+    ...(active ? [active] : []),
+    ...((outer && openersOf.get(outer)) ?? []),
+    ...(gone ? leftOpeners : []),
+  ];
   $effect(() => {
     if (dialog) openersOf.set(dialog, openers);
   });
@@ -235,7 +251,17 @@
   bind:this={dialog}
   class={[
     loot && `loot ${loot}`,
-    { wide, steady, widest, 'above-bar': aboveTabBar, side, glow, again, 'takes-over': takesOver },
+    {
+      wide,
+      steady,
+      widest,
+      'above-bar': aboveTabBar,
+      side,
+      glow,
+      again,
+      'takes-over': takesOver,
+      'has-back': back,
+    },
   ]}
   aria-labelledby={titleId}
   oncancel={cancel}
@@ -257,8 +283,13 @@
   {/if}
   <!--
     Last in the document so that opening the dialog still focuses the first field or menu entry, not
-    the X; its style puts it in the top-right corner, where people look for it.
+    the way back or the X; their styles put them in the top corners, where people look for them.
   -->
+  {#if back}
+    <button type="button" class="boxed back" aria-label={back.label} title={back.label} onclick={back.go}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+    </button>
+  {/if}
   <button
     type="button"
     class="boxed close"
@@ -435,7 +466,8 @@
     border-top: 1px solid var(--line);
   }
 
-  .close {
+  .close,
+  .back {
     position: absolute;
     top: 0.375rem;
     right: 0.375rem;
@@ -451,8 +483,21 @@
     cursor: pointer;
   }
 
+  .back {
+    right: auto;
+    left: 0.375rem;
+  }
+
+  /* Room for the arrow. */
+  dialog.has-back > h2 {
+    margin-left: calc(var(--tap) + 0.375rem);
+    padding-left: 0.25rem;
+  }
+
   .close:hover,
-  .close:focus-visible {
+  .close:focus-visible,
+  .back:hover,
+  .back:focus-visible {
     background: var(--hover);
     color: var(--ink);
   }
@@ -606,12 +651,14 @@
     }
   }
 
-  .close svg {
+  .close svg,
+  .back svg {
     width: 1.25rem;
     height: 1.25rem;
     fill: none;
     stroke: currentColor;
     stroke-width: 2.25;
     stroke-linecap: round;
+    stroke-linejoin: round;
   }
 </style>

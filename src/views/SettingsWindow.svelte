@@ -8,6 +8,7 @@
   import { homebrew } from '../homebrew/switches.svelte.ts';
   import { look } from '../look.svelte.ts';
   import { lookLine } from '../look.ts';
+  import { backTo } from '../popups/back.ts';
   import Modal from '../popups/Modal.svelte';
   import type { Session } from '../session.svelte.ts';
   import HomebrewWindow from './HomebrewWindow.svelte';
@@ -32,9 +33,9 @@
 </script>
 
 {#if rules}
-  <HomebrewWindow {session} {onclose} {t} />
+  <HomebrewWindow {session} {onclose} back={backTo(t.settingsTitle, () => (rules = false), t)} {t} />
 {:else if looks}
-  <LookWindow {onclose} {session} {t} />
+  <LookWindow {onclose} back={backTo(t.settingsTitle, () => (looks = false), t)} {session} {t} />
 {:else}
   <Modal title={t.settingsTitle} onescape={onclose} closeLabel={t.close}>
     <div class="tiles">

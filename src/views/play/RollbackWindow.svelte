@@ -7,6 +7,7 @@
   import type { PointReason, RestorePoint } from '../../store/restore-points.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import type { Back } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { Session } from '../../session.svelte.ts';
 
@@ -15,10 +16,12 @@
     /** The points, newest first, as the sheet menu read them. */
     points: RestorePoint[];
     onclose: () => void;
+    /** The menu it was opened from, to go back to. */
+    back?: Back;
     t: Texts;
   }
 
-  let { session, points, onclose, t }: Props = $props();
+  let { session, points, onclose, back, t }: Props = $props();
 
   const now = new Date();
   const when = (point: RestorePoint): string => pointWhen(point.at, now, t.locale, t.pointToday);
@@ -46,7 +49,7 @@
   }
 </script>
 
-<Modal title={t.menuRollback} onescape={onclose} closeLabel={t.close} wide>
+<Modal title={t.menuRollback} onescape={onclose} closeLabel={t.close} {back} wide>
   <p class="lead">{fill(t.rollbackLead, { count: KEEP_POINTS })}</p>
   {#if points.length}
     <ol class="points">

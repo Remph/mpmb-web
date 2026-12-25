@@ -23,6 +23,7 @@
   import SheetMenu from './play/SheetMenu.svelte';
   import SpellsTab from './play/SpellsTab.svelte';
   import TopBar from './TopBar.svelte';
+  import { backTo, type Back } from '../popups/back.ts';
   import Modal from '../popups/Modal.svelte';
   import SHEET_ICONS from '../play/sheet-icons.json' with { type: 'json' };
   import { readSpells } from '../play/spells.ts';
@@ -78,6 +79,24 @@
   type Tab = 'combat' | 'spells' | 'checks' | 'inventory' | 'features' | 'profile' | 'notes';
   let tab = $state<Tab>('combat');
   let menuOpen = $state(false);
+  /** The Sheet menu's entry whose window is shown here, or was until the way back; null when opened with the ☰. */
+  let menuEntry = $state<'print' | 'pdf' | 'companion' | null>(null);
+
+  function openMenu() {
+    menuEntry = null;
+    menuOpen = true;
+  }
+
+  /** The way back for a window that the Sheet menu opened and this page shows. */
+  const backToMenu = (close: () => void): Back =>
+    backTo(
+      t.sheetMenu,
+      () => {
+        close();
+        menuOpen = true;
+      },
+      t,
+    );
   let width = $state(0);
   /** From this width the checks have their own column; below it they are a tab. */
   const wide = $derived(width >= BREAKPOINTS.threeColumns);
@@ -188,8 +207,9 @@
     void forms.openWindow();
   }
 
-  function openCompanionWindow(page: Companion | null) {
+  function openCompanionWindow(page: Companion | null, fromMenu = false) {
     menuOpen = false;
+    menuEntry = fromMenu ? 'companion' : null;
     companions.openWindow(page);
   }
 
@@ -389,9 +409,7 @@
     >
       {#if phone}
         <!-- Rests and Dawn live in More on a phone; the bar keeps only the menu. -->
-        <button type="button" class="boxed menu-icon" aria-label={t.sheetMenu} onclick={() => (menuOpen = true)}>
-          ☰
-        </button>
+        <button type="button" class="boxed menu-icon" aria-label={t.sheetMenu} onclick={openMenu}> ☰ </button>
       {:else}
         {#if !noClass}
           <button type="button" {disabled} onclick={() => rest('short')}>{t.shortRest}</button>
@@ -400,7 +418,7 @@
         {#if dawnList.length}
           <button type="button" {disabled} onclick={() => (dawnOpen = true)}>{t.dawn}</button>
         {/if}
-        <button type="button" onclick={() => (menuOpen = true)}>☰ {t.sheetMenu}</button>
+        <button type="button" onclick={openMenu}>☰ {t.sheetMenu}</button>
       {/if}
     </TopBar>
   {/if}
@@ -748,6 +766,7 @@
       onsummon={(creature, level) => void companions.summon(creature, level)}
       onempty={() => void companions.addEmptyPage()}
       onclose={() => (companions.window = null)}
+      back={menuEntry === 'companion' ? backToMenu(() => (companions.window = null)) : undefined}
       {t}
     />
   {/if}
@@ -776,21 +795,30 @@
       {open}
       onclose={() => (menuOpen = false)}
       {toggleLanguage}
+      from={menuEntry}
       onprint={() => {
         menuOpen = false;
+        menuEntry = 'print';
         printWindow = true;
       }}
       onfillpdf={() => {
         menuOpen = false;
+        menuEntry = 'pdf';
         fillPdfWindow = true;
       }}
-      oncompanion={() => openCompanionWindow(null)}
+      oncompanion={() => openCompanionWindow(null, true)}
       {t}
     />
   {/if}
 
   {#if fillPdfWindow}
-    <FillPdfWindow {session} name={open.meta.name} onclose={() => (fillPdfWindow = false)} {t} />
+    <FillPdfWindow
+      {session}
+      name={open.meta.name}
+      onclose={() => (fillPdfWindow = false)}
+      back={backToMenu(() => (fillPdfWindow = false))}
+      {t}
+    />
   {/if}
 
   {#if printWindow}
@@ -802,6 +830,7 @@
       blank={printBlank}
       onprint={print}
       onclose={() => (printWindow = false)}
+      back={backToMenu(() => (printWindow = false))}
       {t}
     />
   {/if}
