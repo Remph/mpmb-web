@@ -162,6 +162,41 @@ describe('speed', () => {
     expect(speeds()).toEqual(['9 m', '6 m']);
   });
 
+  it('takes a bonus out of a speed that a later effect took to 0, in either order', () => {
+    const engine = paladin();
+    const { tap } = tapper(engine, [effect({ speed: 2 }), effect({ id: 'e2', name: 'Made-up Net', speed: -6 })]);
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    const on = () => {
+      tap('e1');
+      tap('e2');
+      expect(speeds()).toEqual(['3 m', '0 m']);
+    };
+    on();
+    tap('e1');
+    expect(speeds()).toEqual(['0 m', '0 m']);
+    tap('e2');
+    expect(speeds()).toEqual(['9 m', '6 m']);
+    on();
+    tap('e2');
+    expect(speeds()).toEqual(['12 m', '9 m']);
+    tap('e1');
+    expect(speeds()).toEqual(['9 m', '6 m']);
+    expect(engine.stats.errors).toEqual([]);
+  });
+
+  it('counts a second effect that found the speed at 0 once the first one is off', () => {
+    const engine = paladin();
+    const { tap } = tapper(engine, [effect({ speed: -6 }), effect({ id: 'e2', name: 'Made-up Mud', speed: -2 })]);
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    tap('e1');
+    tap('e2');
+    expect(speeds()).toEqual(['0 m', '0 m']);
+    tap('e1');
+    expect(speeds()).toEqual(['6 m', '3 m']);
+    tap('e2');
+    expect(speeds()).toEqual(['9 m', '6 m']);
+  });
+
   it('brings back a speed at 0 that MPMB has emptied since', () => {
     const engine = paladin();
     const { tap } = tapper(engine, [effect({ speed: -6 })]);
@@ -172,6 +207,19 @@ describe('speed', () => {
     engine.evaluate('SetProf("speed", true, { climb: { spd: "walk", enc: "walk" } }, "Made-up Boots")');
     expect(speeds()).toEqual(['', '']);
     tap();
+    expect(speeds()).toEqual(['9 m', '6 m']);
+  });
+
+  it('takes a bonus out of a speed at 0 that MPMB has emptied since', () => {
+    const engine = paladin();
+    const { tap } = tapper(engine, [effect({ speed: 2 }), effect({ id: 'e2', name: 'Made-up Net', speed: -12 })]);
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    tap('e1');
+    tap('e2');
+    engine.evaluate('SetProf("speed", true, { climb: { spd: "walk", enc: "walk" } }, "Made-up Boots")');
+    expect(speeds()).toEqual(['', '']);
+    tap('e1');
+    tap('e2');
     expect(speeds()).toEqual(['9 m', '6 m']);
   });
 
