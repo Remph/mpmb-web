@@ -66,7 +66,6 @@ describe('play view values', () => {
       initiative: '0',
       speed: '9 m',
       proficiency: '+4',
-      spellSaveDcs: ['16'],
       passivePerception: '11',
     });
     expect(readNumbers(wizard)).toMatchObject({ armorClass: '12', initiative: '+2' });

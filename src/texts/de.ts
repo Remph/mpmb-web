@@ -502,6 +502,8 @@ export const de = {
   acLabel: 'Rüstungsklasse',
   initiative: 'Initiative',
   spellSaveDc: 'Zauber-SG',
+  // On the print, one box per class when their save DCs differ: "SG Druid" beside "SG Cleric".
+  classSaveDc: 'SG {name}',
   passivePerception: 'Passive Wahrnehmung',
   // The stat tiles' words: one line in a tile about 75 px wide on a laptop. The full
   // names above stay for screen readers and as the tooltip (named tile*: spellSaveDcShort is the spells tab's).

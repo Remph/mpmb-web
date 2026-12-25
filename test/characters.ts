@@ -33,6 +33,7 @@ export function referenceSheet(name: ReferenceCharacter): SheetSnapshot {
 export function openSheet(sheet: SheetSnapshot = blankSheet(), host: Host = new ScriptedHost()): Engine {
   const engine = Engine.load({ sheet, scripts: withAppLists(mpmbScripts), host, realm: vmRealm(), allowTimer });
   engine.runTimers();
+  engine.doc.calculateNow();
   engine.doc.formatAll();
   return engine;
 }

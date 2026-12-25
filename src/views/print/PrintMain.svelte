@@ -28,6 +28,7 @@
     valueOf,
     MAX_DOTS,
   } from '../../play/read.ts';
+  import { readSaveDcs } from '../../play/save-dcs.ts';
   import OUTLINES from '../../start/emblems.json' with { type: 'json' };
   import { emblemOf } from '../../start/emblems.ts';
   import type { FieldViews } from '../../worker/views.ts';
@@ -63,6 +64,7 @@
   );
   const hp = $derived(readHitPoints(fields));
   const numbers = $derived(readNumbers(fields));
+  const saveDcs = $derived(readSaveDcs(fields, (ability) => t[`short${ability}`]));
   const abilities = $derived(readAbilities(fields));
   const skills = $derived(readSkills(fields));
   const tool = $derived(readTool(fields));
@@ -157,9 +159,11 @@
       <dt>{t.proficiency}</dt>
       <dd>{numbers.proficiency}</dd>
     </div>
-    {#each numbers.spellSaveDcs as dc, i (i)}<div class="dc">
-        <dt>{t.spellSaveDc}</dt>
-        <dd>{dc}</dd>
+    {#each saveDcs as dc (dc.value)}<div class="dc">
+        <dt>
+          {saveDcs.length > 1 && dc.names.length ? fill(t.classSaveDc, { name: dc.names.join('/') }) : t.spellSaveDc}
+        </dt>
+        <dd>{dc.value}</dd>
       </div>{/each}
     <div class="perception">
       <dt>{t.passivePerception}</dt>

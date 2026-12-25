@@ -477,6 +477,8 @@ export const en = {
   acLabel: 'Armour class',
   initiative: 'Initiative',
   spellSaveDc: 'Spell save DC',
+  // On the print, one box per class when their save DCs differ: "Druid DC" beside "Cleric DC".
+  classSaveDc: '{name} DC',
   passivePerception: 'Passive Perception',
   tileAc: 'AC',
   tileProficiency: 'Proficiency',

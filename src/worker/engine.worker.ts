@@ -240,6 +240,10 @@ function open(sheet: SheetSnapshot, sheetHost: Host = host): Opened {
   engine.evaluate(COUNT_SPELL_SHEETS_SCRIPT);
   // Not a change of its own: the page shows the tidied text, and the player's next change saves it.
   tidyClassFeatures(engine);
+  // Once more, because page 1 comes before the spell sheet in the sheet's order: the spell save DC there builds on
+  // the spell sheet's, which the first round only works out after it. Without this it lacked a bonus for spells only
+  // (Robe of the Archmagi) until the player's first change.
+  engine.doc.calculateNow();
   // Acrobat shows the text that Format scripts made when the PDF was saved; here each field's Format
   // runs once, so that the page gets "+3" for a modifier stored as 3, not only after it changes.
   engine.doc.formatAll();

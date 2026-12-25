@@ -15,6 +15,7 @@
   import { arrowOf, edgeOf, edgeWord as wordOf, isDouble } from '../../play/edge.ts';
   import type { DoubleMarks, Edge } from '../../play/edge.ts';
   import { readHitPoints, readNumbers, readRollMarks } from '../../play/read.ts';
+  import { readSaveDcs } from '../../play/save-dcs.ts';
   import { shownTiles, statColor, statSoft } from '../../play/stat-colors.ts';
   import type { StatKind } from '../../play/stat-colors.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -58,6 +59,13 @@
 
   const hp = $derived(readHitPoints(fields));
   const numbers = $derived(readNumbers(fields));
+  const saveDcs = $derived(readSaveDcs(fields, (ability) => t[`short${ability}`]));
+  /** "Spell save DC (Druid, Cleric)" for "23 · 20": the tooltip and screen readers say whose, the tile has no room. */
+  const saveDcLabel = $derived(
+    saveDcs.length > 1 ? `${t.spellSaveDc} (${saveDcs.map((dc) => dc.names.join('/')).join(', ')})` : t.spellSaveDc,
+  );
+  /** Up to "16 · 19", two numbers fit a tile a little smaller; "+8 · +10" and three numbers have to shrink more. */
+  const TWO_NUMBERS = 7;
   /** Initiative's advantage or disadvantage (the PDF's "Init Adv" and "Init Dis" boxes). */
   const initiativeMark = $derived(readRollMarks(fields).initiative);
   const initiativeEdge = $derived(edgeOf(initiativeMark));
@@ -98,12 +106,7 @@
       { label: t.initiative, value: numbers.initiative, kind: 'init', initiative: true },
       { label: t.speed, value: localMeasures(numbers.speed, t.locale), kind: 'speed' },
       { label: t.proficiency, short: t.tileProficiency, value: numbers.proficiency, kind: 'prof' },
-      ...numbers.spellSaveDcs.map((dc) => ({
-        label: t.spellSaveDc,
-        short: t.tileSpellDc,
-        value: dc,
-        kind: 'dc' as const,
-      })),
+      { label: saveDcLabel, short: t.tileSpellDc, value: saveDcs.map((dc) => dc.value).join(' · '), kind: 'dc' },
       { label: t.passivePerception, short: t.tilePassivePerception, value: numbers.passivePerception, kind: 'pp' },
     ]),
   );
@@ -230,7 +233,11 @@
               </span>
             {:else}
               <span class="k">{tile.label}</span>
-            {/if}<span class="v">{tile.value}</span>
+            {/if}<span
+              class={['v', { two: tile.kind === 'dc' && saveDcs.length > 1, long: tile.value.length > TWO_NUMBERS }]}
+            >
+              {tile.value}
+            </span>
           </div>
         {/if}
       {/each}
@@ -420,6 +427,19 @@
     font-size: 1.375rem;
     font-weight: 800;
     line-height: 1.2;
+  }
+
+  /* On a laptop the tile has 75 px inside: two numbers at the full size would wrap. */
+  .v.two {
+    font-size: 1.1875rem;
+    white-space: nowrap;
+  }
+
+  /* Three numbers ("12 · 15 · 17") fit only with their dots closer too; what is still longer takes a second line. */
+  .v.two.long {
+    white-space: normal;
+    font-size: 0.875rem;
+    word-spacing: -0.15em;
   }
 
   /* "8d10 · 2d8" fits the 93 px a 360 px phone leaves inside the tile at this size. */
