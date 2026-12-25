@@ -1,6 +1,6 @@
 // The spell save DCs beside the hit points. Page 1 has a box per ability, and MPMB fills it for all classes that cast
-// with the ability at once: when a bonus counts for one of them only (an item for druid spells, on a druid who is a cleric too),
-// the box shows the lowest. The spell sheet has each class's own DC, the one the Spells tab shows.
+// with the ability at once: when a bonus counts for one of them only (an item for druid spells, on a druid who is a
+// cleric too), the box shows the lowest. The spell sheet has each class's own DC, the one the Spells tab shows.
 import { fill } from '../i18n.ts';
 import type { Texts } from '../i18n.ts';
 import type { FieldViews } from '../worker/views.ts';
