@@ -2,6 +2,7 @@
 // magic item drop-down's list (gear.ts) carries only names and short descriptions, because the Build screen reads
 // it often; the long texts of every item would make each of those reads far larger, so this reads one item when a
 // player has chosen it.
+import { similarName, type KnownName } from './similar-names.ts';
 
 /** MPMB's descriptionFull: one text, or paragraphs; a paragraph that is an array is a table (rows of cells). */
 export type FullText = string | (string | string[][])[];
@@ -99,6 +100,29 @@ ${DETAIL}
 })()`;
 
 /**
+ * Runs in the sheet and returns the names of the items the chosen sources allow, and of their versions, as JSON
+ * (KnownName[]), to find the one a player's own spelling means (similar-names.ts).
+ */
+export const MAGIC_ITEM_NAMES_SCRIPT = `(function () {
+  var out = [];
+  for (var key in MagicItemsList) {
+    var mi = MagicItemsList[key];
+    if (!mi || !mi.name || testSource(key, mi, "magicitemExcl")) continue;
+    var item = String(mi.name);
+    out.push({ item: item, name: item, find: item });
+    if (typeof mi.nameAlt === "string") out.push({ item: item, name: mi.nameAlt, find: item });
+    if (!isArray(mi.choices)) continue;
+    for (var c = 0; c < mi.choices.length; c++) {
+      var choice = String(mi.choices[c]).toLowerCase();
+      var v = mi[choice];
+      if (!v || !v.name || testSource(key + "-" + choice, v, "magicitemExcl")) continue;
+      out.push({ item: item, name: String(v.name), find: String(v.name) });
+    }
+  }
+  return JSON.stringify(out);
+})()`;
+
+/**
  * Runs in the sheet and returns every entry of the list as JSON, also those of sources the sheet leaves out: the game
  * master, who reads the whole list, has no character whose sources would count.
  */
@@ -124,6 +148,22 @@ export interface ListedMagicItem extends MagicItemDetail {
 export function readMagicItems(json: unknown): ListedMagicItem[] {
   if (typeof json !== 'string') throw new Error('The sheet gave no magic items');
   return JSON.parse(json) as ListedMagicItem[];
+}
+
+/** The item whose name is most like a name MPMB doesn't know. */
+export interface SimilarMagicItem {
+  item: MagicItemDetail;
+  /** The unknown name only misspells or shortens the item's, or its version's (SimilarName). */
+  sameWords: boolean;
+}
+
+/** Finds the item (or version) most like `name`; null when none is. `run` runs a script in the sheet. */
+export function similarMagicItem(run: (script: string) => unknown, name: string): SimilarMagicItem | null {
+  const names = run(MAGIC_ITEM_NAMES_SCRIPT);
+  if (typeof names !== 'string') throw new Error('The sheet gave no magic item names');
+  const similar = similarName(name, JSON.parse(names) as KnownName[]);
+  const item = similar && readMagicItem(run(magicItemScript(similar.known.find)));
+  return item && { item, sameWords: similar.sameWords };
 }
 
 export function readMagicItem(json: unknown): MagicItemDetail | null {

@@ -29,7 +29,7 @@ import type {
   ToWorker,
 } from './protocol.ts';
 import type { FieldViews } from './views.ts';
-import type { MagicItemDetail } from '../engine/magic-item-text.ts';
+import type { MagicItemDetail, SimilarMagicItem } from '../engine/magic-item-text.ts';
 
 /** How long reading the add-on scripts' items may take (ms); a slow tablet needs a second or two. */
 const SCRIPT_ITEMS_LIMIT = 30_000;
@@ -230,6 +230,10 @@ export class EngineClient {
 
   async magicItem(name: string): Promise<MagicItemDetail | null> {
     return (await this.send({ type: 'magicItem', name })).result as MagicItemDetail | null;
+  }
+
+  async similarMagicItem(name: string): Promise<SimilarMagicItem | null> {
+    return (await this.send({ type: 'similarMagicItem', name })).result as SimilarMagicItem | null;
   }
 
   /**

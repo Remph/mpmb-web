@@ -1,7 +1,7 @@
 // Filling a Lager item from MPMB's magic item list: the rarity word, the note's text and an item's versions,
 // from what the sheet reads of MagicItemsList (engine/magic-item-text.ts).
 import type { MagicItemEntry } from '../engine/gear.ts';
-import type { FullText, MagicItemDetail, MagicItemFields } from '../engine/magic-item-text.ts';
+import type { FullText, MagicItemDetail, MagicItemFields, SimilarMagicItem } from '../engine/magic-item-text.ts';
 import { LAGER_LIMITS, RARITIES, type Rarity } from './protocol.ts';
 
 /**
@@ -114,11 +114,13 @@ export function noteWith(note: string, filled: FilledItem): string {
 
 /**
  * MPMB's magic items, read from the open character's sheet: the list (its sources and add-on scripts) and one
- * item's full entry. Either is null when the sheet can't give it.
+ * item's full entry. Each is null when the sheet can't give it.
  */
 export interface MpmbMagicItems {
-  /** False while the sheet is opening or read only: then neither read gives anything. */
+  /** False while the sheet is opening or read only: then no read gives anything. */
   readonly available: boolean;
   list: () => Promise<MagicItemEntry[] | null>;
   item: (name: string) => Promise<MagicItemDetail | null>;
+  /** For a name `item` doesn't know: the item whose name is most like it. */
+  similar: (name: string) => Promise<SimilarMagicItem | null>;
 }

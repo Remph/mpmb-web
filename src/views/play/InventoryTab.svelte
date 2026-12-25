@@ -6,7 +6,7 @@
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
   import type { BuilderInfo } from '../../engine/builder.ts';
-  import type { MagicItemDetail } from '../../engine/magic-item-text.ts';
+  import type { MagicItemDetail, SimilarMagicItem } from '../../engine/magic-item-text.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
   import type { LagerSheet } from '../../lager/take-store.ts';
@@ -32,18 +32,22 @@
     load: () => Promise<BuilderInfo | null>;
     /** One magic item's full entry from MPMB's list, for the Lager. */
     magicItem: (name: string) => Promise<MagicItemDetail | null>;
+    /** The magic item of the list whose name is most like one that isn't in it, for the Lager. */
+    similarMagicItem: (name: string) => Promise<SimilarMagicItem | null>;
     /** The group's Lager: its line ends the tab. */
     lager?: LagerStore;
     t: Texts;
   }
 
-  let { fields, characterId, disabled, change, changeOn, load, magicItem, lager, t }: Props = $props();
+  let { fields, characterId, disabled, change, changeOn, load, magicItem, similarMagicItem, lager, t }: Props =
+    $props();
   const mpmb: MpmbMagicItems = {
     get available() {
       return !disabled;
     },
     list: async () => (await load())?.gear.magicItems ?? null,
     item: (name) => magicItem(name),
+    similar: (name) => similarMagicItem(name),
   };
   const inventory = $derived(readInventory(fields));
   /** The sheet as the Lager's Take and Store see it; a getter each, so they read the sheet as it is now. */

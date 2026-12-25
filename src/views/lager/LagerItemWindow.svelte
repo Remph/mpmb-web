@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import type { MagicItemDetail } from '../../engine/magic-item-text.ts';
+  import type { SimilarMagicItem } from '../../engine/magic-item-text.ts';
   import { filledItem, noteHasText, noteWith, type MpmbMagicItems } from '../../lager/mpmb-item.ts';
   import { rarityWord } from './rarity.ts';
   import { fill } from '../../i18n.ts';
@@ -61,8 +61,9 @@
   const kind = $derived(lager.groups.find((group) => group.id === groupId)?.kind ?? 'place');
 
   // MPMB's entry for an item of a magic item group, read once when the window opens (or once the sheet has
-  // finished opening): it offers to fill in what the item lacks (its rarity, MPMB's text).
-  let known = $state<MagicItemDetail | null>(null);
+  // finished opening): it offers to fill in what the item lacks (its rarity, MPMB's text). For a name MPMB doesn't
+  // know, the entry with the most similar name, which the offer says; it also corrects a name that is only misspelled.
+  let known = $state<(SimilarMagicItem & { similar: boolean }) | null>(null);
   let noteBox: HTMLTextAreaElement | undefined = $state();
   let asked = false;
   $effect(() => {
@@ -71,13 +72,20 @@
     // Only the item's group at the start decides; untracked, so a change of group or name reads nothing more.
     untrack(() => {
       if (kind === 'place')
-        void mpmb
-          .item(start.name)
+        void find(start.name)
           .then((found) => (known = found))
           .catch(() => (known = null));
     });
   });
-  const filled = $derived(known ? filledItem(known, known.version) : null);
+  async function find(wanted: string): Promise<typeof known> {
+    const item = await mpmb.item(wanted);
+    if (item) return { item, sameWords: true, similar: false };
+    const like = await mpmb.similar(wanted);
+    return like && { ...like, similar: true };
+  }
+  const filled = $derived(known ? filledItem(known.item, known.item.version) : null);
+  /** "Fill in" corrects the name too; not once the player has typed another. */
+  const renames = $derived(Boolean(known?.similar && known.sameWords) && name.trim() === start.name);
   const offer = $derived(
     Boolean(filled) &&
       kind === 'place' &&
@@ -111,6 +119,7 @@
 
   function fillIn(): void {
     if (!filled) return;
+    if (renames) name = filled.name;
     if (!rarity) rarity = filled.rarity;
     if (!noteHasText(note, filled.text)) note = noteWith(note, filled);
     noteBox?.focus();
@@ -169,7 +178,13 @@
     {/if}
     {#if offer && filled}
       <div class="mpmb">
-        <small>{fill(t.lagerMpmbKnows, { name: filled.name, rarity: rarityWord(filled.rarity, t) })}</small>
+        <small>
+          {fill(known?.similar ? t.lagerMpmbSimilar : t.lagerMpmbKnows, {
+            name: filled.name,
+            rarity: rarityWord(filled.rarity, t),
+          })}
+          {#if renames}{t.lagerMpmbRenames}{/if}
+        </small>
         <button type="button" onclick={fillIn}>{t.lagerFillIn}</button>
       </div>
     {/if}

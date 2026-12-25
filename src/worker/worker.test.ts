@@ -9,7 +9,7 @@ import { withAppLists } from '../engine/app-lists.ts';
 import { BUILDER_INFO_SCRIPT, readBuilderInfo } from '../engine/builder.ts';
 import { COMPANION_OPTIONS_SCRIPT, readCompanionOptions } from '../engine/companion-options.ts';
 import type { Engine } from '../engine/engine.ts';
-import { magicItemScript, readMagicItem } from '../engine/magic-item-text.ts';
+import { magicItemScript, readMagicItem, similarMagicItem } from '../engine/magic-item-text.ts';
 import { readScriptItems } from '../engine/script-items.ts';
 import { mpmbScripts } from '../engine/scripts.ts';
 import { fieldValues } from '../engine/sheet-changes.ts';
@@ -122,6 +122,7 @@ describe('commands that only read', () => {
     companionOptions: (engine) => readCompanionOptions(engine.evaluate(COMPANION_OPTIONS_SCRIPT)),
     wildShapeOptions: (engine) => readWildShapeOptions(engine.evaluate(WILD_SHAPE_OPTIONS_SCRIPT)),
     magicItem: (engine) => readMagicItem(engine.evaluate(magicItemScript('Cloak of Protection'))),
+    similarMagicItem: (engine) => similarMagicItem((script) => engine.evaluate(script), 'Cloak of Protecion'),
     // Reads a blank sheet of its own.
     scriptItems: () =>
       readScriptItems([], { scripts: withAppLists(mpmbScripts), realm: vmRealm(), allowTimer }).items.length,
