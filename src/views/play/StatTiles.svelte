@@ -60,6 +60,12 @@
   const hp = $derived(readHitPoints(fields));
   const numbers = $derived(readNumbers(fields));
   const saveDcs = $derived(readSaveDcs(fields));
+  /** "Spell save DC (Druid, Cleric)" for "23 · 20": the tooltip and screen readers say whose, the tile has no room. */
+  const saveDcLabel = $derived(
+    saveDcs.length > 1 ? `${t.spellSaveDc} (${saveDcs.map((dc) => dc.names.join('/')).join(', ')})` : t.spellSaveDc,
+  );
+  /** Up to "16 · 19", two numbers fit a tile a little smaller; "+8 · +10" and three numbers have to shrink more. */
+  const TWO_NUMBERS = 7;
   /** Initiative's advantage or disadvantage (the PDF's "Init Adv" and "Init Dis" boxes). */
   const initiativeMark = $derived(readRollMarks(fields).initiative);
   const initiativeEdge = $derived(edgeOf(initiativeMark));
@@ -100,7 +106,7 @@
       { label: t.initiative, value: numbers.initiative, kind: 'init', initiative: true },
       { label: t.speed, value: localMeasures(numbers.speed, t.locale), kind: 'speed' },
       { label: t.proficiency, short: t.tileProficiency, value: numbers.proficiency, kind: 'prof' },
-      { label: t.spellSaveDc, short: t.tileSpellDc, value: saveDcs[0]?.value ?? '', kind: 'dc' },
+      { label: saveDcLabel, short: t.tileSpellDc, value: saveDcs.map((dc) => dc.value).join(' · '), kind: 'dc' },
       { label: t.passivePerception, short: t.tilePassivePerception, value: numbers.passivePerception, kind: 'pp' },
     ]),
   );
@@ -218,16 +224,6 @@
           >
             <span class="k">{tile.label}</span><span class="v">{tile.value}</span>
           </button>
-        {:else if tile.kind === 'dc' && saveDcs.length > 1}
-          <!-- Each class's own DC, a line each: a tile per class would leave a row with a single tile. -->
-          <div class="tile dcs" style:--stat={statColor(tile.kind)} style:--stat-soft={statSoft(tile.kind)}>
-            <span class="sr">{tile.label}</span>
-            {#each saveDcs as dc (dc.value)}
-              <span class="dc-line">
-                <span class="k" title={dc.names.join(', ')}>{dc.names.join(', ') || tile.short}</span><b>{dc.value}</b>
-              </span>
-            {/each}
-          </div>
         {:else}
           <div class="tile" style:--stat={statColor(tile.kind)} style:--stat-soft={statSoft(tile.kind)}>
             {#if tile.short && tile.short !== tile.label}
@@ -237,7 +233,11 @@
               </span>
             {:else}
               <span class="k">{tile.label}</span>
-            {/if}<span class="v">{tile.value}</span>
+            {/if}<span
+              class={['v', { two: tile.kind === 'dc' && saveDcs.length > 1, long: tile.value.length > TWO_NUMBERS }]}
+            >
+              {tile.value}
+            </span>
           </div>
         {/if}
       {/each}
@@ -414,25 +414,6 @@
     text-overflow: ellipsis;
   }
 
-  .dcs {
-    justify-content: space-evenly;
-  }
-
-  /* The number never shrinks: a long name gives way. */
-  .dc-line {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem;
-  }
-
-  .dc-line b {
-    flex: none;
-    font-size: 1.0625rem;
-    font-weight: 800;
-    line-height: 1.2;
-  }
-
   .sr {
     position: absolute;
     width: 1px;
@@ -446,6 +427,16 @@
     font-size: 1.375rem;
     font-weight: 800;
     line-height: 1.2;
+  }
+
+  /* On a laptop the tile has 75 px inside: two numbers at the full size would wrap. */
+  .v.two {
+    font-size: 1.1875rem;
+    white-space: nowrap;
+  }
+
+  .v.two.long {
+    font-size: 0.875rem;
   }
 
   /* "8d10 · 2d8" fits the 93 px a 360 px phone leaves inside the tile at this size. */

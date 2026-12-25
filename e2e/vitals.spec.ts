@@ -17,6 +17,10 @@ const SLOW_DEVICE = 20;
 const HIT_DICE_KINDS = 3;
 /** AC, initiative, speed, proficiency, spell save DC and passive perception. */
 const TILES = 6;
+/** The group's laptops, the iPad and a small phone, for the widths of a tile. */
+const LAPTOP_WIDTH = 1440;
+const IPAD_WIDTH = 820;
+const NARROW_PHONE_WIDTH = 320;
 /** In line heights: a label taller than this has wrapped. */
 const ONE_LINE = 1.5;
 
@@ -138,19 +142,16 @@ test('a mark set right before a reload is kept, on a slow device too', async ({ 
   await expect(page.locator('.tiles .k small.against')).toHaveText('Foes: disadvantage', { timeout: AFTER_RELOAD });
 });
 
-/** The save DC tile's lines: class, number, and whether a name is cut or a number leaves the tile. */
-const DC_LINES = `[...document.querySelectorAll('.tiles .dc-line')].map((line) => {
-  const [name, number] = line.children;
-  const right = line.closest('.tile').getBoundingClientRect().right;
-  return [
-    name.textContent,
-    number.textContent,
-    name.scrollWidth > name.clientWidth,
-    number.getBoundingClientRect().right > right,
-  ];
-})`;
+/** Whether the save DC tile's number leaves the tile's padding or takes a second line. */
+const DC_VALUE = `(() => {
+  const value = document.querySelector('.tiles .v.two');
+  const range = document.createRange();
+  range.selectNodeContents(value);
+  const room = value.closest('.tile').getBoundingClientRect().right - range.getBoundingClientRect().right;
+  return { fits: room >= 5, lines: range.getClientRects().length };
+})()`;
 
-test("a bonus for one class's spells shows each class's save DC, still in six tiles", async ({ page }) => {
+test("a bonus for one class's spells shows both save DCs in the one tile", async ({ page }) => {
   // The blue field that adds to the Warlock's save DC on the spell sheet.
   const paladin = currentCharacter('paladin8-warlock2');
   Object.assign(paladin.fields, { 'P6.SSfront.BlueText.spellshead.dc.1': { value: '2' } });
@@ -160,16 +161,11 @@ test("a bonus for one class's spells shows each class's save DC, still in six ti
     classes: 'Paladin 8, Warlock 2',
     data: paladin,
   });
-  const tiles = page.locator('.tiles .tile');
-  await expect(tiles).toHaveCount(TILES);
-  await expect(tiles.filter({ hasText: 'Spell save DC' })).toHaveText(/Paladin\s*16\s*Warlock\s*18/);
-  const heights = () =>
-    page.evaluate(
-      "new Set([...document.querySelectorAll('.tiles .tile')].map((t) => Math.round(t.getBoundingClientRect().height))).size",
-    );
-  expect(await heights()).toBe(1);
-  expect(await page.evaluate(DC_LINES)).toEqual([
-    ['Paladin', '16', false, false],
-    ['Warlock', '18', false, false],
-  ]);
+  await expect(page.locator('.tiles .tile')).toHaveCount(TILES);
+  const tile = page.locator('.tiles .tile').filter({ hasText: 'Spell save DC (Paladin, Warlock)' });
+  await expect(tile.locator('.v')).toHaveText('16 · 18');
+  for (const width of [LAPTOP_WIDTH, IPAD_WIDTH, NARROW_PHONE_WIDTH]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(DC_VALUE), { message: `${width} px` }).toEqual({ fits: true, lines: 1 });
+  }
 });
