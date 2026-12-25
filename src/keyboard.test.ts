@@ -12,6 +12,10 @@ describe('wayUp', () => {
     expect(wayUp({ top: 500, bottom: 544 }, seen)).toBe(160);
   });
 
+  it('answers in whole px, enough for the box', () => {
+    expect(wayUp({ top: 500.2, bottom: 544.2 }, { top: 0, bottom: 399.9 })).toBe(161);
+  });
+
   it('counts from the part that can be seen when the browser moved it down', () => {
     expect(wayUp({ top: 500, bottom: 544 }, { top: 200, bottom: 600 })).toBe(0);
   });

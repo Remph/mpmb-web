@@ -85,3 +85,13 @@ test('an initiative number low in the order comes up from behind the keyboard', 
   await expect(page.locator('input.init')).toHaveCount(0);
   await expect.poll(async () => Math.abs((await topOf(side)) - usual)).toBeLessThanOrEqual(1);
 });
+
+test('a laptop window made lower with the cursor in a box is no keyboard', async ({ page }) => {
+  await page.goto('./#/dm/encounters');
+  await encounter(page, 'Ambush', 'Goblin Warrior');
+  await page.getByLabel('Name', { exact: true }).focus();
+  await page.setViewportSize({ width: SCREEN.width, height: SCREEN.height - 200 });
+  // Two frames: the answer to the new height comes in the one after it.
+  await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
+  await expect(page.locator('html')).toHaveCSS('--seen-height', '');
+});

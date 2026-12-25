@@ -44,9 +44,12 @@ export function takesText(element: Element | null): boolean {
   return element.tagName === 'TEXTAREA';
 }
 
-/** How far a box must go up to be seen whole; one higher than the room only until its top is at the room's top. */
+/**
+ * How far a box must go up to be seen whole; one higher than the room only until its top is at the room's top. In whole
+ * px, as browsers scroll: a rest of half a px would never go away and look like a page that can't scroll any further.
+ */
 export function wayUp(box: Stretch, seen: Stretch): number {
-  return Math.max(0, Math.min(box.bottom + GAP - seen.bottom, box.top - GAP - seen.top));
+  return Math.ceil(Math.max(0, Math.min(box.bottom + GAP - seen.bottom, box.top - GAP - seen.top)));
 }
 
 /** The nearest sticky box around an element. */
@@ -66,6 +69,7 @@ export function keepTypingInView(): void {
 
   /** What can be seen without a keyboard, at this width (another one is a turned screen). */
   let open = { width: view.width, height: view.height };
+  const touch = matchMedia('(pointer: coarse)');
 
   /** The box being typed in while a keyboard is up; null without one, so nothing here moves on a laptop. */
   const typedIn = (): Element | null => {
@@ -75,8 +79,9 @@ export function keepTypingInView(): void {
       open = { width: view.width, height: view.height };
       return null;
     }
-    // The page's own height as well: the screen can turn while someone types.
-    const full = Math.max(html.clientHeight, open.width === view.width ? open.height : 0);
+    // The page's own height as well: the screen can turn while someone types. On a laptop only that one: its browser
+    // window can be made lower with the cursor in a box, which is no keyboard.
+    const full = Math.max(html.clientHeight, touch.matches && open.width === view.width ? open.height : 0);
     return full - view.height >= LEAST_KEYBOARD ? active : null;
   };
 
