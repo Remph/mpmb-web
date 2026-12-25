@@ -59,7 +59,7 @@
 
   const hp = $derived(readHitPoints(fields));
   const numbers = $derived(readNumbers(fields));
-  const saveDcs = $derived(readSaveDcs(fields));
+  const saveDcs = $derived(readSaveDcs(fields, (ability) => t[`short${ability}`]));
   /** "Spell save DC (Druid, Cleric)" for "23 · 20": the tooltip and screen readers say whose, the tile has no room. */
   const saveDcLabel = $derived(
     saveDcs.length > 1 ? `${t.spellSaveDc} (${saveDcs.map((dc) => dc.names.join('/')).join(', ')})` : t.spellSaveDc,
@@ -435,8 +435,9 @@
     white-space: nowrap;
   }
 
-  /* Three numbers ("12 · 15 · 17") fit only with their dots closer too. */
+  /* Three numbers ("12 · 15 · 17") fit only with their dots closer too; what is still longer takes a second line. */
   .v.two.long {
+    white-space: normal;
     font-size: 0.875rem;
     word-spacing: -0.15em;
   }

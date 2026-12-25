@@ -64,7 +64,7 @@
   );
   const hp = $derived(readHitPoints(fields));
   const numbers = $derived(readNumbers(fields));
-  const saveDcs = $derived(readSaveDcs(fields));
+  const saveDcs = $derived(readSaveDcs(fields, (ability) => t[`short${ability}`]));
   const abilities = $derived(readAbilities(fields));
   const skills = $derived(readSkills(fields));
   const tool = $derived(readTool(fields));

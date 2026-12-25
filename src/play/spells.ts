@@ -3,7 +3,7 @@
 // "remember" field: a class header, a level divider, a column caption, an empty line or a spell. The play
 // view reads those rows in the sheet's order and leaves choosing spells to MPMB's own Spells menu.
 // MPMB's code for it: GenerateSpellSheet and ApplySpell in vendor/mpmb/_functions/FunctionsSpells.js.
-import { isShown, valueOf } from './read.ts';
+import { ABILITIES, isShown, valueOf } from './read.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
 import type { FieldViews } from '../worker/views.ts';
 
@@ -89,6 +89,8 @@ export interface SpellSource {
   /** The header's text ("Paladin Spells", "Magic Initiate"). */
   title: string;
   dc: string;
+  /** The ability the DC and the attack bonus use ("Cha"); undefined for an item with a fixed DC. */
+  ability: (typeof ABILITIES)[number] | undefined;
   attack: string;
   /** How many spells it may prepare, null when it doesn't prepare. */
   prepareMax: number | null;
@@ -221,6 +223,8 @@ export function readSpells(fields: FieldViews): SpellSource[] {
       key: head('class'),
       title: head('Text.header'),
       dc: head('dc'),
+      // The header's choice reads "Cha Mod", like page 1's.
+      ability: ABILITIES.find((key) => head('ability') === `${key} Mod`),
       attack: head('attack'),
       // MPMB hides the prepare box when the source doesn't prepare (it then holds 0).
       prepareMax: prepare > 0 && isShown(fields, `${page}spellshead.prepare.${i}`) ? prepare : null,

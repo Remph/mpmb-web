@@ -58,6 +58,17 @@ describe('spell save DCs', () => {
     expect(dcs(monk)).toEqual([{ value: '11', names: ['Monk'] }]);
   });
 
+  it('shows both DCs of a class whose own features use another ability than its spells', () => {
+    const engine = wizard();
+    // As for a rogue whose subclass casts: Cunning Strike uses Dexterity, the spells use Intelligence.
+    engine.evaluate('CurrentClasses.wizard.abilitySave = 2; SetTheAbilitySaveDCs(); this.calculateNow();');
+    expect(engine.doc.states.get('Spell DC 1 Mod')?.value).toBe('Dex Mod');
+    expect(dcs(engine)).toEqual([
+      { value: '14', names: ['Wizard Dex'] },
+      { value: '15', names: ['Wizard Int'] },
+    ]);
+  });
+
   it("keeps page 1's DC for an ability the player picked by hand, and shows nothing on a blank sheet", () => {
     const byHand = withValues(viewsOf(paladin().doc), { 'Spell DC 1 Mod': 'Wis Mod', 'Spell save DC 1': '13' });
     expect(readSaveDcs(byHand)).toEqual([{ value: '13', names: [] }]);
