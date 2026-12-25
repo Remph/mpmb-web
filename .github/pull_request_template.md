@@ -21,8 +21,8 @@
 
 ## Screenshots
 
-<!-- UI changes: laptop and iPad, light and dark, or a link to the overview page. Otherwise: "none". -->
+<!-- UI changes: say what changed on screen and what was looked at (laptop, iPad, light, dark). No Claude links. Otherwise: "none". -->
 
 ## Review
 
-<!-- Code changes get an independent review thread before merge; link it here. Docs-only: "not needed". -->
+<!-- Code changes get an independent review before merge: what it found and fixed, no thread link. Docs-only: "not needed". -->
