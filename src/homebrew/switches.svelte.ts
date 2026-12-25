@@ -1,27 +1,10 @@
-// The homebrew switches: house rules the app can add on top of MPMB's sheet. They count for this browser,
-// like the language, so they sit in localStorage and not with a character.
+// The homebrew switches: which house rules (rules.ts) are on. They count for this browser, like the language, so they sit
+// in localStorage and not with a character. All are off until a player turns them on.
+import { HOUSE_RULES } from './rules.ts';
+import type { HomebrewKey } from './rules.ts';
 
-export type HomebrewKey = 'ultCharges' | 'noAmmo' | 'shortRestHalfHp' | 'bgAnywhere' | 'doubleEdge';
 export type HomebrewSwitches = Record<HomebrewKey, boolean>;
 
-/**
- * Every switch, in the order the Homebrew window lists them. All are off until a player turns them on, so a
- * switch that takes something away is named for the house rule ("no ammunition counting"), not for the part.
- */
-export const HOMEBREW_KEYS: readonly HomebrewKey[] = [
-  'ultCharges',
-  'noAmmo',
-  'shortRestHalfHp',
-  'bgAnywhere',
-  'doubleEdge',
-];
-const OFF: HomebrewSwitches = {
-  ultCharges: false,
-  noAmmo: false,
-  shortRestHalfHp: false,
-  bgAnywhere: false,
-  doubleEdge: false,
-};
 const STORAGE_KEY = 'mpmb-web.homebrew';
 
 /** Reads the stored switches; unknown keys are dropped and missing ones are off. */
@@ -32,11 +15,8 @@ export function parseSwitches(text: string | null): HomebrewSwitches {
   } catch {
     stored = null;
   }
-  const result = { ...OFF };
-  if (typeof stored === 'object' && stored !== null) {
-    for (const key of HOMEBREW_KEYS) result[key] = (stored as Record<string, unknown>)[key] === true;
-  }
-  return result;
+  const kept = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {};
+  return Object.fromEntries(HOUSE_RULES.map(({ key }) => [key, kept[key] === true])) as HomebrewSwitches;
 }
 
 class Homebrew {

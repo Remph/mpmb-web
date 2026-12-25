@@ -6,7 +6,7 @@
 import type { AddOns } from '../engine/add-ons.ts';
 import type { SheetChange } from '../engine/sheet-changes.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
-import type { UltCharges } from '../homebrew/ult.ts';
+import type { UltCharges } from '../homebrew/ult-charges/ult.ts';
 import type { SetupChoice } from '../play/attack-setup.ts';
 import { readHidden } from '../play/action-edit.ts';
 import type { HiddenAction } from '../play/action-edit.ts';

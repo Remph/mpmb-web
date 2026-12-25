@@ -7,7 +7,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ui } from './texts/both.ts';
 import { SHEET_ID } from './engine/sheet-id.ts';
-import { DEFAULT_ULT } from './homebrew/ult.ts';
+import { DEFAULT_ULT } from './homebrew/ult-charges/ult.ts';
 import type { Session } from './session.svelte.ts';
 import { makeBackup } from './store/backup.ts';
 import { CharacterStore, describeCharacter } from './store/characters.ts';

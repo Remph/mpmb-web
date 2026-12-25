@@ -1,12 +1,13 @@
 <!--
   The homebrew window: house rules the app can add on top of MPMB's sheet, each with an on/off switch.
   They count for this browser and stay in the app: neither the PDF export nor printing carries them. Opened from the
-  start page and the play view's sheet menu.
+  start page and the play view's sheet menu. The list is src/homebrew/rules.ts: a new rule needs nothing here.
 -->
 <script lang="ts">
   import type { Texts } from '../i18n.ts';
-  import { HOMEBREW_KEYS, homebrew } from '../homebrew/switches.svelte.ts';
-  import type { HomebrewKey } from '../homebrew/switches.svelte.ts';
+  import { ruleTexts } from '../homebrew/house-rule.ts';
+  import { HOUSE_RULES } from '../homebrew/rules.ts';
+  import { homebrew } from '../homebrew/switches.svelte.ts';
   import Modal from '../popups/Modal.svelte';
   import OnOffSwitch from './OnOffSwitch.svelte';
 
@@ -16,24 +17,17 @@
   }
 
   let { onclose, t }: Props = $props();
-
-  const texts = (key: HomebrewKey): { title: string; line: string } =>
-    ({
-      ultCharges: { title: t.homebrewUltTitle, line: t.homebrewUltLine },
-      noAmmo: { title: t.homebrewNoAmmoTitle, line: t.homebrewNoAmmoLine },
-      shortRestHalfHp: { title: t.homebrewHalfHpTitle, line: t.homebrewHalfHpLine },
-      bgAnywhere: { title: t.homebrewBgAnywhereTitle, line: t.homebrewBgAnywhereLine },
-      doubleEdge: { title: t.homebrewDoubleEdgeTitle, line: t.homebrewDoubleEdgeLine },
-    })[key];
 </script>
 
 <Modal title={t.homebrewTitle} onescape={onclose} closeLabel={t.close} wide>
   <p class="intro">{t.homebrewIntro}</p>
   <ul>
-    {#each HOMEBREW_KEYS as key (key)}
+    {#each HOUSE_RULES as rule (rule.key)}
+      {const key = $derived(rule.key)}
+      {const texts = $derived(ruleTexts(rule, t))}
       {const on = $derived(homebrew.switches[key])}
       <li>
-        <span class="text" id={`homebrew-${key}`}><b>{texts(key).title}</b><small>{texts(key).line}</small></span>
+        <span class="text" id={`homebrew-${key}`}><b>{texts.title}</b><small>{texts.line}</small></span>
         <OnOffSwitch {on} labelledby={`homebrew-${key}`} onchange={(next) => homebrew.set(key, next)} {t} />
       </li>
     {/each}

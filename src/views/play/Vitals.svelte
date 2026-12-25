@@ -7,7 +7,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
-  import type { UltCharges as Ult } from '../../homebrew/ult.ts';
+  import type { UltCharges as Ult } from '../../homebrew/ult-charges/ult.ts';
   import type { Texts } from '../../i18n.ts';
   import { readAc } from '../../play/ac.ts';
   import type { Companion } from '../../play/companions.ts';
@@ -24,7 +24,7 @@
   import HitPoints from './HitPoints.svelte';
   import NowPanel from './NowPanel.svelte';
   import StatTiles from './StatTiles.svelte';
-  import UltCharges from './UltCharges.svelte';
+  import UltCharges from '../../homebrew/ult-charges/UltCharges.svelte';
 
   interface Props {
     fields: FieldViews;

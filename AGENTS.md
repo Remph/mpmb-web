@@ -29,6 +29,7 @@ get it green; find out why it fails.
 | `src/views/`              | Svelte components, which only show things                            |
 | `src/dm/`                 | The game master's area                                               |
 | `src/sync/`, `server/`    | Sync, and the service behind it                                      |
+| `src/homebrew/`           | House rules, one folder each (`docs/house-rules.md`)                 |
 | `src/texts/`              | Every visible text, `en.ts` and `de.ts`                              |
 | `src/app.css`             | Colour tokens and the shared look of buttons and tabs                |
 | `e2e/`                    | Browser tests                                                        |
@@ -41,7 +42,8 @@ More: `docs/development.md`.
 - **Keep** the credits, and the start page's note and links about MPMB (`src/mpmb-links.ts`).
 - **Upstream quirks** are handled in `src/engine/`, never in `vendor/`.
 - **Tests** come with the code. What Acrobat does decides how the engine behaves.
-- **Texts:** add every visible text to `en.ts` and `de.ts`. A missing key is a type error.
+- **Texts:** add every visible text to `en.ts` and `de.ts`. A missing key is a type error. A house rule's texts are in its
+  own folder (`docs/house-rules.md`).
 - **Look:** use the tokens and shared classes of `src/app.css`. No colours of your own in a component, no
   `prefers-color-scheme`, no new kind of button or tab.
 - **Touch first:** targets of at least 44 px, nothing that only works on hover, inputs with at least 16 px text. No sideways

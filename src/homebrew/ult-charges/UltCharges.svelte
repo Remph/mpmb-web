@@ -10,11 +10,13 @@
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
-  import { MAX_CHARGES, MAX_TEXT, ULT_KINDS, withCharges, withMax } from '../../homebrew/ult.ts';
-  import type { UltCharges, UltKind } from '../../homebrew/ult.ts';
+  import { MAX_CHARGES, MAX_TEXT, ULT_KINDS, withCharges, withMax } from './ult.ts';
+  import type { UltCharges, UltKind } from './ult.ts';
+  import { ruleTexts } from '../house-rule.ts';
+  import { ultCharges } from './rule.ts';
   import { wholeNumber, wholeWithin } from '../../number-box.ts';
   import Modal from '../../popups/Modal.svelte';
-  import NumberPad from './NumberPad.svelte';
+  import NumberPad from '../../views/play/NumberPad.svelte';
 
   interface Props {
     ult: UltCharges;
@@ -24,6 +26,8 @@
   }
 
   let { ult, disabled, onchange, t }: Props = $props();
+
+  const own = $derived(ruleTexts(ultCharges, t));
 
   const full = $derived(ult.charges >= ult.max);
   const percent = $derived(`${Math.min(100, (ult.charges / ult.max) * 100)}%`);
@@ -72,15 +76,15 @@
 <section class={['ult', { full }]} aria-labelledby="ult-title">
   <div class="head">
     <!-- The ult's own name once the player gave it one: the meter says what it counts. -->
-    <h2 id="ult-title">{ult.name || t.ultTitle}</h2>
-    {#if full}<span class="ready">{t.ultReady}</span>{/if}
-    <button type="button" class="edit" {disabled} onclick={edit}>{t.ultEdit}</button>
+    <h2 id="ult-title">{ult.name || own.ultTitle}</h2>
+    {#if full}<span class="ready">{own.ultReady}</span>{/if}
+    <button type="button" class="edit" {disabled} onclick={edit}>{own.ultEdit}</button>
   </div>
   <div class="row">
     <button
       type="button"
       class="boxed now"
-      aria-label={fill(t.ultTypeLabel, { charges: ult.charges, max: ult.max })}
+      aria-label={fill(own.ultTypeLabel, { charges: ult.charges, max: ult.max })}
       {disabled}
       onclick={() => (typing = true)}
     >
@@ -90,7 +94,7 @@
       <button
         type="button"
         class="boxed"
-        aria-label={t.ultLess}
+        aria-label={own.ultLess}
         disabled={disabled || ult.charges <= 0}
         onclick={() => onchange(withCharges(ult, ult.charges - 1))}
       >
@@ -103,7 +107,7 @@
           disabled={disabled || !armed}
           onclick={() => onchange(withCharges(ult, 0))}
         >
-          {t.ultUse}
+          {own.ultUse}
         </button>
       {:else}
         <button
@@ -112,7 +116,7 @@
           disabled={disabled || !armed}
           onclick={() => onchange(withCharges(ult, ult.charges + 1))}
         >
-          {t.ultMore}
+          {own.ultMore}
         </button>
       {/if}
     </span>
@@ -122,8 +126,8 @@
 
 {#if typing}
   <NumberPad
-    title={t.ultTypeTitle}
-    hint={fill(t.ultTypeHint, { max: ult.max })}
+    title={own.ultTypeTitle}
+    hint={fill(own.ultTypeHint, { max: ult.max })}
     applyLabel={t.apply}
     maxDigits={2}
     onapply={(n) => {
@@ -136,7 +140,7 @@
 {/if}
 
 {#if editing}
-  <Modal title={t.ultEditTitle} onescape={() => (editing = false)} closeLabel={t.close}>
+  <Modal title={own.ultEditTitle} onescape={() => (editing = false)} closeLabel={t.close}>
     <form
       id="ult-form"
       onsubmit={(e) => {
@@ -145,11 +149,11 @@
       }}
     >
       <label>
-        {t.ultName}
-        <input type="text" maxlength="60" placeholder={t.ultNameHint} bind:value={name} />
+        {own.ultName}
+        <input type="text" maxlength="60" placeholder={own.ultNameHint} bind:value={name} />
       </label>
       <label>
-        {t.ultMax}
+        {own.ultMax}
         <input
           type="text"
           inputmode="numeric"
@@ -159,21 +163,21 @@
         />
       </label>
       <fieldset>
-        <legend>{t.ultShowAs}</legend>
+        <legend>{own.ultShowAs}</legend>
         <div class="kinds">
           {#each ULT_KINDS as k (k)}
-            <button type="button" aria-pressed={kind === k} onclick={() => (kind = k)}>{t[`ultKind${k}`]}</button>
+            <button type="button" aria-pressed={kind === k} onclick={() => (kind = k)}>{own[`ultKind${k}`]}</button>
           {/each}
         </div>
       </fieldset>
       <!-- Folded: most edits change the name or the charges, and a long rule would push those out of sight. -->
       <details class="text">
         <summary>
-          <span class="label">{t.ultText}</span><span class="preview">{preview || t.ultTextEmpty}</span>
+          <span class="label">{own.ultText}</span><span class="preview">{preview || own.ultTextEmpty}</span>
         </summary>
-        <textarea aria-label={t.ultText} rows="8" maxlength={MAX_TEXT} bind:value={text}></textarea>
+        <textarea aria-label={own.ultText} rows="8" maxlength={MAX_TEXT} bind:value={text}></textarea>
       </details>
-      <p class="hint">{t.ultTextHint} {t.ultEditHint}</p>
+      <p class="hint">{own.ultTextHint} {own.ultEditHint}</p>
     </form>
     {#snippet actions()}
       <button type="button" onclick={() => (editing = false)}>{t.cancel}</button>
