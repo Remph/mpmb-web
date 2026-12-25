@@ -257,7 +257,7 @@
   {/if}
   <!--
     Last in the document so that opening the dialog still focuses the first field or menu entry, not
-    the X; the grid puts it in the top-right corner, where people look for it.
+    the X; its style puts it in the top-right corner, where people look for it.
   -->
   <button
     type="button"
@@ -277,21 +277,28 @@
   dialog {
     width: min(30rem, calc(100vw - 2rem));
     /* The small viewport (browser bars shown): a window opened while the bars were hidden still fits
-       when they come back. */
-    max-height: calc(100svh - 2rem);
+       when they come back. Less while a touch keyboard is up: the part of the screen over it (keyboard.ts). */
+    --room: min(100svh, var(--seen-height, 100svh));
+    inset-block: var(--seen-top, 0px) calc(100% - var(--seen-top, 0px) - var(--seen-height, 100%));
+    max-height: calc(var(--room) - 2rem);
     padding: 0;
     border: 1px solid var(--line);
     border-radius: 0.75rem;
     background: var(--surface);
     color: var(--ink);
     box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3);
-    /* The title row and buttons stay put; the body scrolls when the content is long. */
-    display: grid;
-    grid-template:
-      'title close' auto
-      'body body' minmax(0, 1fr)
-      'actions actions' auto
-      / minmax(0, 1fr) auto;
+    /*
+     * The title row and buttons stay put; the body scrolls when the content is long. Not a grid: Safari up to 26 takes
+     * the screen's height for the row that may shrink, not the content's. A short window was as tall as the screen
+     * there, and each time the visible part changed (a keyboard, the iPad turned) it took a new height, down to half of
+     * its content, and moved away under the finger that tapped a button in it.
+     */
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog > * {
+    flex: none;
   }
 
   dialog:not([open]) {
@@ -303,7 +310,7 @@
   }
 
   dialog.steady {
-    height: min(44rem, calc(100svh - 2rem));
+    height: min(44rem, calc(var(--room) - 2rem));
   }
 
   /* The item's colour comes in from its drawing's corner and fades out into the window, as the sheet's in the top bar. */
@@ -343,8 +350,8 @@
   @media (min-width: 700px) {
     dialog.side {
       width: min(32rem, 100vw);
-      height: 100svh;
-      max-height: 100svh;
+      height: var(--room);
+      max-height: var(--room);
       margin: 0 0 0 auto;
       border-width: 0 0 0 1px;
       border-radius: 0;
@@ -365,9 +372,9 @@
   }
 
   h2 {
-    grid-area: title;
-    align-self: center;
-    margin: 0;
+    /* Beside the X, and at least as high. */
+    min-height: calc(var(--tap) + 0.375rem);
+    margin: 0 calc(var(--tap) + 0.375rem) 0 0;
     padding: 1rem 0.25rem 0.5rem 1.25rem;
     font-family: var(--font-display, var(--font));
     font-size: 1.375rem;
@@ -411,7 +418,8 @@
   }
 
   .body {
-    grid-area: body;
+    flex: 1 1 auto;
+    min-height: 0;
     padding: 0.25rem 1.25rem 1rem;
     overflow: auto;
     overscroll-behavior: contain;
@@ -419,7 +427,6 @@
 
   .actions {
     --button-ink: var(--ink);
-    grid-area: actions;
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -429,13 +436,13 @@
   }
 
   .close {
-    grid-area: close;
-    align-self: start;
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
     display: grid;
     place-items: center;
     width: var(--tap);
     height: var(--tap);
-    margin: 0.375rem 0.375rem 0 0;
     padding: 0;
     border: 0;
     border-radius: 0.5rem;
@@ -476,7 +483,7 @@
       width: 100%;
       min-width: 0;
       max-width: 100%;
-      max-height: calc(100svh - 2.5rem);
+      max-height: calc(var(--room) - 2.5rem);
       margin: auto 0 0;
       border-width: 1px 0 0;
       border-radius: 1.125rem 1.125rem 0 0;
@@ -484,7 +491,7 @@
     }
 
     dialog.steady {
-      height: calc(100svh - 2.5rem);
+      height: calc(var(--room) - 2.5rem);
     }
 
     h2 {
@@ -525,7 +532,7 @@
      */
     dialog.above-bar {
       --bar: calc(var(--tab-bar-height) + 1px + env(safe-area-inset-bottom));
-      max-height: calc(100svh - 2.5rem - var(--bar));
+      max-height: calc(var(--room) - 2.5rem - var(--bar));
       margin-bottom: var(--bar);
     }
 
