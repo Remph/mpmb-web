@@ -12,6 +12,7 @@ import App from './App.svelte';
 import { loadTexts, pickLanguage, storedLanguage } from './i18n.ts';
 import { look } from './look.svelte.ts';
 import { registerOffline } from './offline/register.ts';
+import { keepTypingInView } from './keyboard.ts';
 import { keepEdgePresses } from './press.ts';
 
 const target = document.getElementById('app');
@@ -22,6 +23,8 @@ registerOffline();
 look.show();
 // The press animation's shrink can push a press near a button's edge off it: hand that click back to the button.
 keepEdgePresses();
+// A touch keyboard lies over the page: windows and the box being typed in stay in the part that can be seen.
+keepTypingInView();
 
 // Only the language on screen is loaded (src/texts/); the app starts once it is there. Not a top-level await: with
 // one, the bundler moves Svelte and the shared code out of this script into chunks of their own.
