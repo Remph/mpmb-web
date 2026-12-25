@@ -21,6 +21,11 @@ interface AppliedEdge {
   value: Edge;
 }
 
+interface AppliedSpeed {
+  before: string;
+  value: string;
+}
+
 /** What the switch changed, so switching off puts back exactly that and nothing the player changed since. */
 export interface Applied {
   /** The AC field the bonus went into, its old value and description, and what the effect wrote there. */
@@ -29,8 +34,9 @@ export interface Applied {
   attacks: { row: number; weapon: string; before: string }[];
   /** The weapon rows' blue to-hit and damage boxes the effect added its number to. */
   bonuses?: { row: number; weapon: string; kind: BonusKind; before: string; value: string }[];
-  /** The Speed field before and as the effect wrote it. */
-  speed?: { before: string; value: string };
+  /** The Speed field before and as the effect wrote it, and the same for the encumbered speed. */
+  speed?: AppliedSpeed;
+  encumbered?: AppliedSpeed;
   /** The skill whose advantage box the effect ticked, and its mark before. */
   skill?: { key: SkillKey; before: Edge };
   /** The app's "attacks against you" mark. */
@@ -88,6 +94,15 @@ export const MAX_AC_NUMBER = 10;
 export const MAX_BONUS = 10;
 /** 60 ft (18 m) either way: more than any spell or feature gives. */
 export const MAX_SPEED_STEPS = 12;
+
+/**
+ * MPMB's two speed fields, by their key in `Applied`. A bonus MPMB adds itself counts for both, so an effect's does
+ * too. An effect switched on by an older version of the app has no `encumbered`: that field stays as it is.
+ */
+const SPEED_FIELDS = [
+  ['speed', 'Speed'],
+  ['encumbered', 'Speed encumbered'],
+] as const;
 
 export const newEffect = (id: string, name = ''): Effect => ({
   id,
@@ -160,7 +175,10 @@ function readApplied(value: unknown): Applied | null {
           : [],
       );
   }
-  if (isObject(value.speed)) applied.speed = { before: text(value.speed.before), value: text(value.speed.value) };
+  SPEED_FIELDS.forEach(([key]) => {
+    const speed = value[key];
+    if (isObject(speed)) applied[key] = { before: text(speed.before), value: text(speed.value) };
+  });
   if (isObject(value.skill) && isSkill(value.skill.key))
     applied.skill = { key: value.skill.key, before: edge(value.skill.before) };
   const marks = ['against', 'attackEdge'] as const;
@@ -330,6 +348,66 @@ export function addedSpeed(text: string, by: number): string | null {
   return text.slice(0, match.index) + shown + text.slice(match.index + match[0].length);
 }
 
+/** The first number of a speed; 0 when it has none. */
+const speedNumber = (text: string): number => Number((FIRST_NUMBER.exec(text)?.[0] ?? '0').replace(',', '.'));
+
+/**
+ * A speed changed since the effect went on (a new species) loses only the effect's part. One the effect took down to 0
+ * lost only what was there: 20 ft with an effect of -30 ft gets 20 ft back.
+ */
+const speedBack = (now: string, { before, value }: AppliedSpeed, by: number): string =>
+  addedSpeed(now, speedNumber(value) === 0 ? speedNumber(before) : -by) ?? now;
+
+/**
+ * One speed field without an effect that others may have been switched on after: those are counted again from what was
+ * there before it, and their records with them. Taking just its own part out is not enough once a later one took the
+ * speed to 0: 20 ft with +10 ft and then -30 ft has no 10 ft left to lose, and the later one would bring 30 ft back.
+ * Records that no longer lead up to the field's text (the speed was changed since) are left as they are. MPMB empties a
+ * speed of 0 the next time it works out speeds, so an empty field counts as that 0.
+ */
+function speedWithout(
+  now: string,
+  effect: Effect,
+  others: readonly Effect[],
+  key: (typeof SPEED_FIELDS)[number][0],
+  by: (effect: Effect) => number,
+): { text: string; records: Map<string, AppliedSpeed> } {
+  const own = effect.applied?.[key];
+  if (!own) return { text: now, records: new Map() };
+  const later = others.filter((o) => o.id !== effect.id && o.applied?.[key]);
+  const records = new Map<string, AppliedSpeed>();
+  let was = own.value;
+  let text = own.before;
+  // Each effect began with the speed the one before it left; at most one step per effect.
+  later.forEach(() => {
+    const next = later.find((o) => !records.has(o.id) && o.applied?.[key]?.before === was);
+    if (!next) return;
+    const value = addedSpeed(text, by(next)) ?? text;
+    records.set(next.id, { before: text, value });
+    was = next.applied?.[key]?.value ?? was;
+    text = value;
+  });
+  const unchanged = was === now || (now.trim() === '' && speedNumber(was) === 0);
+  return unchanged ? { text, records } : { text: speedBack(now, own, by(effect)), records: new Map() };
+}
+
+/** Both speeds without an effect: the changes to the sheet, and the other effects with their records after it. */
+function speedsOff(fields: FieldViews, effect: Effect, others: readonly Effect[]): { steps: Step[]; others: Effect[] } {
+  const by = ({ speed }: Effect): number => speedChange(speed, speedUnit(fields));
+  const steps: Step[] = [];
+  let after = [...others];
+  SPEED_FIELDS.forEach(([key, field]) => {
+    const now = valueOf(fields, field);
+    const { text, records } = speedWithout(now, effect, others, key, by);
+    if (text !== now) steps.push({ edit: field, text });
+    after = after.map((o) => {
+      const record = records.get(o.id);
+      return record && o.applied ? { ...o, applied: { ...o.applied, [key]: record } } : o;
+    });
+  });
+  return { steps, others: after };
+}
+
 const markOf = (fields: FieldViews, boxes: string): Edge =>
   edgeOf({ advantage: isOn(fields, `${boxes} Adv`), disadvantage: isOn(fields, `${boxes} Dis`) });
 
@@ -369,12 +447,14 @@ function moreOn(fields: FieldViews, effect: Effect, others: readonly Effect[], a
   });
   if (bonuses.length) applied.bonuses = bonuses;
   if (effect.speed) {
-    const before = valueOf(fields, 'Speed');
-    const value = addedSpeed(before, speedChange(effect.speed, speedUnit(fields)));
-    if (value !== null && value !== before) {
-      steps.push({ edit: 'Speed', text: value });
-      applied.speed = { before, value };
-    }
+    SPEED_FIELDS.forEach(([key, field]) => {
+      const before = valueOf(fields, field);
+      const value = addedSpeed(before, speedChange(effect.speed, speedUnit(fields)));
+      if (value === null) return;
+      // Recorded also when 0 stays 0: once what took it to 0 is off, this effect's part has to come off the rest.
+      if (value !== before) steps.push({ edit: field, text: value });
+      applied[key] = { before, value };
+    });
   }
   if (effect.skill) {
     const before = markOf(fields, effect.skill);
@@ -410,8 +490,7 @@ function rowNow(fields: FieldViews, row: number, weapon: string, kind: BonusKind
 
 /**
  * The "More changes" part of switching off: each change goes back as long as the sheet still shows it. A bonus
- * box the player typed more into since loses only this effect's number; a speed changed since (a new species)
- * loses only this effect's part.
+ * box the player typed more into since loses only this effect's number. The speeds: see speedsOff.
  */
 function moreOff(fields: FieldViews, effect: Effect, applied: Applied): Step[] {
   const steps: Step[] = [];
@@ -423,14 +502,6 @@ function moreOff(fields: FieldViews, effect: Effect, applied: Applied): Step[] {
     const back = now === value ? before : n ? withoutTerm(now, term(n)) : null;
     if (back !== null && back !== now) steps.push({ edit: bonusField(kind, row), text: back });
   });
-  if (applied.speed) {
-    const now = valueOf(fields, 'Speed');
-    const back =
-      now === applied.speed.value
-        ? applied.speed.before
-        : addedSpeed(now, -speedChange(effect.speed, speedUnit(fields)));
-    if (back !== null && back !== now) steps.push({ edit: 'Speed', text: back });
-  }
   const marks: [string, AppliedEdge | undefined][] = [
     [applied.skill?.key ?? '', applied.skill && { before: applied.skill.before, value: 'adv' }],
     [ATTACK_BOXES, applied.attackEdge],
@@ -545,7 +616,7 @@ export function switchOff(fields: FieldViews, effect: Effect, others: readonly E
     if (note !== was.note) steps.push({ edit: acNote(n), text: note });
   });
   steps.push(...abilitiesBack(fields, effect, applied));
-  steps.push(...moreOff(fields, effect, applied));
+  steps.push(...moreOff(fields, effect, applied), ...speedsOff(fields, effect, others).steps);
   return steps;
 }
 
@@ -568,10 +639,11 @@ export function toggle(
     // The "attacks against you" mark lives in the app, not the sheet: back to what it was, unless changed since.
     const against = effect.applied?.against;
     const edge = against && acEdge === against.value ? against.before : acEdge;
+    const after = speedsOff(fields, effect, effects).others;
     // A quick change is done once it is off.
     const rest = effect.quick
-      ? effects.filter((e) => e.id !== id)
-      : effects.map((e) => (e.id === id ? { ...e, applied: null } : e));
+      ? after.filter((e) => e.id !== id)
+      : after.map((e) => (e.id === id ? { ...e, applied: null } : e));
     return { steps, effects: rest, acEdge: edge };
   }
   const { steps, applied } = switchOn(fields, effect, effects);

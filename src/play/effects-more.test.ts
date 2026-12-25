@@ -1,6 +1,6 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- bonuses, speeds and rows are the test data */
 // The "More changes" of an effect and the quick change, on the SRD reference characters: switching on writes
-// into MPMB's own fields (the blue bonus boxes, Speed, the advantage boxes) and the app's "attacks against you"
+// into MPMB's own fields (the blue bonus boxes, both speeds, the advantage boxes) and the app's "attacks against you"
 // mark; switching off puts back exactly what was there, also after quick taps and a bonus the player typed before.
 import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
@@ -131,6 +131,115 @@ describe('speed', () => {
     run(engine, [{ edit: 'Speed', text: '10.5 m' }]);
     tap();
     expect(value(engine, 'Speed')).toBe('12 m');
+  });
+
+  it('changes the encumbered speed along with it, and puts both back', () => {
+    const engine = paladin();
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    expect(speeds()).toEqual(['9 m', '6 m']);
+    const { tap } = tapper(engine, [effect({ speed: 2 })]);
+    tap();
+    expect(speeds()).toEqual(['12 m', '9 m']);
+    // MPMB works both speeds out anew for another species and keeps the effect's part on top.
+    run(engine, [{ edit: 'Race', text: 'Goliath' }]);
+    expect(speeds()).toEqual(['13.5 m', '10.5 m']);
+    tap();
+    expect(speeds()).toEqual(['10.5 m', '7.5 m']);
+    expect(engine.stats.errors).toEqual([]);
+  });
+
+  it('gives back only what a speed at 0 had lost, with another effect on top', () => {
+    const engine = paladin();
+    const { tap } = tapper(engine, [effect({ speed: -6 }), effect({ id: 'e2', name: 'Made-up Haste', speed: 2 })]);
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    tap('e1');
+    expect(speeds()).toEqual(['0 m', '0 m']);
+    tap('e2');
+    expect(speeds()).toEqual(['3 m', '3 m']);
+    tap('e1');
+    expect(speeds()).toEqual(['12 m', '9 m']);
+    tap('e2');
+    expect(speeds()).toEqual(['9 m', '6 m']);
+  });
+
+  it('takes a bonus out of a speed that a later effect took to 0, in either order', () => {
+    const engine = paladin();
+    const { tap } = tapper(engine, [effect({ speed: 2 }), effect({ id: 'e2', name: 'Made-up Net', speed: -6 })]);
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    const on = () => {
+      tap('e1');
+      tap('e2');
+      expect(speeds()).toEqual(['3 m', '0 m']);
+    };
+    on();
+    tap('e1');
+    expect(speeds()).toEqual(['0 m', '0 m']);
+    tap('e2');
+    expect(speeds()).toEqual(['9 m', '6 m']);
+    on();
+    tap('e2');
+    expect(speeds()).toEqual(['12 m', '9 m']);
+    tap('e1');
+    expect(speeds()).toEqual(['9 m', '6 m']);
+    expect(engine.stats.errors).toEqual([]);
+  });
+
+  it('counts a second effect that found the speed at 0 once the first one is off', () => {
+    const engine = paladin();
+    const { tap } = tapper(engine, [effect({ speed: -6 }), effect({ id: 'e2', name: 'Made-up Mud', speed: -2 })]);
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    tap('e1');
+    tap('e2');
+    expect(speeds()).toEqual(['0 m', '0 m']);
+    tap('e1');
+    expect(speeds()).toEqual(['6 m', '3 m']);
+    tap('e2');
+    expect(speeds()).toEqual(['9 m', '6 m']);
+  });
+
+  it('brings back a speed at 0 that MPMB has emptied since', () => {
+    const engine = paladin();
+    const { tap } = tapper(engine, [effect({ speed: -6 })]);
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    tap();
+    expect(speeds()).toEqual(['0 m', '0 m']);
+    // Any other bonus to speed makes MPMB work both out anew.
+    engine.evaluate('SetProf("speed", true, { climb: { spd: "walk", enc: "walk" } }, "Made-up Boots")');
+    expect(speeds()).toEqual(['', '']);
+    tap();
+    expect(speeds()).toEqual(['9 m', '6 m']);
+  });
+
+  it('takes a bonus out of a speed at 0 that MPMB has emptied since', () => {
+    const engine = paladin();
+    const { tap } = tapper(engine, [effect({ speed: 2 }), effect({ id: 'e2', name: 'Made-up Net', speed: -12 })]);
+    const speeds = () => [value(engine, 'Speed'), value(engine, 'Speed encumbered')];
+    tap('e1');
+    tap('e2');
+    engine.evaluate('SetProf("speed", true, { climb: { spd: "walk", enc: "walk" } }, "Made-up Boots")');
+    expect(speeds()).toEqual(['', '']);
+    tap('e1');
+    tap('e2');
+    expect(speeds()).toEqual(['9 m', '6 m']);
+  });
+
+  it('leaves the encumbered speed alone when an older version of the app switched the effect on', () => {
+    const engine = paladin();
+    run(engine, [{ edit: 'Speed', text: '12 m' }]);
+    const stored = { ...effect({ speed: 2 }), applied: { attacks: [], speed: { before: '9 m', value: '12 m' } } };
+    const { tap } = tapper(engine, readEffects([stored]));
+    tap();
+    expect([value(engine, 'Speed'), value(engine, 'Speed encumbered')]).toEqual(['9 m', '6 m']);
+  });
+
+  it('skips an empty encumbered speed', () => {
+    const engine = paladin();
+    run(engine, [{ edit: 'Speed encumbered', text: '' }]);
+    const { tap } = tapper(engine, [effect({ speed: 2 })]);
+    tap();
+    expect([value(engine, 'Speed'), value(engine, 'Speed encumbered')]).toEqual(['12 m', '']);
+    tap();
+    expect([value(engine, 'Speed'), value(engine, 'Speed encumbered')]).toEqual(['9 m', '']);
   });
 
   it('reads the steps in the sheet unit', () => {

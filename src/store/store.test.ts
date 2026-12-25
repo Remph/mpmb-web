@@ -82,6 +82,7 @@ describe('describeCharacter', () => {
       attacks: [],
       bonuses: [{ row: 1, weapon: 'Mace', kind: 'hit' as const, before: '0', value: '1' }],
       speed: { before: '30 ft', value: '40 ft' },
+      encumbered: { before: '20 ft', value: '30 ft' },
       skill: { key: 'Ste' as const, before: '' as const },
       against: { before: '' as const, value: 'dis' as const },
     };
