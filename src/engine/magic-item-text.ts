@@ -117,6 +117,7 @@ export const MAGIC_ITEM_NAMES_SCRIPT = `(function () {
       var v = mi[choice];
       if (!v || !v.name || testSource(key + "-" + choice, v, "magicitemExcl")) continue;
       out.push({ item: item, name: String(v.name), find: String(v.name) });
+      if (typeof v.nameAlt === "string") out.push({ item: item, name: v.nameAlt, find: String(v.name) });
     }
   }
   return JSON.stringify(out);

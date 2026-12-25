@@ -48,12 +48,17 @@ describe('reading one magic item', () => {
     expect(similar('Cloak of Protecion')).toMatchObject({ item: { name: 'Cloak of Protection' }, sameWords: true });
     // The second name MPMB gives Heward's Handy Haversack.
     expect(similar('Handy Haversak')?.item.name).toBe("Heward's Handy Haversack");
-    expect(similar('Potion of Poison Ressistance')).toMatchObject({
+    // A version's second name.
+    expect(similar('Feather Token Anchor')).toMatchObject({
+      item: { name: "Quaal's Feather Token", version: 'Anchor (Uncommon)' },
+      sameWords: true,
+    });
+    expect(similar('Potion of Poison Resistence')).toMatchObject({
       item: { name: 'Potion of Resistance', version: 'Poison' },
       sameWords: true,
     });
-    expect(similar('Giant Slayer (lance)')).toMatchObject({ item: { name: 'Giant Slayer' }, sameWords: false });
-    expect(similar('Animated Sword')).toBeNull();
+    expect(similar('Sun Blade (heirloom)')).toMatchObject({ item: { name: 'Sun Blade' }, sameWords: false });
+    expect(similar('Animated Dagger')).toBeNull();
   });
 
   test('Bag of Tricks: a version with a table', () => {

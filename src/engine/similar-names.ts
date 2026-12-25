@@ -1,7 +1,7 @@
-// Finding a magic item by a name that isn't quite MPMB's: misspelled ("Amulett of Health"), a word short ("Boots of
-// Winterlands"), or with the group's own words around it ("Giant Slayer (lance)"). MPMB's own ParseMagicItem only
-// looks for its names inside the typed text: it knows no misspelling and no shortened name, and "Potion of Poison
-// Ressistance" gives it the Potion of Poison. So names are compared word by word here, and rare words count more:
+// Finding a magic item by a name that isn't quite MPMB's: misspelled ("Amulett of Health"), a word short ("Eyes of
+// Eagle"), or with the group's own words around it ("Sun Blade (heirloom)"). MPMB's own ParseMagicItem only looks
+// for its names inside the typed text: it knows no misspelling and no shortened name, and "Potion of Poison
+// Resistence" gives it the Potion of Poison. So names are compared word by word here, and rare words count more:
 // "Holding" says which bag it is, "Bag" doesn't.
 
 /** A name an item goes by, and what that name leads to. */
@@ -18,15 +18,15 @@ export interface SimilarName {
   known: KnownName;
   /**
    * Every typed word is in the known name, give or take a letter: the typed name is only a misspelling or a short form
-   * of it. False when it says something more ("Giant Slayer (lance)", "2 Potions of Healing").
+   * of it. False when it says something more ("Sun Blade (heirloom)", "2 Potions of Healing").
    */
   sameWords: boolean;
 }
 
-/** Below this, two names only share a common word or two ("Animated Sword", "Animated Shield"). */
+/** Below this, two names only share a common word or two ("Animated Dagger", "Animated Shield"). */
 const SIMILAR = 0.7;
-/** Shorter words have to match exactly: one letter makes another word of them ("rod", "rope"). */
-const SHORTEST_MISSPELLED = 4;
+/** In shorter words a letter may be missing, added or swapped, not changed: that makes another word ("bat", "cat"). */
+const SHORT_WORD = 4;
 /** From this length on a word may have two letters wrong. */
 const LONG_WORD = 8;
 /** How much a wrong letter takes off a word that otherwise matches. */
@@ -56,7 +56,7 @@ const allWords = (name: string): string[] =>
 
 const mainWords = (words: string[]): string[] => [...new Set(words.filter((word) => !SMALL_WORDS.has(word)))];
 
-/** How many ("2", "3x") says nothing about which item it is. */
+/** A number of its own ("2", "3x"): mostly how many there are, but also a version's ("Spell Scroll (Level 3)"). */
 const isCount = (word: string): boolean => /^\d+x?$/.test(word);
 
 /** Letters to add, drop, change or swap with their neighbour to get from one word to the other. */
@@ -78,13 +78,18 @@ export function mistakes(a: string, b: string): number {
   return last[b.length]!;
 }
 
+/** Whether two words one mistake apart differ in a changed letter ("bat", "cat"), not a swap ("hat", "aht"). */
+const letterChanged = (a: string, b: string): boolean =>
+  a.length === b.length && [...a].sort().join('') !== [...b].sort().join('');
+
 /** How well a typed word matches a known one: 1 the same, 0 another word. */
 function wordMatch(typed: string, known: string): number {
   if (typed === known) return 1;
   const shorter = Math.min(typed.length, known.length);
-  // "+1" is not a misspelled "+2".
-  if (shorter < SHORTEST_MISSPELLED || /\d/.test(typed + known)) return 0;
+  // "+1" is not a misspelled "+2", and a letter no short form of a word.
+  if (shorter === 1 || /\d/.test(typed + known)) return 0;
   const wrong = mistakes(typed, known);
+  if (shorter < SHORT_WORD) return wrong === 1 && !letterChanged(typed, known) ? 1 - PER_LETTER : 0;
   if (wrong <= (shorter < LONG_WORD ? 1 : 2)) return 1 - wrong * PER_LETTER;
   return known.startsWith(typed) ? STARTED : 0;
 }
@@ -92,10 +97,11 @@ function wordMatch(typed: string, known: string): number {
 /** The known name most like the typed one, or null when none is like it. */
 export function similarName(typed: string, names: readonly KnownName[]): SimilarName | null {
   const typedAll = allWords(typed);
-  const typedMain = mainWords(typedAll);
-  const typedWords = typedMain.filter((word) => !isCount(word));
+  // At the start it is how many there are, never which version: "2 Spell Scrolls (Level 1)".
+  const counted = isCount(typedAll[0] ?? '');
+  const typedWords = mainWords(typedAll.slice(counted ? 1 : 0));
   const typedJoined = typedAll.join('');
-  if (!typedWords.length) return null;
+  if (typedWords.every(isCount)) return null;
 
   // In how many items a word is; an item's versions count once, or the armors' "+1" would look common.
   const items = new Map<string, Set<string>>();
@@ -108,11 +114,16 @@ export function similarName(typed: string, names: readonly KnownName[]): Similar
 
   let best: SimilarName | null = null;
   let bestScore = SIMILAR;
+  // Whether the best name has words the typed one lacks, and how well every item with all the typed words has them.
+  let bestIsLonger = false;
+  const holders = new Map<string, number>();
   for (const { entry, all } of known) {
     const words = mainWords(all);
     const left = new Set(typedWords);
     let matched = 0;
     let whole = 0;
+    let longer = false;
+    let fit = 1;
     for (const word of words) {
       whole += weight(word);
       let match = 0;
@@ -122,29 +133,42 @@ export function similarName(typed: string, names: readonly KnownName[]): Similar
         if (here > match) [match, by] = [here, candidate];
       }
       left.delete(by);
+      if (match) fit *= match;
+      else longer = true;
       matched += match * weight(word);
     }
     if (!whole) continue;
-    const extra = [...left].reduce((sum, word) => sum + weight(word), 0);
+    // A number the known name lacks is no sign of another item, but the typed name does say more.
+    const extra = [...left].reduce((sum, word) => sum + (isCount(word) ? 0 : weight(word)), 0);
     let score = (2 * matched) / (whole + matched + EXTRA * extra);
-    let sameWords = left.size === 0 && typedWords.length === typedMain.length;
+    let sameWords = left.size === 0 && !counted;
+    if (left.size === 0) holders.set(entry.item, Math.max(fit, holders.get(entry.item) ?? 0));
 
+    // For the spaces, not the letters: a letter may be wrong only where the typed name has fewer words. Else the words
+    // above were the better comparison: "Cloak of the Cat" is no misspelled "Cloak of the Bat", nor is the "B" of "Bag
+    // of Holding B" a wrong letter. Not with a number in either: "Ring of Protection +1" would be the Ring of Protection.
     const joined = all.join('');
-    // Not with a number in either: "Ring of Protection +1" would be the Ring of Protection with two letters wrong.
     const comparable =
       Math.min(typedJoined.length, joined.length) >= SHORTEST_JOINED && !/\d/.test(typedJoined + joined);
     if (score < 1 && comparable) {
       const wrong = mistakes(typedJoined, joined);
-      if (wrong <= typedJoined.length / LETTERS_PER_MISTAKE && 1 - wrong / typedJoined.length > score) {
+      const allowed = typedAll.length < all.length ? typedJoined.length / LETTERS_PER_MISTAKE : 0;
+      if (wrong <= allowed && 1 - wrong / typedJoined.length > score) {
         score = 1 - wrong / typedJoined.length;
         sameWords = true;
+        longer = false;
       }
     }
     // The first of equals stays: an item comes before its versions.
     if (score > bestScore) {
       best = { known: entry, sameWords };
       bestScore = score;
+      bestIsLonger = longer;
     }
   }
-  return best;
+  if (!best || !bestIsLonger) return best;
+  // "Invisibility" shortens a ring, a potion and a cloak alike: the name doesn't say which it is.
+  const fit = holders.get(best.known.item) ?? 0;
+  const others = [...holders].filter(([item, theirs]) => item !== best.known.item && theirs >= fit);
+  return others.length ? null : best;
 }

@@ -14,8 +14,9 @@ const STARTUP = 120_000;
 const READ = 30_000;
 const GROUP = 'aaaaaaaa-0000-4000-8000-000000000001';
 const BAG = 'aaaaaaaa-0000-4000-8000-000000000002';
-const BOOTS = 'aaaaaaaa-0000-4000-8000-000000000003';
-const SLAYER = 'aaaaaaaa-0000-4000-8000-000000000004';
+const EYES = 'aaaaaaaa-0000-4000-8000-000000000003';
+const BLADE = 'aaaaaaaa-0000-4000-8000-000000000004';
+const AMULET = 'aaaaaaaa-0000-4000-8000-000000000005';
 
 /** A new character's Inventory tab, with the Lager open. */
 async function openLager(page: Page) {
@@ -50,8 +51,9 @@ test('choosing a magic item from MPMB’s list fills in the add window; an item 
       [
         { op: 'addGroup', id: GROUP, name: 'Magic items', kind: 'place' },
         { op: 'add', id: BAG, group: GROUP, name: 'Bag of Holding', count: 1, place: '', note: 'Found in a chest.' },
-        { op: 'add', id: BOOTS, group: GROUP, name: 'Boots of Winterlands', count: 1, place: '', note: '' },
-        { op: 'add', id: SLAYER, group: GROUP, name: 'Giant Slayer (lance)', count: 1, place: '', note: '' },
+        { op: 'add', id: EYES, group: GROUP, name: 'Eyes of Eagle', count: 1, place: '', note: '' },
+        { op: 'add', id: BLADE, group: GROUP, name: 'Sun Blade (heirloom)', count: 1, place: '', note: '' },
+        { op: 'add', id: AMULET, group: GROUP, name: 'Amulett of Health', count: 1, place: '', note: '' },
       ],
       'Bram',
       service.now,
@@ -136,26 +138,45 @@ test('choosing a magic item from MPMB’s list fills in the add window; an item 
   await itemWindow.getByRole('button', { name: 'Close' }).click();
 
   // A name that isn't quite MPMB's: the window says which item it means, and "Fill in" corrects the name.
-  await magic.locator('button.name', { hasText: 'Boots of Winterlands' }).click();
-  const boots = page.getByRole('dialog', { name: 'Boots of Winterlands' });
-  const similar = 'Similar in MPMB’s list: “Boots of the Winterlands”, Uncommon, with its text.';
-  await expect(boots.getByText(`${similar} Filling in corrects the name too.`)).toBeVisible({ timeout: READ });
-  await boots.getByRole('button', { name: 'Fill in from MPMB’s list' }).click();
-  await expect(boots.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Boots of the Winterlands');
-  await boots.getByRole('button', { name: 'Save' }).click();
+  await magic.locator('button.name', { hasText: 'Eyes of Eagle' }).click();
+  const eyes = page.getByRole('dialog', { name: 'Eyes of Eagle' });
+  const similar = 'Similar in MPMB’s list: “Eyes of the Eagle”, Uncommon, with its text.';
+  await expect(eyes.getByText(`${similar} Filling in corrects the name too.`)).toBeVisible({ timeout: READ });
+  await eyes.getByRole('button', { name: 'Fill in from MPMB’s list' }).click();
+  await expect(eyes.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Eyes of the Eagle');
+  await eyes.getByRole('button', { name: 'Save' }).click();
   await expect
-    .poll(() => service.lager.items.find((item) => item.id === BOOTS))
-    .toMatchObject({ name: 'Boots of the Winterlands', rarity: 'uncommon' });
+    .poll(() => service.lager.items.find((item) => item.id === EYES))
+    .toMatchObject({ name: 'Eyes of the Eagle', rarity: 'uncommon' });
 
   // A name that says more than MPMB's stays as the player wrote it.
-  await magic.locator('button.name', { hasText: 'Giant Slayer (lance)' }).click();
-  const slayer = page.getByRole('dialog', { name: 'Giant Slayer (lance)' });
-  await expect(slayer.getByText('Similar in MPMB’s list: “Giant Slayer”, Rare, with its text.')).toBeVisible({
+  await magic.locator('button.name', { hasText: 'Sun Blade (heirloom)' }).click();
+  const blade = page.getByRole('dialog', { name: 'Sun Blade (heirloom)' });
+  await expect(blade.getByText('Similar in MPMB’s list: “Sun Blade”, Rare, with its text.')).toBeVisible({
     timeout: READ,
   });
-  await expect(slayer.getByText('corrects the name')).toBeHidden();
-  await slayer.getByRole('button', { name: 'Fill in from MPMB’s list' }).click();
-  await expect(slayer.getByRole('combobox', { name: 'Rarity' })).toHaveValue('rare');
-  await expect(slayer.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Giant Slayer (lance)');
+  await expect(blade.getByText('corrects the name')).toBeHidden();
+  await blade.getByRole('button', { name: 'Fill in from MPMB’s list' }).click();
+  await expect(blade.getByRole('combobox', { name: 'Rarity' })).toHaveValue('rare');
+  await expect(blade.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Sun Blade (heirloom)');
+  await blade.getByRole('button', { name: 'Close' }).click();
+
+  // Someone gives the item another name while its window is open: "Fill in" leaves that name alone.
+  await magic.locator('button.name', { hasText: 'Amulett of Health' }).click();
+  await expect(page.getByRole('dialog', { name: 'Amulett of Health' }).getByText('corrects the name')).toBeVisible({
+    timeout: READ,
+  });
+  service.lager = {
+    ...applyOps(service.lager, [{ op: 'set', id: AMULET, name: 'Grandma’s amulet' }], 'Bram', service.now),
+    version: service.lager.version + 1,
+  };
+  const amulet = page.getByRole('dialog', { name: 'Grandma’s amulet' });
+  await expect(amulet).toBeVisible({ timeout: READ });
+  await expect(amulet.getByText('corrects the name')).toBeHidden();
+  await amulet.getByRole('button', { name: 'Fill in from MPMB’s list' }).click();
+  await amulet.getByRole('button', { name: 'Save' }).click();
+  await expect
+    .poll(() => service.lager.items.find((item) => item.id === AMULET))
+    .toMatchObject({ name: 'Grandma’s amulet', rarity: 'rare' });
   expect(errors).toEqual([]);
 });

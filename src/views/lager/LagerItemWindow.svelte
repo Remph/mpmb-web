@@ -84,8 +84,10 @@
     return like && { ...like, similar: true };
   }
   const filled = $derived(known ? filledItem(known.item, known.item.version) : null);
-  /** "Fill in" corrects the name too; not once the player has typed another. */
-  const renames = $derived(Boolean(known?.similar && known.sameWords) && name.trim() === start.name);
+  /** "Fill in" corrects the name too; not once the player, or someone on another device, has given another. */
+  const renames = $derived(
+    Boolean(known?.similar && known.sameWords) && name.trim() === start.name && item.name === start.name,
+  );
   const offer = $derived(
     Boolean(filled) &&
       kind === 'place' &&
