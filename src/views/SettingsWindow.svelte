@@ -24,18 +24,22 @@
 
   let rules = $state(false);
   let looks = $state(false);
-  const rulesOn = $derived(Object.values(homebrew.switches).filter(Boolean).length);
+  const rulesLine = $derived.by(() => {
+    if (homebrew.split) return t.homebrewPerCampaign;
+    const count = Object.values(homebrew.switches).filter(Boolean).length;
+    return count ? fill(t.homebrewOnCount, { count }) : t.homebrewLine;
+  });
 </script>
 
 {#if rules}
-  <HomebrewWindow {onclose} {t} />
+  <HomebrewWindow {session} {onclose} {t} />
 {:else if looks}
   <LookWindow {onclose} {session} {t} />
 {:else}
   <Modal title={t.settingsTitle} onescape={onclose} closeLabel={t.close}>
     <div class="tiles">
       <button type="button" class="boxed tile" onclick={() => (rules = true)}>
-        <b>{t.homebrewTitle}</b><small>{rulesOn ? fill(t.homebrewOnCount, { count: rulesOn }) : t.homebrewLine}</small>
+        <b>{t.homebrewTitle}</b><small>{rulesLine}</small>
       </button>
       <button type="button" class="boxed tile" onclick={() => (looks = true)}>
         <b>{t.lookTitle}</b><small>{lookLine(look.current, t)}</small>

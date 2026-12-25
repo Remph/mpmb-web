@@ -4,6 +4,7 @@ import { mergeKinds } from '../engine/guided.ts';
 import type { ChangeKind } from '../engine/guided.ts';
 import type { Texts } from '../i18n.ts';
 import { fill } from '../i18n.ts';
+import { homebrew } from '../homebrew/switches.svelte.ts';
 import { PopUpStack } from '../popups/popups.svelte.ts';
 import { errorText, failureText } from '../session-texts.ts';
 import { CharacterStore } from '../store/characters.ts';
@@ -132,7 +133,8 @@ export abstract class SessionCore {
       storage: syncWith.storage,
       news,
     });
-    this.campaigns = new CampaignList(api, player);
+    this.campaigns = new CampaignList(api, player, (whose, list) => homebrew.heard(whose, list));
+    homebrew.follow({ player, character: () => this.current?.meta ?? null });
     this.offers = new OfferStore(api, player, syncWith.storage, undefined, news);
     this.turns = new TurnStore(api, player, news);
     this.client = new EngineClient(this.popUps, newWorker);

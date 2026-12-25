@@ -16,6 +16,8 @@ export class CampaignList {
     private readonly api: SyncApi,
     /** The player's name, or null without a sync code. */
     private readonly player: () => string | null,
+    /** Told each list the service sends, with whose it is. */
+    private readonly heard: (player: string, list: Campaign[]) => void = () => {},
   ) {}
 
   /** The campaign with this id, when the list has it. */
@@ -28,6 +30,7 @@ export class CampaignList {
     this.of = this.player();
     this.list = list;
     this.status = 'ready';
+    if (this.of !== null) this.heard(this.of, list);
   }
 
   async refresh(): Promise<void> {
@@ -43,6 +46,7 @@ export class CampaignList {
     try {
       this.list = await this.api.campaigns();
       this.status = 'ready';
+      this.heard(player, this.list);
     } catch (error) {
       this.status = error instanceof SyncOffline ? 'offline' : 'error';
     }

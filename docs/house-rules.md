@@ -68,7 +68,8 @@ Ask for the switch where the rule matters: `homebrew.switches.<key>`. The experi
 {/if}
 ```
 
-The page changes as soon as somebody taps the switch.
+The page changes as soon as somebody taps the switch. When a player has separate rules for each campaign, the switch already
+answers for the open character's one.
 
 ### 4. Test it
 
@@ -93,7 +94,7 @@ it. A rule's own texts come from `ruleTexts(rule, t)`.
 
 ### When a rule remembers something
 
-The switch belongs to the browser. A value that belongs to a character, like the ult's charges, needs three more places:
+The switch belongs to the browser (or to a campaign in it). A value that belongs to a character, like the ult's charges, needs three more places:
 
 1. `CharacterHomebrew` in `src/store/characters.ts`: its name and type.
 2. `copyHomebrew` in the same file. It copies only what it knows, so a value missing there is lost with the next save.

@@ -75,8 +75,8 @@ Laptops and the iPad come first. Phones have a layout of their own, with the tab
 
 ## House rules
 
-Your group can switch these on. They count for every character in that browser. If you host the app yourself, you can
-[add your own](house-rules.md).
+Your group can switch these on. They count for every character in that browser, or for each campaign separately if you play
+in some ([Play together](#play-together)). If you host the app yourself, you can [add your own](house-rules.md).
 
 | Rule                              | What it does                                            |
 | --------------------------------- | ------------------------------------------------------- |

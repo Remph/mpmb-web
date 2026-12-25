@@ -1829,12 +1829,20 @@ export const de = {
   sheetColorRed: 'Rot',
   sheetColorTeal: 'Petrol',
   sheetColorYellow: 'Gelb',
-  // Homebrew: house rules the app adds on top of MPMB's sheet, switched on per browser.
+  // Homebrew: house rules the app adds on top of MPMB's sheet, switched on per browser, or per campaign once split.
   homebrewTitle: 'Hausregeln',
   homebrewLine: 'Eigene Regeln eurer Runde, zusätzlich zu MPMBs Bogen',
   homebrewIntro:
     'Regeln eurer Runde, die die App zu MPMBs Bogen hinzufügt. Sie gelten für alle Charaktere in diesem Browser und bleiben in der App: Drucken und „MPMB-PDF ausfüllen“ lassen sie weg.',
   homebrewOnCount: 'An: {count}',
+  homebrewSplitTitle: 'Eigene Regeln je Kampagne',
+  homebrewSplitLine: 'Jeder Charakter folgt den Regeln seiner Kampagne.',
+  homebrewSplitIntro:
+    'Regeln eurer Runde, die die App zu MPMBs Bogen hinzufügt. Sie gelten in diesem Browser und bleiben in der App: Drucken und „MPMB-PDF ausfüllen“ lassen sie weg.',
+  homebrewSplitNone: 'Ohne Kampagne',
+  homebrewSplitFor: 'Diese Regeln gelten für {name}.',
+  homebrewSplitNotFor: 'Diese Regeln gelten nicht für {name}.',
+  homebrewPerCampaign: 'Eigene je Kampagne',
   switchOn: 'An',
   switchOff: 'Aus',
   done: 'Fertig',

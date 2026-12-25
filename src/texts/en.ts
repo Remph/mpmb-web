@@ -1791,12 +1791,20 @@ export const en = {
   sheetColorRed: 'Red',
   sheetColorTeal: 'Teal',
   sheetColorYellow: 'Yellow',
-  // Homebrew: house rules the app adds on top of MPMB's sheet, switched on per browser.
+  // Homebrew: house rules the app adds on top of MPMB's sheet, switched on per browser, or per campaign once split.
   homebrewTitle: 'Homebrew rules',
   homebrewLine: "Your group's own rules, on top of MPMB's sheet",
   homebrewIntro:
     "Your group's rules that the app adds on top of MPMB's sheet. They count for every character in this browser and stay in the app: printing and Fill MPMB PDF leave them out.",
   homebrewOnCount: 'On: {count}',
+  homebrewSplitTitle: 'Separate rules for each campaign',
+  homebrewSplitLine: 'Each character follows the rules of its campaign.',
+  homebrewSplitIntro:
+    "Your group's rules that the app adds on top of MPMB's sheet. They count in this browser and stay in the app: printing and Fill MPMB PDF leave them out.",
+  homebrewSplitNone: 'No campaign',
+  homebrewSplitFor: 'These rules count for {name}.',
+  homebrewSplitNotFor: 'These rules don’t count for {name}.',
+  homebrewPerCampaign: 'Separate for each campaign',
   switchOn: 'On',
   switchOff: 'Off',
   done: 'Done',

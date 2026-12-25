@@ -290,7 +290,7 @@
     </span>
   </header>
   {#if rules}
-    <HomebrewWindow onclose={() => (rules = false)} {t} />
+    <HomebrewWindow {session} onclose={() => (rules = false)} {t} />
   {/if}
   {#if settings}
     <SettingsWindow {session} {toggleLanguage} onclose={() => (settings = false)} {t} />
