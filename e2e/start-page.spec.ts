@@ -195,27 +195,30 @@ test('small tiles stand side by side with fewer details, and stay small after a 
 
   for (const width of [320, 390, 500, 699, 700, 820, 1024, 1180, 2560]) {
     await page.setViewportSize({ width, height: 800 });
+    // The page measures itself and shares out its rows a frame later; before that, the checks would see the old rows.
+    await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
     await expect.poll(() => sideways(page), `${width} px wide`).toBe(0);
-    // No name grows out of its tile's upper edge.
-    for (const tile of await page.locator('.slab').all()) {
-      const [box, name] = [await tile.boundingBox(), await tile.locator('.name').boundingBox()];
-      expect(name?.y ?? 0, `${width} px wide`).toBeGreaterThanOrEqual(box?.y ?? 0);
-    }
+    // No name grows out of its tile's upper edge. Read in one go: the tiles move while the page takes its new width.
+    const grownOut = () =>
+      page.locator('.slab').evaluateAll((tiles) =>
+        tiles
+          .map((tile) => tile.querySelector('.name'))
+          .filter((name) => name && name.getBoundingClientRect().y < name.closest('.slab')!.getBoundingClientRect().y)
+          .map((name) => name!.textContent),
+      );
+    await expect.poll(grownOut, `${width} px wide`).toEqual([]);
   }
   // On a phone two stand side by side, below the wide one.
   await page.setViewportSize({ width: 390, height: 800 });
   const top = async (name: string) => (await slab(page, name).boundingBox())?.y ?? 0;
+  // Below first: on the wide page before, all of them stood in one row, side by side too.
+  await expect.poll(async () => (await top('Odalys')) - (await top('Brannoc'))).toBeGreaterThan(0);
   await expect.poll(async () => (await top('Odalys')) - (await top('Maximiliane'))).toBe(0);
-  expect(await top('Odalys')).toBeGreaterThan(await top('Brannoc'));
 
   await page.getByRole('button', { name: 'More for Odalys' }).click();
   await expect(page.getByRole('dialog', { name: 'Odalys' }).getByRole('button', { name: 'Back up' })).toBeVisible();
   await page.keyboard.press('Escape');
   await slab(page, 'Odalys').getByRole('link').click();
-  await expect(
-    slab(page, 'Odalys')
-      .getByText('Opening …')
-      .or(page.getByRole('tab', { name: 'Profile' })),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Odalys', level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
