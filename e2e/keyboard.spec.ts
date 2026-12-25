@@ -78,9 +78,9 @@ test('an initiative number low in the order comes up from behind the keyboard', 
   await expect.poll(() => bottomOf(box)).toBeLessThanOrEqual(SEEN);
   expect(await topOf(box)).toBeGreaterThanOrEqual(0);
 
-  // Done: the order goes back to its place.
-  await box.fill('7');
-  await box.press('Enter');
+  // Done: the order goes back to its place. Escape, so the row stays where it is: a new number would move it, and the
+  // page scrolls along with the focus.
+  await box.press('Escape');
   await keyboard(page, null);
   await expect(page.locator('input.init')).toHaveCount(0);
   await expect.poll(async () => Math.abs((await topOf(side)) - usual)).toBeLessThanOrEqual(1);
