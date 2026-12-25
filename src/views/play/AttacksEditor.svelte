@@ -13,7 +13,7 @@
   import type { AttackSetup as AttackSetupValues } from '../../play/attack-setup.ts';
   import { readBonuses } from '../../play/attack-setup.ts';
   import type { Attack } from '../../play/read.ts';
-  import type { Step } from '../../session.svelte.ts';
+  import type { Step, StepsFrom } from '../../session.svelte.ts';
   import { appliesOnLeaving } from '../../typed.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
   import AttackSetup from './AttackSetup.svelte';
@@ -22,7 +22,8 @@
     attacks: Attack[];
     fields: FieldViews;
     disabled: boolean;
-    change: (steps: Step[]) => void;
+    /** Resolves once MPMB has made the steps. */
+    change: (steps: Step[] | StepsFrom) => Promise<void>;
     /** Moves a row to another row (MPMB's Move up/down); resolves once the sheet shows it. */
     onmove: (from: number, to: number) => Promise<void>;
     onsetup: (row: number, set: Partial<AttackSetupValues>) => void;
@@ -52,15 +53,25 @@
     return extras.length ? fill(t.attackEditExtra, { extra: extras.join(', ') }) : t.attackEditMpmb;
   }
 
-  /** A box the player left: makes the steps for it, or says its problem. False: nothing changes, MPMB's text stays. */
-  function apply(row: number, box: 'name' | 'hit' | 'damage', typed: string): boolean {
-    const result =
-      box === 'name'
-        ? { steps: nameSteps(fields, row, typed), problem: null }
-        : (box === 'hit' ? hitSteps : damageSteps)(fields, row, typed);
-    problems = { ...problems, [`${row}-${box}`]: result.problem };
-    if (result.steps.length) change(result.steps);
-    return result.steps.length > 0;
+  /** A name the player typed. False: nothing changes, MPMB's text stays. */
+  function applyName(row: number, typed: string): boolean {
+    const steps = nameSteps(fields, row, typed);
+    if (steps.length) void change(steps);
+    return steps.length > 0;
+  }
+
+  /**
+   * A to hit or damage the player typed: makes the steps for it, or says its problem (false: MPMB's text stays). The
+   * steps are the difference to MPMB's number, which may be about to change: a number typed just before, or a new
+   * weapon, may still wait for MPMB. So they are worked out once their turn comes.
+   */
+  function applyNumber(row: number, box: 'hit' | 'damage', typed: string): false | Promise<void> {
+    const stepsOf = box === 'hit' ? hitSteps : damageSteps;
+    const { problem } = stepsOf(fields, row, typed);
+    problems = { ...problems, [`${row}-${box}`]: problem };
+    if (problem || typed.trim() === '') return false;
+    // The tick: the row shows MPMB's new number only after the page's next update.
+    return change((now) => stepsOf(now, row, typed).steps).then(tick);
   }
 
   /**
@@ -148,7 +159,7 @@
             {disabled}
             {@attach appliesOnLeaving(
               () => attack.name,
-              (typed) => apply(attack.row, 'name', typed),
+              (typed) => applyName(attack.row, typed),
             )}
           />
         </label>
@@ -159,7 +170,7 @@
               {disabled}
               {@attach appliesOnLeaving(
                 () => attack.toHit,
-                (typed) => apply(attack.row, 'hit', typed),
+                (typed) => applyNumber(attack.row, 'hit', typed),
               )}
             />{:else}<span class="plain">—</span>{/if}
         </label>
@@ -169,7 +180,7 @@
               {disabled}
               {@attach appliesOnLeaving(
                 () => attack.damage,
-                (typed) => apply(attack.row, 'damage', typed),
+                (typed) => applyNumber(attack.row, 'damage', typed),
               )}
             />{:else}<span class="plain" title={t.attackEditWords}>{attack.damage}</span>{/if}
         </label>

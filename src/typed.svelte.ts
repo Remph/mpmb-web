@@ -158,16 +158,19 @@ export function savesTyped(stored: () => string, save: (text: string) => void, s
   };
 }
 
+type Apply = (text: string) => boolean | Promise<void>;
+
 /**
  * Wires up a text box that applies when the player leaves it: `stored` is MPMB's text, `apply` takes a typed one and
- * says whether it can be used; if not, the box shows MPMB's again. Returns `show`, for when MPMB's text changed, and
- * `remove`, for when the box goes away: with a typed text still in it, that is leaving it too.
+ * says whether it can be used; if not, the box shows MPMB's again. It can also give a promise, for a text that may turn
+ * out to change nothing ("9" for "+9"): once that is through, the box shows MPMB's. Returns `show`, for when MPMB's text
+ * changed, and `remove`, for when the box goes away: with a typed text still in it, that is leaving it too.
  *
  * MPMB's answer to one change may come while the player already types the next. A plain `value` would put the answer
  * over what is typed; when the box then shows the same as when the player came, the browser says no `change` either,
  * and the typed text is gone without a word.
  */
-export function leftBox(box: Box, stored: () => string, apply: (text: string) => boolean) {
+export function leftBox(box: Box, stored: () => string, apply: Apply) {
   // From the first key until the player leaves the box, `typing` holds it.
   /** MPMB's text when the box last looked at it: only a new one replaces a typed text that waits for its answer. */
   let last: string | undefined;
@@ -179,10 +182,20 @@ export function leftBox(box: Box, stored: () => string, apply: (text: string) =>
     // Writing the same text again would still move the caret.
     if (box.value !== text) box.value = text;
   };
+  /** Counts the texts applied: only the last one's answer says what the box shows. */
+  let applied = 0;
+  const settle = (mine: number): void => {
+    if (mine !== applied || typing.isLeaving(box)) return;
+    last = stored();
+    if (box.value !== last) box.value = last;
+  };
   const leave = (): void => {
     typing.dropLeaving(box);
     last = stored();
-    if (!apply(box.value)) box.value = stored();
+    const mine = ++applied;
+    const done = apply(box.value);
+    if (!done) box.value = stored();
+    else if (done !== true) void done.then(() => settle(mine));
   };
   const onInput = (): void => typing.addLeaving(box, leave);
   // Only what is typed since the box last applied: after `typing.flush` the browser still says `change`, and a number
@@ -213,7 +226,7 @@ export function leftBox(box: Box, stored: () => string, apply: (text: string) =>
 }
 
 /** For a text box, in place of its `value` and `onchange`: leftBox above. */
-export function appliesOnLeaving(stored: () => string, apply: (text: string) => boolean): Attachment<Box> {
+export function appliesOnLeaving(stored: () => string, apply: Apply): Attachment<Box> {
   return (box) => {
     const { show, remove } = leftBox(box, stored, apply);
     $effect(show);

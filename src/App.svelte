@@ -114,10 +114,17 @@
   /** The invite the address brought ('' for a link without its token), until the player joins or says not now. */
   let invite = $state<string | null>(null);
 
+  /**
+   * Counts the ways gone. Leaving a character waits for its save, and the player may go on meanwhile (Back, then
+   * Forward): the page then belongs to the later way, and the earlier one stops.
+   */
+  let way = 0;
+
   async function route() {
     // The browser's Back while a box still has the focus: its text belongs to the place that is left here.
     typing.flush();
     if (leave.stops()) return;
+    const mine = ++way;
     const brought = inviteOf(location.hash);
     if (brought !== null) {
       invite = brought;
@@ -128,6 +135,7 @@
     const dm = dmPlace(location.hash);
     if (dm) {
       if (session.current || session.opening) await session.close();
+      if (mine !== way) return;
       missing = false;
       dmAt = dm;
       return;
@@ -140,12 +148,15 @@
     stepOf = match?.[4] === 'gear' || match?.[4] === 'spells' ? match[4] : null;
     if (!id) {
       if (session.current || session.opening) await session.close();
+      if (mine !== way) return;
       missing = false;
       return;
     }
-    if (session.current?.meta.id === id) return;
+    if (session.isOpen(id)) return;
     await session.close();
-    missing = !(await session.open(decodeURIComponent(id)));
+    if (mine !== way) return;
+    const found = await session.open(decodeURIComponent(id));
+    if (mine === way) missing = !found;
   }
 
   void session.start().then(route);
@@ -155,10 +166,10 @@
    * so the route runs once, here. True once it is open.
    */
   async function openCharacter(id: string): Promise<boolean> {
-    if (session.current?.meta.id === id) return true;
+    if (session.isOpen(id)) return true;
     history.pushState(null, '', `#/character/${encodeURIComponent(id)}`);
     await route();
-    return session.current?.meta.id === id;
+    return session.isOpen(id);
   }
 
   /**

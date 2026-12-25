@@ -5,6 +5,11 @@
  * a click to the button the press began on, when it ended inside the button's size before the shrink. A press dragged
  * further off still cancels, as browsers do.
  *
+ * The button can also move away under the finger: a window grows when an item's text arrives, and its buttons go down
+ * with its edge. The finger then lifts where the button was when the press began, and that counts too. A mouse's click
+ * goes to what holds the button then, a finger's to whatever lies there now, which must not get it: that could be a
+ * drop-down, which opens on the `mousedown` a browser sends after the finger has lifted.
+ *
  * The browser sends such a click too when a window opens in the middle of a press (MPMB's pop-ups open by themselves):
  * the button is behind the window then, and the press doesn't count. Handed on, it once opened a second window on top
  * of the pop-up, which hid it while MPMB waited for its answer.
@@ -27,44 +32,64 @@ export function insideUnshrunk(box: Unshrunk, x: number, y: number): boolean {
   return Math.abs(x - box.x) <= box.width * HALF + ROUNDING && Math.abs(y - box.y) <= box.height * HALF + ROUNDING;
 }
 
+/** The button's place now. offsetWidth and offsetHeight ignore transforms: the size before the shrink. */
+function unshrunk(button: HTMLButtonElement): Unshrunk {
+  const rect = button.getBoundingClientRect();
+  return {
+    x: rect.left + rect.width * HALF,
+    y: rect.top + rect.height * HALF,
+    width: button.offsetWidth,
+    height: button.offsetHeight,
+  };
+}
+
 export function keepEdgePresses(root: Document = document): void {
-  let pressed: HTMLButtonElement | null = null;
+  let pressed: { button: HTMLButtonElement; at: Unshrunk } | null = null;
   /** The windows that were open when the press began. */
   let windows: Element[] = [];
   const openWindows = (): Element[] => [...root.querySelectorAll('dialog[open]')];
   root.addEventListener(
     'pointerdown',
     (event) => {
-      pressed = event.target instanceof Element ? event.target.closest('button') : null;
+      const button = event.target instanceof Element ? event.target.closest('button') : null;
+      pressed = button && { button, at: unshrunk(button) };
       windows = openWindows();
     },
     true,
   );
   root.addEventListener('pointercancel', () => (pressed = null), true);
+  /** The pressed button, when this event went past it though the press ended on it, or where it was. */
+  const missed = (event: MouseEvent): HTMLButtonElement | null => {
+    const target = event.target;
+    if (!pressed || !(target instanceof Node)) return null;
+    const { button, at } = pressed;
+    if (button.contains(target) || button.disabled || !button.isConnected) return null;
+    // Taken off the screen meanwhile (display: none has no size): it can't be meant any more.
+    if (button.offsetWidth === 0) return null;
+    if (openWindows().some((open) => !windows.includes(open))) return null;
+    const onIt = insideUnshrunk(unshrunk(button), event.clientX, event.clientY);
+    // Something that lies over a button which is still there got the click rightly.
+    if (onIt) return target.contains(button) ? button : null;
+    return insideUnshrunk(at, event.clientX, event.clientY) ? button : null;
+  };
+  root.addEventListener(
+    'mousedown',
+    (event) => {
+      if (missed(event)) event.preventDefault();
+    },
+    true,
+  );
   root.addEventListener(
     'click',
     (event) => {
-      const from = pressed;
+      // Only a pointer's click: a key's has detail 0.
+      const button = event.detail === 0 ? null : missed(event);
       pressed = null;
-      const target = event.target;
-      // Only a pointer's click (a key's has detail 0) that went to something around the button, not into it.
-      if (!from || event.detail === 0 || !(target instanceof Node) || from.contains(target) || !target.contains(from))
-        return;
-      if (from.disabled || !from.isConnected) return;
-      if (openWindows().some((open) => !windows.includes(open))) return;
-      const rect = from.getBoundingClientRect();
-      const box = {
-        x: rect.left + rect.width * HALF,
-        y: rect.top + rect.height * HALF,
-        // offsetWidth and offsetHeight ignore transforms: the size before the shrink.
-        width: from.offsetWidth,
-        height: from.offsetHeight,
-      };
-      if (!insideUnshrunk(box, event.clientX, event.clientY)) return;
+      if (!button) return;
       // The stray click must not reach what holds the button (a window's own click handling, a row's).
       event.preventDefault();
       event.stopPropagation();
-      from.click();
+      button.click();
     },
     true,
   );

@@ -695,6 +695,10 @@ const SAVE_LIST = /^\*\*(Immunities|Adv vs)\*\*\.?\s*(.*)$/;
 // https://regex101.com/?regex=%2C%5Cs*(%3F%3Aand%5Cs%2B)%3F%7C%5Cs%2Band%5Cs%2B&testString=Charmed%2C%20Frightened%2C%20and%20Poisoned
 const LIST_ITEMS = /,\s*(?:and\s+)?|\s+and\s+/;
 const RESISTANCE_ROWS = 6;
+// The senses' separators. Not the comma between two digits, which a sheet set to the decimal comma writes in a
+// distance: "Darkvision 18 m, Tremorsense 4,5 m" is two senses. Try it:
+// https://regex101.com/?regex=%3B%5Cs*%7C%2C%5Cs%2B%7C%28%3F%3C!%5Cd%29%2C%7C%2C%28%3F!%5Cd%29&flags=g&testString=Darkvision%2018%20m%2C%20Tremorsense%204%2C5%20m
+const SENSE_ENTRIES = /;\s*|,\s+|(?<!\d),|,(?!\d)/;
 
 /**
  * The senses (the Vision field), the resistances (six damage type fields) and MPMB's entries about saving
@@ -716,7 +720,7 @@ export function readDefenses(fields: FieldViews): {
   );
   const parsed = entries.map((entry) => SAVE_LIST.exec(entry));
   return {
-    senses: items(valueOf(fields, 'Vision'), /[;,]\s*/),
+    senses: items(valueOf(fields, 'Vision'), SENSE_ENTRIES),
     resistances: Array.from({ length: RESISTANCE_ROWS }, (_, i) =>
       valueOf(fields, `Resistance Damage Type ${i + 1}`),
     ).filter(Boolean),

@@ -16,8 +16,8 @@ import { copyHomebrew, describeCharacter } from '../store/characters.ts';
 import type { Beast } from '../play/wild-shapes.ts';
 import type { MagicItemDetail } from '../engine/magic-item-text.ts';
 import type { FieldViews } from '../worker/views.ts';
-import type { OtherScript, OpenCharacter, Step } from './types.ts';
-import { readOnly, expected } from './types.ts';
+import type { OtherScript, OpenCharacter, Step, StepsFrom } from './types.ts';
+import { readOnly, expected, fieldOf } from './types.ts';
 import { settled } from './core.svelte.ts';
 import { SessionOpen } from './open.ts';
 
@@ -366,7 +366,8 @@ export abstract class SessionSheet extends SessionOpen {
    * Makes the play view's changes, in order, through MPMB's own field events, and saves after. Taps
    * that come quickly queue up behind each other instead of being dropped like a second menu click.
    */
-  change(steps: Step[]): Promise<void> {
+  change(steps: Step[] | StepsFrom): Promise<void> {
+    if (typeof steps === 'function') return this.changeFrom(steps);
     const open = this.current;
     if (!open || readOnly(open.status) || steps.length === 0) return this.running;
     const opensMenu = steps.some((step) => 'click' in step && step.menuTitle !== undefined);
@@ -374,27 +375,47 @@ export abstract class SessionSheet extends SessionOpen {
     const id = this.nextChange++;
     const next = expected(open.fields, steps);
     steps.forEach((step) => {
-      const name = 'edit' in step ? step.edit : step.click;
+      const name = fieldOf(step);
       const view = next[name];
       if (view) this.waiting.set(name, { value: view.value, change: id });
     });
     open.fields = next;
     const make = async (): Promise<void> => {
-      // One after the other: each step's field events may change what the next one finds.
-      for (const step of steps) {
-        if ('edit' in step) await this.client.edit(step.edit, step.text, step.cancelable);
-        else await this.popUps.titled(step.menuTitle, () => this.client.click(step.click, 0, step.shift, step.newRow));
-      }
+      await this.make(steps);
       this.waiting.forEach((wait, name) => {
         if (wait.change === id) this.waiting.delete(name);
       });
     };
-    const own = new Set(steps.map((step) => ('edit' in step ? step.edit : step.click)));
+    const own = new Set(steps.map(fieldOf));
     const done = this.queue(open, make, () => this.waiting.clear(), own);
     if (!opensMenu) return done;
     this.menuInLine = true;
     // queue() never rejects (it reports failures itself), so this runs once the menu's work is over.
     return done.finally(() => (this.menuInLine = false));
+  }
+
+  /** The steps' field events, one after the other: each may change what the next one finds. */
+  private async make(steps: Step[]): Promise<void> {
+    for (const step of steps) {
+      if ('edit' in step) await this.client.edit(step.edit, step.text, step.cancelable);
+      else await this.popUps.titled(step.menuTitle, () => this.client.click(step.click, 0, step.shift, step.newRow));
+    }
+  }
+
+  /**
+   * `change` for steps that can't be known yet. The worker's own fields count, without the values of changes still in
+   * line: next to MPMB's old total, such a value would be counted twice. So the page shows these steps only once made.
+   */
+  private changeFrom(stepsFrom: StepsFrom): Promise<void> {
+    const open = this.current;
+    if (!open || readOnly(open.status)) return this.running;
+    const own = new Set<string>();
+    const make = async (): Promise<void> => {
+      const steps = stepsFrom(this.client.fields);
+      steps.forEach((step) => own.add(fieldOf(step)));
+      await this.make(steps);
+    };
+    return this.queue(open, make, () => this.waiting.clear(), own);
   }
 
   /**
