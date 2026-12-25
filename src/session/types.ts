@@ -55,6 +55,15 @@ export type Step =
   | { click: string; shift?: boolean; newRow?: boolean; menuTitle?: string };
 
 /**
+ * Steps that count from MPMB's own numbers (a typed to hit is MPMB's plus a bonus): worked out from the fields as they
+ * are once every change before them is made.
+ */
+export type StepsFrom = (fields: FieldViews) => Step[];
+
+/** The field a step types into or clicks. */
+export const fieldOf = (step: Step): string => ('edit' in step ? step.edit : step.click);
+
+/**
  * The fields as they will be once the worker made these steps. The page shows them at once, so the
  * next tap reads the new state: five quick taps on "−" count five, not one. The worker's own update
  * replaces them a moment later (with whatever MPMB's scripts changed besides).
@@ -62,7 +71,7 @@ export type Step =
 export function expected(fields: FieldViews, steps: Step[]): FieldViews {
   const next = { ...fields };
   steps.forEach((step) => {
-    const name = 'edit' in step ? step.edit : step.click;
+    const name = fieldOf(step);
     const view = next[name];
     // A push button (MPMB's row menus) only runs its script; the worker reports what that changed.
     if (!view || ('click' in step && (view.flags & FF.pushButton || step.shift || step.newRow))) return;

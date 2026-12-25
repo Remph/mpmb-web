@@ -275,6 +275,26 @@ describe('opening a character', () => {
     expect(session.notes).toEqual([]);
   });
 
+  test('is not open any more from the moment it is left, though it still saves', async () => {
+    let engine: Promise<void> | undefined;
+    const session = await startSession({ hold: (command) => (command.type === 'edit' ? engine : undefined) });
+    await session.importPdfs([pdf(sheetOf('Anna'))]);
+    const id = session.characters[0]?.id ?? '';
+    expect(session.isOpen(id)).toBe(false);
+    await session.open(id);
+    expect(session.isOpen(id)).toBe(true);
+    let ready = (): void => undefined;
+    engine = new Promise((resolve) => (ready = resolve));
+    void session.change([{ edit: 'Notes', text: 'one' }]);
+    const leaving = session.close();
+    expect(session.current?.meta.id).toBe(id);
+    expect(session.isOpen(id)).toBe(false);
+    ready();
+    await leaving;
+    await session.open(id);
+    expect(session.isOpen(id)).toBe(true);
+  });
+
   test('opens its saved sheet in the engine', async () => {
     const session = await startSession();
     await session.importPdfs([pdf(sheetOf('Anna'))]);
@@ -655,6 +675,31 @@ describe('changes on the open character', () => {
     await session.close();
     await session.open(id);
     expect(sent.at(-1)).toMatchObject({ type: 'open', character: { fields: { Notes: { value: 'three' } } } });
+  });
+
+  test('steps worked out from the fields: only once the change before them is made, without what still waits', async () => {
+    let engine: Promise<void> | undefined;
+    const session = await startSession({ hold: (command) => (command.type === 'edit' ? engine : undefined) });
+    await openNew(session);
+    let ready = (): void => undefined;
+    engine = new Promise((resolve) => (ready = resolve));
+    const seen: unknown[] = [];
+    const add = (more: string) =>
+      session.change((fields) => {
+        seen.push(fields['Notes']?.value);
+        return [{ edit: 'Notes', text: `${String(fields['Notes']?.value)}${more}` }];
+      });
+    void session.change([{ edit: 'Notes', text: 'one' }]);
+    void add(' two');
+    const all = add(' three');
+    void session.change([{ edit: 'Notes', text: 'last' }]);
+    expect(seen).toEqual([]);
+    engine = undefined;
+    ready();
+    await all;
+    expect(seen).toEqual(['one', 'one two']);
+    await session.close();
+    expect(session.notes).toEqual([]);
   });
 
   test('a change shows as not saved from the tap on, not only once the work before it is over', async () => {

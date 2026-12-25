@@ -310,6 +310,18 @@ describe('play view extras', () => {
     });
   });
 
+  it('keeps a decimal comma in a sense together', () => {
+    const senses = (text: string) => readDefenses(withValues(paladin, { Vision: text })).senses;
+    expect(senses('Darkvision 18 m, Tremorsense 4,5 m; Blindsight 1,5 m')).toEqual([
+      'Darkvision 18 m',
+      'Tremorsense 4,5 m',
+      'Blindsight 1,5 m',
+    ]);
+    expect(senses('Darkvision 60 ft,Blindsight 10 ft')).toEqual(['Darkvision 60 ft', 'Blindsight 10 ft']);
+    // A list of bare distances has a space after its comma.
+    expect(senses('Darkvision 18, 9 in fog')).toEqual(['Darkvision 18', '9 in fog']);
+  });
+
   it("splits MPMB's saves field into its entries, and only its two lists into items", () => {
     const saves = withValues(paladin, {
       'Saving Throw advantages / disadvantages':

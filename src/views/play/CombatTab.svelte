@@ -13,7 +13,7 @@
   import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { motionMs } from '../../motion.ts';
-  import type { Step } from '../../session.svelte.ts';
+  import type { Step, StepsFrom } from '../../session.svelte.ts';
   import type { AttackSetup as AttackSetupValues } from '../../play/attack-setup.ts';
   import { featureRule, readActionList, ruleFor, ruleIndex } from '../../play/actions.ts';
   import type { ActionItem, ActionRule } from '../../play/actions.ts';
@@ -51,7 +51,7 @@
     /** For the "Change weapons" link to the Build screen's "Armour & weapons" step. */
     characterId: string;
     disabled: boolean;
-    change: (steps: Step[]) => void;
+    change: (steps: Step[] | StepsFrom) => Promise<void>;
     /** The ult (homebrew), or null while its switch is off: a tile among the actions if the player put it there. */
     ult?: UltCharges | null;
     /** An attack row's proficiency or ability (the chip's window); the session remembers it. */

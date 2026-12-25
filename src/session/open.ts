@@ -29,6 +29,8 @@ export abstract class SessionOpen extends SessionPoints {
 
   /** Counts the openings and closings: one that waited for the sync gives up when another came after it. */
   private turn = 0;
+  /** Closings under way: until the last change is saved, the character is still `current`. */
+  private closing = 0;
   /** The last opening, done once its sheet is on screen (or it was given up). */
   private arriving: Promise<unknown> = Promise.resolve();
 
@@ -368,8 +370,22 @@ export abstract class SessionOpen extends SessionPoints {
     });
   }
 
+  /** Whether this character is open and stays so: not while it is being left. */
+  isOpen(id: string): boolean {
+    return this.closing === 0 && this.current?.meta.id === id;
+  }
+
   /** Leaves the open character, after the last action on it is saved. */
   async close(): Promise<void> {
+    this.closing++;
+    try {
+      await this.closeNow();
+    } finally {
+      this.closing--;
+    }
+  }
+
+  private async closeNow(): Promise<void> {
     // An opening still waiting for the sync is given up.
     this.turn++;
     const left = this.current?.meta.id ?? this.opening;

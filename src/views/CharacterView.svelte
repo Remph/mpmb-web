@@ -12,7 +12,7 @@
   import type { Texts } from '../i18n.ts';
   import { dawn, dawnFeatures, longRest, pactSlots, shortRest } from '../play/rules.ts';
   import { readOnly } from '../session.svelte.ts';
-  import type { OpenCharacter, Session, Step } from '../session.svelte.ts';
+  import type { OpenCharacter, Session, Step, StepsFrom } from '../session.svelte.ts';
   import Notes from './Notes.svelte';
   import Checks from './play/Checks.svelte';
   import CombatTab from './play/CombatTab.svelte';
@@ -195,7 +195,7 @@
   const disabled = $derived(readOnly(open.status));
   /** Open in another tab before this one loaded its sheet (see store/tab-lock.ts). */
   const elsewhereOnly = $derived(open.status === 'elsewhere' && !filledIn);
-  const change = (steps: Step[]) => void session.change(steps);
+  const change = (steps: Step[] | StepsFrom) => session.change(steps);
   /** The ult charges card only while its homebrew switch is on; the values stay with the character either way. */
   const ult = $derived(homebrew.switches.ultCharges ? readUlt(open.meta.homebrew?.ult) : null);
   const effects = $derived(readEffects(open.meta.homebrew?.effects));

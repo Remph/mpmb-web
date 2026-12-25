@@ -111,6 +111,39 @@ test('attacks: a late answer from MPMB leaves the number being typed alone', asy
   await expect(hit).toHaveValue('+12');
 });
 
+test('attacks: a second number typed before MPMB answered the first counts from the first', async ({ page }) => {
+  const answers = await holdableAnswers(page);
+  await openPaladin(page);
+  await card(page).getByRole('button', { name: 'Edit attacks' }).click();
+  const halberd = card(page).locator('li.row').first();
+  const hit = halberd.getByLabel('To hit');
+  const damage = halberd.getByLabel('Damage');
+  const saved = page.getByText('Saved', { exact: true });
+  const type = async (box: typeof hit, ...texts: string[]) => {
+    await answers.hold();
+    for (const text of texts) {
+      await box.fill(text);
+      await box.press('Tab');
+    }
+    await answers.letThrough();
+    await expect(saved).toBeVisible();
+  };
+  await type(hit, '+9', '+10');
+  await expect(hit).toHaveValue('+10');
+  await expect(halberd.getByText('your extra: +2 to hit')).toBeVisible();
+  // Back to the number MPMB still shows, while the change away from it is on its way.
+  await type(hit, '+12', '+10');
+  await expect(hit).toHaveValue('+10');
+  await expect(halberd.getByText('your extra: +2 to hit')).toBeVisible();
+  await type(damage, '2d6+5', '1d10+7');
+  await expect(damage).toHaveValue('1d10+7');
+  await expect(halberd.getByText('your extra: +2 to hit, +3 damage')).toBeVisible();
+  // The same number written in another way changes nothing, and the box shows it as MPMB writes it.
+  await hit.fill('10');
+  await hit.press('Tab');
+  await expect(hit).toHaveValue('+10');
+});
+
 test('attacks: a tap on an arrow that leaves the cursor in the box: the number stays with its attack', async ({
   page,
 }) => {

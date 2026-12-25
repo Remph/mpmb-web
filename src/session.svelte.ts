@@ -13,6 +13,6 @@
 import { SessionFiles } from './session/files.ts';
 
 export { expected, readOnly } from './session/types.ts';
-export type { Note, OpenCharacter, OtherScript, Step } from './session/types.ts';
+export type { Note, OpenCharacter, OtherScript, Step, StepsFrom } from './session/types.ts';
 
 export class Session extends SessionFiles {}

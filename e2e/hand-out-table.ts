@@ -20,8 +20,13 @@ export function table(): FakeSync {
 }
 
 /** A device of one player, signed in with their code on the start page. */
-export async function device(browser: Browser, service: FakeSync, name: keyof typeof CODES): Promise<Page> {
-  const context = await browser.newContext({ storageState: NO_GUIDE });
+export async function device(
+  browser: Browser,
+  service: FakeSync,
+  name: keyof typeof CODES,
+  hasTouch = false,
+): Promise<Page> {
+  const context = await browser.newContext({ hasTouch, storageState: NO_GUIDE });
   await routeSync(context, service);
   const page = await context.newPage();
   await page.goto('./');

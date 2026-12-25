@@ -370,6 +370,36 @@ describe('a text box that applies when the player leaves it', () => {
     expect(sent).toEqual(['15']);
   });
 
+  it('a change still under way: the box shows the outcome of the last one once it is through', async () => {
+    const box = new Box();
+    let stored = '+8';
+    const through: (() => void)[] = [];
+    const { show } = leftBox(
+      box as unknown as HTMLInputElement,
+      () => stored,
+      () => new Promise<void>((resolve) => through.push(resolve)),
+    );
+    show();
+    box.type('9');
+    await box.leave();
+    box.type('+10');
+    await box.leave();
+    stored = '+9';
+    // The first one's answer: the +10 still waits for its own.
+    through[0]?.();
+    await Promise.resolve();
+    expect(box.value).toBe('+10');
+    box.type('lots');
+    through[1]?.();
+    await Promise.resolve();
+    // The player is back in the box.
+    expect(box.value).toBe('lots');
+    await box.leave();
+    through[2]?.();
+    await Promise.resolve();
+    expect(box.value).toBe('+9');
+  });
+
   it('gone after the player left it, it applies nothing more', async () => {
     const { box, applied, remove } = numberBox('+8');
     box.type('+9');
