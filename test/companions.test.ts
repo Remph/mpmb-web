@@ -4,19 +4,21 @@
 import { describe, expect, test } from 'vitest';
 import { offers } from '../src/engine/choices.ts';
 import type { MenuItem } from '../src/engine/host.ts';
+import { AF } from '../src/engine/types.ts';
 import {
   ADD_FIRST_COMPANION_PAGE,
   addedPage,
   companionMenu,
   companionPrefixes,
   isEmptyCompanion,
+  notesSteps,
   PAGES_LAYOUT_BOOKMARK,
   readCompanions,
   REMOVE_COMPANION_PAGE,
   stillShown,
 } from '../src/play/companions.ts';
 import { viewsOf } from '../src/worker/views.ts';
-import { openSheet, referenceSheet } from './characters.ts';
+import { movedToBlank, openSheet, referenceSheet } from './characters.ts';
 import { ScriptedHost } from './hosts.ts';
 
 /** Answers the next menu with a cReturn, as the worker's `pick` does, and says yes to MPMB's alerts. */
@@ -61,7 +63,7 @@ describe('companion pages', () => {
     expect(owl?.speed).toContain('Fly');
     expect(owl?.abilities.map((a) => a.key)).toEqual(['Str', 'Dex', 'Con', 'Int', 'Wis', 'Cha']);
     expect(owl?.skills.find((s) => s.key === 'Perc')?.mark).not.toBe('nothing');
-    expect(owl?.rules.join('\n')).toContain('Find Familiar');
+    expect(owl?.rules).toContain('Find Familiar');
     expect(isEmptyCompanion(owl!)).toBe(false);
   });
 
@@ -91,6 +93,67 @@ describe('companion pages', () => {
     const pages = readCompanions(viewsOf(engine.doc));
     expect(pages).toHaveLength(1);
     expect(isEmptyCompanion(pages[0]!)).toBe(true);
+  });
+});
+
+describe("the player's notes about a companion", () => {
+  /** The wizard with an owl, and the steps made as the session makes them. */
+  function withOwl() {
+    const host = new Picking();
+    const engine = openSheet(referenceSheet('wizard10-evoker'), host);
+    engine.evaluate('MakeCompMenu_CompOptions("P4.AScomp.", ["companion", "add_comp", "familiar", "owl", "owl"])');
+    const owl = () => readCompanions(viewsOf(engine.doc))[0]!;
+    const write = (text: string) =>
+      notesSteps(owl(), text).forEach((step) => {
+        if ('edit' in step) return engine.edit(step.edit, step.text);
+        host.answer = step.answer;
+        engine.click(step.click);
+      });
+    return { engine, host, owl, write };
+  }
+
+  test('a new page hides them until the empty equipment section makes room', () => {
+    const { engine, host, owl, write } = withOwl();
+    expect(owl()).toMatchObject({ notes: '', notesOnSheet: 'room' });
+    write('Hates cats.');
+    expect(host.picked).toBe(true);
+    expect(engine.stats.errors).toEqual([]);
+    expect(owl()).toMatchObject({ notes: 'Hates cats.', notesOnSheet: 'shown' });
+    // MPMB's own box in the appearance section, which the sheet shows now, has the same text.
+    const box = viewsOf(engine.doc)['P4.AScomp.Comp.img.Notes'];
+    expect(box?.value).toBe('Hates cats.');
+    // The section goes as a whole, as Acrobat hides it: its painted background would cover the notes.
+    const section = Object.entries(engine.snapshot().fields)
+      .filter(([name]) => name.startsWith('P4.AScomp.Comp.eqp.'))
+      .map(([, field]) => field);
+    expect(section.length).toBeGreaterThan(0);
+    expect(section.filter((f) => f.widgets.some((w) => !(w.flags & AF.hidden)))).toEqual([]);
+    expect(owl().rules).toContain('Find Familiar');
+    expect(owl().rules).not.toContain('Hates cats.');
+    // The next change only types: the menu's entry would bring the equipment section back.
+    expect(notesSteps(owl(), 'Likes mice.')).toEqual([{ edit: 'P4.AScomp.Cnote.Right', text: 'Likes mice.' }]);
+  });
+
+  test('equipment the player entered stays, and nothing makes room for an emptied box', () => {
+    const { engine, owl, write } = withOwl();
+    expect(notesSteps(owl(), '')).toHaveLength(1);
+    engine.edit('P4.AScomp.Comp.eqp.Gear Row 1', 'Tiny scarf');
+    expect(owl().notesOnSheet).toBe('covered');
+    write('Hates cats.');
+    expect(owl()).toMatchObject({ notes: 'Hates cats.', notesOnSheet: 'covered' });
+  });
+});
+
+describe('an update of the sheet', () => {
+  test("keeps a companion's name, notes and death saves", () => {
+    const engine = openSheet(referenceSheet('wizard10-evoker'), new Picking());
+    engine.evaluate('MakeCompMenu_CompOptions("P4.AScomp.", ["companion", "add_comp", "familiar", "owl", "owl"])');
+    engine.edit('P4.AScomp.Comp.Desc.Name', 'Hoot');
+    engine.edit('P4.AScomp.Cnote.Right', 'Hates cats.');
+    engine.click('P4.AScomp.Comp.Use.DeathSave.Fail.1');
+    const [owl] = readCompanions(viewsOf(movedToBlank(engine).doc));
+    expect(owl).toMatchObject({ name: 'Hoot', creature: 'Owl', notes: 'Hates cats.' });
+    expect(owl?.hp.deathSaves).toEqual({ successes: 0, failures: 1 });
   });
 });
 

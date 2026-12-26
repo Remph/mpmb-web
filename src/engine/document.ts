@@ -182,7 +182,9 @@ export class SheetDocument implements FieldOwner {
     const index = Number(m?.[2]);
     if (base && base.def.widgets.length > 1 && index < base.def.widgets.length)
       return this.fieldObject(key, base, index);
-    return this.isParent(key) ? new ParentField(this, key, () => this.kidsOf(key)) : null;
+    // "Name." is the same group as "Name" in Acrobat: MPMB hides a companion's whole equipment section that way.
+    const group = key.endsWith('.') ? key.slice(0, -1) : key;
+    return this.isParent(group) ? new ParentField(this, group, () => this.kidsOf(group)) : null;
   }
 
   private fieldObject(key: string, state: FieldState, widget: number | null): Field {

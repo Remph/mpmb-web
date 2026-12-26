@@ -550,7 +550,12 @@ export const de = {
   companionOptions: 'Begleiter-Optionen',
   companionEmpty:
     'Auf dieser Seite steht noch keine Kreatur. Wähle eine über die Begleiter-Optionen, zum Beispiel einen Vertrauten von „Vertrauten finden“.',
-  companionNoNotes: 'Auf dieser Seite stehen weder Regeltext noch Notizen.',
+  companionName: 'Name',
+  companionGiveName: 'Namen geben',
+  companionRename: 'Umbenennen',
+  companionNotesHint: 'Deine eigenen Notizen. Sie landen im Notizfeld seiner Seite auf dem Bogen.',
+  companionNotesCovered:
+    'Deine eigenen Notizen. Auf seiner Seite des Bogens verdeckt die Ausrüstung sie, ein ausgefülltes PDF zeigt sie also nicht.',
   companionSenses: 'Sinne',
   companionTraits: 'Merkmale und Fähigkeiten',
   companionRules: 'Regeln für diesen Begleiter',

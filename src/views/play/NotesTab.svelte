@@ -23,6 +23,7 @@
   import type { FieldViews } from '../../worker/views.ts';
   import { tabInk } from '../tab-ink.ts';
   import { tabPage } from '../tab-page.ts';
+  import NotesBox from './NotesBox.svelte';
   import RichText from './RichText.svelte';
 
   interface Props {
@@ -44,13 +45,6 @@
   /** The open tab: MAIN or a page's prefix. */
   let on = $state(MAIN);
   let editing = $state(false);
-  /**
-   * The main notes field read as MPMB's sheet shows it, like the notes pages: MPMB writes features there too (weapon
-   * masteries, with its #bold# marks), which a text box showed raw. Edit gives the text box with
-   * the marks. An empty field opens as the text box; focusing it keeps it open, so the first words typed don't
-   * turn it into the read view when it loses focus.
-   */
-  let mainEditing = $state(false);
   const page = $derived(pages.filter((p) => p.prefix === on)[0] ?? null);
   // A page removed (here or by MPMB) leaves its tab: back to the main notes.
   $effect(() => {
@@ -93,7 +87,6 @@
   const select = (prefix: string) => {
     on = prefix;
     editing = false;
-    mainEditing = false;
   };
 </script>
 
@@ -170,34 +163,17 @@
         {/if}
       {/if}
     </section>
-  {:else if mainEditing || !stored.trim()}
-    <section class="panel">
-      <header>
-        <label for="notes">{t.notes}</label>
-        {#if mainEditing && stored.trim()}
-          <button type="button" class="primary" onclick={() => (mainEditing = false)}>{t.notesDone}</button>
-        {/if}
-      </header>
-      <p class="hint">{stored.trim() ? t.notesMarks : t.notesHint}</p>
-      <textarea
-        id="notes"
-        rows="16"
-        {disabled}
-        onfocus={() => (mainEditing = true)}
-        {@attach savesTyped(
-          () => stored,
-          (text) => save(FIELD, stored, text),
-        )}></textarea>
-    </section>
   {:else}
-    <section class="panel" aria-labelledby="notes-title">
-      <header>
-        <h2 id="notes-title">{t.notes}</h2>
-        <button type="button" {disabled} onclick={() => (mainEditing = true)}>{t.notesEdit}</button>
-      </header>
-      <p class="hint">{t.notesHint}</p>
-      <div class="text"><RichText text={stored} gaps /></div>
-    </section>
+    <NotesBox
+      id="notes"
+      title={t.notes}
+      hint={t.notesHint}
+      {stored}
+      save={(text) => save(FIELD, stored, text)}
+      rows={16}
+      {disabled}
+      {t}
+    />
   {/if}
 </div>
 
@@ -218,8 +194,7 @@
     margin-bottom: 0.25rem;
   }
 
-  h2,
-  header label {
+  h2 {
     flex: 1;
     min-width: 10rem;
     margin: 0;

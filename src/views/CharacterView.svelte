@@ -32,6 +32,7 @@
   import TabRow from './play/TabRow.svelte';
   import UnfoldBar from './play/UnfoldBar.svelte';
   import CompanionChecks from './play/CompanionChecks.svelte';
+  import CompanionNotes from './play/CompanionNotes.svelte';
   import CompanionTab from './play/CompanionTab.svelte';
   import CompanionVitals from './play/CompanionVitals.svelte';
   import AddCompanionWindow from './play/AddCompanionWindow.svelte';
@@ -498,8 +499,12 @@
             <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${shownCompanionTab}`}>
               {#if shownCompanionTab === 'checks'}
                 <CompanionChecks {companion} {t} />
+              {:else if shownCompanionTab === 'notes'}
+                {#key companion.prefix}
+                  <CompanionNotes {companion} {disabled} {change} {t} />
+                {/key}
               {:else}
-                <CompanionTab {companion} part={shownCompanionTab} {t} />
+                <CompanionTab {companion} {t} />
               {/if}
             </div>
           </div>
@@ -551,7 +556,7 @@
             {#if shownFormTab === 'checks'}
               <CompanionChecks companion={formShape} {t} />
             {:else}
-              <CompanionTab companion={formShape} part="combat" {t} />
+              <CompanionTab companion={formShape} {t} />
             {/if}
           </div>
         </div>

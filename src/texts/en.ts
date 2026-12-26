@@ -523,7 +523,12 @@ export const en = {
   companionOptions: 'Companion options',
   companionEmpty:
     'No creature on this page yet. Pick one with Companion options, for example a familiar from Find Familiar.',
-  companionNoNotes: 'No rules text or notes on this page.',
+  companionName: 'Name',
+  companionGiveName: 'Add name',
+  companionRename: 'Rename',
+  companionNotesHint: 'Your own notes. They go into the notes box of its page on the sheet.',
+  companionNotesCovered:
+    'Your own notes. The equipment on its page of the sheet covers them there, so a filled PDF doesn’t show them.',
   companionSenses: 'Senses',
   companionTraits: 'Traits and features',
   companionRules: 'Rules for this companion',

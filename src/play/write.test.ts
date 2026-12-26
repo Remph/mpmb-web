@@ -5,10 +5,11 @@ import { openSheet, referenceSheet } from '../../test/characters.ts';
 import { viewsOf } from '../worker/views.ts';
 import { longRest } from './rules.ts';
 import {
+  characterDeathSaveSteps,
+  companionDeathSaveSteps,
   characterHp,
   companionHp,
   damageSteps,
-  deathSaveSteps,
   endRaiseSteps,
   exhaustionSteps,
   healSteps,
@@ -122,10 +123,11 @@ describe('temporary hit points and the maximum', () => {
 });
 
 describe('a companion', () => {
-  const place = (current: number | null, tempHp: number | null = null) =>
+  const place = (current: number | null, tempHp: number | null = null, tickedDeathSaves: string[] = []) =>
     companionHp({
       prefix: 'P1.',
       hp: { current, max: 20, temp: tempHp, deathSaves: { successes: 0, failures: 0 } },
+      tickedDeathSaves,
     });
   const field = (name: string, text: string) => ({ edit: `P1.Comp.Use.HP.${name}`, text });
 
@@ -134,6 +136,12 @@ describe('a companion', () => {
     expect(healSteps(place(15), 9)).toEqual([field('Current', '')]);
     expect(healSteps(place(0), 4)).toEqual([field('Current', '4')]);
     expect(tempSteps(place(15), 6)).toEqual([field('Temp', '6')]);
+  });
+
+  it('starts its death saves over once it is back above 0 hit points', () => {
+    const box = 'P1.Comp.Use.DeathSave.Fail.2';
+    expect(healSteps(place(0, null, [box]), 4)).toEqual([field('Current', '4'), { click: box }]);
+    expect(damageSteps(place(0, null, [box]), 4)).toEqual([]);
   });
 
   it('keeps its maximum: its page has no box for another one', () => {
@@ -154,9 +162,23 @@ describe('hit dice, exhaustion, death saves and rests', () => {
     expect(exhaustionSteps(0)).toEqual([{ edit: 'Condition.Exhaustion', text: '' }]);
   });
 
-  it('clicks a death save box', () => {
-    expect(deathSaveSteps('Success', 2)).toEqual([{ click: 'Death Save Success2' }]);
-    expect(deathSaveSteps('Fail', 3)).toEqual([{ click: 'Death Save Fail3' }]);
+  it('clicks a death save box: the first free one, or the last one ticked', () => {
+    const none = withValues(paladin, {});
+    expect(characterDeathSaveSteps(none, 'Success', 1)).toEqual([{ click: 'Death Save Success1' }]);
+    // Shown as one lit box, the first, whichever box the PDF has ticked.
+    const third = withValues(paladin, { 'Death Save Fail3': 'Yes' });
+    expect(characterDeathSaveSteps(third, 'Fail', 1)).toEqual([{ click: 'Death Save Fail3' }]);
+    expect(characterDeathSaveSteps(third, 'Fail', 2)).toEqual([{ click: 'Death Save Fail1' }]);
+    expect(characterDeathSaveSteps(third, 'Success', 1)).toEqual([{ click: 'Death Save Success1' }]);
+  });
+
+  it("clicks a companion's death save box on its own page", () => {
+    const box = (n: number) => `P1.Comp.Use.DeathSave.Fail.${n}`;
+    const steps = (ticked: string[], n: number) =>
+      companionDeathSaveSteps({ prefix: 'P1.', tickedDeathSaves: ticked }, 'Fail', n);
+    expect(steps([], 1)).toEqual([{ click: box(1) }]);
+    expect(steps([box(1), box(2)], 3)).toEqual([{ click: box(3) }]);
+    expect(steps([box(1), box(2)], 1)).toEqual([{ click: box(2) }]);
   });
 
   it('writes a rest: values first, then the boxes', () => {
