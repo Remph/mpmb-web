@@ -21,6 +21,8 @@ test('a theme picked in the Look window shows at once and after a reload', async
   await expect(look.getByRole('button', { name: 'Light', exact: true })).toBeDisabled();
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
   await expect(browserBar).toHaveAttribute('content', '#000'); // As the build shortens it.
+  // The maker's logo at the page's end has a file for light grounds and one for dark ones.
+  await expect(page.locator('main img[src*="logo-for-dark"]')).toBeVisible();
 
   await look.getByRole('button', { name: 'Campfire' }).click();
   await look.getByRole('button', { name: 'Dark', exact: true }).click();

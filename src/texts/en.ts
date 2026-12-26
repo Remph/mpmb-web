@@ -18,6 +18,8 @@ export const en = {
   creditsAppIcon: 'The app’s own icon is Delapouite’s d20 with the numbers left out.',
   creditsGear: 'The gear on the Settings button is from',
   creditsGearLicence: 'MIT licence',
+  // The maker's name follows, as a link.
+  madeBy: 'MPMB Web is made by',
   source: 'Source code (GPL\u20113.0)',
   privacy: 'Privacy policy',
   version: 'Version {commit} of {date}',

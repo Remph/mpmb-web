@@ -19,6 +19,7 @@ export const de = {
   creditsAppIcon: 'Das Symbol der App ist der W20 von Delapouite ohne seine Zahlen.',
   creditsGear: 'Das Zahnrad auf dem Knopf für die Einstellungen ist von',
   creditsGearLicence: 'MIT-Lizenz',
+  madeBy: 'MPMB Web ist ein Projekt von',
   source: 'Quellcode (GPL\u20113.0)',
   privacy: 'Datenschutz',
   version: 'Version {commit} vom {date}',
