@@ -1,7 +1,7 @@
 <!--
   Who a companion is: its name, which can be changed in place, its creature, and MPMB's own Companion Options menu, which
   adds a creature, changes it, resets the page or removes it. Without a name the creature's stands there, here and in the
-  lists, so emptying the box gives that one back.
+  lists, so emptying the box gives that one back. A page without a creature keeps its last name.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
@@ -36,9 +36,6 @@
       .join(' · '),
   );
 
-  /** Also on a page typed by hand whose name was emptied: without a creature, that name was all it was called by. */
-  const nameable = $derived(!empty || companion.hp.max !== null);
-
   let naming = $state(false);
   let box: HTMLInputElement | undefined = $state();
   let button: HTMLButtonElement | undefined = $state();
@@ -57,8 +54,10 @@
 
   function save(text: string) {
     const name = text.trim();
-    if (companion.prefix === prefix && name !== companion.name)
-      change([{ edit: companionFields(prefix).name, text: name }]);
+    // A page typed in by hand can have no creature. Without its name too it counts as an empty page: it left the lists,
+    // and the next new companion was written over it. So it keeps the name it has.
+    if (companion.prefix !== prefix || name === companion.name || (!name && !companion.creature)) return;
+    change([{ edit: companionFields(prefix).name, text: name }]);
   }
 
   function options() {
@@ -82,7 +81,7 @@
         id="companion-name-box"
         type="text"
         autocomplete="off"
-        placeholder={companion.creature}
+        placeholder={companion.creature || companion.name}
         {disabled}
         bind:this={box}
         {@attach savesTyped(() => companion.name, save)}
@@ -97,7 +96,7 @@
   {#if empty}<p>{t.companionEmpty}</p>{/if}
   <div class="buttons">
     <button type="button" class={[{ primary: empty }]} {disabled} onclick={options}>{t.companionOptions}</button>
-    {#if nameable && !naming}
+    {#if !empty && !naming}
       <button type="button" {disabled} bind:this={button} onclick={rename}>
         {companion.name ? t.companionRename : t.companionGiveName}
       </button>

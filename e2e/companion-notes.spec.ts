@@ -52,11 +52,12 @@ test('a companion gets a name and notes, and keeps them after a reload', async (
   await page.getByRole('tab', { name: 'Notes' }).click();
   await expect(page.getByText('Waits at the gate.')).toBeVisible();
 
-  // Without a name or a creature the page still offers one.
+  // This page has no creature: without its name it would be an empty page, which the next new companion fills.
   await page.getByRole('button', { name: 'Rename' }).click();
   await name.fill('');
   await name.press('Enter');
-  await expect(page.getByRole('button', { name: 'Add name' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rusty' })).toBeVisible();
+  await expect(page.getByText('Waits at the gate.')).toBeVisible();
 });
 
 test('what was typed last stays with its companion when another page is shown at once', async ({ page }) => {
