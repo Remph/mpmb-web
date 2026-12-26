@@ -1,6 +1,6 @@
 <!--
   The left column while a companion is shown: who it is, its hit points (the same damage, healing and death save rules
-  as the character's) and the numbers checked every round. A companion from a spell that is down to 0 HP is gone
+  and the same movement as the character's) and the numbers checked every round. A companion from a spell that is down to 0 HP is gone
   (`gone`, the spell's name): its hit points give way to the way to cast the spell again.
 -->
 <script lang="ts">
@@ -12,11 +12,14 @@
   import { companionDeathSaveSteps, companionHp, damageSteps, healSteps, tempSteps } from '../../play/write.ts';
   import CompanionWho from './CompanionWho.svelte';
   import DeathSaves from './DeathSaves.svelte';
+  import HpFlash from './HpFlash.svelte';
+  import { HpMotion } from './hp-motion.svelte.ts';
   import NumberPad from './NumberPad.svelte';
   import { shownTiles, statColor, statSoft } from '../../play/stat-colors.ts';
   import type { StatKind } from '../../play/stat-colors.ts';
 
   interface Props {
+    /** One creature for as long as this is on the page: another one gets its own (a {#key} around it). */
     companion: Companion;
     disabled: boolean;
     change: (steps: Step[]) => void;
@@ -30,6 +33,7 @@
 
   const hp = $derived(companion.hp);
   const current = $derived(hp.current ?? hp.max ?? 0);
+  const motion = new HpMotion(() => current);
   const temp = $derived(hp.temp ?? 0);
   const percent = $derived(`${hp.max ? Math.min(100, (current / hp.max) * 100) : 0}%`);
   /** As for the character: at 0 hit points, or while a box is still ticked. */
@@ -61,9 +65,7 @@
   );
 </script>
 
-{#key companion.prefix}
-  <CompanionWho {companion} {disabled} {change} {t} />
-{/key}
+<CompanionWho {companion} {disabled} {change} {t} />
 
 {#if gone !== null}
   <section class="hp gone" aria-labelledby="companion-hp-title">
@@ -76,11 +78,12 @@
   </section>
 {:else if hp.max !== null}
   <section class="hp" aria-labelledby="companion-hp-title">
+    <HpFlash {motion} />
     <div class="head">
       <h2 id="companion-hp-title">{t.hpTitle}</h2>
       {#if temp > 0}<span class="temp">{fill(t.tempHp, { count: temp })}</span>{/if}
     </div>
-    <p class="numbers"><span class="now">{current}</span> <span class="max">/ {hp.max}</span></p>
+    <p class="numbers"><span class="now">{motion.shown}</span> <span class="max">/ {hp.max}</span></p>
     <div class="bar" aria-hidden="true"><i style:width={percent}></i></div>
     <div class="buttons">
       <button type="button" class="hurt" {disabled} onclick={() => (pad = 'damage')}>{t.damage}</button>
@@ -167,7 +170,10 @@
     font-weight: 800;
   }
 
+  /* The glow after a change lies in the card, under its text (HpFlash). */
   .hp {
+    position: relative;
+    isolation: isolate;
     padding: 0.75rem;
     border-radius: 0.75rem;
     background: var(--hp-soft);
@@ -238,6 +244,12 @@
     inset: 0 auto 0 0;
     border-radius: 0.25rem;
     background: var(--hp);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bar i {
+      transition: width 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
   }
 
   .buttons {

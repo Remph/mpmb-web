@@ -478,14 +478,17 @@
         style:--card-room={cardRoom}
       >
         <div class="side left">
-          <CompanionVitals
-            {companion}
-            {disabled}
-            {change}
-            gone={companions.goneSpell(companion)}
-            oncastagain={() => companion && openCompanionWindow(companion)}
-            {t}
-          />
+          <!-- Anew for each companion and each creature on its page: another one's hit points are no damage or healing. -->
+          {#key `${companion.prefix} ${companion.creature}`}
+            <CompanionVitals
+              {companion}
+              {disabled}
+              {change}
+              gone={companions.goneSpell(companion)}
+              oncastagain={() => companion && openCompanionWindow(companion)}
+              {t}
+            />
+          {/key}
         </div>
         <!-- An empty page has nothing to show yet but the way to fill it, on the left. -->
         {#if !isEmptyCompanion(companion)}
