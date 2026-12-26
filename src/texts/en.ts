@@ -801,6 +801,7 @@ export const en = {
     'For a feature that works only while it’s on, like Rage. Switched on, it writes its changes into the sheet; switched off, it takes them out again.',
   effectName: 'Name',
   effectNamePlaceholder: 'e.g. Rage',
+  effectNamesOnSheet: 'On your sheet:',
   effectAc: 'AC bonus',
   effectAcNumber: 'Number',
   effectWeapon: 'Weapon attacks on Strength or Dexterity use instead',

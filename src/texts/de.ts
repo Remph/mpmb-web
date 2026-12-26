@@ -830,6 +830,7 @@ export const de = {
     'Für ein Merkmal, das nur wirkt, solange es an ist, wie Kampfrausch. Eingeschaltet trägt es seine Änderungen in den Bogen ein, ausgeschaltet nimmt es sie wieder heraus.',
   effectName: 'Name',
   effectNamePlaceholder: 'z. B. Kampfrausch',
+  effectNamesOnSheet: 'Auf deinem Bogen:',
   effectAc: 'Bonus auf die RK',
   effectAcNumber: 'Zahl',
   effectWeapon: 'Waffenangriffe mit Stärke oder Geschicklichkeit nutzen stattdessen',
