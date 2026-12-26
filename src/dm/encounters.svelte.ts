@@ -10,6 +10,7 @@ import { aboutId, aboutPage, isAbout, newestFirst, newSession, type DmSession } 
 import { OtherTabs } from './other-tabs.ts';
 import { dmSettings } from './settings.svelte.ts';
 import { byAge, changeOf, DmStore, idsIn, laidOver, type DmChange } from './store.ts';
+import { safeReload } from '../reload.svelte.ts';
 import { typing } from '../typed.svelte.ts';
 
 /** A change that the database didn't take yet. */
@@ -456,11 +457,18 @@ class EncountersState {
     return this.save({ ...encounter, left });
   }
 
+  /** Waits until every change so far is in the database, those that couldn't be written before too; false when one isn't. */
+  async stored(): Promise<boolean> {
+    await this.written;
+    await this.catchUp();
+    return this.unsaved.length === 0;
+  }
+
   /** Runs work that sends loot rows, which count as on their way until it is done, whatever becomes of it. */
   async onTheWay<T>(rows: readonly string[], work: () => Promise<T>): Promise<T> {
     this.underway = [...this.underway, ...rows];
     try {
-      return await work();
+      return await safeReload.during(work());
     } finally {
       this.underway = this.underway.filter((id) => !rows.includes(id));
     }
@@ -468,3 +476,4 @@ class EncountersState {
 }
 
 export const encounters = new EncountersState();
+safeReload.asks(() => encounters.stored());

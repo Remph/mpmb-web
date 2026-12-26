@@ -1204,3 +1204,36 @@ describe('restore points', () => {
     expect(points[1]?.data.fields['Notes']).toEqual({ value: 'mine' });
   });
 });
+
+describe('before a reload for a new version', () => {
+  test('waits for the change under way and its save', async () => {
+    let engine: Promise<void> | undefined;
+    const session = await startSession({ hold: (command) => (command.type === 'edit' ? engine : undefined) });
+    await openNew(session);
+    let ready = (): void => undefined;
+    engine = new Promise((resolve) => (ready = resolve));
+    void session.change([{ edit: 'Notes', text: 'typed last' }]);
+    let through = false;
+    const stored = session.stored().then((ok) => {
+      through = true;
+      return ok;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(through).toBe(false);
+    ready();
+    expect(await stored).toBe(true);
+    const saved = await (await CharacterStore.open()).get(session.current?.meta.id ?? '');
+    expect(saved?.data.fields['Notes']).toEqual({ value: 'typed last' });
+  });
+
+  test('says when the last change could not be saved', async () => {
+    const session = await startSession();
+    await openNew(session);
+    vi.spyOn(CharacterStore.prototype, 'put').mockRejectedValueOnce(new Error('disk full'));
+    await session.change([{ edit: 'Notes', text: 'lost' }]);
+    expect(await session.stored()).toBe(false);
+    // Left, there is nothing here any more that a reload could lose.
+    await session.close();
+    expect(await session.stored()).toBe(true);
+  });
+});

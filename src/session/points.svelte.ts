@@ -86,11 +86,7 @@ export abstract class SessionPoints extends SessionImport {
   private async replaceOpen(open: OpenCharacter, write: () => Promise<boolean>): Promise<boolean> {
     const id = open.meta.id;
     // Changes tapped just before still count, also one that comes in line while the others are saved.
-    let line: Promise<void>;
-    do {
-      line = this.running;
-      await settled(line);
-    } while (line !== this.running);
+    await this.lineEnd();
     const before = open.status;
     // A sheet that failed (`error`) may be exactly why the player goes back.
     const taken = before === 'opening' || before === 'elsewhere' || before === 'readonly';

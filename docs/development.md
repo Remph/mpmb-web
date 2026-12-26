@@ -108,7 +108,7 @@ Rules are plain functions with their tests beside them. The `.svelte` files only
 | `src/guide/`                 | The guide for new players: its steps, and when one counts as done                     |
 | `src/start/`                 | The start page's line-up of characters                                                |
 | `src/homebrew/`              | House rules, one folder each, behind a switch ([how to add one](house-rules.md))      |
-| `src/offline/`               | The service worker that keeps the app usable without network                          |
+| `src/offline/`               | The service worker: the app without network, and word of a new version                |
 | `src/app.css`, `src/look.ts` | The themes. Components use the colour tokens in `app.css`, never colours of their own |
 | `src/texts/`                 | Every visible text, in English and German (a house rule's own are in its folder)      |
 

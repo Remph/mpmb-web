@@ -66,6 +66,7 @@ Laptops and the iPad come first. Phones have a layout of their own, with the tab
 - **New versions of MPMB's sheet:** older characters are updated when they open, with MPMB's own import. The version
   before is kept.
 - **No network needed** once the app has been opened. On an iPad, add it to the home screen.
+- **New versions of the app** never interrupt: a strip offers the reload, which saves everything first.
 
 ## Make it yours
 

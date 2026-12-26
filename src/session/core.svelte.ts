@@ -68,6 +68,15 @@ export abstract class SessionCore {
    * saving. Leaving and opening a character wait for it, and a new import batch starts after it.
    */
   protected running: Promise<void> = Promise.resolve();
+  /** Once nothing is in line any more, also of what came in line meanwhile. */
+  protected async lineEnd(): Promise<void> {
+    let line: Promise<void>;
+    do {
+      line = this.running;
+      await settled(line);
+    } while (line !== this.running);
+  }
+
   /** Field values the play view set that the worker hasn't made yet, by field, with their change. */
   protected readonly waiting = new Map<string, { value: string | string[]; change: number }>();
   /**

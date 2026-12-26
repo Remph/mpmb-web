@@ -19,6 +19,8 @@
   import HomebrewWindow from '../HomebrewWindow.svelte';
   import LookWindow from '../LookWindow.svelte';
   import AboutWindow from '../AboutWindow.svelte';
+  import { newVersion } from '../../offline/new-version.svelte.ts';
+  import { safeReload } from '../../reload.svelte.ts';
   import { look } from '../../look.svelte.ts';
   import { lookLine, sheetColorChoice } from '../../look.ts';
   import SheetColorWindow from '../SheetColorWindow.svelte';
@@ -161,6 +163,11 @@
     onclose();
     void session.updateAgain();
   }
+  /** The strip along the edge shows how the reload goes, also after its ✕. */
+  function reload() {
+    onclose();
+    void safeReload.reload();
+  }
   function setUnits(system: UnitSystem) {
     if (system === units) return;
     onclose();
@@ -202,6 +209,7 @@
 
   /** What the player does. */
   const actions = $derived<Entry[]>([
+    ...(newVersion.ready ? [{ id: 'version', name: t.reload, line: t.newVersion, go: reload }] : []),
     { id: 'build', name: t.menuBuild, line: t.menuBuildLine, go: () => build(false) },
     {
       id: 'level',
