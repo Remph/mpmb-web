@@ -5,9 +5,8 @@
 <script lang="ts">
   import { hasProficiencies, moreProficiencies, readProficiencies } from '../../build/proficiencies.ts';
   import { localMeasures } from '../../decimals.ts';
-  import { ruleTexts } from '../../homebrew/house-rule.ts';
-  import { ultCharges } from '../../homebrew/ult-charges/rule.ts';
-  import type { UltCharges } from '../../homebrew/ult-charges/ult.ts';
+  import { rulePrintRows } from '../../homebrew/parts.ts';
+  import type { RuleInPlay } from '../../homebrew/parts.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import { recoveryText } from '../../play/labels.ts';
@@ -44,15 +43,16 @@
     /** Where the face is in the portrait, when the player picked the spot. */
     face: Face | undefined;
     blank: boolean;
-    /** The ult charges (a house rule, app-only), or null while their homebrew switch is off. */
-    ult: UltCharges | null;
+    /** The house rules that are on: some have a line here. */
+    rules: readonly RuleInPlay[];
     /** The character's name. */
     name: string;
     t: Texts;
   }
 
-  let { fields, pictures, face, blank, ult, name, t }: Props = $props();
+  let { fields, pictures, face, blank, rules, name, t }: Props = $props();
 
+  const ruleRows = $derived(rulePrintRows(rules, t));
   const classes = $derived(valueOf(fields, 'Class and Levels'));
   const level = $derived(valueOf(fields, 'Character Level'));
   const xp = $derived(valueOf(fields, 'Total Experience'));
@@ -290,20 +290,19 @@
         {/each}
       </dl>
 
-      {#if limited.length || ult}
+      {#if limited.length || ruleRows.length}
         <h2>{t.limitedFeatures}</h2>
         <ul class="uses limited">
-          {#if ult}
-            <!-- The ult as a count to write down, like a pool: its charges fill over a fight, too many for circles. -->
+          {#each ruleRows as row (row.key)}
             <li>
               <span>
-                <b>{ult.name || ruleTexts(ultCharges, t).ultTitle}</b>
-                {#if ult.name}<small>{ruleTexts(ultCharges, t).ultTitle}</small>{/if}
+                <b>{row.name}</b>
+                {#if row.note}<small>{row.note}</small>{/if}
               </span>
               <i class="lead"></i>
-              <span class="pool"><span class="write-on">{blank ? '' : ult.charges}</span> / {ult.max}</span>
+              <span class="pool"><span class="write-on">{blank ? '' : row.left}</span> / {row.max}</span>
             </li>
-          {/if}
+          {/each}
           {#each limited as feature (feature.row)}
             <li>
               <span><b>{feature.name}</b> <small>{recoveryText(feature.recovery, t)}</small></span>

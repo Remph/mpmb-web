@@ -1,9 +1,11 @@
-// A meter for an ultimate ability that fills over a fight. The numbers are in ult.ts, the card is UltCharges.svelte. It also
-// shows as a tile among the actions (CombatTab.svelte) and prints with the limited features (PrintMain.svelte).
+// A meter for an ultimate ability that fills over a fight. The numbers are in ult.ts, the card is UltCharges.svelte; where
+// the ult shows besides is in parts.ts.
 import { houseRule } from '../house-rule.ts';
+import { readUlt } from './ult.ts';
 
 export const ultCharges = houseRule({
   key: 'ultCharges',
+  value: { name: 'ult', read: readUlt },
   texts: {
     en: {
       title: 'Ult charges',

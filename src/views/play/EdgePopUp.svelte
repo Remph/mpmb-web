@@ -6,7 +6,6 @@
 <script lang="ts">
   import type { Texts, UiKey } from '../../i18n.ts';
   import Modal from '../../popups/Modal.svelte';
-  import { homebrew } from '../../homebrew/switches.svelte.ts';
   import { fill } from '../../i18n.ts';
   import { arrowOf, edgeOf, markSteps } from '../../play/edge.ts';
   import type { Edge, WeaponMark } from '../../play/edge.ts';
@@ -25,7 +24,10 @@
     onmark?: (to: Edge) => void;
     /** Whether the mark is double (house rule, src/play/edge.ts). */
     double?: boolean;
-    /** Keeps a double mark, or takes it away: the app keeps it with the character, the PDF has no box. */
+    /**
+     * Keeps a double mark, or takes it away: the app keeps it with the character, the PDF has no box. Without it (the house
+     * rule is off) the window offers the plain marks only.
+     */
     ondouble?: (edge: Edge, double: boolean) => void;
     /** Instead of the PDF note in the hint. */
     hint?: string;
@@ -87,14 +89,14 @@
     { edge: 'dis', double: false, text: 'rollDisadvantage' },
     { edge: 'dis', double: true, text: 'rollDoubleDisadvantage', line: 'rollLowestOfThree' },
   ];
-  const offersDouble = $derived(homebrew.switches.doubleEdge && ondouble !== undefined);
+  const offersDouble = $derived(ondouble !== undefined);
   const choices = $derived(offersDouble ? WITH_DOUBLE : PLAIN);
   const allEdge = $derived(edgeOf(boxState));
   // "Only <weapon>" shows what the weapon rolls with: its own mark, or the one for all attacks it follows.
   const ownMark = $derived(only && forWeapon ? weaponMark : null);
   const current = $derived(ownMark ? ownMark.edge : allEdge);
   const currentDouble = $derived(ownMark ? ownMark.double === true : double);
-  // With the switch off a double mark shows as the plain one it is in the PDF.
+  // With the rule off a double mark shows as the plain one it is in the PDF.
   const isCurrent = (choice: Choice): boolean =>
     choice.edge === current && (!offersDouble || choice.double === (currentDouble && current !== ''));
 

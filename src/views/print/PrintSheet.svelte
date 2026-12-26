@@ -6,7 +6,7 @@
   home. With `blank`, what changes during play (current hit points, used uses and slots) is left empty for a pencil.
 -->
 <script lang="ts">
-  import type { UltCharges } from '../../homebrew/ult-charges/ult.ts';
+  import type { RuleInPlay } from '../../homebrew/parts.ts';
   import type { Texts } from '../../i18n.ts';
   import type { SheetColor } from '../../look.ts';
   import { DEFAULT_NOTES_TITLE } from '../../play/notes.ts';
@@ -35,12 +35,12 @@
     blank: boolean;
     /** The spells that can be cast today first. */
     ready: boolean;
-    /** The ult charges (a house rule, app-only), or null while their homebrew switch is off. */
-    ult?: UltCharges | null;
+    /** The house rules that are on: some have a line on the first page. */
+    rules?: readonly RuleInPlay[];
     t: Texts;
   }
 
-  let { fields, pictures, face, color = null, parts, blank, ready, ult = null, t }: Props = $props();
+  let { fields, pictures, face, color = null, parts, blank, ready, rules = [], t }: Props = $props();
   const has = (part: PrintPart): boolean => parts.includes(part);
 
   const name = $derived(valueOf(fields, 'PC Name') || t.unnamed);
@@ -51,7 +51,7 @@
 </script>
 
 <div class="print-sheet" data-colour={color} aria-hidden="true">
-  {#if has('main')}<PrintMain {fields} {pictures} {face} {blank} {ult} {name} {t} />{/if}
+  {#if has('main')}<PrintMain {fields} {pictures} {face} {blank} {rules} {name} {t} />{/if}
 
   {#if has('features') && features.length}
     <section class="part features">

@@ -7,7 +7,6 @@
 <script lang="ts">
   import { BREAKPOINTS } from '../breakpoints.ts';
   import type { Edge } from '../play/edge.ts';
-  import { readWeaponMarks } from '../play/edge.ts';
   import { readHidden } from '../play/action-edit.ts';
   import type { Texts } from '../i18n.ts';
   import { dawn, dawnFeatures, longRest, pactSlots, shortRest } from '../play/rules.ts';
@@ -44,10 +43,9 @@
   import { isEmptyCompanion } from '../play/companions.ts';
   import type { Companion } from '../play/companions.ts';
   import { restSteps } from '../play/write.ts';
-  import { ruleTexts } from '../homebrew/house-rule.ts';
-  import { shortRestHalfHp } from '../homebrew/short-rest-half-hp/rule.ts';
+  import { marksInPlay } from '../homebrew/double-edge/marks.ts';
+  import { rulesInPlay, shortRestEdits, shortRestLines } from '../homebrew/parts.ts';
   import { homebrew } from '../homebrew/switches.svelte.ts';
-  import { readUlt } from '../homebrew/ult-charges/ult.ts';
   import { readEffects } from '../play/effects.ts';
   import { valueOf } from '../play/read.ts';
   import { flushSync, onDestroy, onMount, tick, untrack } from 'svelte';
@@ -218,13 +216,18 @@
   /** Open in another tab before this one loaded its sheet (see store/tab-lock.ts). */
   const elsewhereOnly = $derived(open.status === 'elsewhere' && !filledIn);
   const change = (steps: Step[] | StepsFrom) => session.change(steps);
-  /** The ult charges card only while its homebrew switch is on; the values stay with the character either way. */
-  const ult = $derived(homebrew.switches.ultCharges ? readUlt(open.meta.homebrew?.ult) : null);
+  /** The house rules that are on and show something here, each with what it remembers for this character. */
+  const rules = $derived(rulesInPlay(homebrew.switches, open.meta.homebrew));
   const effects = $derived(readEffects(open.meta.homebrew?.effects));
   const acEdge = $derived(open.meta.homebrew?.acEdge ?? '');
-  /** Rolls marked double, the house rule (src/play/edge.ts); kept with the character, never in the PDF. */
-  const doubles = $derived(open.meta.homebrew?.doubleEdges ?? {});
-  const ondouble = (boxes: string, edge: Edge, double: boolean) => void session.setDoubleEdge(boxes, edge, double);
+  /**
+   * Rolls marked double, the house rule (src/play/edge.ts); kept with the character, never in the PDF. The switch is asked
+   * here for all the cards: while it is off they get no double marks, and no way to make one.
+   */
+  const marks = $derived(marksInPlay(homebrew.switches.doubleEdge, open.meta.homebrew));
+  const doubles = $derived(marks.doubles);
+  const markDouble = (boxes: string, edge: Edge, double: boolean) => void session.setDoubleEdge(boxes, edge, double);
+  const ondouble = $derived(homebrew.switches.doubleEdge ? markDouble : undefined);
   /**
    * A new character before its class is chosen: MPMB's sheet has 0 hit points, death saves and empty scores,
    * which looked like a dying character. A card that leads to the Build screen takes the hit point box's
@@ -233,13 +236,9 @@
   const noClass = $derived(open.status !== 'opening' && valueOf(fields, 'Class and Levels').trim() === '');
   const buildHref = $derived(`#/character/${encodeURIComponent(open.meta.id)}/build`);
 
-  /** What a short rest gives back: Pact Magic slots for a warlock, half the hit points with the house rule. */
+  /** What a short rest gives back: Pact Magic slots for a warlock, and what the house rules add. */
   const shortRestText = (): string =>
-    [
-      t.shortRestText,
-      pactSlots(open.fields) ? t.shortRestPactMagic : '',
-      homebrew.switches.shortRestHalfHp ? ruleTexts(shortRestHalfHp, t).restLine : '',
-    ]
+    [t.shortRestText, pactSlots(open.fields) ? t.shortRestPactMagic : '', ...shortRestLines(rules, t)]
       .filter(Boolean)
       .join(' ');
 
@@ -365,7 +364,7 @@
         clearTimeout(restingTimer);
         restingTimer = setTimeout(() => document.documentElement.removeAttribute('data-resting'), RESTING_MS);
       }
-      change(restSteps(long ? longRest(open.fields) : shortRest(open.fields, homebrew.switches.shortRestHalfHp)));
+      change(restSteps(long ? longRest(open.fields) : shortRest(open.fields, shortRestEdits(rules, open.fields))));
     }
   }
 </script>
@@ -576,8 +575,8 @@
               {fields}
               {disabled}
               {change}
-              {ult}
-              onult={(u) => void session.setUlt(u)}
+              {rules}
+              onrulevalue={(name, value) => void session.setRuleValue(name, value)}
               {effects}
               oneffects={(list, edge) => void session.setEffects(list, edge)}
               {acEdge}
@@ -607,12 +606,12 @@
                 characterId={open.meta.id}
                 {disabled}
                 {change}
-                {ult}
+                {rules}
                 onsetup={(row, set) => void session.setAttackSetup(row, set)}
                 onmove={(from, to) => session.moveAttack(from, to)}
                 {doubles}
                 {ondouble}
-                weaponMarks={readWeaponMarks(open.meta.homebrew?.weaponEdges)}
+                weaponMarks={marks.weapons}
                 onweaponmark={(weapon, mark) => void session.setWeaponEdge(weapon, mark)}
                 hiddenActions={readHidden(open.meta.homebrew?.hiddenActions)}
                 onhideaction={(kind, text, hide) => void session.setActionHidden(kind, text, hide)}
@@ -849,7 +848,7 @@
     parts={(printParts ?? printable).filter((part) => printable.includes(part))}
     ready={printReady}
     blank={printBlank}
-    {ult}
+    {rules}
     {t}
   />
 {/if}

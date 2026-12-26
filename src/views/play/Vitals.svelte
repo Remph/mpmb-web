@@ -6,8 +6,7 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { homebrew } from '../../homebrew/switches.svelte.ts';
-  import type { UltCharges as Ult } from '../../homebrew/ult-charges/ult.ts';
+  import type { RuleInPlay } from '../../homebrew/parts.ts';
   import type { Texts } from '../../i18n.ts';
   import { readAc } from '../../play/ac.ts';
   import type { Companion } from '../../play/companions.ts';
@@ -24,15 +23,14 @@
   import HitPoints from './HitPoints.svelte';
   import NowPanel from './NowPanel.svelte';
   import StatTiles from './StatTiles.svelte';
-  import UltCharges from '../../homebrew/ult-charges/UltCharges.svelte';
 
   interface Props {
     fields: FieldViews;
     disabled: boolean;
     change: (steps: Step[]) => void;
-    /** The ult charges (homebrew), or null while their switch is off. */
-    ult?: Ult | null;
-    onult?: (ult: Ult) => void;
+    /** The house rules that are on: some have a card here. And how to keep what such a card changed. */
+    rules?: readonly RuleInPlay[];
+    onrulevalue?: (name: NonNullable<RuleInPlay['name']>, value: RuleInPlay['value']) => void;
     /** The character's effects (src/play/effects.ts) and how to keep a changed list. */
     effects?: Effect[];
     /** `acEdge` only when an effect changed the "attacks against you" mark. */
@@ -59,8 +57,8 @@
     fields,
     disabled,
     change,
-    ult = null,
-    onult = () => {},
+    rules = [],
+    onrulevalue = () => {},
     effects = [],
     oneffects = () => {},
     acEdge = '',
@@ -82,7 +80,7 @@
   ]);
 
   // How enemies roll against the character: marked from the AC tile, or from the strip's AC button on a phone.
-  const acDouble = $derived(homebrew.switches.doubleEdge && isDouble(doubles, AGAINST, acEdge));
+  const acDouble = $derived(isDouble(doubles, AGAINST, acEdge));
   const ac = $derived(readAc(fields, effects, acEdge, acDouble, t));
   let markingAc = $state(false);
   let acTileButton: HTMLButtonElement | undefined = $state();
@@ -125,9 +123,11 @@
 
 {#if rest && !form}
   <Defences {fields} {t} />
-  {#if ult}
-    <UltCharges {ult} {disabled} onchange={onult} {t} />
-  {/if}
+  {#each rules as { key, parts: { card: Card }, name, value } (key)}
+    {#if Card}
+      <Card {value} {disabled} onchange={(to) => name && onrulevalue(name, to)} {t} />
+    {/if}
+  {/each}
 {/if}
 
 <NowPanel {fields} {disabled} {change} shown={rest} {effects} {oneffects} {acEdge} {t} />

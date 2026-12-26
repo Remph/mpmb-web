@@ -34,7 +34,6 @@
   import type { DoubleMarks } from '../../play/edge.ts';
   import { readRollMarks } from '../../play/read.ts';
   import { spellRolls } from '../../play/spell-rolls.ts';
-  import { homebrew } from '../../homebrew/switches.svelte.ts';
 
   interface Props {
     fields: FieldViews;
@@ -52,7 +51,7 @@
   // Spell attacks and damage roll on the dice card. A spell attack is an attack roll, so
   // the sheet's mark for attack rolls counts, as on the Combat tab.
   const attackEdge = $derived(edgeOf(readRollMarks(fields).attacks));
-  const attackMode = $derived(modeOf(attackEdge, homebrew.switches.doubleEdge && isDouble(doubles, 'Att', attackEdge)));
+  const attackMode = $derived(modeOf(attackEdge, isDouble(doubles, 'Att', attackEdge)));
 
   /** What a spell can roll, with the damage as the card asks for it; a cantrip's dice don't grow with a slot. */
   function rollsOf(entry: Entry): { attack: number | null; damage: DamageAsk | null } {

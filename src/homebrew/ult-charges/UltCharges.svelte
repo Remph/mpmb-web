@@ -9,23 +9,16 @@
 -->
 <script lang="ts">
   import { fill } from '../../i18n.ts';
-  import type { Texts } from '../../i18n.ts';
   import { MAX_CHARGES, MAX_TEXT, ULT_KINDS, withCharges, withMax } from './ult.ts';
   import type { UltCharges, UltKind } from './ult.ts';
   import { ruleTexts } from '../house-rule.ts';
+  import type { CardProps } from '../rule-parts.ts';
   import { ultCharges } from './rule.ts';
   import { wholeNumber, wholeWithin } from '../../number-box.ts';
   import Modal from '../../popups/Modal.svelte';
   import NumberPad from '../../views/play/NumberPad.svelte';
 
-  interface Props {
-    ult: UltCharges;
-    disabled: boolean;
-    onchange: (ult: UltCharges) => void;
-    t: Texts;
-  }
-
-  let { ult, disabled, onchange, t }: Props = $props();
+  let { value: ult, disabled, onchange, t }: CardProps<UltCharges> = $props();
 
   const own = $derived(ruleTexts(ultCharges, t));
 

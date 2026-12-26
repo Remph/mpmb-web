@@ -215,7 +215,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await expect(ult.getByRole('button', { name: 'Ult charges: 0 of 30' })).toBeVisible();
   // The ult as a tile among the actions: off the card until the player picks a row; a tap on the
   // tile shows the description they typed.
-  await expect(actionsCard.locator('.chip.ult')).toHaveCount(0);
+  await expect(actionsCard.locator('.chip.house-rule')).toHaveCount(0);
   await ult.getByRole('button', { name: 'Edit', exact: true }).click();
   const ultWindow = page.getByRole('dialog', { name: 'Ultimate ability' });
   await ultWindow.getByLabel('Name', { exact: true }).fill('Battle Roar');
@@ -241,7 +241,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await ult.getByRole('button', { name: 'Edit', exact: true }).click();
   await ultWindow.getByRole('button', { name: 'Don’t show', exact: true }).click();
   await ultWindow.getByRole('button', { name: 'Apply', exact: true }).click();
-  await expect(actionsCard.locator('.chip.ult')).toHaveCount(0);
+  await expect(actionsCard.locator('.chip.house-rule')).toHaveCount(0);
   await expect(actionsCard.locator('.rule')).toHaveCount(0);
 
   // Print: the print window offers the parts this fighter has (no spells, no notes), and the print
