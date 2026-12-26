@@ -14,7 +14,7 @@
   import type { OpenCharacter, Session } from '../../session.svelte.ts';
   import { backTo, returnTo } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
-  import MenuTree from '../MenuTree.svelte';
+  import MenuTree, { menuPathId } from '../MenuTree.svelte';
   import AddOnsWindow from './AddOnsWindow.svelte';
   import HomebrewWindow from '../HomebrewWindow.svelte';
   import LookWindow from '../LookWindow.svelte';
@@ -34,8 +34,10 @@
     open: OpenCharacter;
     onclose: () => void;
     toggleLanguage: () => void;
-    /** Back from a window that the page behind shows (Print): the entry that opened it. */
+    /** Back from a window that the page behind shows (Print) or from one of MPMB's: the entry that opened it. */
     from?: string | null;
+    /** The way back from one of MPMB's windows: the page opens this menu again, with this `from`. */
+    onreturn: (from: string) => void;
     /** Opens the print window (the play view only; the Build screen has nothing to print from). */
     onprint?: () => void;
     /** Opens "Fill MPMB PDF"; left out where the menu doesn't offer it. */
@@ -45,7 +47,18 @@
     t: Texts;
   }
 
-  let { session, open, onclose, toggleLanguage, from = null, onprint, onfillpdf, oncompanion, t }: Props = $props();
+  let {
+    session,
+    open,
+    onclose,
+    toggleLanguage,
+    from = null,
+    onreturn,
+    onprint,
+    onfillpdf,
+    oncompanion,
+    t,
+  }: Props = $props();
 
   // MPMB's bookmarks: "Functions" is its menu; the page jumps under "Navigation" mean nothing here.
   const MENU_ROOT = 'Functions';
@@ -124,11 +137,19 @@
   const rulesOn = $derived(Object.values(homebrew.switches).filter(Boolean).length);
   const buildHref = $derived(`#/character/${encodeURIComponent(open.meta.id)}/build`);
 
-  /** A menu item runs MPMB's scripts, which may open their own pop-ups: this window steps aside. */
-  function run(path: string[], menuTitle?: string) {
+  /** An entry (`from`) runs MPMB's scripts, which may open their own pop-ups: this window steps aside. */
+  function run(from: string, path: string[], menuTitle?: string) {
     onclose();
-    void session.runMenu(path, menuTitle);
+    void session.runMenu(
+      path,
+      menuTitle,
+      backTo(t.sheetMenu, () => onreturn(from), t),
+    );
   }
+  /** The same for an entry of MPMB's full menu, whose name is the title of a menu it opens. */
+  const runFull = (path: string[]) => run(menuPathId(path), path, path.at(-1)?.trim());
+  // Only the full menu's entries have a path for an id.
+  const fromFull = untrack(() => from?.startsWith(`${MENU_ROOT} > `) ?? false);
 
   function build(levelUp: boolean) {
     session.levelUpNext = levelUp;
@@ -216,7 +237,7 @@
       line: t.menuSourcesLine,
       hint: true,
       off: busy,
-      go: () => run([MENU_ROOT, 'Source Material']),
+      go: () => run('sources', [MENU_ROOT, 'Source Material']),
     },
     {
       id: 'scripts',
@@ -233,7 +254,7 @@
       line: t.menuWeightLine,
       hint: true,
       off: busy,
-      go: () => run([MENU_ROOT, 'Weight']),
+      go: () => run('weight', [MENU_ROOT, 'Weight']),
     },
     {
       id: 'spells',
@@ -241,7 +262,7 @@
       line: t.menuSpellsLine,
       hint: true,
       off: busy,
-      go: () => run([MENU_ROOT, 'Spells Options'], t.menuSpells),
+      go: () => run('spells', [MENU_ROOT, 'Spells Options'], t.menuSpells),
     },
     {
       id: 'colour',
@@ -269,7 +290,7 @@
       hint: true,
       danger: true,
       off: busy,
-      go: () => run([MENU_ROOT, 'Reset']),
+      go: () => run('reset', [MENU_ROOT, 'Reset']),
     },
   ]);
 
@@ -349,10 +370,10 @@
       </section>
     </div>
 
-    <details class="full">
+    <details class="full" open={fromFull}>
       <summary>{t.menuFull}</summary>
       <div class="menu" lang="en">
-        <MenuTree nodes={menu} path={[MENU_ROOT]} disabled={busy} {run} />
+        <MenuTree nodes={menu} path={[MENU_ROOT]} disabled={busy} run={runFull} {wayBack} {from} />
       </div>
     </details>
   </Modal>

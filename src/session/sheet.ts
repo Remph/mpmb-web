@@ -16,6 +16,7 @@ import { copyHomebrew, describeCharacter } from '../store/characters.ts';
 import type { Beast } from '../play/wild-shapes.ts';
 import type { MagicItemDetail, SimilarMagicItem } from '../engine/magic-item-text.ts';
 import type { FieldViews } from '../worker/views.ts';
+import type { Back } from '../popups/back.ts';
 import type { OtherScript, OpenCharacter, Step, StepsFrom } from './types.ts';
 import { readOnly, expected, fieldOf } from './types.ts';
 import { settled } from './core.svelte.ts';
@@ -74,22 +75,31 @@ export abstract class SessionSheet extends SessionOpen {
 
   /**
    * Clicks one of MPMB's bookmarks; what the scripts change is saved right after. The title names a menu of
-   * MPMB's that the bookmark opens.
+   * MPMB's that the bookmark opens. With `back` MPMB's windows get the arrow to the menu the bookmark was picked
+   * from, which opens that menu again once the scripts are done.
    */
-  async runMenu(path: string[], menuTitle?: string): Promise<void> {
-    const run = (): Promise<unknown> => this.popUps.titled(menuTitle, () => this.client.bookmark(path));
+  async runMenu(path: string[], menuTitle?: string, back?: Back): Promise<void> {
+    let returns = false;
+    const run = async (): Promise<void> => {
+      returns = await this.popUps.withWayBack(back, () =>
+        this.popUps.titled(menuTitle, () => this.client.bookmark(path)),
+      );
+    };
+    const done = (): void => {
+      if (returns) back?.go();
+    };
     // MPMB's "Reset" empties the whole sheet ("Start over" in the Sheet menu, or from MPMB's full menu). The
     // sheet as saved before it becomes a restore point, but only once the player said Yes to MPMB's question:
     // a "No" mustn't push out the oldest of the three points. The answer itself
     // stays inside the scripts, so "Yes" is told by the sheet having changed.
-    if (!path.some((name) => name.trim() === RESET)) return this.work(run);
+    if (!path.some((name) => name.trim() === RESET)) return this.work(run, done);
     await settled(this.running);
     const saved = await this.savedCopy(this.current);
     return this.work(async () => {
       const before = { ...this.client.fields };
       await run();
       if (saved && fieldsChanged(before, this.client.fields)) await this.keepPoint(saved, 'reset');
-    });
+    }, done);
   }
 
   /** Imperial or metric, through MPMB's own units bookmark (the app answers its dialog). */
@@ -310,8 +320,12 @@ export abstract class SessionSheet extends SessionOpen {
     return true;
   }
 
-  /** One piece of work on the open sheet that isn't a play view change (a menu entry, the units); saved after. */
-  private work(job: () => Promise<unknown>): Promise<void> {
+  /**
+   * One piece of work on the open sheet that isn't a play view change (a menu entry, the units); saved after.
+   * `done` runs once the job is over, without waiting for the save's writing: with nothing to save, the sheet takes
+   * changes again by then.
+   */
+  private work(job: () => Promise<unknown>, done?: () => void): Promise<void> {
     const open = this.current;
     if (!open || ['opening', 'working', 'elsewhere', 'readonly'].includes(open.status)) return this.running;
     this.clearNotes();
@@ -324,7 +338,9 @@ export abstract class SessionSheet extends SessionOpen {
         } finally {
           this.queued--;
         }
-        await this.saveOpen();
+        const saving = this.saveOpen();
+        done?.();
+        await saving;
       } catch (err) {
         this.stopped(open, err);
       }

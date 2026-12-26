@@ -18,9 +18,15 @@
 
 {#each popUps.entries as entry (entry.id)}
   {#if entry.kind === 'alert'}
-    <AlertPopUp request={entry.request} {t} answer={(reply) => popUps.answerAlert(entry.id, reply)} />
+    <AlertPopUp request={entry.request} back={entry.back} {t} answer={(reply) => popUps.answerAlert(entry.id, reply)} />
   {:else if entry.kind === 'menu'}
-    <MenuPopUp items={entry.items} title={entry.title} {t} answer={(picked) => popUps.answerMenu(entry.id, picked)} />
+    <MenuPopUp
+      items={entry.items}
+      title={entry.title}
+      back={entry.back}
+      {t}
+      answer={(picked) => popUps.answerMenu(entry.id, picked)}
+    />
   {:else if entry.kind === 'choice'}
     <ChoicePopUp choice={entry.choice} {t} answer={(value) => popUps.answerChoice(entry.id, value)} />
   {:else if entry.kind === 'file'}
@@ -29,6 +35,7 @@
     <DialogPopUp
       view={entry.view}
       waiting={entry.resolve !== null}
+      back={entry.back}
       {t}
       answer={(reply) => popUps.answerDialog(entry.id, reply)}
     />

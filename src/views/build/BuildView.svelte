@@ -95,6 +95,12 @@
     });
   });
   let menuOpen = $state(false);
+  /** The Sheet menu's entry the player comes back to from one of MPMB's windows; null when opened with the ☰. */
+  let menuEntry = $state<string | null>(null);
+  function openMenu(entry: string | null = null) {
+    menuEntry = entry;
+    menuOpen = true;
+  }
   /**
    * Phones: below this width the ten steps fold into one picker
    * above the step, with the way on under the step.
@@ -499,9 +505,9 @@
   asking={session.popUps.asking}
 >
   {#if phone}
-    <button type="button" class="boxed menu-icon" aria-label={t.sheetMenu} onclick={() => (menuOpen = true)}>☰</button>
+    <button type="button" class="boxed menu-icon" aria-label={t.sheetMenu} onclick={() => openMenu()}>☰</button>
   {:else}
-    <button type="button" onclick={() => (menuOpen = true)}>☰ {t.sheetMenu}</button>
+    <button type="button" onclick={() => openMenu()}>☰ {t.sheetMenu}</button>
   {/if}
 </TopBar>
 
@@ -776,7 +782,15 @@
 {/if}
 
 {#if menuOpen}
-  <SheetMenu {session} {open} onclose={() => (menuOpen = false)} {toggleLanguage} {t} />
+  <SheetMenu
+    {session}
+    {open}
+    onclose={() => (menuOpen = false)}
+    from={menuEntry}
+    onreturn={openMenu}
+    {toggleLanguage}
+    {t}
+  />
 {/if}
 
 <style>

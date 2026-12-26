@@ -5,6 +5,7 @@
 <script lang="ts">
   import type { DialogElement, DialogReply, DialogState, DialogView } from '../engine/host.ts';
   import type { Texts } from '../i18n.ts';
+  import { cancelAndBack, type Back } from './back.ts';
   import { findCloser } from './closer.ts';
   import { frameDialog, takeReminders } from './frame.ts';
   import DialogItem from './DialogItem.svelte';
@@ -16,11 +17,12 @@
     view: DialogView;
     /** Whether the worker waits for an answer now (not while it runs the last event's handler). */
     waiting: boolean;
+    back?: Back;
     t: Texts;
     answer: (reply: DialogReply) => void;
   }
 
-  let { view, waiting, t, answer }: Props = $props();
+  let { view, waiting, back, t, answer }: Props = $props();
 
   // The player's input lives here between events; each new view from the worker replaces it.
   const radioGroups = $derived.by(() => {
@@ -97,6 +99,7 @@
   };
   const onevent = (id: string) => tap({ type: 'event', id });
   const onclose = (result: string) => tap({ type: 'close', result });
+  const cancel = () => onclose('cancel');
 </script>
 
 <Modal
@@ -105,8 +108,9 @@
   sub={framed.sub}
   widest={framed.kind === 'frame'}
   wide={framed.kind !== 'frame'}
-  onescape={() => onclose('cancel')}
+  onescape={cancel}
   closeLabel={t.close}
+  back={cancelAndBack(back, cancel)}
 >
   <!-- MPMB's texts are English; the windows the app words itself are in the player's language. -->
   <div class="dialog" lang={framed.kind === 'frame' ? 'en' : undefined} aria-busy={!waiting} {@attach alignTables}>

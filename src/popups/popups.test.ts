@@ -171,6 +171,81 @@ describe("the title of MPMB's menus", () => {
   });
 });
 
+describe("the way back from MPMB's windows", () => {
+  const ASK: AlertRequest = { ...alertOf('Really?'), buttons: ALERT_BUTTONS.yesNo };
+  const NO = { answer: ALERT_ANSWER.no };
+  const back = { label: 'Back to Sheet menu', go: () => undefined };
+  /** The scripts go on after an answer. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  /** Runs what MPMB's scripts would, with the arrow back to the menu. */
+  const run = (scripts: () => Promise<unknown>) => stack.withWayBack(back, scripts);
+
+  test('is the cancel answer of the window, and is told to who runs the action', async () => {
+    const done = run(() => stack.alert(ASK));
+    const asked = top(stack, 'alert');
+    expect(asked.back?.label).toBe('Back to Sheet menu');
+    asked.back?.go();
+    stack.answerAlert(asked.id, NO);
+    expect(await done).toBe(true);
+  });
+
+  test('is not taken by a cancel without the arrow', async () => {
+    const done = run(() => stack.menu(MENU));
+    stack.answerMenu(top(stack, 'menu').id, null);
+    expect(await done).toBe(false);
+  });
+
+  test('stays through what a menu leads to, and ends with a Yes', async () => {
+    const done = run(async () => {
+      await stack.menu(MENU);
+      await stack.alert(ASK);
+      await stack.alert(ASK);
+    });
+    stack.answerMenu(top(stack, 'menu').id, 'picked');
+    await settle();
+    expect(top(stack, 'alert').back).toBeDefined();
+    stack.answerAlert(top(stack, 'alert').id, { answer: ALERT_ANSWER.yes });
+    await settle();
+    expect(top(stack, 'alert').back).toBeUndefined();
+    stack.answerAlert(top(stack, 'alert').id, NO);
+    expect(await done).toBe(false);
+  });
+
+  test('is missing on a window over a dialog, and stays on a dialog that did not take its OK', async () => {
+    const done = run(async () => {
+      await stack.dialog(viewOf('Weight'), true);
+      await stack.alert(ASK);
+      await stack.dialog(viewOf('Weight'), false);
+      stack.dialogClosed();
+    });
+    stack.answerDialog(top(stack, 'dialog').id, closed('ok'));
+    await settle();
+    expect(top(stack, 'alert').back).toBeUndefined();
+    stack.answerAlert(top(stack, 'alert').id, { answer: ALERT_ANSWER.yes });
+    await settle();
+    const dialog = top(stack, 'dialog');
+    dialog.back?.go();
+    stack.answerDialog(dialog.id, closed('cancel'));
+    expect(await done).toBe(true);
+  });
+
+  test('an OK on its way wins over the arrow pressed after it', async () => {
+    const done = run(async () => {
+      await stack.dialog(viewOf('Weight'), true);
+      stack.dialogClosed();
+    });
+    const dialog = top(stack, 'dialog');
+    dialog.back?.go();
+    stack.answerDialog(dialog.id, closed('ok'));
+    expect(await done).toBe(false);
+  });
+
+  test('is only there while an action that offers it runs', () => {
+    void stack.alert(ASK);
+    expect(top(stack, 'alert').back).toBeUndefined();
+  });
+});
+
 describe('links of the scripts', () => {
   const OTHER = 'https://example.com/?character=Anna';
   let opened: string[];

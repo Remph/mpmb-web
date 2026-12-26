@@ -44,3 +44,9 @@ export function alertButtons(buttons: number, message: string, t: Texts): AlertB
     danger: careful && button === yes,
   }));
 }
+
+/** What Escape answers: Cancel where there is one, else No, else OK, as closing the window does in Acrobat. */
+export function escapeAnswer(buttons: number): number {
+  if (buttons === ALERT_BUTTONS.yesNo) return ALERT_ANSWER.no;
+  return buttons === ALERT_BUTTONS.ok ? ALERT_ANSWER.ok : ALERT_ANSWER.cancel;
+}
