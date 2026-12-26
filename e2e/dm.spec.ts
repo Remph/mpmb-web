@@ -55,7 +55,9 @@ test('the game master opens the monster list and reads a stat block', async ({ p
 
   // German: the area's own words, the SRD's texts stay English.
   await page.goto('./');
+  await expect(page).toHaveTitle('MPMB Web: character sheet for D&D 5.5e (2024)');
   await page.getByRole('button', { name: 'Deutsch' }).click();
+  await expect(page).toHaveTitle('MPMB Web: Charakterbogen für D&D 5.5e (2024)');
   await page.getByRole('link', { name: /^Spielleitung/ }).click();
   await page.getByRole('link', { name: 'Monster', exact: true }).click();
   await page.locator('.list').getByRole('link', { name: /^Wolf/ }).click();
