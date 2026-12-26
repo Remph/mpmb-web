@@ -17,6 +17,7 @@ import { FakeSync } from '../test/fake-sync.ts';
 import { StandInLocks } from '../test/stand-in-locks.ts';
 import { NO_ADD_ONS, answer, openNew, pdf, sheetOf, startSession } from '../test/stand-in-session.ts';
 import type { Command } from './worker/protocol.ts';
+import type { FieldView } from './worker/views.ts';
 
 const t = ui.en;
 
@@ -814,6 +815,28 @@ describe('changes on the open character', () => {
     void session.change([{ click: 'Dot 1' }]);
     await session.change([{ click: 'Dot 1' }]);
     expect(sent.filter((c) => c.type === 'click')).toHaveLength(2);
+  });
+
+  test('an entry picked so that a field shows is picked once, also when two changes ask for it', async () => {
+    const sent: Command[] = [];
+    const box = (flags: number): FieldView => ({
+      type: 'Tx',
+      value: '',
+      flags: 0,
+      widgets: [{ page: 0, rect: [0, 0, 1, 1], flags }],
+      style: {},
+    });
+    // The entry shows the box; picked again, MPMB's menu would hide it.
+    const replies = () => (command: Command) =>
+      command.type === 'pick' ? { result: true, changed: { Box: box(0) } } : undefined;
+    const session = await startSession({ sent, replies });
+    await openNew(session);
+    const showBox = { click: 'Menu button', answer: 'box', toShow: 'Box' };
+    void session.change([{ edit: 'Notes', text: 'one' }, showBox]);
+    await session.change([{ edit: 'Notes', text: 'two' }, showBox]);
+    expect(sent.filter((c) => c.type === 'edit').map((c) => c.text)).toEqual(['one', 'two']);
+    expect(sent.filter((c) => c.type === 'pick')).toEqual([{ type: 'pick', field: 'Menu button', answer: 'box' }]);
+    expect(session.current?.status).toBe('saved');
   });
 
   test('a new maximum takes the "current maximum" box along (level up)', async () => {

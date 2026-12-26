@@ -9,7 +9,7 @@ import type { CompanionTemplate } from '../engine/companion-options.ts';
 import type { ImageSlot, SheetImage } from '../engine/types.ts';
 import { fitPicture } from '../play/pictures.ts';
 import { followMaxHp } from '../play/rules.ts';
-import { readAttacks } from '../play/read.ts';
+import { isShown, readAttacks } from '../play/read.ts';
 import { keptWeaponMarks, readWeaponMarks } from '../play/edge.ts';
 import { keepChoices, readChoices } from '../play/attack-setup.ts';
 import { copyHomebrew, describeCharacter } from '../store/characters.ts';
@@ -401,7 +401,7 @@ export abstract class SessionSheet extends SessionOpen {
     if (typeof steps === 'function') return this.changeFrom(steps);
     const open = this.current;
     if (!open || readOnly(open.status) || steps.length === 0) return this.running;
-    const opensMenu = steps.some((step) => 'click' in step && step.menuTitle !== undefined);
+    const opensMenu = steps.some((step) => 'menuTitle' in step && step.menuTitle !== undefined);
     if (opensMenu && this.menuInLine) return this.running;
     const id = this.nextChange++;
     const next = expected(open.fields, steps);
@@ -429,7 +429,9 @@ export abstract class SessionSheet extends SessionOpen {
   private async make(steps: Step[]): Promise<void> {
     for (const step of steps) {
       if ('edit' in step) await this.client.edit(step.edit, step.text, step.cancelable);
-      else await this.popUps.titled(step.menuTitle, () => this.client.click(step.click, 0, step.shift, step.newRow));
+      else if ('answer' in step) {
+        if (!isShown(this.client.fields, step.toShow)) await this.client.pick(step.click, step.answer);
+      } else await this.popUps.titled(step.menuTitle, () => this.client.click(step.click, 0, step.shift, step.newRow));
     }
   }
 

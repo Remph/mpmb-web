@@ -6,8 +6,17 @@ import { companionFields } from './companions.ts';
 import type { Companion } from './companions.ts';
 import { readHitPoints } from './read.ts';
 import type { HitDice, HitPoints } from './read.ts';
-import { applyDamage, applyHealing, endRaise, hpText, maxNow, tickedDeathSaves, usedText } from './rules.ts';
-import type { HpChange, RestEdits } from './rules.ts';
+import {
+  applyDamage,
+  applyHealing,
+  DEATH_SAVE_BOXES,
+  endRaise,
+  hpText,
+  maxNow,
+  tickedDeathSaves,
+  usedText,
+} from './rules.ts';
+import type { DeathSave, HpChange, RestEdits } from './rules.ts';
 
 /** A text typed into a field, as the session makes it. */
 export interface Edit {
@@ -27,7 +36,7 @@ export interface HpPlace {
   temp: string;
   /** MPMB's "current maximum" box; a companion page has none, so nothing lowers or raises a companion's maximum. */
   maxBox: string | null;
-  /** The ticked death save boxes; the app counts none for a companion. */
+  /** The ticked death save boxes. */
   deathSaves: string[];
 }
 
@@ -39,7 +48,7 @@ export const characterHp = (fields: FieldViews): HpPlace => ({
   deathSaves: tickedDeathSaves(fields),
 });
 
-export function companionHp(companion: Pick<Companion, 'hp' | 'prefix'>): HpPlace {
+export function companionHp(companion: Pick<Companion, 'hp' | 'prefix' | 'tickedDeathSaves'>): HpPlace {
   const names = companionFields(companion.prefix);
   const { current, max, temp } = companion.hp;
   return {
@@ -47,7 +56,7 @@ export function companionHp(companion: Pick<Companion, 'hp' | 'prefix'>): HpPlac
     current: names.hpCurrent,
     temp: names.hpTemp,
     maxBox: null,
-    deathSaves: [],
+    deathSaves: companion.tickedDeathSaves,
   };
 }
 
@@ -111,10 +120,25 @@ export const exhaustionSteps = (level: number): Edit[] => [
   { edit: 'Condition.Exhaustion', text: level > 0 ? String(level) : '' },
 ];
 
-/** A tap on one of the three boxes: ticks it, or takes the tick away. */
-export const deathSaveSteps = (kind: 'Success' | 'Fail', box: number): Click[] => [
-  { click: `Death Save ${kind}${box}` },
-];
+/**
+ * A tap on one of a row's three boxes, `box` counted from 1: ticks one, or takes a tick away. The app shows the ticks as
+ * a count, from the left, but a PDF from Acrobat can have only its third box ticked. So a tap on a lit box clicks the
+ * last one ticked, and on an empty box the first one free, whichever boxes those are.
+ */
+function deathSaveSteps(boxes: string[], ticked: string[], box: number): Click[] {
+  const on = boxes.filter((name) => ticked.includes(name));
+  const click = box <= on.length ? on.at(-1) : boxes.find((name) => !ticked.includes(name));
+  return click === undefined ? [] : [{ click }];
+}
+
+export const characterDeathSaveSteps = (fields: FieldViews, kind: DeathSave, box: number): Click[] =>
+  deathSaveSteps(DEATH_SAVE_BOXES[kind], tickedDeathSaves(fields), box);
+
+export const companionDeathSaveSteps = (
+  companion: Pick<Companion, 'prefix' | 'tickedDeathSaves'>,
+  kind: DeathSave,
+  box: number,
+): Click[] => deathSaveSteps(companionFields(companion.prefix).deathSaves(kind), companion.tickedDeathSaves, box);
 
 /** A rest or dawn (rules.ts): the values first, then the boxes to untick. */
 export const restSteps = (edits: RestEdits): (Edit | Click)[] => [

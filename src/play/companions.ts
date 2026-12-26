@@ -5,7 +5,7 @@
 // the first entry empty). The number in a prefix is the page where it was first made, not where it is now:
 // after a page before it is removed, "P5.AScomp." and "P5.ASnotes." can both exist. So the list counts,
 // never the page number.
-import { ABILITIES, choicesOf, isOn, numberOf, shown, SKILLS, valueOf } from './read.ts';
+import { ABILITIES, choicesOf, isOn, isShown, numberOf, rows, shown, SKILLS, valueOf } from './read.ts';
 import type { HitPoints, SkillKey } from './read.ts';
 import type { FieldViews } from '../worker/views.ts';
 
@@ -77,6 +77,8 @@ export interface Companion {
   alignment: string;
   /** Hit points in the shape the character's own use, so the same damage and healing rules apply. */
   hp: Pick<HitPoints, 'current' | 'max' | 'temp' | 'deathSaves'>;
+  /** The fields of the ticked death save boxes. */
+  tickedDeathSaves: string[];
   armorClass: string;
   initiative: string;
   speed: string;
@@ -90,10 +92,11 @@ export interface Companion {
   attacksPerAction: string;
   traits: string;
   features: string;
-  /** What the feature that gave the companion says (Find Familiar, Pact of the Chain), MPMB's two columns. */
-  rules: string[];
-  /** The appearance box and the equipment notes. */
-  notes: string[];
+  /** What the feature that gave the companion says (Find Familiar, Pact of the Chain): the page's left column. */
+  rules: string;
+  /** The player's own notes about it. */
+  notes: string;
+  notesOnSheet: NotesOnSheet;
 }
 
 /** A companion page's field names, by its prefix. */
@@ -105,8 +108,40 @@ export const companionFields = (prefix: string) => ({
   attackName: (row: number) => `${prefix}Comp.Use.Attack.${row}.Weapon Selection`,
   hpCurrent: `${prefix}Comp.Use.HP.Current`,
   hpTemp: `${prefix}Comp.Use.HP.Temp`,
-  deathSave: (kind: 'Success' | 'Fail', n: number) => `${prefix}Comp.Use.DeathSave.${kind}.${n}`,
+  deathSaves: (kind: 'Success' | 'Fail') => DEATH_SAVE_BOXES.map((n) => `${prefix}Comp.Use.DeathSave.${kind}.${n}`),
+  /**
+   * The player's notes: the page's right column. MPMB shows them in the appearance or the equipment section's notes box
+   * too, which it works out from this field (CalcCompNotes), so nothing is ever typed into those.
+   */
+  notes: `${prefix}Cnote.Right`,
+  appearanceNotes: `${prefix}Comp.img.Notes`,
+  equipmentNotes: `${prefix}Comp.eqp.Notes`,
+  /** The button whose menu shows and hides the two sections (MPMB's MakeNotesMenu_NotesOptions). */
+  sections: `${prefix}Cnote.Options`,
 });
+
+/** MPMB's menu answer on the `sections` button that turns the equipment section on or off. */
+const EQUIPMENT_SECTION = 'comp.eqp';
+
+/**
+ * Whether the sheet shows the player's notes, and so the PDF too: not on a new page. There both of the page's sections
+ * are on and cover the right column, and each section's own notes box shows only while the other section is off. `room`:
+ * the equipment section is empty and can go, as a player does it in Acrobat. `covered`: it isn't, so it stays.
+ */
+export type NotesOnSheet = 'shown' | 'room' | 'covered';
+export function notesOnSheet(fields: FieldViews, prefix: string): NotesOnSheet {
+  const f = companionFields(prefix);
+  if ([f.notes, f.appearanceNotes, f.equipmentNotes].some((box) => isShown(fields, box))) return 'shown';
+  const gear = `${prefix}Comp.eqp.Gear Row `;
+  return rows(fields, gear).every((row) => valueOf(fields, `${gear}${row}`) === '') ? 'room' : 'covered';
+}
+
+/** Writes the player's notes, and makes room for them on the sheet where that hides nothing. */
+export function notesSteps({ prefix, notesOnSheet: on }: Pick<Companion, 'prefix' | 'notesOnSheet'>, text: string) {
+  const f = companionFields(prefix);
+  const makeRoom = { click: f.sections, answer: EQUIPMENT_SECTION, toShow: f.appearanceNotes };
+  return [{ edit: f.notes, text }, ...(on === 'room' && text.trim() ? [makeRoom] : [])];
+}
 
 /** The prefixes of the companion pages that exist, in MPMB's order. */
 export function companionPrefixes(fields: FieldViews): string[] {
@@ -120,8 +155,8 @@ function readCompanion(fields: FieldViews, prefix: string): Companion {
   const sizeValue = valueOf(fields, f('Comp.Desc.Size'));
   // "Medium" and "Small" share the value 1, so the first name with that value is the one to show.
   const size = choicesOf(fields, f('Comp.Desc.Size')).find(([value]) => value === sizeValue)?.[1] ?? '';
-  const ticked = (kind: 'Success' | 'Fail'): number =>
-    DEATH_SAVE_BOXES.filter((n) => isOn(fields, companionFields(prefix).deathSave(kind, n))).length;
+  const own = companionFields(prefix);
+  const ticked = (kind: 'Success' | 'Fail'): string[] => own.deathSaves(kind).filter((box) => isOn(fields, box));
   return {
     prefix,
     name: valueOf(fields, f('Comp.Desc.Name')),
@@ -136,8 +171,9 @@ function readCompanion(fields: FieldViews, prefix: string): Companion {
       current: numberOf(fields, f('Comp.Use.HP.Current')),
       max: numberOf(fields, f('Comp.Use.HP.Max')),
       temp: numberOf(fields, f('Comp.Use.HP.Temp')),
-      deathSaves: { successes: ticked('Success'), failures: ticked('Fail') },
+      deathSaves: { successes: ticked('Success').length, failures: ticked('Fail').length },
     },
+    tickedDeathSaves: [...ticked('Success'), ...ticked('Fail')],
     // MPMB keeps a formula ("10+Dex") and shows its result.
     armorClass: shown(fields, f('Comp.Use.AC')).trim(),
     initiative: shown(fields, f('Comp.Use.Combat.Init.Mod')).trim(),
@@ -172,10 +208,9 @@ function readCompanion(fields: FieldViews, prefix: string): Companion {
     attacksPerAction: valueOf(fields, f('Comp.Use.Attack.perAction')),
     traits: valueOf(fields, f('Comp.Use.Traits')),
     features: valueOf(fields, f('Comp.Use.Features')),
-    rules: [f('Cnote.Left'), f('Cnote.Right')].map((name) => valueOf(fields, name)).filter((text) => text !== ''),
-    notes: [f('Comp.img.Notes'), f('Comp.eqp.Notes')]
-      .map((name) => valueOf(fields, name))
-      .filter((text) => text !== ''),
+    rules: valueOf(fields, f('Cnote.Left')),
+    notes: valueOf(fields, own.notes),
+    notesOnSheet: notesOnSheet(fields, prefix),
   };
 }
 

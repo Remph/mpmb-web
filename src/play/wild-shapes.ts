@@ -299,6 +299,7 @@ export function formAsCompanion(form: WildShapeForm, kind: string): Companion {
     size: form.size,
     alignment: '',
     hp: { current: null, max: null, temp: null, deathSaves: { successes: 0, failures: 0 } },
+    tickedDeathSaves: [],
     armorClass: form.armorClass,
     initiative: form.initiative,
     speed: form.speed,
@@ -311,7 +312,8 @@ export function formAsCompanion(form: WildShapeForm, kind: string): Companion {
     attacksPerAction: '',
     traits: lines.filter((line) => !SENSES_LINE.test(line.trim())).join('\r'),
     features: '',
-    rules: [],
-    notes: [],
+    rules: '',
+    notes: '',
+    notesOnSheet: 'covered',
   };
 }

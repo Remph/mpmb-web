@@ -111,7 +111,11 @@ export interface RestEdits {
 // "Channel Divinity" does not. Try it: https://regex101.com/?regex=regain%20%28%5Cd%2B%29%2FSR&flags=i&testString=Channel%20Divinity%20%28regain%201%2FSR%29
 const REGAIN_ON_SHORT = /regain (\d+)\/SR/i;
 
-const DEATH_SAVES = ['Success1', 'Success2', 'Success3', 'Fail1', 'Fail2', 'Fail3'].map((b) => `Death Save ${b}`);
+export type DeathSave = 'Success' | 'Fail';
+const deathSaveBoxes = (kind: DeathSave): string[] => [1, 2, 3].map((n) => `Death Save ${kind}${n}`);
+/** The character's death save boxes. */
+export const DEATH_SAVE_BOXES = { Success: deathSaveBoxes('Success'), Fail: deathSaveBoxes('Fail') };
+const DEATH_SAVES = [...DEATH_SAVE_BOXES.Success, ...DEATH_SAVE_BOXES.Fail];
 
 /** The ticked death save boxes, to untick: regaining any hit points resets them (SRD 5.2.1, Death Saving Throws). */
 export const tickedDeathSaves = (fields: FieldViews): string[] => DEATH_SAVES.filter((name) => isOn(fields, name));
