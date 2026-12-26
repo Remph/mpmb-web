@@ -4,6 +4,8 @@ import { ui } from '../texts/both.ts';
 import { ruleTexts } from './house-rule.ts';
 import type { HouseRule } from './house-rule.ts';
 import { copyRuleValues, HOUSE_RULES } from './rules.ts';
+import type { RuleValues } from './rules.ts';
+import type { CharacterHomebrew } from '../store/characters.ts';
 import { DEFAULT_ULT } from './ult-charges/ult.ts';
 import { parseSwitches } from './per-campaign.ts';
 
@@ -20,7 +22,17 @@ describe('house rules', () => {
     const names = HOUSE_RULES.flatMap(({ value }: HouseRule) => (value ? [value.name] : []));
     // A character's entry has the names below from the rules, so one renamed would lose what everybody has. The others
     // are the play view's own there: a rule with such a name would write over them.
-    const taken = 'effects acEdge attackChoices wildShape doubleEdges weaponEdges hiddenActions face'.split(' ');
+    const taken = Object.keys({
+      effects: 1,
+      acEdge: 1,
+      attackChoices: 1,
+      wildShape: 1,
+      doubleEdges: 1,
+      weaponEdges: 1,
+      hiddenActions: 1,
+      face: 1,
+      // A type error when the entry gets a value that isn't here.
+    } satisfies Record<Exclude<keyof CharacterHomebrew, keyof RuleValues>, 1>);
     expect(names).toContain('ult');
     expect(new Set([...names, ...taken]).size).toBe(names.length + taken.length);
     const kept = { ult: DEFAULT_ULT, effects: [], other: 1 };

@@ -47,7 +47,7 @@ export interface PartsOf<Value, Own> {
   shortRest?: {
     /** What the question before a short rest says about it. */
     line: (own: Own) => string;
-    /** What the rest changes on the sheet besides its own. */
+    /** What the rest changes on the sheet besides its own. Of two rules that set the same field, the later on the list counts. */
     edits: (fields: FieldViews) => RestEdits;
   };
   printRow?: (value: Value, own: Own) => RulePrintRow;

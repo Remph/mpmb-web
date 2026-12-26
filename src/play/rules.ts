@@ -225,7 +225,8 @@ export function shortRest(fields: FieldViews, more: readonly RestEdits[] = []): 
     Object.assign(values, edits.values);
     untick.push(...edits.untick);
   }
-  return { values, untick };
+  // Each box once: a click turns it over, so a second one (two rules that start the death saves over) would tick it again.
+  return { values, untick: [...new Set(untick)] };
 }
 
 /**

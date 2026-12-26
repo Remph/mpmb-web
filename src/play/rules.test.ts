@@ -279,6 +279,8 @@ describe('rests', () => {
     const { values, untick } = shortRest(paladin, more);
     expect(values).toEqual({ ...shortRest(paladin).values, 'HP Current': '40' });
     expect(untick).toEqual([...shortRest(paladin).untick, 'Death Save Fail1']);
+    // Two rules that untick the same box: one click, or the second would tick it again.
+    expect(shortRest(paladin, [...more, ...more]).untick).toEqual(untick);
   });
 
   it('a rest gives back the free casts of spells (MPMB clicks the box back)', () => {
