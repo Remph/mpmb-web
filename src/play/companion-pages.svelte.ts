@@ -17,6 +17,7 @@ import {
 } from './companions.ts';
 import type { Companion } from './companions.ts';
 import { readSpellSlots } from './read.ts';
+import { typing } from '../typed.svelte.ts';
 
 export class CompanionPages {
   private readonly all: Companion[] = $derived.by(() => readCompanions(this.open.fields));
@@ -72,13 +73,20 @@ export class CompanionPages {
   }
 
   show(prefix: string): void {
+    this.leave();
     this.showing = { id: this.open.meta.id, prefix };
     window.scrollTo({ top: 0 });
   }
 
   /** Back to the character's own page (or a form's). */
   hide(): void {
+    this.leave();
     this.showing = null;
+  }
+
+  /** A name or note typed last belongs to the page still shown: on an iPad a tap on a button doesn't leave its box. */
+  private leave(): void {
+    typing.flush();
   }
 
   /** The spell that brings a companion back when it disappeared at 0 HP; null while it is there. */

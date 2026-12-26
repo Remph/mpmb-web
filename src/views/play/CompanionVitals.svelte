@@ -1,7 +1,6 @@
 <!--
-  The left column while a companion is shown: who it is, its hit points (the same damage and healing rules
-  as the character's), the numbers checked every round, and MPMB's own Companion Options menu, which adds a
-  creature, changes it, resets the page or removes it. A companion from a spell that is down to 0 HP is gone
+  The left column while a companion is shown: who it is, its hit points (the same damage, healing and death save rules
+  as the character's) and the numbers checked every round. A companion from a spell that is down to 0 HP is gone
   (`gone`, the spell's name): its hit points give way to the way to cast the spell again.
 -->
 <script lang="ts">
@@ -9,9 +8,10 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
-  import { companionLabel, companionMenu } from '../../play/companions.ts';
   import type { Companion } from '../../play/companions.ts';
-  import { companionHp, damageSteps, healSteps, tempSteps } from '../../play/write.ts';
+  import { companionDeathSaveSteps, companionHp, damageSteps, healSteps, tempSteps } from '../../play/write.ts';
+  import CompanionWho from './CompanionWho.svelte';
+  import DeathSaves from './DeathSaves.svelte';
   import NumberPad from './NumberPad.svelte';
   import { shownTiles, statColor, statSoft } from '../../play/stat-colors.ts';
   import type { StatKind } from '../../play/stat-colors.ts';
@@ -32,18 +32,8 @@
   const current = $derived(hp.current ?? hp.max ?? 0);
   const temp = $derived(hp.temp ?? 0);
   const percent = $derived(`${hp.max ? Math.min(100, (current / hp.max) * 100) : 0}%`);
-  const empty = $derived(companion.creature === '' && companion.name === '');
-  /** Who it is, under its name: "Sprite · Familiar · Tiny Fey". */
-  const subtitle = $derived(
-    [
-      companion.name ? companion.creature : '',
-      companion.kind,
-      [companion.size, companion.creatureType].filter(Boolean).join(' '),
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  );
-
+  /** As for the character: at 0 hit points, or while a box is still ticked. */
+  const dying = $derived(current === 0 || companion.tickedDeathSaves.length > 0);
   let pad: 'damage' | 'heal' | 'temp' | null = $state(null);
 
   function applyPad(amount: number) {
@@ -53,8 +43,6 @@
     if (kind === 'temp') return change(tempSteps(place, amount));
     change(kind === 'damage' ? damageSteps(place, amount) : healSteps(place, amount));
   }
-
-  const options = () => change([{ click: companionMenu(companion.prefix), menuTitle: t.companionMenuTitle }]);
 
   // The same colours as the character's numbers. Speed is a line of text here, coloured like its tile there.
   const tiles = $derived(
@@ -73,15 +61,9 @@
   );
 </script>
 
-<section class="panel who" aria-labelledby="companion-name">
-  <h2 id="companion-name">{companionLabel(companion) || t.companionEmptyPage}</h2>
-  {#if subtitle}<p class="muted">{subtitle}</p>{/if}
-  {#if companion.alignment}<p class="muted">{companion.alignment}</p>{/if}
-  {#if empty}<p>{t.companionEmpty}</p>{/if}
-  <button type="button" class={['options', { primary: empty }]} {disabled} onclick={options}>
-    {t.companionOptions}
-  </button>
-</section>
+{#key companion.prefix}
+  <CompanionWho {companion} {disabled} {change} {t} />
+{/key}
 
 {#if gone !== null}
   <section class="hp gone" aria-labelledby="companion-hp-title">
@@ -105,6 +87,14 @@
       <button type="button" class="heal" {disabled} onclick={() => (pad = 'heal')}>{t.heal}</button>
       <button type="button" class="temp-hp" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
     </div>
+    {#if dying}
+      <DeathSaves
+        saves={hp.deathSaves}
+        {disabled}
+        ontick={(kind, n) => change(companionDeathSaveSteps(companion, kind, n))}
+        {t}
+      />
+    {/if}
   </section>
 {/if}
 
@@ -156,26 +146,12 @@
     margin-bottom: 0.625rem;
   }
 
-  .who h2 {
-    margin: 0;
-    font-size: 1.375rem;
-    font-weight: 800;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-
   p {
     margin: 0.25rem 0 0;
   }
 
-  .muted,
   .k {
     color: var(--ink-muted);
-  }
-
-  .options {
-    width: 100%;
-    margin-top: 0.75rem;
   }
 
   .head {

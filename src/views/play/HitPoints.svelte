@@ -13,10 +13,10 @@
   import { readHitPoints } from '../../play/read.ts';
   import { maxNow } from '../../play/rules.ts';
   import {
+    characterDeathSaveSteps,
     characterHp,
     currentHp,
     damageSteps,
-    deathSaveSteps,
     endRaiseSteps,
     healSteps,
     restoreMaxSteps,
@@ -24,6 +24,7 @@
   } from '../../play/write.ts';
   import type { Step } from '../../session.svelte.ts';
   import type { FieldViews } from '../../worker/views.ts';
+  import DeathSaves from './DeathSaves.svelte';
   import HitDice from './HitDice.svelte';
   import NumberPad from './NumberPad.svelte';
 
@@ -106,27 +107,6 @@
     change(kind === 'damage' ? damageSteps(place, amount, lowersMax) : healSteps(place, amount, raisesMax));
   }
 </script>
-
-{#snippet deathSaves()}
-  <div class="death">
-    <span class="label">{t.deathSaves}</span>
-    {#each [['Success', t.successes, hp.deathSaves.successes], ['Fail', t.failures, hp.deathSaves.failures]] as const as [kind, label, count] (kind)}
-      <span class="saves" role="group" aria-label={label}>
-        <span class="muted">{label}</span>
-        {#each [1, 2, 3] as n (n)}
-          <button
-            type="button"
-            class={['box', { fail: kind === 'Fail' }]}
-            aria-pressed={n <= count}
-            aria-label={`${label} ${n}`}
-            {disabled}
-            onclick={() => change(deathSaveSteps(kind, n))}
-          ></button>
-        {/each}
-      </span>
-    {/each}
-  </div>
-{/snippet}
 
 {#snippet raised()}
   <div class="lowered raised">
@@ -234,7 +214,12 @@
     {/if}
     {#if lost > 0}{@render lowered()}{/if}
     {#if raisedBy > 0}{@render raised()}{/if}
-    {#if dying}{@render deathSaves()}{/if}
+    {#if dying}<DeathSaves
+        saves={hp.deathSaves}
+        {disabled}
+        ontick={(kind, n) => change(characterDeathSaveSteps(fields, kind, n))}
+        {t}
+      />{/if}
   </section>
 {:else}
   <section class="hp" aria-labelledby="hp-title">
@@ -266,7 +251,12 @@
       <button type="button" class="temp-hp" {disabled} onclick={() => (pad = 'temp')}>{t.tempHpButton}</button>
     </div>
     {#if hp.hitDice.length}<HitDice dice={hp.hitDice} {disabled} {change} {t} />{/if}
-    {#if dying}{@render deathSaves()}{/if}
+    {#if dying}<DeathSaves
+        saves={hp.deathSaves}
+        {disabled}
+        ontick={(kind, n) => change(characterDeathSaveSteps(fields, kind, n))}
+        {t}
+      />{/if}
   </section>
 {/if}
 
@@ -328,12 +318,6 @@
     margin: 0 0 0.5rem;
     font-size: 1rem;
     font-weight: 800;
-  }
-
-  .muted,
-  .label {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
   }
 
   /*
@@ -533,52 +517,6 @@
     flex-grow: 1.5;
   }
 
-  .death {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 0.75rem;
-    margin-top: 0.5rem;
-  }
-
-  .label {
-    flex-basis: 100%;
-  }
-
-  .saves {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .box {
-    width: var(--tap);
-    padding: 0;
-    border: 0;
-    background: none;
-    display: grid;
-    place-items: center;
-  }
-
-  .box::before {
-    content: '';
-    width: 1.125rem;
-    height: 1.125rem;
-    border: 2px solid var(--ok);
-    border-radius: 0.25rem;
-  }
-
-  .box.fail::before {
-    border-color: var(--hp);
-  }
-
-  .box[aria-pressed='true']::before {
-    background: var(--ok);
-  }
-
-  .box.fail[aria-pressed='true']::before {
-    background: var(--hp);
-  }
-
   /* The effects' share of the AC, in the effect switches' own colour so it reads as theirs. */
   .badge {
     display: inline-block;
@@ -624,6 +562,7 @@
    * cancelled with negative margins), the hit points on the left, AC, Damage and Heal on the right.
    */
   .strip {
+    --death-saves-gap: 0.375rem;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -745,8 +684,7 @@
     background: var(--hp);
   }
 
-  .strip .lowered,
-  .strip .death {
+  .strip .lowered {
     grid-column: 1 / -1;
     margin: 0.375rem 0 0;
   }

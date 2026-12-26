@@ -42,7 +42,7 @@ MPMB's own scripts do the maths, so the numbers match the sheet in Acrobat.
 - **Limited features** with a dot for each use, and short and long rests that bring them back.
 - **Effects** you switch on and off, such as a bonus to AC or attacks with another ability.
 - **Wild Shape:** change into a form and back.
-- **Companions,** such as a familiar or a steed, on pages of their own.
+- **Companions,** such as a familiar or a steed, on pages of their own, with a name, notes and death saves.
 - **Everything else:** checks, experience, inventory, features, notes and a portrait.
 
 Laptops and the iPad come first. Phones have a layout of their own, with the tabs at the bottom.

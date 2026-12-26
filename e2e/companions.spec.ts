@@ -1,6 +1,7 @@
 // Find Steed in a real browser (the companion page stays after the spell ends): "+ Companion" opens the window that
 // lists what the sheet's lists offer, the app's SRD Otherworldly Steed fills a companion page through MPMB's own
-// menu, at 0 HP it is gone, and casting the spell again brings it back at full hit points with its name.
+// menu, at 0 HP it is gone, and casting the spell again brings it back at full hit points with the name
+// and notes the player gave it.
 import { expect, test } from '@playwright/test';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
@@ -52,6 +53,13 @@ test('a steed is summoned, disappears at 0 HP and comes back when cast again', a
   // Another of the steed's tabs closes the card, as the character's tabs do.
   await page.getByRole('tab', { name: 'Notes' }).click();
   await expect(page.getByRole('region', { name: 'Dice roll' })).toBeHidden();
+  // Its own name and notes stay when the spell is cast again.
+  await page.getByRole('textbox', { name: 'Notes', exact: true }).fill('Afraid of bridges.');
+  await page.getByRole('button', { name: 'Add name' }).click();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Juniper');
+  await page.getByRole('textbox', { name: 'Name', exact: true }).press('Enter');
+  await expect(bar).toContainText('Juniper 25/25 HP');
+  await expect(page.getByText('Otherworldly Steed · Steed · Large Fey')).toBeVisible();
   await page.getByRole('tab', { name: 'Combat' }).click();
 
   await page.getByRole('button', { name: 'Damage', exact: true }).click();
@@ -59,7 +67,7 @@ test('a steed is summoned, disappears at 0 HP and comes back when cast again', a
   await pad.getByRole('button', { name: '3', exact: true }).click();
   await pad.getByRole('button', { name: '0', exact: true }).click();
   await pad.locator('button.hurt').click();
-  await expect(bar).toContainText('Otherworldly Steed gone');
+  await expect(bar).toContainText('Juniper gone');
   await expect(page.getByText('Gone: it disappeared at 0 HP.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Cast Find Steed again' }).click();
@@ -68,13 +76,15 @@ test('a steed is summoned, disappears at 0 HP and comes back when cast again', a
   await again.getByRole('button', { name: 'Summon (25 HP)' }).click();
   await question.getByText('Celestial', { exact: true }).click();
   await question.getByRole('button', { name: 'OK' }).click();
-  await expect(bar).toContainText('Otherworldly Steed 25/25 HP', { timeout: STARTUP });
+  await expect(bar).toContainText('Juniper 25/25 HP', { timeout: STARTUP });
   await expect(page.getByText('Steed · Large Celestial')).toBeVisible();
   await expect(page.getByText('Otherworldly Slam')).toBeVisible();
+  await page.getByRole('tab', { name: 'Notes' }).click();
+  await expect(page.getByText('Afraid of bridges.')).toBeVisible();
 
   // The page shown stands out from the bar, which has a tinted ground of its own.
   await bar.locator('button[aria-expanded]').click();
-  const shown = bar.getByRole('button', { name: /^Otherworldly Steed/, pressed: true });
+  const shown = bar.getByRole('button', { name: /^Juniper/, pressed: true });
   await expect(shown).toBeVisible();
   const barGround = await page.evaluate("getComputedStyle(document.querySelector('nav.bar')).backgroundColor");
   await expect(shown).not.toHaveCSS('background-color', String(barGround));

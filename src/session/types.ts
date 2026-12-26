@@ -46,13 +46,15 @@ export interface OpenCharacter {
 /**
  * One change the play view makes on the sheet: type into a field, or click a check box or button
  * (`shift`: with Shift held, which opens a spell row's own menu in MPMB; `newRow`: a spell level's "+ Row"
- * there, see newSpellRow in engine/spells.ts).
+ * there, see newSpellRow in engine/spells.ts), or pick an entry of the menu a button opens (`answer`) so that the sheet
+ * shows a field (`toShow`). Such an entry turns the field on and off again, so it isn't picked once the field shows.
  */
 export type Step =
   /** cancelable: a pop-up the player cancels while MPMB applies the text cancels the edit (Engine.edit). */
   | { edit: string; text: string; cancelable?: boolean }
   /** menuTitle: the title for a menu of MPMB's that the click opens (MPMB's menus have none). */
-  | { click: string; shift?: boolean; newRow?: boolean; menuTitle?: string };
+  | { click: string; shift?: boolean; newRow?: boolean; menuTitle?: string }
+  | { click: string; answer: string; toShow: string };
 
 /**
  * Steps that count from MPMB's own numbers (a typed to hit is MPMB's plus a bonus): worked out from the fields as they
@@ -74,7 +76,8 @@ export function expected(fields: FieldViews, steps: Step[]): FieldViews {
     const name = fieldOf(step);
     const view = next[name];
     // A push button (MPMB's row menus) only runs its script; the worker reports what that changed.
-    if (!view || ('click' in step && (view.flags & FF.pushButton || step.shift || step.newRow))) return;
+    if (!view || ('click' in step && (view.flags & FF.pushButton || 'answer' in step || step.shift || step.newRow)))
+      return;
     // A click toggles a check box between "Off" and the value its widget has when on.
     const on = view.widgets[0]?.on ?? 'Yes';
     const value = 'edit' in step ? step.text : view.value === 'Off' || view.value === '' ? on : 'Off';

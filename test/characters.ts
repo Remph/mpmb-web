@@ -44,11 +44,16 @@ export function openSheet(sheet: SheetSnapshot = blankSheet(), host: Host = new 
  */
 export function updatedSheet(name: ReferenceCharacter): { old: Engine; fresh: Engine } {
   const old = openSheet(referenceSheet(name));
+  return { old, fresh: movedToBlank(old) };
+}
+
+/** The character of an open sheet, moved onto the current blank sheet the same way. */
+export function movedToBlank(old: Engine): Engine {
   const host = new ImportHost(new ScriptedHost());
   const fresh = openSheet(blankSheet(), host);
   const serve = serveDocument(old.tools.realm.global, old.tools.copy);
   const link = (request: SourceRequest): SourceReply =>
     JSON.parse(JSON.stringify(serve(JSON.parse(JSON.stringify(request)) as SourceRequest))) as SourceReply;
   importSheet(fresh, sourceDocument(fresh.tools, link), host);
-  return { old, fresh };
+  return fresh;
 }
