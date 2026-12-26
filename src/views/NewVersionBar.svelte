@@ -17,6 +17,11 @@
   let { wait, t }: Props = $props();
   const shown = $derived(!wait && newVersion.ready && (!newVersion.hidden || safeReload.state !== 'idle'));
 
+  // Boxes and buttons take nothing any more once the page is going.
+  $effect(() => {
+    document.body.inert = safeReload.state === 'going';
+  });
+
   function hide(): void {
     newVersion.hidden = true;
     safeReload.giveUp();
@@ -29,8 +34,12 @@
     <EdgeStrip hideLabel={t.newVersionHide} onhide={hide}>
       <p>
         <b>{safeReload.state === 'unsaved' ? t.newVersionUnsaved : t.newVersion}</b>
-        <button type="button" disabled={safeReload.state === 'saving'} onclick={() => void safeReload.reload()}>
-          {{ idle: t.reload, saving: t.saving, unsaved: t.newVersionAnyway }[safeReload.state]}
+        <button
+          type="button"
+          disabled={safeReload.state === 'saving' || safeReload.state === 'going'}
+          onclick={() => void safeReload.reload(safeReload.state === 'unsaved')}
+        >
+          {{ idle: t.reload, saving: t.saving, going: t.saving, unsaved: t.newVersionAnyway }[safeReload.state]}
         </button>
       </p>
     </EdgeStrip>

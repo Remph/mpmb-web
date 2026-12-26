@@ -66,15 +66,30 @@ describe('the reload for a new version', () => {
     expect(go).toHaveBeenCalledOnce();
   });
 
-  it('stays when something could not be stored; the second tap tries again and reloads either way', async () => {
+  it('stays when something could not be stored; only "Reload anyway" goes on without it', async () => {
     const go = vi.fn();
     const reload = new SafeReload(go);
     const store = vi.fn(() => Promise.resolve(false));
     reload.asks(store);
     await reload.reload();
     expect([reload.state, go.mock.calls.length]).toEqual(['unsaved', 0]);
+    // From the Sheet menu, whose line doesn't say so: it tries again, but loses nothing.
     await reload.reload();
-    expect([store.mock.calls.length, go.mock.calls.length]).toEqual([2, 1]);
+    expect([store.mock.calls.length, go.mock.calls.length]).toEqual([2, 0]);
+    await reload.reload(true);
+    expect([store.mock.calls.length, go.mock.calls.length]).toEqual([3, 1]);
+  });
+
+  it('is going until the new page is there, or the player stopped it', async () => {
+    vi.useFakeTimers();
+    const go = vi.fn();
+    const reload = new SafeReload(go);
+    await reload.reload();
+    await reload.reload();
+    expect([reload.state, go.mock.calls.length]).toEqual(['going', 1]);
+    vi.advanceTimersByTime(10_000);
+    expect(reload.state).toBe('idle');
+    vi.useRealTimers();
   });
 
   it('given up while it waits, it never reloads', async () => {

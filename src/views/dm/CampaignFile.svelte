@@ -32,6 +32,7 @@
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { syncParty } from '../../dm/sync-party.svelte.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { safeReload } from '../../reload.svelte.ts';
   import { typing } from '../../typed.svelte.ts';
   import { goOnFrom } from './go-on.ts';
   import LoadFileWindow from './LoadFileWindow.svelte';
@@ -131,7 +132,7 @@
     typing.flush();
     const here = { ...encounters.here(), monsters: $state.snapshot(ownMonsters.list), pictures: monsterPictures.all };
     const changes = changesIn(loaded, joinedWith(loaded, here), here);
-    if (isEmpty(changes)) await take(loaded);
+    if (isEmpty(changes)) await safeReload.during(take(loaded));
     else asked = { name: file.name, file: loaded, changes };
   }
 
@@ -140,7 +141,7 @@
     const { file, changes } = asked;
     asked = null;
     const ids = changes.monsters.map(({ id }) => id);
-    await take(keep ? withoutMonsters(file, ids) : file);
+    await safeReload.during(take(keep ? withoutMonsters(file, ids) : file));
   }
 
   /** Adds what a file holds to what is here, and says what that was. */

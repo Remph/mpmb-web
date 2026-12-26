@@ -194,7 +194,7 @@
       ops = null;
     }
     importBad = ops === null;
-    if (ops) void store.importList(ops);
+    if (ops) void safeReload.during(store.importList(ops));
   }
 
   function saveCopy(): void {

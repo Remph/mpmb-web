@@ -7,9 +7,19 @@ import { typing } from './typed.svelte.ts';
 /** Waits until a part of the app has stored all it holds; false when something couldn't be. */
 type Stored = () => Promise<boolean>;
 
+/**
+ * A page still here this long (ms) after the reload began isn't going any more (the browser's Stop): the service worker
+ * answers with the stored page after PAGE_WAIT_MS at the latest (offline/sw.ts).
+ */
+const GOING_MS = 10_000;
+
 export class SafeReload {
-  /** `unsaved`: something couldn't be stored, and a reload would lose it. The player decides. */
-  state: 'idle' | 'saving' | 'unsaved' = $state('idle');
+  /**
+   * `unsaved`: something couldn't be stored, and a reload would lose it. The player decides. `going`: all is stored, and
+   * the page waits for the new one, seconds on a slow line. It takes nothing more then (NewVersionBar), because the
+   * engine wouldn't get done with it.
+   */
+  state: 'idle' | 'saving' | 'unsaved' | 'going' = $state('idle');
   private readonly parts: Stored[] = [];
   private readonly moves = new Set<Promise<unknown>>();
   /** Counts the tries: one the player gave up mustn't reload the page later. */
@@ -32,18 +42,24 @@ export class SafeReload {
     }
   }
 
-  /** Stores everything, then reloads. After `unsaved` it tries once more and reloads either way. */
-  async reload(): Promise<void> {
-    if (this.state === 'saving') return;
+  /** Stores everything, then reloads. `anyway`: also when something can't be stored, which the player has read. */
+  async reload(anyway = false): Promise<void> {
+    if (this.state === 'saving' || this.state === 'going') return;
     // The monster editor keeps nothing by itself: its own question comes first, and its answer leads back here.
-    if (leave.asks(() => void this.reload())) return;
-    const anyway = this.state === 'unsaved';
+    if (leave.asks(() => void this.reload(anyway))) return;
     const mine = ++this.turn;
     this.state = 'saving';
     const stored = await this.store();
     if (mine !== this.turn) return;
-    this.state = stored ? 'idle' : 'unsaved';
-    if (stored || anyway) this.go();
+    if (!stored && !anyway) {
+      this.state = 'unsaved';
+      return;
+    }
+    this.state = 'going';
+    this.go();
+    setTimeout(() => {
+      if (mine === this.turn) this.state = 'idle';
+    }, GOING_MS);
   }
 
   /** The player goes on without the reload. */

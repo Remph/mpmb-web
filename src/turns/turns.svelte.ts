@@ -2,6 +2,7 @@
 // fight can start at any moment); the game master's device sends whose turn it is after each turn, one request at a
 // time and only the newest, so quick taps on Next can't land in the wrong order.
 import { NewsFeed } from '../news/feed.ts';
+import { safeReload } from '../reload.svelte.ts';
 import { SyncOffline, type SyncApi } from '../sync/api.ts';
 import type { TurnNews, TurnSend } from './protocol.ts';
 
@@ -101,7 +102,12 @@ export class TurnStore {
     return this.flush();
   }
 
-  private async flush(): Promise<void> {
+  /** A reload waits for it: nothing sends a fight's end again after one. */
+  private flush(): Promise<void> {
+    return safeReload.during(this.sendAll());
+  }
+
+  private async sendAll(): Promise<void> {
     if (this.sending) return;
     this.sending = true;
     try {

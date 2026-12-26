@@ -79,6 +79,47 @@ test('the reload keeps what was just typed, and until then the old page opens it
   expect(errors).toEqual([]);
 });
 
+test('while the new page is on its way, the old one takes nothing more that it could not store', async ({
+  page,
+  releases,
+}) => {
+  await openRestored(page, { name: 'Paladin', data: currentCharacter('paladin8-warlock2') });
+  await page.waitForFunction(SERVED_BY_WORKER, null, { timeout: STARTUP });
+  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await release(page, releases);
+  await expect(strip(page)).toBeVisible({ timeout: STARTUP });
+  const old = await page.evaluate(SCRIPT);
+  releases.slow = new Promise((resolve) => setTimeout(resolve, 2_500));
+  // By script, from inside the page: Playwright itself waits for the navigation before it does anything more.
+  await page.evaluate(`{
+    document.querySelector('.edge-strip button').click();
+    setTimeout(() => {
+      const box = document.querySelector('.coin.gp input');
+      box.focus();
+      const { x, y } = box.getBoundingClientRect();
+      const taken = [document.activeElement === box, document.elementFromPoint(x + 5, y + 5) === box];
+      localStorage.setItem('taken', JSON.stringify(taken));
+    }, 1500);
+  }`);
+  await page.waitForFunction(`${SCRIPT} !== '${String(old)}'`, null, { timeout: STARTUP });
+  expect(await page.evaluate(`localStorage.getItem('taken')`)).toBe('[false,false]');
+  await expect(page.locator('.top .status:not(.busy)')).toBeVisible({ timeout: STARTUP });
+  await expect(page.locator('body')).not.toHaveAttribute('inert');
+});
+
+test('the browser’s Back to an old page still brings the strip', async ({ page, releases }) => {
+  await page.goto('./');
+  await page.waitForFunction(SERVED_BY_WORKER, null, { timeout: STARTUP });
+  const old = await page.evaluate(SCRIPT);
+  await release(page, releases);
+  await expect(strip(page)).toBeVisible({ timeout: STARTUP });
+  await page.goto('about:blank');
+  await page.goBack();
+  // The browser's own copy of the page, in charge of the new version's worker from the start.
+  await page.waitForFunction(`${SCRIPT} === '${String(old)}'`, null, { timeout: STARTUP });
+  await expect(strip(page)).toBeVisible();
+});
+
 test('hidden, the strip stays away until the next version, and the Sheet menu keeps the reload', async ({
   page,
   releases,

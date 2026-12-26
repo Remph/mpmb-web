@@ -30,13 +30,17 @@ const IDS = /([`"'])([\da-f]{64}|[\da-f]{12})\1/g;
 
 export class Releases {
   private version = 0;
+  /** What the page itself waits for before it is answered, as on a slow line. */
+  slow: Promise<void> = Promise.resolve();
   private readonly hashes = fs.readdirSync(path.join(DIST, 'assets')).flatMap((name) => HASH.exec(name)?.[1] ?? []);
   private readonly names = new RegExp(this.hashes.map((hash) => hash.replaceAll('-', '\\-')).join('|'), 'g');
   private readonly server: http.Server;
 
   private constructor(headers: Record<string, string>) {
-    this.server = http.createServer((request, response) => {
-      const file = this.file(new URL(request.url ?? '/', 'http://localhost').pathname.slice(1) || 'index.html');
+    const answer = async (request: http.IncomingMessage, response: http.ServerResponse): Promise<void> => {
+      const name = new URL(request.url ?? '/', 'http://localhost').pathname.slice(1);
+      if (!name) await this.slow;
+      const file = this.file(name || 'index.html');
       const type = TYPES[path.extname(request.url ?? '')] ?? 'text/html';
       response.writeHead(file ? 200 : NOT_FOUND, {
         ...headers,
@@ -44,7 +48,8 @@ export class Releases {
         'Cache-Control': 'no-cache',
       });
       response.end(file);
-    });
+    };
+    this.server = http.createServer((request, response) => void answer(request, response));
   }
 
   /** Starts with the version that was built, on a port of its own, with the headers of the tests' usual server. */

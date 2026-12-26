@@ -2,7 +2,7 @@
 // for a new service worker when a page loads, and a tab, or the app on an iPad's home screen, can stay open for weeks: so
 // the page asks too. The new worker stores its whole build and then takes the page over, which is the sign: from then on a
 // reload shows the new version, also without network.
-import { RUNS } from './cache-plan.ts';
+import { RUNS, type Build } from './cache-plan.ts';
 
 /** How often an open page asks for a new version. It also asks each time it comes back into view. */
 const LOOK_MS = 1_800_000;
@@ -20,25 +20,26 @@ export class NewVersion {
 
   /** `script`: the address of the build's own script on this page. It has another name in every build. */
   follow(workers: Workers, script: string): void {
-    // Only for the worker to tidy up (sw.ts). Its answer says nothing yet: a page fresh from the server is newer than the
-    // worker that is still in charge.
-    void this.runs(workers, script);
+    // The worker also tidies up then (sw.ts). A build it doesn't know says nothing yet: a page fresh from the server is
+    // newer than the worker that is still in charge. An older one is the browser's own copy of the page (Back), whose
+    // worker changed while the player was elsewhere.
+    void this.build(workers, script).then((build) => {
+      if (build === 'older') this.ready = true;
+    });
     workers.addEventListener('controllerchange', () => void this.changed(workers, script));
   }
 
   private async changed(workers: Workers, script: string): Promise<void> {
-    const current = await this.runs(workers, script);
-    this.ready = !current;
+    this.ready = (await this.build(workers, script)) !== 'stored';
     this.hidden = false;
   }
 
-  /** Whether the open page is the build that the worker in charge has stored. A worker that doesn't know the question
-      never answers. */
-  private runs(workers: Workers, script: string): Promise<boolean> {
+  /** What the worker in charge says of the open page's build. A worker that doesn't know the question never answers. */
+  private build(workers: Workers, script: string): Promise<Build> {
     return new Promise((resolve) => {
       if (!workers.controller) return;
       const { port1, port2 } = new MessageChannel();
-      port1.onmessage = (event: MessageEvent<boolean>) => {
+      port1.onmessage = (event: MessageEvent<Build>) => {
         port1.close();
         resolve(event.data);
       };

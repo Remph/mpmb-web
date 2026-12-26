@@ -459,8 +459,13 @@ class EncountersState {
 
   /** Waits until every change so far is in the database, those that couldn't be written before too; false when one isn't. */
   async stored(): Promise<boolean> {
-    await this.written;
-    await this.catchUp();
+    let written: Promise<unknown>;
+    do {
+      written = this.written;
+      await written;
+      await this.catchUp();
+      // A turn can pass meanwhile.
+    } while (written !== this.written);
     return this.unsaved.length === 0;
   }
 

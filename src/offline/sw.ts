@@ -18,7 +18,7 @@
 //
 // Built on its own, as a classic script without imports (tools/offline-plugin.ts), and type-checked with
 // the worker's types (tsconfig.sw.json), not the page's.
-import { PAGE_WAIT_MS, RUNS, cacheName, hex, isOldCache } from './cache-plan.ts';
+import { PAGE_WAIT_MS, RUNS, cacheName, hex, isOldCache, type Build } from './cache-plan.ts';
 
 declare const self: ServiceWorkerGlobalScope;
 /** The build's files, relative to this script (filled in by the build). */
@@ -74,19 +74,36 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   const asked = event.data as { type?: unknown; script?: unknown } | null;
   if (asked?.type !== RUNS || typeof asked.script !== 'string') return;
-  const current = KNOWN.has(asked.script);
-  event.ports[0]?.postMessage(current);
-  if (current) event.waitUntil(tidy());
+  event.waitUntil(answer(asked.script, event.ports[0]));
 });
+
+async function answer(script: string, port: MessagePort | undefined): Promise<void> {
+  const build = await buildOf(script);
+  port?.postMessage(build);
+  if (build === 'stored') await tidy();
+}
+
+async function buildOf(script: string): Promise<Build> {
+  if (KNOWN.has(script)) return 'stored';
+  const kept = await caches.match(script, MATCH);
+  // Not while a newer build is being stored: the script can be that one's.
+  return kept && !newerComing() ? 'older' : 'unknown';
+}
+
+/** A newer build's worker is storing its files, or has just stored them. */
+const newerComing = (): boolean => Boolean(self.registration.installing ?? self.registration.waiting);
 
 /** Removes the caches of older builds once no other page is open that may still need them. */
 async function tidy(): Promise<void> {
-  // A newer build's worker is storing its files: its cache isn't an old one.
-  if (self.registration.installing || self.registration.waiting) return;
-  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  // Not the hidden frame that a page starts its engine from.
-  if (pages.filter((page) => page.frameType === 'top-level').length > 1) return;
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  // Not the hidden frame that a page starts its engine from, nor other pages of the same site (remph.de's own).
+  const pages = windows.filter(
+    (page) => page.frameType === 'top-level' && page.url.startsWith(self.registration.scope),
+  );
+  if (pages.length > 1) return;
   const names = await caches.keys();
+  // Asked after the names: a newer build's cache among them isn't an old one.
+  if (newerComing()) return;
   await Promise.all(names.filter((name) => isOldCache(name, CACHE)).map((name) => caches.delete(name)));
 }
 
