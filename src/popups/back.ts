@@ -12,6 +12,16 @@ export function backTo(to: string, go: () => void, t: Texts): Back {
   return { label: fill(t.backTo, { place: to }), go };
 }
 
+/** The arrow on one of MPMB's windows, whose script waits for an answer: it cancels the window and leads back. */
+export function cancelAndBack(back: Back | undefined, cancel: () => void): Back | undefined {
+  if (!back) return undefined;
+  const go = (): void => {
+    back.go();
+    cancel();
+  };
+  return { label: back.label, go };
+}
+
 /** What a menu keeps for the way back: which of its entries the player comes from. */
 export interface Return {
   /** The way back is taken, from the window this entry opened. */

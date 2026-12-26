@@ -7,6 +7,8 @@
 // sends the dialog again with its new state (`first` false), or says that it closed.
 import type { AlertReply, AlertRequest, DialogReply, DialogView, MenuItem } from '../engine/host.ts';
 import type { PopUps } from '../worker/client.ts';
+import { escapeAnswer } from './alert-buttons.ts';
+import type { Back } from './back.ts';
 import { linkKind } from './links.ts';
 
 /** A question of the app itself (not MPMB's): a text and a few buttons. */
@@ -22,23 +24,39 @@ export interface Choice<T extends string> {
   cancel: T;
 }
 
+/** On MPMB's windows opened from the Sheet menu: the arrow back there, pressed just before their cancel answer. */
+interface WayBack {
+  back?: Back;
+}
+
+/** The way back while the page's action runs that offers one. */
+interface Way {
+  back: Back;
+  /** The arrow was pressed; the window's cancel answer is on its way (a busy dialog sends it later). */
+  pressed: boolean;
+  /** The cancel answer went out: the action ends in the menu, unless MPMB opens another window. */
+  taken: boolean;
+  /** The player said OK or Yes to something, which "back" couldn't undo. */
+  agreed: boolean;
+}
+
 export type Entry =
-  | { id: number; kind: 'alert'; request: AlertRequest; resolve: (reply: AlertReply) => void }
-  | {
+  | ({ id: number; kind: 'alert'; request: AlertRequest; resolve: (reply: AlertReply) => void } & WayBack)
+  | ({
       id: number;
       kind: 'menu';
       items: MenuItem[];
       /** What the menu is about ("Longsword", "Spell sheet"); null shows a plain "Choose". */
       title: string | null;
       resolve: (picked: string | null) => void;
-    }
-  | {
+    } & WayBack)
+  | ({
       id: number;
       kind: 'dialog';
       view: DialogView;
       /** Null while the worker works on the last reply; the next view brings a new one. */
       resolve: ((reply: DialogReply) => void) | null;
-    }
+    } & WayBack)
   | { id: number; kind: 'choice'; choice: Choice<string>; resolve: (value: string) => void }
   | { id: number; kind: 'file'; resolve: (text: string | null) => void };
 
@@ -78,6 +96,48 @@ export class PopUpStack implements PopUps {
     }
   }
 
+  private way: Way | null = null;
+
+  /**
+   * Runs an action of a menu that made room for MPMB's windows: they get the arrow back to it. True when the player
+   * took it. The caller opens the menu again itself, once MPMB's scripts are done.
+   *
+   * The arrow is the window's cancel answer, so it is only there while that leaves the sheet alone: not on what MPMB
+   * asks after an OK, nor on a window over another one of MPMB's, where cancelling leads to the one below. A message
+   * that only has an OK keeps it: it asks nothing, so there is nothing to undo.
+   */
+  async withWayBack(back: Back | undefined, run: () => Promise<unknown>): Promise<boolean> {
+    const way: Way | null = back ? { back, pressed: false, taken: false, agreed: false } : null;
+    const outer = this.way;
+    this.way = way;
+    try {
+      await run();
+    } finally {
+      this.way = outer;
+    }
+    return way?.taken ?? false;
+  }
+
+  /** The arrow for a window that opens now, if it gets one. */
+  private wayBack(): WayBack {
+    const way = this.way;
+    if (!way) return {};
+    // The scripts went on after the arrow: Class Selection comes back after its list of sources. The arrow led there
+    // then, not to the menu, and this window's own answer decides anew.
+    way.taken = false;
+    if (way.agreed || this.entries.some((e) => e.kind !== 'choice')) return {};
+    return { back: { label: way.back.label, go: () => (way.pressed = true) } };
+  }
+
+  /** An answer goes to MPMB. Cancelling and picking from a menu change nothing yet; anything else may. */
+  private answered(kind: 'cancel' | 'pick' | 'agree'): void {
+    const way = this.way;
+    if (!way) return;
+    if (kind === 'cancel') way.taken ||= way.pressed;
+    if (kind === 'agree') way.agreed = true;
+    way.pressed = false;
+  }
+
   /** Set by the page; without it, links that leave MPMB's sites don't open. */
   linkQuestion: (() => LinkQuestion) | null = null;
 
@@ -106,18 +166,22 @@ export class PopUpStack implements PopUps {
   }
 
   alert(request: AlertRequest): Promise<AlertReply> {
-    return new Promise((resolve) => this.push({ kind: 'alert', request, resolve }));
+    return new Promise((resolve) => this.push({ kind: 'alert', request, resolve, ...this.wayBack() }));
   }
 
   menu(items: MenuItem[]): Promise<string | null> {
-    return new Promise((resolve) => this.push({ kind: 'menu', items, title: this.menuTitle, resolve }));
+    return new Promise((resolve) =>
+      this.push({ kind: 'menu', items, title: this.menuTitle, resolve, ...this.wayBack() }),
+    );
   }
 
   dialog(view: DialogView, first: boolean): Promise<DialogReply> {
     return new Promise((resolve) => {
       const top = this.topDialog();
-      if (first || !top) this.push({ kind: 'dialog', view, resolve });
+      if (first || !top) this.push({ kind: 'dialog', view, resolve, ...this.wayBack() });
       else this.replace(top.id, { ...top, view, resolve });
+      // Still open after an OK (MPMB didn't take what was typed) or a question over it: nothing is agreed to yet.
+      if (!first && this.way && top?.back) this.way.agreed = false;
     });
   }
 
@@ -141,7 +205,7 @@ export class PopUpStack implements PopUps {
 
   /** Without shared memory, alerts can only be shown; the scripts went on with "OK". */
   notice(request: AlertRequest): void {
-    void this.alert(request);
+    this.push({ kind: 'alert', request, resolve: () => undefined });
   }
 
   /** Asks the player one of the app's own questions. */
@@ -151,11 +215,17 @@ export class PopUpStack implements PopUps {
 
   /** Called by the pop-up components with the player's answer. */
   answerAlert(id: number, reply: AlertReply): void {
-    this.settle(id, 'alert', (e) => e.resolve(reply));
+    this.settle(id, 'alert', (e) => {
+      this.answered(reply.answer === escapeAnswer(e.request.buttons) ? 'cancel' : 'agree');
+      e.resolve(reply);
+    });
   }
 
   answerMenu(id: number, picked: string | null): void {
-    this.settle(id, 'menu', (e) => e.resolve(picked));
+    this.settle(id, 'menu', (e) => {
+      this.answered(picked === null ? 'cancel' : 'pick');
+      e.resolve(picked);
+    });
   }
 
   answerChoice(id: number, value: string): void {
@@ -173,6 +243,7 @@ export class PopUpStack implements PopUps {
   answerDialog(id: number, reply: DialogReply): void {
     const entry = this.entries.filter((e) => e.id === id)[0];
     if (entry?.kind !== 'dialog' || !entry.resolve) return;
+    if (reply.type === 'close') this.answered(reply.result === 'cancel' ? 'cancel' : 'agree');
     entry.resolve(reply);
     this.replace(id, { ...entry, resolve: null });
   }

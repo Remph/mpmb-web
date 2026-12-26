@@ -1,28 +1,35 @@
 <!--
   MPMB's pop-up menus (app.popUpMenuEx). Acrobat shows them as a context menu with fly-out submenus;
-  on touch screens that needs hovering, so here a submenu opens in place with a Back button.
+  on touch screens that needs hovering, so here a submenu opens in place, with a way back to the menu above it.
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { MenuItem } from '../engine/host.ts';
   import type { Texts } from '../i18n.ts';
+  import { backTo, cancelAndBack, type Back } from './back.ts';
   import Modal from './Modal.svelte';
 
   interface Props {
     items: MenuItem[];
     /** What the menu is about; MPMB's menus have no title of their own. */
     title?: string | null;
+    /** The arrow to the menu this one was opened from. A submenu's then leads one step up, instead of its Back button. */
+    back?: Back;
     t: Texts;
     answer: (picked: string | null) => void;
   }
 
-  let { items, title = null, t, answer }: Props = $props();
-  /** The submenus opened so far. */
-  let path: MenuItem[] = $state([]);
+  let { items, title = null, back, t, answer }: Props = $props();
+  /** The submenus opened so far. Raw: the way up looks for the very item in the menu above. */
+  let path: MenuItem[] = $state.raw([]);
 
   const shown = $derived.by(() => {
     const at = path[path.length - 1];
     return at ? [at.oSubMenu ?? []].flat() : items;
   });
+  const titleAt = (depth: number): string => (depth ? (path[depth - 1]?.cName ?? '') : title || t.menuTitle);
+  const cancel = () => answer(null);
+  let list: HTMLUListElement | undefined = $state();
 
   /** Acrobat's separator line is an item named "-". */
   const isSeparator = (item: MenuItem) => item.cName === '-';
@@ -31,20 +38,35 @@
     if (item.oSubMenu) path = [...path, item];
     else answer(item.cReturn ?? item.cName);
   }
+
+  /** Back in the menu above, the submenu's entry has the focus and is on screen. */
+  async function up() {
+    const from = path.at(-1);
+    path = path.slice(0, -1);
+    await tick();
+    const at = from ? shown.indexOf(from) : -1;
+    list?.children[at]?.querySelector('button')?.focus();
+  }
+
+  const arrow = $derived.by(() => {
+    if (!back || !path.length) return cancelAndBack(back, cancel);
+    return backTo(titleAt(path.length - 1), () => void up(), t);
+  });
 </script>
 
-<!-- No Cancel button: the X in the corner answers "nothing picked", as Escape does. A submenu has Back. -->
-{#snippet back()}
-  <button type="button" onclick={() => (path = path.slice(0, -1))}>{t.back}</button>
+<!-- No Cancel button: the X in the corner answers "nothing picked", as Escape does. -->
+{#snippet oneUp()}
+  <button type="button" onclick={up}>{t.back}</button>
 {/snippet}
 
 <Modal
-  title={path.length ? (path[path.length - 1]?.cName ?? '') : title || t.menuTitle}
-  onescape={() => answer(null)}
+  title={titleAt(path.length)}
+  onescape={cancel}
   closeLabel={t.close}
-  actions={path.length ? back : undefined}
+  back={arrow}
+  actions={path.length && !back ? oneUp : undefined}
 >
-  <ul role="menu">
+  <ul role="menu" bind:this={list}>
     {#each shown as item, i (i)}
       {#if isSeparator(item)}
         <li role="separator"></li>

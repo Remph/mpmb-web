@@ -6,6 +6,7 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ui } from './texts/both.ts';
+import { ALERT_ANSWER, ALERT_BUTTONS } from './engine/host.ts';
 import { SHEET_ID } from './engine/sheet-id.ts';
 import { DEFAULT_ULT } from './homebrew/ult-charges/ult.ts';
 import type { Session } from './session.svelte.ts';
@@ -1127,6 +1128,28 @@ describe('restore points', () => {
     await session.runMenu(['Reset']);
     expect((await session.points()).map((p) => p.reason)).toEqual(['opened']);
     expect(session.current?.status).toBe('saved');
+  });
+
+  test("the arrow on one of MPMB's windows opens the menu again, on a sheet that takes changes", async () => {
+    const session = await startSession({ reset: 'no' });
+    await openNew(session);
+    const seen: (string | undefined)[] = [];
+    const back = { label: 'Back to Sheet menu', go: () => void seen.push(session.current?.status) };
+    await session.runMenu(['Reset'], undefined, back);
+    expect(seen).toEqual([]);
+
+    vi.spyOn(session.client, 'bookmark').mockImplementation(async () => {
+      const asked = session.popUps.alert({ title: '', message: 'Sure?', icon: 2, buttons: ALERT_BUTTONS.yesNo });
+      const open = session.popUps.entries.at(-1);
+      if (open?.kind !== 'alert') throw new Error('nothing asked');
+      open.back?.go();
+      session.popUps.answerAlert(open.id, { answer: ALERT_ANSWER.no });
+      await asked;
+      return { result: null, summary: { errors: 0, missing: {} } };
+    });
+    await session.runMenu(['Reset'], undefined, back);
+    expect(seen).toEqual(['saved']);
+    expect((await session.points()).map((p) => p.reason)).toEqual(['opened']);
   });
 
   test('rolling back asks, opens the sheet of the point, and keeps the sheet before it as a point', async () => {

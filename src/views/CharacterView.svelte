@@ -79,8 +79,8 @@
   type Tab = 'combat' | 'spells' | 'checks' | 'inventory' | 'features' | 'profile' | 'notes';
   let tab = $state<Tab>('combat');
   let menuOpen = $state(false);
-  /** The Sheet menu's entry whose window is shown here, or was until the way back; null when opened with the ☰. */
-  let menuEntry = $state<'print' | 'pdf' | 'companion' | null>(null);
+  /** The Sheet menu's entry whose window is shown, or was until the way back; null when opened with the ☰. */
+  let menuEntry = $state<string | null>(null);
 
   function openMenu() {
     menuEntry = null;
@@ -796,6 +796,10 @@
       onclose={() => (menuOpen = false)}
       {toggleLanguage}
       from={menuEntry}
+      onreturn={(from) => {
+        menuEntry = from;
+        menuOpen = true;
+      }}
       onprint={() => {
         menuOpen = false;
         menuEntry = 'print';

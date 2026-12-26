@@ -38,8 +38,9 @@
    * dropped.
    *
    * A double click on the arrow back has its second press in the menu that is there by then, on whatever entry lies
-   * under the arrow: from the sheet's colour it opened Level up. That click is dropped too, unless it
-   * meets another arrow, where two quick taps mean two steps back.
+   * under the arrow: from the sheet's colour it opened Level up. After one of MPMB's windows it can also meet the page
+   * behind, before the menu is there. That click is dropped too, unless it meets another arrow, where two quick taps
+   * mean two steps back.
    *
    * Listens once for the whole page, ahead of everything else (capture on window).
    */
@@ -62,9 +63,9 @@
         const was = pressedIn;
         pressedIn = null;
         // A key's click (detail 0) has no press to go with it.
-        if (!was || event.detail === 0) return;
-        const closedSince = !was.open || !was.isConnected;
-        const inside = event.target instanceof Node && was.contains(event.target);
+        if (event.detail === 0) return;
+        const closedSince = was !== null && (!was.open || !was.isConnected);
+        const inside = event.target instanceof Node && was?.contains(event.target);
         if (!secondOnArrow && (!closedSince || inside)) return;
         event.preventDefault();
         event.stopPropagation();
