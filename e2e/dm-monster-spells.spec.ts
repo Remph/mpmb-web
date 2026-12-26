@@ -58,6 +58,41 @@ test('the monster list shows them too, and words that only sound like a spell st
   await expect(block.getByRole('button', { name: 'Light', exact: true })).toHaveCount(1);
 });
 
+test("a pasted monster's spells keep the space after their names and lose the marks round them", async ({ page }) => {
+  await page.goto('./#/dm/new');
+  await page
+    .getByLabel('Stat block')
+    .fill(
+      [
+        'Reeve of Crows',
+        'HP 40 (9d8)',
+        '',
+        'Actions',
+        'Spellcasting. The reeve casts one of these spells (spell save DC 17):',
+        '- **At Will:** *Light, Mage Hand*',
+        '- **2/Day Each:** Animate Dead (level 5 version), Fly',
+      ].join('\n'),
+    );
+  await press(page, 'Save monster');
+  await expect(page).toHaveURL(/#\/dm\/monsters\/own/);
+  await encounter(page, 'The mill', 'Reeve of Crows');
+  await party(page, 'Ana');
+  await begin(page, { Ana: 5, 'Reeve of Crows': 15 });
+
+  const block = page.locator('.main .block');
+  const animate = block.getByRole('button', { name: 'Animate Dead', exact: true });
+  await expect(animate).toBeVisible({ timeout: READING });
+  await expect(block).toContainText('At Will: Light, Mage Hand');
+  await expect(block).not.toContainText('*');
+  // As it is drawn: the space is in the text also when the layout swallows it.
+  expect(await block.locator('.spell').first().innerText()).toContain('Animate Dead (level 5 version)');
+  await animate.click();
+  await expect(page.getByRole('dialog')).toContainText('Level 3 · Necromancy · cast here at level 5');
+  await press(page.getByRole('dialog'), 'Close');
+  await block.getByRole('button', { name: 'Light', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Cantrip · Evocation');
+});
+
 test("a switch rolls every monster's hit points before round 1, and those of one who joins later", async ({ page }) => {
   await page.goto('./#/dm/encounters');
   await encounter(page, 'The mill', 'Goblin Warrior');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ui } from '../texts/both.ts';
-import { lifestyleText, recoveryText, spellLevelName } from './labels.ts';
+import { lifestyleText, recoveryText, schoolName, spellLevelName } from './labels.ts';
 
 describe('labels', () => {
   it("names MPMB's usual recovery texts in the page's language and keeps any other", () => {
@@ -14,6 +14,12 @@ describe('labels', () => {
     expect(spellLevelName(0, ui.en)).toBe('Cantrips');
     expect(spellLevelName(3, ui.en)).toBe('Level 3');
     expect(spellLevelName(3, ui.de)).toBe('3. Grad');
+  });
+
+  it("names the schools of magic in the page's language and keeps an add-on script's own", () => {
+    expect(schoolName('Evocation', ui.de)).toBe('Hervorrufung');
+    expect(schoolName('Evocation', ui.en)).toBe('Evocation');
+    expect(schoolName('Psionics', ui.de)).toBe('Psionics');
   });
 });
 

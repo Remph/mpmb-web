@@ -38,7 +38,7 @@
   import { localMeasures } from '../../decimals.ts';
   import { counted, fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
-  import { spellLevelName } from '../../play/labels.ts';
+  import { schoolName, spellLevelName } from '../../play/labels.ts';
   import { ABILITIES } from '../../play/read.ts';
   import { readSpells } from '../../play/spells.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -155,26 +155,12 @@
     const key = words[text];
     return key ? String(t[key]) : text;
   };
-  const SCHOOLS = [
-    'Abjuration',
-    'Conjuration',
-    'Divination',
-    'Enchantment',
-    'Evocation',
-    'Illusion',
-    'Necromancy',
-    'Transmutation',
-  ] as const;
-  const school = (spell: SpellInfo): string => {
-    const known = SCHOOLS.find((s) => s === spell.school);
-    return known ? t[`school_${known}`] : spell.school;
-  };
   // MPMB writes "S:9-m rad" for an area around the caster, as on the Spells tab.
   const range = (spell: SpellInfo): string =>
     localMeasures(word(spell.range, WORDS), t.locale).replace(/^S:\s*/, `${t.spellSelf}, `);
   /** The line under a spell's name: school, casting time, range. */
   const line = (spell: SpellInfo): string =>
-    [school(spell), word(spell.time, TIMES), range(spell)].filter(Boolean).join(' · ');
+    [schoolName(spell.school, t), word(spell.time, TIMES), range(spell)].filter(Boolean).join(' · ');
 
   /** What a source's button says it holds. */
   function partsLine(s: SpellSource): string {
@@ -895,7 +881,7 @@
 
 {#if reading}
   <Modal title={reading.name} onescape={() => (reading = null)} closeLabel={t.close}>
-    <p class="muted">{[levelName(reading.level), school(reading)].join(' · ')}</p>
+    <p class="muted">{[levelName(reading.level), schoolName(reading.school, t)].join(' · ')}</p>
     <dl>
       <dt>{t.castingTime}</dt>
       <dd>{word(reading.time, TIMES)}</dd>

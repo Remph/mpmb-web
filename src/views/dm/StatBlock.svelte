@@ -10,7 +10,7 @@
   import { dmItems } from '../../dm/items.svelte.ts';
   import { castingOf, castsSpells, hasSpells, type Casting, type SpellPiece } from '../../dm/spells.ts';
   import Modal from '../../popups/Modal.svelte';
-  import { spellLevelName } from '../../play/labels.ts';
+  import { schoolName, spellLevelName } from '../../play/labels.ts';
   import SpellText from './SpellText.svelte';
   import type { ListedSpell } from '../../engine/spell-text.ts';
   import { ABILITIES, DEFENCES, abilityMod, initiativeOf, saveOf, signed } from '../../dm/monster.ts';
@@ -76,8 +76,8 @@
   }
   const kindOf = ({ spell, level }: { spell: ListedSpell; level?: number }) =>
     [
-      spellLevelName(spell.level, t!),
-      spell.school,
+      spell.level === 0 ? t!.ownSpellCantrip : spellLevelName(spell.level, t!),
+      schoolName(spell.school, t!),
       level && level !== spell.level ? fill(d.spellCastAt, { level }) : '',
     ]
       .filter(Boolean)
@@ -114,8 +114,9 @@
       {#if list.shared}{@render dots(list.shared)}{/if}
       {#each list.spells as spell, s (s)}
         <span class="spell">
-          <!-- With dots of its own a spell needs no comma after it; in a line that shares them it does. -->
-          {@render run(entry, shown(spell.text))}{#if spell.uses}{@render dots(
+          <!-- With dots of its own a spell needs no comma after it; in a line that shares them it does. In a span of
+               its own: beside a name's button the flex box would swallow the space before "(level 5 version)". -->
+          <span>{@render run(entry, shown(spell.text))}</span>{#if spell.uses}{@render dots(
               spell.uses,
             )}{:else if s < list.spells.length - 1},{/if}
         </span>

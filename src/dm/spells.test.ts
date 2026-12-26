@@ -2,7 +2,16 @@
 import { describe, expect, it, test } from 'vitest';
 import type { ListedSpell } from '../engine/spell-text.ts';
 import type { Entry, Group } from './monster.ts';
-import { castingOf, castsSpells, hasSpells, isSpellAttack, readSpells, spellBlocks, spellFinder } from './spells.ts';
+import {
+  castingOf,
+  castsSpells,
+  hasSpells,
+  isSpellAttack,
+  readSpells,
+  spellBlocks,
+  spellFinder,
+  type SpellPiece,
+} from './spells.ts';
 
 const spell = (name: string, more: Partial<ListedSpell> = {}): ListedSpell => ({
   name,
@@ -59,6 +68,20 @@ describe('the spells in a text', () => {
     const pieces = spellsIn(text);
     expect(pieces.filter((piece) => piece.spell).map(({ level }) => level)).toEqual([5, 5, undefined]);
     expect(pieces.map((piece) => piece.text).join('')).toBe(text);
+  });
+
+  test.each([
+    ['Cantrips (at will): *light, fly*', 'Cantrips (at will): [Light], [Fly]'],
+    ['It casts **Fear** or *shield*, *slowly*.', 'It casts [Fear] or [Shield], *slowly*.'],
+    ['**At Will:** *Light*, fly*', '**At Will:** [Light], [Fly]*'],
+    ['***Shield.*** It casts *Fear* (5th-level version).', '[Shield]. It casts [Fear 5] (5th-level version).'],
+  ])('leave no half of the marks round them: %s', (text, shown) => {
+    const name = ({ spell: one, level }: SpellPiece) => (level ? `${one?.name} ${level}` : one?.name);
+    expect(
+      spellsIn(text)
+        .map((piece) => (piece.spell ? `[${name(piece)}]` : piece.text))
+        .join(''),
+    ).toBe(shown);
   });
 
   it('come from the add-on script when both know one', () => {

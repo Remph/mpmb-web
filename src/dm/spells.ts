@@ -73,10 +73,30 @@ const CAPITAL_AFTER = /^\s+\p{Lu}/u;
 
 /**
  * The level a spell is cast at, right after its name. One of the groups is the number.
- * Matches " (level 5 version)", " (5th-level version)" and " (Grad 5)"; doesn't match " (self only)".
- * Try it: https://regex101.com/?regex=%5E%5Cs*%5C((%3F%3A(%3F%3Alevel%7Cgrad)%5Cs*(%5B1-9%5D)%7C(%5B1-9%5D)(%3F%3Ast%7Cnd%7Crd%7Cth%7C%5C.)%5B%5Cs-%5D*(%3F%3Alevel%7Cgrad))&flags=i&testString=%20(level%205%20version)
+ * Matches " (level 5 version)", "* (5th-level version)" and " (Grad 5)"; doesn't match " (self only)".
+ * Try it: https://regex101.com/?regex=%5E%5B%5Cs*%5D*%5C((%3F%3A(%3F%3Alevel%7Cgrad)%5Cs*(%5B1-9%5D)%7C(%5B1-9%5D)(%3F%3Ast%7Cnd%7Crd%7Cth%7C%5C.)%5B%5Cs-%5D*(%3F%3Alevel%7Cgrad))&flags=i&testString=%20(level%205%20version)
  */
-const LEVEL = /^\s*\((?:(?:level|grad)\s*([1-9])|([1-9])(?:st|nd|rd|th|\.)[\s-]*(?:level|grad))/i;
+const LEVEL = /^[\s*]*\((?:(?:level|grad)\s*([1-9])|([1-9])(?:st|nd|rd|th|\.)[\s-]*(?:level|grad))/i;
+
+/**
+ * Words in marks of bold or italics. Groups: the marks, the words.
+ * Matches "*light, mage hand*" and "**Fear**"; doesn't match "fly*".
+ * Try it: https://regex101.com/?regex=(%5C*%7B1%2C3%7D)(%5B%5E*%5Cn%5D%2B)%5C1&flags=g&testString=**Fear**%20or%20*light%2C%20mage%20hand*
+ */
+const EMPHASIS = /(\*{1,3})([^*\n]+)\1/g;
+
+/**
+ * Where the marks round a spell's name stand in a text. The name is cut out as a button, and each half of the pair
+ * would be left beside it as a plain "*".
+ */
+const marksRound = (text: string, spells: readonly number[]): Set<number> =>
+  new Set(
+    [...text.matchAll(EMPHASIS)].flatMap(({ index, 0: whole, 1: marks = '' }) => {
+      const end = index + whole.length;
+      if (!spells.some((at) => at > index && at < end)) return [];
+      return Array.from(marks).flatMap((_, i) => [index + i, end - 1 - i]);
+    }),
+  );
 
 /** Whether a match is the spell and not a part of other words. `exact`: written with the name's own capitals. */
 function isName(before: string, after: string, exact: boolean): boolean {
@@ -101,26 +121,27 @@ export function spellFinder(spells: readonly ListedSpell[]): SpellFinder {
   const any = new RegExp(String.raw`(?<![\p{L}\d])(?:${names.join('|')})(?![\p{L}\d])`, 'giu');
 
   return (text) => {
-    const { pieces, end } = [...text.matchAll(any)].reduce<{ pieces: SpellPiece[]; end: number }>(
-      (acc, match) => {
-        const found = byName.get(plainName(match[0]));
-        const after = text.slice(match.index + match[0].length);
-        const exact = found !== undefined && match[0].replace(/[‘’´`]/g, "'") === found.name.replace(/[‘’´`]/g, "'");
-        if (!found || !isName(text.slice(0, match.index), after, exact)) return acc;
-        const level = LEVEL.exec(after);
-        const before = text.slice(acc.end, match.index);
-        return {
-          pieces: [
-            ...acc.pieces,
-            ...(before ? [{ text: before }] : []),
-            { text: match[0], spell: found.spell, ...(level ? { level: Number(level[1] ?? level[2]) } : {}) },
-          ],
-          end: match.index + match[0].length,
-        };
-      },
-      { pieces: [], end: 0 },
+    const found = [...text.matchAll(any)].flatMap(({ index, 0: written }) => {
+      const known = byName.get(plainName(written));
+      const end = index + written.length;
+      const after = text.slice(end);
+      const exact = known !== undefined && written.replace(/[‘’´`]/g, "'") === known.name.replace(/[‘’´`]/g, "'");
+      if (!known || !isName(text.slice(0, index), after, exact)) return [];
+      const level = LEVEL.exec(after);
+      const piece = { text: written, spell: known.spell, ...(level ? { level: Number(level[1] ?? level[2]) } : {}) };
+      return [{ index, end, piece }];
+    });
+    const marks = marksRound(
+      text,
+      found.map(({ index }) => index),
     );
-    return end < text.length || !pieces.length ? [...pieces, { text: text.slice(end) }] : pieces;
+    /** The words from one place to another, without those marks. */
+    const words = (from: number, to: number): SpellPiece[] => {
+      const run = Array.from({ length: to - from }, (_, i) => (marks.has(from + i) ? '' : text[from + i])).join('');
+      return run ? [{ text: run }] : [];
+    };
+    const pieces = found.flatMap(({ index, piece }, i) => [...words(found[i - 1]?.end ?? 0, index), piece]);
+    return pieces.length ? [...pieces, ...words(found.at(-1)?.end ?? 0, text.length)] : [{ text }];
   };
 }
 
