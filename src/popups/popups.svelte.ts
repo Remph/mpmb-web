@@ -34,7 +34,7 @@ interface Way {
   back: Back;
   /** The arrow was pressed; the window's cancel answer is on its way (a busy dialog sends it later). */
   pressed: boolean;
-  /** The cancel answer went out: the action ends in the menu. */
+  /** The cancel answer went out: the action ends in the menu, unless MPMB opens another window. */
   taken: boolean;
   /** The player said OK or Yes to something, which "back" couldn't undo. */
   agreed: boolean;
@@ -118,9 +118,14 @@ export class PopUpStack implements PopUps {
     return way?.taken ?? false;
   }
 
+  /** The arrow for a window that opens now, if it gets one. */
   private wayBack(): WayBack {
     const way = this.way;
-    if (!way || way.agreed || way.taken || this.entries.some((e) => e.kind !== 'choice')) return {};
+    if (!way) return {};
+    // The scripts went on after the arrow: Class Selection comes back after its list of sources. The arrow led there
+    // then, not to the menu, and this window's own answer decides anew.
+    way.taken = false;
+    if (way.agreed || this.entries.some((e) => e.kind !== 'choice')) return {};
     return { back: { label: way.back.label, go: () => (way.pressed = true) } };
   }
 

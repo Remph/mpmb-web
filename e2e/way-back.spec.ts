@@ -177,6 +177,37 @@ test("the arrow leads out of MPMB's menus one step at a time, and leaves the she
   await expect(page.getByText(/This can't be undone/)).toBeVisible();
 });
 
+test("the arrow of a window that MPMB's Class Selection opens leads there, and Class Selection keeps its own", async ({
+  page,
+}) => {
+  await openRestored(page, PALADIN);
+  const menu = page.getByRole('dialog', { name: 'Sheet menu' });
+  const classes = page.getByRole('dialog', { name: /Class selection/ });
+  const sources = page.getByRole('dialog', { name: /Source selection/ });
+  await page.getByRole('button', { name: /Sheet menu/ }).click();
+  await menu.locator('details.full summary').click();
+  const entry = menu.getByRole('button', { name: 'Class Selection', exact: true });
+  await entry.click();
+  await classes.getByRole('button', { name: /^Change Available Classes/ }).click();
+  await expect(sources).toBeVisible();
+  await back(page, 'Sheet menu').click();
+  await expect(classes).toBeVisible();
+  await back(page, 'Sheet menu').click();
+  await expect(entry).toBeFocused();
+
+  // Its X closes for good, also after the arrow led here.
+  await entry.click();
+  await classes.getByRole('button', { name: /^Change Available Classes/ }).click();
+  await expect(sources).toBeVisible();
+  await back(page, 'Sheet menu').click();
+  await classes.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The menu would have opened again once MPMB's scripts were done.
+  await expect(page.locator('.top .status:not(.busy)')).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test("a double click on an arrow of MPMB's windows only goes back", async ({ page }) => {
   await openRestored(page, PALADIN);
   const menu = page.getByRole('dialog', { name: 'Sheet menu' });

@@ -229,6 +229,31 @@ describe("the way back from MPMB's windows", () => {
     expect(await done).toBe(true);
   });
 
+  test('starts over when MPMB opens another window after the arrow, as Class Selection does after its sources', async () => {
+    const scripts = async () => {
+      await stack.dialog(viewOf('Sources'), true);
+      stack.dialogClosed();
+      await stack.dialog(viewOf('Classes'), true);
+      stack.dialogClosed();
+    };
+    const pressArrow = () => {
+      const dialog = top(stack, 'dialog');
+      dialog.back?.go();
+      stack.answerDialog(dialog.id, closed('cancel'));
+      return settle();
+    };
+    const closedForGood = run(scripts);
+    await pressArrow();
+    expect(top(stack, 'dialog').back).toBeDefined();
+    stack.answerDialog(top(stack, 'dialog').id, closed('cancel'));
+    expect(await closedForGood).toBe(false);
+
+    const backTwice = run(scripts);
+    await pressArrow();
+    await pressArrow();
+    expect(await backTwice).toBe(true);
+  });
+
   test('an OK on its way wins over the arrow pressed after it', async () => {
     const done = run(async () => {
       await stack.dialog(viewOf('Weight'), true);
