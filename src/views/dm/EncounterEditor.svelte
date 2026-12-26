@@ -11,6 +11,7 @@
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import ItemPicker from './ItemPicker.svelte';
   import ScriptsWindow from './ScriptsWindow.svelte';
+  import { dmSettings } from '../../dm/settings.svelte.ts';
   import { monsterIcon, treasureIcon, type IconKey } from '../../dm/icons.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { crValue, initiativeOf, signed, type Monster } from '../../dm/monster.ts';
@@ -349,7 +350,7 @@
             </li>
           {/each}
         </ul>
-        <p class="hint">{d.hpAverage}</p>
+        <p class="hint">{dmSettings.current.rollHp ? d.hpRolled : d.hpAverage}</p>
       {:else}
         <p class="hint">{d.noMonstersYet}</p>
       {/if}

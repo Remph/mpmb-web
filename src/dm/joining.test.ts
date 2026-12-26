@@ -204,6 +204,18 @@ describe('someone who joins a running fight', () => {
     expect(names(f)).toContain('Mother Grist');
   });
 
+  it('brings hit points of its own when they are rolled', () => {
+    const rolls = [1, 1, 6, 6];
+    const newcomers = [some({ ...sprite, hpDice: '2d6+15' }, 2, 12)];
+    const f = joined(fight(), newcomers, true, () => rolls.shift() ?? 0);
+    expect(f.order.filter((c) => c.kind === 'monster').map(({ hp, maxHp }) => [hp, maxHp])).toEqual([
+      [22, 22],
+      [22, 22],
+      [17, 17],
+      [27, 27],
+    ]);
+  });
+
   it('comes as an NPC under a name of its own, with the hit points of its block', () => {
     const f = joined(fight(), [{ id: 'n1', kind: 'npc', name: 'Old Hob', monster: sprite, initiative: 30 }]);
     expect(f.order[0]).toMatchObject({ key: 'n:n1', kind: 'npc', name: 'Old Hob', hp: 22, maxHp: 22 });

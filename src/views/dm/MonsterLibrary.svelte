@@ -5,7 +5,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { below, BREAKPOINTS } from '../../breakpoints.ts';
-  import { fill } from '../../i18n.ts';
+  import { fill, type Texts } from '../../i18n.ts';
   import { blockAt } from '../../dm/phases.ts';
   import { monsterIcon } from '../../dm/icons.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
@@ -31,10 +31,11 @@
     monsters: Monster[];
     picked: string | null;
     d: DmTexts;
+    t: Texts;
     locale: string;
   }
 
-  let { monsters, picked, d, locale }: Props = $props();
+  let { monsters, picked, d, t, locale }: Props = $props();
 
   let search = $state('');
   let challenge = $state('');
@@ -218,6 +219,7 @@
         <StatBlock
           monster={blockAt(current, at - 1)}
           {d}
+          {t}
           {locale}
           units={dmSettings.current.units}
           dice={dmSettings.current.dice}

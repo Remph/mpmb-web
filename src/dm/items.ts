@@ -5,6 +5,7 @@ import type { ScriptItems } from '../engine/script-items.ts';
 import { filledItem } from '../lager/mpmb-item.ts';
 import { OFFER_LIMITS } from '../offers/protocol.ts';
 import type { Rarity } from '../lager/protocol.ts';
+import { readSpells } from './spells.ts';
 
 /** What goes along with a hand-out. */
 export interface HandOutText {
@@ -63,10 +64,10 @@ function listedItem(value: unknown): ListedMagicItem[] {
 }
 
 /**
- * What the engine answered about the items (engine/script-items.ts), as the DM view can rely on it. The scripts it ran
- * are anyone's, and an item in them can be anything: one without a name in letters is left out, so the others stay
- * usable, and of two with the same name the first counts (the lists go by name, and so does findItem). Throws when the
- * answer isn't a list of items at all.
+ * What the engine answered about the items and spells (engine/script-items.ts), as the DM view can rely on it. The
+ * scripts it ran are anyone's, and an item in them can be anything: one without a name in letters is left out, so the
+ * others stay usable, and of two with the same name the first counts (the lists go by name, and so does findItem).
+ * Throws when the answer isn't a list of items at all.
  */
 export function readItems(answer: unknown): ScriptItems {
   if (!isRecord(answer) || !Array.isArray(answer.items)) throw new Error('The engine gave no list of items');
@@ -77,6 +78,7 @@ export function readItems(answer: unknown): ScriptItems {
   };
   return {
     items: answer.items.flatMap(listedItem).filter(isFirst),
+    spells: readSpells(answer.spells),
     broken: Array.isArray(answer.broken) ? answer.broken.filter(isText) : [],
   };
 }

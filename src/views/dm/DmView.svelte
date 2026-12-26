@@ -244,7 +244,7 @@
       {/key}
     {/if}
   {:else}
-    <MonsterLibrary {monsters} picked={place.place === 'monsters' ? place.id : null} {d} locale={lang} />
+    <MonsterLibrary {monsters} picked={place.place === 'monsters' ? place.id : null} {d} {t} locale={lang} />
   {/if}
 </main>
 

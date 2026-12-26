@@ -297,7 +297,7 @@
   function letIn(newcomers: Newcomer[]) {
     adding = null;
     // The fight as it is by now: another tab may have gone on since the window opened.
-    if (fight) change(joined(fight, newcomers));
+    if (fight) change(joined(fight, newcomers, dmSettings.current.rollHp));
   }
   const fightCampaign = $derived(encounters.campaigns.find((one) => one.id === fight?.campaignId));
 
@@ -489,6 +489,7 @@
             monster={{ ...blockAt(monster, phase), name: shown.name }}
             before={phase === -1 ? null : blockAt(monster, phase - 1)}
             {d}
+            {t}
             {locale}
             units={dmSettings.current.units}
             dice={dmSettings.current.dice}
@@ -566,6 +567,7 @@
             <StatBlock
               monster={{ ...monster, name: standing > 1 ? `${monster.name} × ${standing}` : monster.name }}
               {d}
+              {t}
               {locale}
               units={dmSettings.current.units}
               dice={dmSettings.current.dice}

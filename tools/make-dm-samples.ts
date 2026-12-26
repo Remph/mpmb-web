@@ -18,7 +18,7 @@ import type { StoredBrowser } from '../test/stored-campaigns/stored.ts';
 const OUT = 'test/stored-campaigns';
 const PORT = 4186;
 /** Counts the samples of one version of the browser's database (browser-4.json, browser-4.1.json); 0 for a new one. */
-const REVISION = 4;
+const REVISION = 5;
 
 const KEEPER = [
   'The Bellkeeper',
@@ -425,6 +425,17 @@ async function fight(page: Page): Promise<void> {
   await loot.getByText('Handed out · 0 of').waitFor();
   await page.getByRole('switch', { name: 'Damage dice' }).click();
   await press(page, 'All');
+  await rollHp(page);
+}
+
+/** Hit points rolled from the next fight on: this one keeps the numbers that the tests know. */
+async function rollHp(page: Page): Promise<void> {
+  await tab(page, 'Encounters');
+  await press(page, 'Start over');
+  await press(page.getByRole('alert'), 'Start over');
+  const window = dialog(page, 'Initiative');
+  await window.getByRole('switch', { name: 'Roll hit points' }).click();
+  await press(window, 'Close');
 }
 
 /** Everything the area keeps in the browser: its databases, found by their name, and its entries in localStorage. */

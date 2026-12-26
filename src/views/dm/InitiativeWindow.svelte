@@ -11,6 +11,7 @@
     sortOrder,
     startFight,
     withInitiative,
+    withStartHp,
     type Combatant,
     type Encounter,
     type Fight,
@@ -35,13 +36,20 @@
 
   const roll = (list: readonly Combatant[]) => rollMonsters(list, find, dmSettings.current.rollEach);
   // svelte-ignore state_referenced_locally
-  let combatants: Combatant[] = $state(roll(combatantsFor(encounter, find, party)));
+  let combatants: Combatant[] = $state(
+    withStartHp(roll(combatantsFor(encounter, find, party)), find, dmSettings.current.rollHp),
+  );
   let fields: HTMLElement | undefined = $state();
 
   const players = $derived(combatants.filter((c) => c.kind === 'player'));
+  /** The hit points just rolled, one after another; '' while they are the average. */
+  const hpText = (list: readonly Combatant[]) =>
+    dmSettings.current.rollHp && list[0]?.kind === 'monster'
+      ? `${list.map((c) => c.hp ?? '–').join(', ')} ${d.hpUnit}`
+      : '';
   /** The monsters' fields: one per kind while they share a roll, one per creature otherwise; one per NPC. */
   const monsterFields = $derived.by(() => {
-    const one = (c: Combatant) => ({ keys: [c.key], name: c.name, value: c.initiative });
+    const one = (c: Combatant) => ({ keys: [c.key], name: c.name, value: c.initiative, hp: hpText([c]) });
     // NPCs that fight roll on their own, like a monster rolled alone.
     const npcs = combatants.filter((c) => c.kind === 'npc').map(one);
     const monsters = combatants.filter((c) => c.kind === 'monster');
@@ -56,6 +64,7 @@
           keys: all.map((c) => c.key),
           name: all.length > 1 ? `${name} × ${all.length}` : name,
           value: all[0]?.initiative ?? null,
+          hp: hpText(all),
         };
       }),
     ];
@@ -103,6 +112,15 @@
   function rollEach(each: boolean) {
     dmSettings.set({ rollEach: each });
     combatants = roll(combatants);
+  }
+
+  function rollHp(rolled: boolean) {
+    dmSettings.set({ rollHp: rolled });
+    combatants = withStartHp(combatants, find, rolled);
+  }
+
+  function again() {
+    combatants = withStartHp(roll(combatants), find, dmSettings.current.rollHp);
   }
 
   /** Whose number was forgotten, or can't be known yet. */
@@ -153,7 +171,9 @@
       <h3>{combatants.some((c) => c.kind === 'npc') ? d.monstersNpcsRolled : d.monstersRolled}</h3>
       {#each monsterFields as field (field.keys.join())}
         <label class="row">
-          <span>{field.name}</span>
+          <span>
+            {field.name}{#if field.hp}<small class="hp">{field.hp}</small>{/if}
+          </span>
           <input
             inputmode="numeric"
             enterkeyhint="next"
@@ -194,7 +214,8 @@
       {asking ? fill(missing.length === 1 ? d.noNumberOne : d.noNumberMany, { names: listed }) : ''}
     </p>
     <Switch label={d.rollEach} on={dmSettings.current.rollEach} onchange={rollEach} />
-    <button type="button" onclick={() => (combatants = roll(combatants))}>{d.rollAgain}</button>
+    <Switch label={d.rollHp} on={dmSettings.current.rollHp} onchange={rollHp} />
+    <button type="button" onclick={again}>{d.rollAgain}</button>
     <button type="button" class="primary" onclick={begin}>{asking ? d.beginAnyway : d.beginRound}</button>
   {/snippet}
 </Modal>
@@ -294,6 +315,13 @@
   small {
     color: var(--ink-muted);
     font-size: 0.875rem;
+  }
+
+  .hp {
+    display: block;
+    color: var(--hp);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Over the buttons, in a row of its own; no room of it while nothing is said. */

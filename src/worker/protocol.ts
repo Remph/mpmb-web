@@ -118,8 +118,8 @@ export type Command =
   /** The magic item whose name is most like one MPMB doesn't know (SimilarMagicItem, or null). */
   | { type: 'similarMagicItem'; name: string }
   /**
-   * Every magic item MPMB and these add-on scripts know (ScriptItems), read from a blank sheet that opens for it and
-   * asks nobody anything; only for a worker of its own.
+   * Every magic item and spell MPMB and these add-on scripts know (ScriptItems), read from a blank sheet that opens for
+   * it and asks nobody anything; only for a worker of its own.
    */
   | { type: 'scriptItems'; files: ScriptFile[] }
   /**

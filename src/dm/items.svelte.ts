@@ -1,13 +1,15 @@
-// The game master's add-on scripts and the magic items they bring, as the area's state. The scripts are read from the
-// database when the area opens. The items come from MPMB's engine, which runs only for that: started when something
-// asks for the list, it reads it once and ends, so no engine stays beside a fight.
+// The game master's add-on scripts and the magic items and spells they bring, as the area's state. The scripts are read
+// from the database when the area opens. The lists come from MPMB's engine, which runs only for that: started when
+// something asks for one, it reads both once and ends, so no engine stays beside a fight.
 import { sameScript, scriptName } from '../build/add-ons.ts';
 import type { ListedMagicItem, MagicItemDetail } from '../engine/magic-item-text.ts';
 import type { OtherScript } from '../session/types.ts';
 import { EngineClient } from '../worker/client.ts';
 import { newEngineWorker } from '../worker/start.ts';
+import type { ListedSpell } from '../engine/spell-text.ts';
 import { findItem, readItems } from './items.ts';
 import { ScriptStore, type DmScript } from './script-store.ts';
+import { spellFinder } from './spells.ts';
 
 /** The engine's answer, not checked yet (items.ts readItems). */
 type ReadItems = (scripts: readonly DmScript[]) => Promise<unknown>;
@@ -31,6 +33,13 @@ export class DmItems {
   scripts: DmScript[] = $state.raw([]);
   /** Null until they are read for the scripts there are now. */
   items: ListedMagicItem[] | null = $state.raw(null);
+  /**
+   * Empty until they are read. While a changed set of scripts is read the old ones stay: the names in an open stat
+   * block would stop being buttons under the finger.
+   */
+  private spells: ListedSpell[] = $state.raw([]);
+  /** Finds the names of spells in an ability's text. */
+  readonly spellsIn = $derived(spellFinder(this.spells));
   /** The scripts (by id) that don't run. */
   broken: string[] = $state.raw([]);
   /** The engine is reading them. */
@@ -107,9 +116,10 @@ export class DmItems {
     this.reading = true;
     this.failed = false;
     try {
-      const { items, broken } = readItems(await this.read(this.scripts));
+      const { items, spells, broken } = readItems(await this.read(this.scripts));
       if (mine !== this.reads) return;
       this.items = items;
+      this.spells = spells;
       this.broken = broken;
     } catch {
       if (mine === this.reads) this.failed = true;

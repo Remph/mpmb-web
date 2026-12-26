@@ -11,6 +11,7 @@ const rest = {
   party: [],
   blocks: 'one',
   rollEach: false,
+  rollHp: false,
   syncCampaigns: {},
   files: {},
   turns: NO_TURNS,
@@ -28,8 +29,8 @@ describe('the area settings', () => {
     expect(parseSettings('not json')).toEqual({ units: 'm', dice: false, ...rest });
   });
 
-  it('keep the party, the stat block choice and the roll choice', () => {
-    const stored = '{"party":["Ana"," ",3,"Bo"],"blocks":"all","rollEach":true}';
+  it('keep the party, the stat block choice and the roll choices', () => {
+    const stored = '{"party":["Ana"," ",3,"Bo"],"blocks":"all","rollEach":true,"rollHp":true}';
     expect(parseSettings(stored)).toEqual({
       units: 'm',
       dice: false,
@@ -37,6 +38,7 @@ describe('the area settings', () => {
       party: ['Ana', 'Bo'],
       blocks: 'all',
       rollEach: true,
+      rollHp: true,
     });
   });
 

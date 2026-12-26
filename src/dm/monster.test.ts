@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageOf, crValue, initiativeOf, modifier, saveOf, signed, typeOf } from './monster.ts';
+import { averageOf, crValue, initiativeOf, modifier, rolledHp, saveOf, signed, typeOf } from './monster.ts';
 import type { Monster } from './monster.ts';
 
 const blank: Monster = {
@@ -33,6 +33,17 @@ describe('monster numbers', () => {
     expect(averageOf('2d10−1')).toBe(10);
     expect(averageOf('21d10+84')).toBe(199);
     expect(averageOf('fifteen')).toBeNull();
+  });
+
+  it('rolls hit points from their dice, at least 1', () => {
+    const sides: number[] = [];
+    const highest = (die: number) => (sides.push(die), die);
+    expect(rolledHp('3d6+4', highest)).toBe(22);
+    expect(sides).toEqual([6, 6, 6]);
+    expect(rolledHp('d4', () => 3)).toBe(3);
+    expect(rolledHp('2d6−4', () => 1)).toBe(1);
+    // A typing mistake doesn't roll for seconds.
+    expect(['', '22', '99999999d8'].map((dice) => rolledHp(dice))).toEqual([null, null, null]);
   });
 
   it('takes a save the monster is good at, else the modifier', () => {

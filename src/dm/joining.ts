@@ -7,6 +7,7 @@ import {
   npcCombatant,
   playerCombatant,
   rollD20,
+  startHp,
   type Combatant,
   type Fight,
 } from './encounter.ts';
@@ -84,24 +85,38 @@ export function withNumber(fight: Fight, key: string, initiative: number | null)
   );
 }
 
+/** Rolls a die with this many sides, for hit points. */
+type HpRoll = (sides: number) => number;
+
 /** A newcomer as the fight has them. Monsters are numbered on from those of their kind that are there. */
-function combatantsOf(fight: Fight, newcomer: Newcomer): Combatant[] {
+function combatantsOf(fight: Fight, newcomer: Newcomer, rollHp: boolean, roll?: HpRoll): Combatant[] {
   const { id, name, initiative } = newcomer;
   if (newcomer.kind === 'player') return [{ ...playerCombatant(name), initiative }];
   const { monster } = newcomer;
   if (newcomer.kind === 'npc') return [{ ...npcCombatant({ id, name }, monster), initiative }];
   const last = Math.max(0, ...ofKind(fight, monster.id).map((c) => Number(c.key.split(':').at(-1))));
-  return Array.from({ length: newcomer.count }, (_, i) => ({
-    ...monsterCombatant(monster, last + i + 1, last > 0 || newcomer.count > 1),
-    initiative,
-  }));
+  return Array.from({ length: newcomer.count }, (_, i) => {
+    const hp = startHp(monster, rollHp, roll);
+    return {
+      ...monsterCombatant(monster, last + i + 1, last > 0 || newcomer.count > 1),
+      initiative,
+      hp,
+      maxHp: hp,
+    };
+  });
 }
 
-/** The fight once they joined. Someone who is in it already doesn't join again. */
-export const joined = (fight: Fight, newcomers: readonly Newcomer[]): Fight =>
+/**
+ * The fight once they joined. Someone who is in it already doesn't join again. `rollHp`: monsters come with hit points
+ * rolled for each, as those have that were there from the start.
+ */
+export const joined = (fight: Fight, newcomers: readonly Newcomer[], rollHp = false, roll?: HpRoll): Fight =>
   newcomers
     .reduce<Combatant[]>((all, newcomer) => {
       const there = { ...fight, order: [...fight.order, ...all] };
-      return [...all, ...combatantsOf(there, newcomer).filter((c) => !there.order.some((one) => one.key === c.key))];
+      return [
+        ...all,
+        ...combatantsOf(there, newcomer, rollHp, roll).filter((c) => !there.order.some((one) => one.key === c.key)),
+      ];
     }, [])
     .reduce((now, c) => inOrder(now, placed(now.order, c)), fight);
