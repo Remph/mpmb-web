@@ -35,6 +35,7 @@
   import CompanionNotes from './play/CompanionNotes.svelte';
   import CompanionTab from './play/CompanionTab.svelte';
   import CompanionVitals from './play/CompanionVitals.svelte';
+  import CompanionWho from './play/CompanionWho.svelte';
   import AddCompanionWindow from './play/AddCompanionWindow.svelte';
   import AddFormWindow from './play/AddFormWindow.svelte';
   import FormPanel from './play/FormPanel.svelte';
@@ -478,7 +479,13 @@
         style:--card-room={cardRoom}
       >
         <div class="side left">
-          <!-- Anew for each companion and each creature on its page: another one's hit points are no damage or healing. -->
+          {#key companion.prefix}
+            <CompanionWho {companion} {disabled} {change} {t} />
+          {/key}
+          <!--
+            Anew for each creature on a page too: another one's hit points are no damage or healing. Not who it is: its
+            menu changes the creature, and its button keeps the focus then.
+          -->
           {#key `${companion.prefix} ${companion.creature}`}
             <CompanionVitals
               {companion}

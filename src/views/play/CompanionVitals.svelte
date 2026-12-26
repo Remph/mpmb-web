@@ -1,7 +1,8 @@
 <!--
-  The left column while a companion is shown: who it is, its hit points (the same damage, healing and death save rules
-  and the same movement as the character's) and the numbers checked every round. A companion from a spell that is down to 0 HP is gone
-  (`gone`, the spell's name): its hit points give way to the way to cast the spell again.
+  The left column while a companion is shown, under who it is (CompanionWho): its hit points (the same damage, healing
+  and death save rules and the same movement as the character's) and the numbers checked every round. A companion from a
+  spell that is down to 0 HP is gone (`gone`, the spell's name): its hit points give way to the way to cast the spell
+  again.
 -->
 <script lang="ts">
   import { localMeasures } from '../../decimals.ts';
@@ -10,7 +11,6 @@
   import type { Step } from '../../session.svelte.ts';
   import type { Companion } from '../../play/companions.ts';
   import { companionDeathSaveSteps, companionHp, damageSteps, healSteps, tempSteps } from '../../play/write.ts';
-  import CompanionWho from './CompanionWho.svelte';
   import DeathSaves from './DeathSaves.svelte';
   import HpFlash from './HpFlash.svelte';
   import { HpMotion } from './hp-motion.svelte.ts';
@@ -64,8 +64,6 @@
     ].filter((line) => line.value !== ''),
   );
 </script>
-
-<CompanionWho {companion} {disabled} {change} {t} />
 
 {#if gone !== null}
   <section class="hp gone" aria-labelledby="companion-hp-title">

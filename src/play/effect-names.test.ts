@@ -11,13 +11,13 @@ describe('namesToStart', () => {
   it("offers what a row starts, however MPMB words it, in the sheet's order", () => {
     const fields = sheet({
       'Action 1': 'Attack / Magic',
-      'Action 2': 'Cloak of Shadows (start)',
+      'Action 2': 'Innate Sorcery (start)',
       'Bonus Action 1': 'Rage (start/extend)',
       'Bonus Action 2': 'Made-up Stance (Start)',
       'Bonus Action 3': 'Boots of Speed (start/stop)',
       'Reaction 1': 'Opportunity Attack',
     });
-    expect(namesToStart(fields, [])).toEqual(['Cloak of Shadows', 'Rage', 'Made-up Stance', 'Boots of Speed']);
+    expect(namesToStart(fields, [])).toEqual(['Innate Sorcery', 'Rage', 'Made-up Stance', 'Boots of Speed']);
   });
 
   it('leaves out rows that end something or do it once', () => {
@@ -25,7 +25,7 @@ describe('namesToStart', () => {
       'Bonus Action 1': 'Rage (end)',
       'Bonus Action 2': 'Lay on Hands',
       'Bonus Action 3': 'Engine (restart)',
-      'Bonus Action 4': 'Star Map (Starlight)',
+      'Bonus Action 4': 'Lantern (starlight)',
     });
     expect(namesToStart(fields, [])).toEqual([]);
   });
