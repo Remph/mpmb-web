@@ -34,6 +34,8 @@
   color-scheme: light;
 
   /* Purple, light. */
+  /* The browser's own bar around the page, where it takes a page's colour (look.svelte.ts). */
+  --browser-bar: #4b3fa0;
   --ink: #1d1a26;
   --ink-muted: #615b6e;
   --paper: #f3f2f7;
@@ -86,6 +88,7 @@
   color-scheme: dark;
 
   /* Purple, dark. */
+  --browser-bar: #2c2843;
   --ink: #ebe8f2;
   --ink-muted: #a59fb3;
   --paper: #15141a;
@@ -141,6 +144,8 @@
   --on-bar-muted: #ece0fa;
   --on-bar-link: #fff3cf;
 
+  /* The left end of the sky: the page's own bar goes on from it. */
+  --browser-bar: #48309a;
   --ink: #2a1a40;
   --ink-muted: #625579;
   --paper: #f7f0f5;
@@ -204,6 +209,7 @@
   --on-bar-muted: #c9bce6;
   --on-bar-link: #ffc46b;
 
+  --browser-bar: #0b0720;
   --ink: #f3ead6;
   --ink-muted: #b5a8cf;
   --paper: #0e0920;
@@ -254,6 +260,7 @@
   /* Cards show their outline on black; a slab has none, so it gets a ground one can see. */
   --slab: #17151d;
   color-scheme: dark;
+  --browser-bar: #000000;
   --ink: #eceaf2;
   --ink-muted: #a29cae;
   --paper: #000000;
