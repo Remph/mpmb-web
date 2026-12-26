@@ -7,7 +7,6 @@
   import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
-  import { homebrew } from '../../homebrew/switches.svelte.ts';
   import { arrowOf, edgeOf, edgeWord, isDouble } from '../../play/edge.ts';
   import type { DoubleMarks, Edge } from '../../play/edge.ts';
   import EdgePopUp from './EdgePopUp.svelte';
@@ -29,8 +28,8 @@
   }
 
   let { fields, disabled, change, doubles = {}, ondouble, t }: Props = $props();
-  /** Whether the mark on MPMB's pair of boxes `boxes` shows doubled: only while the house rule is on. */
-  const doubled = (boxes: string, e: Edge): boolean => homebrew.switches.doubleEdge && isDouble(doubles, boxes, e);
+  /** Whether the mark on MPMB's pair of boxes `boxes` shows doubled. */
+  const doubled = (boxes: string, e: Edge): boolean => isDouble(doubles, boxes, e);
 
   const abilities = $derived(readAbilities(fields));
   const skills = $derived(readSkills(fields));

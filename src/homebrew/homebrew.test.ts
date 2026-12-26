@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { languages } from '../i18n.ts';
 import { ui } from '../texts/both.ts';
 import { ruleTexts } from './house-rule.ts';
-import { HOUSE_RULES } from './rules.ts';
+import type { HouseRule } from './house-rule.ts';
+import { copyRuleValues, HOUSE_RULES } from './rules.ts';
+import { DEFAULT_ULT } from './ult-charges/ult.ts';
 import { parseSwitches } from './per-campaign.ts';
 
 /** The {names} a text has filled in. */
@@ -12,6 +14,19 @@ describe('house rules', () => {
   test('each has a name of its own in the storage', () => {
     const keys = HOUSE_RULES.map((rule) => rule.key);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  test('each remembers under a name of its own, and copies only what belongs to a rule', () => {
+    const names = HOUSE_RULES.flatMap(({ value }: HouseRule) => (value ? [value.name] : []));
+    // A character's entry has the names below from the rules, so one renamed would lose what everybody has. The others
+    // are the play view's own there: a rule with such a name would write over them.
+    const taken = 'effects acEdge attackChoices wildShape doubleEdges weaponEdges hiddenActions face'.split(' ');
+    expect(names).toContain('ult');
+    expect(new Set([...names, ...taken]).size).toBe(names.length + taken.length);
+    const kept = { ult: DEFAULT_ULT, effects: [], other: 1 };
+    expect(copyRuleValues(kept)).toEqual({ ult: DEFAULT_ULT });
+    expect(copyRuleValues(kept).ult).not.toBe(DEFAULT_ULT);
+    expect(copyRuleValues({})).toEqual({});
   });
 
   test('each says everything in both languages, with the same places to fill in', () => {

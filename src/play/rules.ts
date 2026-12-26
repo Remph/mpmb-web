@@ -205,9 +205,9 @@ export function pactSlots(fields: FieldViews): { level: number; count: number } 
  * has 4 + 2 first-level boxes), so the boxes can't say which used ones were the warlock's: up to that many
  * of the used boxes at the pact level come back, as a player spends pact slots first between short rests.
  *
- * `halfHp` is the house rule switch: half the maximum hit points back, rounded down.
+ * `more` is what the house rules that are on add to it (src/homebrew/parts.ts).
  */
-export function shortRest(fields: FieldViews, halfHp = false): RestEdits {
+export function shortRest(fields: FieldViews, more: readonly RestEdits[] = []): RestEdits {
   const values: Record<string, string> = {};
   readLimitedFeatures(fields)
     .filter((f) => f.used > 0)
@@ -221,14 +221,9 @@ export function shortRest(fields: FieldViews, halfHp = false): RestEdits {
   const slots = pact && readSpellSlotUse(fields).find((s) => s.level === pact.level);
   if (pact && slots && slots.used > 0)
     untick.push(...slotClicks(fields, slots.boxes, slots.used - Math.min(slots.used, pact.count)));
-  if (halfHp) {
-    const hp = readHitPoints(fields);
-    const healed = applyHealing(hp, Math.floor((hp.max ?? 0) / 2));
-    if (healed.current !== (hp.current ?? maxNow(hp))) {
-      values['HP Current'] = hpText(healed.current, hp.max, hp.raised);
-      // Back above 0 hit points: the death saves start over.
-      if ((hp.current ?? 1) === 0) untick.push(...tickedDeathSaves(fields));
-    }
+  for (const edits of more) {
+    Object.assign(values, edits.values);
+    untick.push(...edits.untick);
   }
   return { values, untick };
 }

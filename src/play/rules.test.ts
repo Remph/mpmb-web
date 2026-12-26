@@ -273,26 +273,12 @@ describe('rests', () => {
     expect(shortRest(paladin).untick).toEqual([]);
   });
 
-  it('a short rest heals half the maximum with the house rule, never above it', () => {
-    const max = readHitPoints(paladin).max!;
-    const hurt = withValues(paladin, { 'HP Current': '10' });
-    expect(shortRest(hurt).values).not.toHaveProperty('HP Current');
-    expect(shortRest(hurt, true).values).toMatchObject({ 'HP Current': String(10 + Math.floor(max / 2)) });
-    expect(shortRest(withValues(paladin, { 'HP Current': String(max - 3) }), true).values).toMatchObject({
-      'HP Current': '',
-    });
-    expect(shortRest(paladin, true).values).not.toHaveProperty('HP Current');
-    const dying = withValues(paladin, { 'HP Current': '0', 'Death Save Fail1': 'Yes' });
-    expect(shortRest(dying, true).untick).toContain('Death Save Fail1');
-  });
-
-  it('a short rest up to the normal maximum stays below a raised one (Aid)', () => {
-    const max = readHitPoints(paladin).max!;
-    // An empty field would mean full, at the raised maximum.
-    const aided = withValues(paladin, { 'HP Max Current': String(max + 5), 'HP Current': String(max / 2) });
-    expect(readHitPoints(aided).raised).toBe(max + 5);
-    expect(max % 2).toBe(0);
-    expect(shortRest(aided, true).values).toMatchObject({ 'HP Current': String(max) });
+  it('a short rest adds what the house rules change', () => {
+    const more = [{ values: { 'HP Current': '40' }, untick: ['Death Save Fail1'] }];
+    expect(shortRest(paladin).values).not.toHaveProperty('HP Current');
+    const { values, untick } = shortRest(paladin, more);
+    expect(values).toEqual({ ...shortRest(paladin).values, 'HP Current': '40' });
+    expect(untick).toEqual([...shortRest(paladin).untick, 'Death Save Fail1']);
   });
 
   it('a rest gives back the free casts of spells (MPMB clicks the box back)', () => {

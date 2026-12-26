@@ -31,11 +31,10 @@
   import { recoveryText } from '../../play/labels.ts';
   import { slotClicks, usedText } from '../../play/rules.ts';
   import type { FieldViews } from '../../worker/views.ts';
+  import { ruleTiles } from '../../homebrew/parts.ts';
+  import type { RuleInPlay } from '../../homebrew/parts.ts';
+  import type { RuleTile } from '../../homebrew/rule-parts.ts';
   import { homebrew } from '../../homebrew/switches.svelte.ts';
-  import { ruleTexts } from '../../homebrew/house-rule.ts';
-  import { ultCharges } from '../../homebrew/ult-charges/rule.ts';
-  import { ultLines } from '../../homebrew/ult-charges/ult.ts';
-  import type { UltCharges } from '../../homebrew/ult-charges/ult.ts';
   import AmmoPanel from './AmmoPanel.svelte';
   import Dots from './Dots.svelte';
   import EdgePopUp from './EdgePopUp.svelte';
@@ -54,8 +53,8 @@
     characterId: string;
     disabled: boolean;
     change: (steps: Step[] | StepsFrom) => Promise<void>;
-    /** The ult (homebrew), or null while its switch is off: a tile among the actions if the player put it there. */
-    ult?: UltCharges | null;
+    /** The house rules that are on: some have a tile among the actions. */
+    rules?: readonly RuleInPlay[];
     /** An attack row's proficiency or ability (the chip's window); the session remembers it. */
     onsetup: (row: number, set: Partial<AttackSetupValues>) => void;
     /** Moves an attack row to another row (the Edit mode's arrows); resolves once the sheet shows it. */
@@ -79,7 +78,7 @@
     characterId,
     disabled,
     change,
-    ult = null,
+    rules: houseRules = [],
     onsetup,
     onmove,
     doubles = {},
@@ -120,12 +119,12 @@
   const attackEdge = $derived(edgeOf(attackMark));
   /** MPMB's pair of boxes for every attack roll. */
   const ATTACK_BOXES = 'Att';
-  const attackDouble = $derived(homebrew.switches.doubleEdge && isDouble(doubles, ATTACK_BOXES, attackEdge));
+  const attackDouble = $derived(isDouble(doubles, ATTACK_BOXES, attackEdge));
   /** What a weapon rolls with: its own mark if it has one (it wins), else the one for all attacks. */
   function markOf(attack: Attack): { edge: Edge; double: boolean } {
     const own = weaponMarkOf(weaponMarks, attack.name);
     if (!own) return { edge: attackEdge, double: attackDouble };
-    return { edge: own.edge, double: homebrew.switches.doubleEdge && own.double === true };
+    return { edge: own.edge, double: own.double === true };
   }
 
   /** The to-hit button that opened the advantage pop-up: focus goes back there when it closes. */
@@ -197,28 +196,22 @@
   interface ActionGroup {
     kind: 'action' | 'bonus' | 'reaction';
     label: string;
-    /** key: which tile's rule is open; the ult's is its own, so its tile coming or going doesn't open another's. */
-    items: { item: ActionItem; rule: ActionRule | null; key: string; ult?: boolean }[];
+    /**
+     * key: which tile's rule is open; a house rule's tile has its own, so its coming or going doesn't open another's.
+     * tile: only on a house rule's.
+     */
+    items: { item: ActionItem; rule: ActionRule | null; key: string; tile?: RuleTile }[];
     basic: string[];
   }
-  /** The ult's tile, first in its row: the one action the player waits a whole fight for. */
-  const ultTile = $derived.by(() => {
-    if (!ult || ult.kind === 'none') return null;
-    const own = ruleTexts(ultCharges, t);
-    const lines = ultLines(ult);
-    const name = ult.name || own.ultEditTitle;
-    const full = ult.charges >= ult.max;
-    return {
-      kind: ult.kind,
-      full,
-      entry: {
-        item: { name, note: full ? own.ultReady : `${ult.charges}/${ult.max}`, from: [] },
-        rule: lines.length ? { title: name, source: t.homebrewSource, lines } : null,
-        key: 'ult',
-        ult: true,
-      },
-    };
-  });
+  /** The house rules' tiles, first in their row: the ult is the one action the player waits a whole fight for. */
+  const houseTiles = $derived(
+    ruleTiles(houseRules, t).map((tile) => ({
+      item: { name: tile.name, note: tile.note, from: [] },
+      rule: tile.lines.length ? { title: tile.name, source: t.homebrewSource, lines: tile.lines } : null,
+      key: tile.key,
+      tile,
+    })),
+  );
   const groups = $derived(
     (
       [
@@ -231,7 +224,7 @@
         kind,
         label,
         items: [
-          ...(ultTile?.kind === kind ? [ultTile.entry] : []),
+          ...houseTiles.filter(({ tile }) => tile.kind === kind),
           ...items
             .map((item, i) => ({ item, rule: ruleFor(rules, item), key: String(i) }))
             // Only a row MPMB filled can be hidden: a typed row of the same name stays, as the Edit mode lists it with Remove.
@@ -483,23 +476,23 @@
         <div class="group {group.kind}">
           <span class="kind">{group.label}</span>
           <div class="chips">
-            {#each group.items as { item, rule: itemRule, ult: isUlt }, i (i)}
+            {#each group.items as { item, rule: itemRule, tile }, i (i)}
               {#if itemRule}
                 <button
                   type="button"
-                  class={['boxed chip', { ult: isUlt, ready: isUlt && ultTile?.full }]}
+                  class={['boxed chip', { 'house-rule': tile, ready: tile?.ready }]}
                   aria-expanded={ruleOpen === ruleKey(group, i)}
                   aria-controls={`rule-${group.kind}`}
                   aria-label={fill(t.actionRuleOf, {
-                    // The ult's note is its charges, which its own card reads out; the name is what it is.
-                    name: item.note && !isUlt ? `${item.name} (${item.note})` : item.name,
+                    // A note that the rule's own card reads out is left out here; the name is what it is.
+                    name: item.note && !tile?.noteOnCard ? `${item.name} (${item.note})` : item.name,
                   })}
                   onclick={() => (ruleOpen = ruleOpen === ruleKey(group, i) ? null : ruleKey(group, i))}
                 >
                   {item.name}{#if item.note}<small>{item.note}</small>{/if}
                 </button>
               {:else}
-                <span class={['chip', { ult: isUlt, ready: isUlt && ultTile?.full }]}>
+                <span class={['chip', { 'house-rule': tile, ready: tile?.ready }]}>
                   {item.name}{#if item.note}<small>{item.note}</small>{/if}
                 </span>
               {/if}
@@ -887,20 +880,20 @@
   }
 
   /*
-   * The ult: a ring in the kind's colour sets it apart from the sheet's actions, and its charges ride along
-   * as the note. Full, the ring turns the app's accent and the note a "Ready" pill, as on the ult card, so
+   * A house rule's tile: a ring in the kind's colour sets it apart from the sheet's actions, and a count (the ult's
+   * charges) rides along as the note. Ready, the ring turns the app's accent and the note a pill, as on the ult card, so
    * it shows from across the table. A shadow, not a wider border: the tile keeps its size.
    */
-  .chip.ult {
+  .chip.house-rule {
     border-color: var(--k);
   }
 
-  .chip.ult.ready:not([aria-expanded='true']) {
+  .chip.house-rule.ready:not([aria-expanded='true']) {
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent);
   }
 
-  .chip.ult.ready:not([aria-expanded='true']) small {
+  .chip.house-rule.ready:not([aria-expanded='true']) small {
     padding: 0 0.375rem;
     border-radius: 0.375rem;
     background: var(--accent);

@@ -1,5 +1,5 @@
-// What the app keeps next to the open character and never writes into a PDF: ult charges, effects, the Wild Shape form,
-// marks on rolls, and the attack rows' choices that MPMB would otherwise set again.
+// What the app keeps next to the open character and never writes into a PDF: what the house rules remember, effects, the
+// Wild Shape form, marks on rolls, and the attack rows' choices that MPMB would otherwise set again.
 import { readWeaponMarks, withDouble, withWeaponMark } from '../play/edge.ts';
 import type { Edge, WeaponMark } from '../play/edge.ts';
 import { readHidden, withHidden } from '../play/action-edit.ts';
@@ -8,7 +8,7 @@ import { movedChoices, movePresses } from '../play/attack-edit.ts';
 import { readChoices, setupSteps, withChoice } from '../play/attack-setup.ts';
 import type { AttackSetup } from '../play/attack-setup.ts';
 import { copyHomebrew } from '../store/characters.ts';
-import type { UltCharges } from '../homebrew/ult-charges/ult.ts';
+import type { RuleValues } from '../homebrew/rules.ts';
 import type { CharacterHomebrew } from '../store/characters.ts';
 import type { Effect } from '../play/effects.ts';
 import type { Face } from '../play/pictures.ts';
@@ -18,14 +18,15 @@ import { SessionSheet } from './sheet.ts';
 
 export abstract class SessionHomebrew extends SessionSheet {
   /**
-   * The open character's ult charges. Not a sheet field, so MPMB's scripts never see it: it goes straight
-   * into the character's list entry, which backups carry along.
+   * What a house rule remembers for the open character, by the name the rule gave it (src/homebrew/rules.ts). Not a
+   * sheet field, so MPMB's scripts never see it: it goes straight into the character's list entry, which backups carry
+   * along.
    */
-  setUlt(ult: UltCharges): Promise<void> {
-    return this.setHomebrew({ ult: { ...ult } });
+  setRuleValue<Name extends keyof RuleValues>(name: Name, value: RuleValues[Name]): Promise<void> {
+    return this.setHomebrew({ [name]: value });
   }
 
-  /** The open character's effects (src/play/effects.ts), kept like the ult charges. */
+  /** The open character's effects (src/play/effects.ts), kept like the house rules' values. */
   setEffects(effects: Effect[], acEdge?: Edge): Promise<void> {
     // With the "attacks against you" mark when an effect changed it: one write, so neither undoes the other.
     const edge = acEdge === undefined ? {} : { acEdge: acEdge || undefined };

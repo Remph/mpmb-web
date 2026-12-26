@@ -6,7 +6,8 @@
 import type { AddOns } from '../engine/add-ons.ts';
 import type { SheetChange } from '../engine/sheet-changes.ts';
 import type { CharacterData } from '../engine/sheet-data.ts';
-import type { UltCharges } from '../homebrew/ult-charges/ult.ts';
+import { copyRuleValues } from '../homebrew/rules.ts';
+import type { RuleValues } from '../homebrew/rules.ts';
 import type { SetupChoice } from '../play/attack-setup.ts';
 import { readHidden } from '../play/action-edit.ts';
 import type { HiddenAction } from '../play/action-edit.ts';
@@ -50,11 +51,10 @@ export interface CharacterMeta {
 }
 
 /**
- * A character's values that live only in the app, never in a PDF: homebrew (kept even while its switch is
- * off, so turning it on again finds them) and the play view's own marks.
+ * A character's values that live only in the app, never in a PDF: what the house rules remember (kept even while a
+ * rule's switch is off, so turning it on again finds them) and the play view's own marks.
  */
-export interface CharacterHomebrew {
-  ult?: UltCharges;
+export interface CharacterHomebrew extends RuleValues {
   /** Features the player switches on and off (src/play/effects.ts). */
   effects?: Effect[];
   /** Whether attack rolls against the character have advantage or disadvantage (the sheet has no box for it). */
@@ -427,10 +427,10 @@ export function describeCharacter(
 
 /** A plain copy (the page's values can be reactive proxies, which IndexedDB can't store). */
 export function copyHomebrew(homebrew: CharacterHomebrew): CharacterHomebrew {
-  const { ult, effects, acEdge, attackChoices, wildShape, doubleEdges, weaponEdges, hiddenActions } = homebrew;
+  const { effects, acEdge, attackChoices, wildShape, doubleEdges, weaponEdges, hiddenActions } = homebrew;
   const face = readFace(homebrew.face);
   return {
-    ...(ult ? { ult: { ...ult } } : {}),
+    ...copyRuleValues(homebrew),
     ...(effects ? { effects: effects.map(copyEffect) } : {}),
     ...(acEdge ? { acEdge } : {}),
     ...(attackChoices ? { attackChoices: attackChoices.map((c) => ({ ...c })) } : {}),

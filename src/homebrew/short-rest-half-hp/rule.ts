@@ -1,5 +1,5 @@
-// A short rest also gives back half the maximum hit points. The numbers are in shortRest (src/play/rules.ts), with the
-// rest of what a rest does.
+// A short rest also gives back half the maximum hit points. The numbers are in half-hp.ts, and
+// parts.ts adds them to the rest.
 import { houseRule } from '../house-rule.ts';
 
 export const shortRestHalfHp = houseRule({

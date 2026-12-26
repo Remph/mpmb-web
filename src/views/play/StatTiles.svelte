@@ -5,7 +5,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { bonusOf, modeOf } from '../../dice/dice.ts';
-  import { homebrew } from '../../homebrew/switches.svelte.ts';
   import { localMeasures } from '../../decimals.ts';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
@@ -71,9 +70,7 @@
   const initiativeEdge = $derived(edgeOf(initiativeMark));
   /** MPMB's pair of boxes for initiative. */
   const INITIATIVE_BOXES = 'Init';
-  const initiativeDouble = $derived(
-    homebrew.switches.doubleEdge && isDouble(doubles, INITIATIVE_BOXES, initiativeEdge),
-  );
+  const initiativeDouble = $derived(isDouble(doubles, INITIATIVE_BOXES, initiativeEdge));
   let marking = $state(false);
   /** Tapping Speed opens its window; focus goes back to the tile afterwards, as for initiative. */
   let editingSpeed = $state(false);

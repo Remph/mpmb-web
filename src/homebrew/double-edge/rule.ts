@@ -1,5 +1,5 @@
-// Double advantage and disadvantage: three d20. The marks are in src/play/edge.ts, beside the plain ones they add to, and
-// the dice in src/dice/dice.ts.
+// Double advantage and disadvantage: three d20. The marks are in src/play/edge.ts, beside the plain ones they add to,
+// and the dice in src/dice/dice.ts. Whether they count is asked once, in marks.ts.
 import { houseRule } from '../house-rule.ts';
 
 export const doubleEdge = houseRule({
