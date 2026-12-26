@@ -28,6 +28,7 @@
   import { putIn, type PutInResult } from './put-in.ts';
   import RollOffDie from './RollOffDie.svelte';
   import RulesText from './RulesText.svelte';
+  import { safeReload } from '../../reload.svelte.ts';
 
   interface Props {
     session: Session;
@@ -179,7 +180,7 @@
     resultFor = offer.id;
     result = null;
     try {
-      result = await putIn(session, offers, offer, into?.id ?? '', openCharacter, t.unnamed);
+      result = await safeReload.during(putIn(session, offers, offer, into?.id ?? '', openCharacter, t.unnamed));
     } finally {
       putting = false;
     }

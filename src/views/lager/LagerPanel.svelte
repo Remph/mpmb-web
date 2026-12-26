@@ -43,6 +43,7 @@
   import LagerGroupWindow from './LagerGroupWindow.svelte';
   import LagerStoreWindow from './LagerStoreWindow.svelte';
   import { afterTake, type LagerSheet, type Move } from '../../lager/take-store.ts';
+  import { safeReload } from '../../reload.svelte.ts';
 
   interface Props {
     store: LagerStore;
@@ -166,7 +167,7 @@
     if (!sheet || moving) return;
     moving = true;
     try {
-      await moveOn(sheet, wanted);
+      await safeReload.during(moveOn(sheet, wanted));
     } finally {
       moving = false;
     }
@@ -193,7 +194,7 @@
       ops = null;
     }
     importBad = ops === null;
-    if (ops) void store.importList(ops);
+    if (ops) void safeReload.during(store.importList(ops));
   }
 
   function saveCopy(): void {

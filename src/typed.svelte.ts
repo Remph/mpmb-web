@@ -54,6 +54,11 @@ class Typing {
     this.leaving.delete(key);
   }
 
+  /** Whether any box holds something typed that isn't saved or applied yet. */
+  get waits(): boolean {
+    return this.waiting.size > 0 || this.leaving.size > 0;
+  }
+
   /** The player gives up what is typed in the boxes that apply when left: their window closes with Escape. */
   forget(): void {
     this.leaving.clear();

@@ -37,6 +37,12 @@ export function precacheFiles(paths: readonly string[]): string[] {
 /** The service worker's file, next to index.html. Its name never changes, so browsers can find updates. */
 export const SERVICE_WORKER = 'sw.js';
 
+/** A page asks the service worker about the build it runs, by its own script: `{ type, script }`, answered with a Build. */
+export const RUNS = 'mpmb-web.runs';
+
+/** The worker's own build, one from before it, or one it doesn't know: a page can be newer than the worker in charge. */
+export type Build = 'stored' | 'older' | 'unknown';
+
 /** Bytes as lowercase hex, as Node's `digest('hex')` writes them, so the build and the worker compare alike. */
 export const hex = (bytes: ArrayBuffer): string =>
   Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');

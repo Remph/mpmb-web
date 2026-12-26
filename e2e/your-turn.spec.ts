@@ -305,20 +305,20 @@ test('the strip covers nothing: at the bottom on a phone, at the top on a laptop
   await expect(strip).toBeVisible();
 
   // Phone: right on the places; hit points and the top bar stay where they were.
-  expect((await edges(bram, '.turn')).bottom).toBeCloseTo((await edges(bram, '.tabbar')).top, 0);
+  expect((await edges(bram, '.edge-strip')).bottom).toBeCloseTo((await edges(bram, '.tabbar')).top, 0);
   // The page's end scrolls clear of it. The room under the page comes a frame after the strip, once its height is
   // measured: a scroll before that finds a page too short to scroll, and its end stays behind the strip.
   await expect
     .poll(() => bram.evaluate(`getComputedStyle(document.body).paddingBottom`))
-    .toBe(`${await bram.evaluate(`document.querySelector('.turn').offsetHeight`)}px`);
+    .toBe(`${await bram.evaluate(`document.querySelector('.edge-strip').offsetHeight`)}px`);
   await bram.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
   const end = await edges(bram, '.play > :last-child');
-  expect(end.bottom).toBeLessThanOrEqual((await edges(bram, '.turn')).top);
+  expect(end.bottom).toBeLessThanOrEqual((await edges(bram, '.edge-strip')).top);
 
   // Laptop: along the top, still there when scrolled, and the column that sticks stops below it.
   await bram.setViewportSize({ width: 1280, height: 500 });
   await bram.evaluate('window.scrollTo(0, 0)');
-  const top = await edges(bram, '.turn');
+  const top = await edges(bram, '.edge-strip');
   expect(top.top).toBe(0);
   expect((await edges(bram, 'header')).top).toBeGreaterThanOrEqual(top.bottom);
   await bram.evaluate('window.scrollTo(0, 200)');
@@ -337,10 +337,10 @@ test('the strip covers nothing: at the bottom on a phone, at the top on a laptop
   await bram.evaluate(
     "window.scrollTo(0, document.querySelector('.catalog .detail').getBoundingClientRect().top + window.scrollY - 20)",
   );
-  expect((await edges(bram, '.catalog .detail')).top).toBeLessThan((await edges(bram, '.turn')).bottom);
+  expect((await edges(bram, '.catalog .detail')).top).toBeLessThan((await edges(bram, '.edge-strip')).bottom);
   await bram.locator('.catalog .list li button').first().click();
   await expect
-    .poll(async () => (await edges(bram, '.catalog .detail')).top - (await edges(bram, '.turn')).bottom)
+    .poll(async () => (await edges(bram, '.catalog .detail')).top - (await edges(bram, '.edge-strip')).bottom)
     .toBeGreaterThanOrEqual(0);
   await bram.evaluate(`location.hash = '${play}'`);
   await expect(bram.locator('.play')).toBeVisible();
@@ -372,7 +372,7 @@ test('with motion the strip slides in and out, and the page and what sticks to i
   const campaign = service.addCampaign('Ashfall', 'Mara', ['Bram']);
   const bram = await device(browser, service, 'Bram', 'no-preference');
   await bram.evaluate(WATCH_HEADER);
-  const strip = bram.locator('.turn');
+  const strip = bram.locator('.edge-strip');
   const seen = async () => (await bram.evaluate('window.headerSeen.splice(0)')) as [top: number, room: number][];
   const between = (rows: [number, number][], full: number) => rows.filter(([top]) => top > 0 && top < full);
 

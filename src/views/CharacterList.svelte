@@ -3,6 +3,7 @@
   than the others, then importing PDFs, the game master's area and backups.
 -->
 <script lang="ts">
+  import { safeReload } from '../reload.svelte.ts';
   import { BREAKPOINTS } from '../breakpoints.ts';
   import { guide } from '../guide/guide.svelte.ts';
   import { SHEET_ID } from '../engine/sheet-id.ts';
@@ -118,7 +119,7 @@
   async function pickedBackup(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
-    if (file) await session.restore(file);
+    if (file) await safeReload.during(session.restore(file));
   }
 </script>
 

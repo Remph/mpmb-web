@@ -13,6 +13,7 @@
   import SettingsWindow from './views/SettingsWindow.svelte';
   import JoinWindow from './views/sync/JoinWindow.svelte';
   import OfferLayer from './views/offers/OfferLayer.svelte';
+  import NewVersionBar from './views/NewVersionBar.svelte';
   import TurnBar from './views/turns/TurnBar.svelte';
   import { look } from './look.svelte.ts';
   import { guide } from './guide/guide.svelte.ts';
@@ -20,6 +21,7 @@
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
   import { dmPlace, type DmPlace } from './dm/route.ts';
   import { inviteOf } from './sync/invite-link.ts';
+  import { safeReload } from './reload.svelte.ts';
   import { leave } from './leave.svelte.ts';
   import { typing } from './typed.svelte.ts';
 
@@ -32,6 +34,7 @@
   // A character the guide for new players is on for opens with MPMB's Changes reminders answered (engine/guided.ts).
   session.guidedFor = (id) => guide.of(id) !== null;
   session.removed = (id) => guide.forget(id);
+  safeReload.asks(() => session.stored());
   const builtOn = $derived(
     BUILD.date &&
       new Date(`${BUILD.date}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }),
@@ -110,6 +113,9 @@
 
   /** The game master's area ("#/dm…"), or null: a place of its own, beside the characters. */
   let dmAt = $state<DmPlace | null>(null);
+
+  /** "Your turn" shows: news of the app waits. */
+  let turnShows = $state(false);
 
   /** The invite the address brought ('' for a link without its token), until the player joins or says not now. */
   let invite = $state<string | null>(null);
@@ -234,7 +240,8 @@
 />
 <svelte:document onvisibilitychange={hidden} />
 
-<TurnBar {session} {t} />
+<TurnBar {session} bind:showing={turnShows} {t} />
+<NewVersionBar wait={turnShows} {t} />
 
 {#if dmAt}
   {#await dmViewModule() then { default: DmView }}

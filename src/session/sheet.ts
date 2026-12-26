@@ -74,6 +74,16 @@ export abstract class SessionSheet extends SessionOpen {
   }
 
   /**
+   * Waits until everything done so far is stored: changes on the open sheet, an import, an opening. False when the open
+   * sheet's last change couldn't be saved.
+   */
+  async stored(): Promise<boolean> {
+    this.flush();
+    await this.lineEnd();
+    return !(this.dirty && this.current?.status === 'error');
+  }
+
+  /**
    * Clicks one of MPMB's bookmarks; what the scripts change is saved right after. The title names a menu of
    * MPMB's that the bookmark opens. With `back` MPMB's windows get the arrow to the menu the bookmark was picked
    * from, which opens that menu again once the scripts are done.

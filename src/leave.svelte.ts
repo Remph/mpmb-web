@@ -17,8 +17,8 @@ const browser: Place = {
 };
 
 export class Leave {
-  /** The address the player wanted to go to, while the page asks; null otherwise. */
-  asked: string | null = $state(null);
+  /** Goes where the player wanted, while the page asks; null otherwise. */
+  asked: (() => void) | null = $state.raw(null);
   private guarded: { here: string; unsaved: () => boolean } | null = null;
 
   constructor(private readonly place: Place = browser) {}
@@ -45,7 +45,14 @@ export class Leave {
     const to = this.place.get();
     if (!guarded || to === guarded.here || !guarded.unsaved()) return false;
     this.place.put(guarded.here);
-    this.asked = to;
+    this.asked = () => this.place.go(to);
+    return true;
+  }
+
+  /** Something else that would end the page (a reload): true when it has to wait, because the page asks first. */
+  asks(then: () => void): boolean {
+    if (!this.unsaved) return false;
+    this.asked = then;
     return true;
   }
 
@@ -54,10 +61,10 @@ export class Leave {
   }
 
   go(): void {
-    const to = this.asked;
+    const then = this.asked;
     this.guarded = null;
     this.asked = null;
-    if (to !== null) this.place.go(to);
+    then?.();
   }
 }
 

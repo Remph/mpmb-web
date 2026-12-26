@@ -252,6 +252,9 @@ describe('a write that fails', () => {
     await failNext(2);
     expect(await encounters.save(other('enc:lost'))).toBe(false);
     expect(encounters.failed).toBe(true);
+    // A reload for a new version of the app tries it again first.
+    expect(await encounters.stored()).toBe(true);
+    expect(encounters.failed).toBe(false);
     expect(await encounters.save(other('enc:next'))).toBe(true);
     expect(encounters.failed).toBe(false);
     expect((await afterReload()).list.map((e) => e.id).sort()).toEqual(['enc:lost', 'enc:next']);
@@ -268,6 +271,7 @@ describe('a write that fails', () => {
     await encounters.save(other('enc:big'));
     expect(await encounters.save(other('enc:small'))).toBe(true);
     expect(encounters.failed).toBe(true);
+    expect(await encounters.stored()).toBe(false);
     // Opening the area again reads the database and still shows what it doesn't hold.
     await encounters.load();
     expect(encounters.list.map((e) => e.id).sort()).toEqual(['enc:big', 'enc:small']);

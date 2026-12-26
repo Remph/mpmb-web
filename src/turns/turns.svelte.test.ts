@@ -1,5 +1,6 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- rounds are the test data */
 import { describe, expect, it, vi } from 'vitest';
+import { safeReload } from '../reload.svelte.ts';
 import { SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
 import type { TurnSend } from './protocol.ts';
 import { TurnStore } from './turns.svelte.ts';
@@ -61,6 +62,20 @@ describe('TurnStore sending', () => {
     await release();
     await release();
     expect(calls).toEqual(['send 1 1', 'send 2 1', 'end 1']);
+  });
+
+  it('holds up a reload until the fight’s end is there: nothing would send it again', async () => {
+    const { api, release } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    const go = vi.spyOn(safeReload as unknown as { go: () => void }, 'go').mockImplementation(() => undefined);
+    void store.end(1);
+    const reload = safeReload.reload();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(go).not.toHaveBeenCalled();
+    await release();
+    await reload;
+    expect(go).toHaveBeenCalledOnce();
+    safeReload.giveUp();
   });
 
   it('says when a turn didn’t get through, and sends it again with the next change', async () => {

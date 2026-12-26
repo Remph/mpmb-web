@@ -1,4 +1,4 @@
-// The "Your turn" strip sticks to the top of the window, on phones to the bottom (TurnBar.svelte). Whatever sticks to
+// The "Your turn" strip sticks to the top of the window, on phones to the bottom (EdgeStrip.svelte). Whatever sticks to
 // the same edge has to keep its room, var(--turn-top) or var(--turn-bottom) from app.css, or it slides under the strip
 // for as long as a turn shows, which nobody sees outside a fight. These tests find a rule that forgot it.
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import { expect, test } from 'vitest';
 
 /** Rules that stick without the strip's room, and why that is right. A new one needs a reason. */
 const NEEDS_NO_ROOM: Record<string, string> = {
-  'src/views/turns/TurnBar.svelte .turn': 'the strip itself',
+  'src/views/EdgeStrip.svelte .edge-strip': 'the strip itself',
   'src/views/CharacterView.svelte .tabbar': 'phones only, below the strip: the strip sits on it',
   'src/views/dm/AddToFight.svelte .coming': 'inside a window, beside the list that scrolls',
   'src/views/dm/AddToFight.svelte .search': 'inside a window, where the list scrolls',

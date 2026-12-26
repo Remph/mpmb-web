@@ -8,15 +8,17 @@
 //   never out of date; a new build has new names and a new cache.
 // Everything else (other sites, other folders of remph.de) is left to the browser.
 //
-// A new build's service worker takes over at once (skipWaiting) and removes the old cache. An old tab
-// still open then fetches its own old files from the server, as it did before there was a service worker.
+// A new build's service worker takes over at once (skipWaiting), also in the middle of a game: open pages look for a new
+// version (new-version.svelte.ts). An old page still open goes on needing its own old files, the Build screen's for one,
+// maybe without network, or after the server dropped them. So the old caches stay until a page of the new build says it
+// runs and is the only one open.
 //
 // The cached answers keep the server's headers, the isolation headers (COOP/COEP) included: without them
 // the engine worker can't wait for pop-up answers (src/worker/channel.ts).
 //
 // Built on its own, as a classic script without imports (tools/offline-plugin.ts), and type-checked with
 // the worker's types (tsconfig.sw.json), not the page's.
-import { PAGE_WAIT_MS, cacheName, hex, isOldCache } from './cache-plan.ts';
+import { PAGE_WAIT_MS, RUNS, cacheName, hex, isOldCache, type Build } from './cache-plan.ts';
 
 declare const self: ServiceWorkerGlobalScope;
 /** The build's files, relative to this script (filled in by the build). */
@@ -29,6 +31,8 @@ declare const __OFFLINE_PAGE_SHA256__: string;
 const CACHE = cacheName(__OFFLINE_BUILD__);
 const FILES = __OFFLINE_FILES__.map((file) => new URL(file, self.location.href).href);
 const KNOWN = new Set(FILES);
+/** Where the files with a content hash in their name are. */
+const ASSETS = new URL('assets/', self.location.href).href;
 const PAGE = new URL('index.html', self.location.href).href;
 /**
  * The server sends `Vary: Accept-Encoding` with compressed files, and the browser sets that header
@@ -62,22 +66,53 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      const names = await caches.keys();
-      await Promise.all(names.filter((name) => isOldCache(name, CACHE)).map((name) => caches.delete(name)));
-      // Also serve the tab that installed this worker, so it keeps working if the network goes before
-      // its first sheet loads the engine.
-      await self.clients.claim();
-    })(),
-  );
+  // Also serve the tab that installed this worker, so it keeps working if the network goes before
+  // its first sheet loads the engine.
+  event.waitUntil(self.clients.claim());
 });
+
+self.addEventListener('message', (event) => {
+  const asked = event.data as { type?: unknown; script?: unknown } | null;
+  if (asked?.type !== RUNS || typeof asked.script !== 'string') return;
+  event.waitUntil(answer(asked.script, event.ports[0]));
+});
+
+async function answer(script: string, port: MessagePort | undefined): Promise<void> {
+  const build = await buildOf(script);
+  port?.postMessage(build);
+  if (build === 'stored') await tidy();
+}
+
+async function buildOf(script: string): Promise<Build> {
+  if (KNOWN.has(script)) return 'stored';
+  const kept = await caches.match(script, MATCH);
+  // Not while a newer build is being stored: the script can be that one's.
+  return kept && !newerComing() ? 'older' : 'unknown';
+}
+
+/** A newer build's worker is storing its files, or has just stored them. */
+const newerComing = (): boolean => Boolean(self.registration.installing ?? self.registration.waiting);
+
+/** Removes the caches of older builds once no other page is open that may still need them. */
+async function tidy(): Promise<void> {
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  // Not the hidden frame that a page starts its engine from, nor other pages of the same site (remph.de's own).
+  const pages = windows.filter(
+    (page) => page.frameType === 'top-level' && page.url.startsWith(self.registration.scope),
+  );
+  if (pages.length > 1) return;
+  const names = await caches.keys();
+  // Asked after the names: a newer build's cache among them isn't an old one.
+  if (newerComing()) return;
+  await Promise.all(names.filter((name) => isOldCache(name, CACHE)).map((name) => caches.delete(name)));
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') event.respondWith(page(request));
   else if (KNOWN.has(request.url)) event.respondWith(file(request));
+  else if (request.url.startsWith(ASSETS)) event.respondWith(olderFile(request));
 });
 
 /** The page: the network's when it answers in time, else the stored one. */
@@ -97,6 +132,12 @@ async function page(request: Request): Promise<Response> {
 /** One of the build's files: the stored one, or the network's should the cache have lost it. */
 async function file(request: Request): Promise<Response> {
   const stored = await (await caches.open(CACHE)).match(request, MATCH);
+  return stored ?? fetch(request);
+}
+
+/** A file of an older build, for a page still open from then: a name with a content hash is the same file in any cache. */
+async function olderFile(request: Request): Promise<Response> {
+  const stored = await caches.match(request, MATCH);
   return stored ?? fetch(request);
 }
 
