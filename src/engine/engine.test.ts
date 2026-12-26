@@ -264,6 +264,9 @@ describe('templates and pages', () => {
     engine.evaluate('this.getTemplate("Extra").spawn(1, true, false)');
     expect(engine.evaluate('this.numPages')).toBe(2);
     expect(engine.evaluate('this.getField("P1.Extra.Note").page')).toBe(1);
+    // A group of fields, with or without the dot behind its name.
+    expect(engine.evaluate('this.getField("P1.Extra").getArray().length')).toBe(1);
+    expect(engine.evaluate('this.getField("P1.Extra.").getArray().length')).toBe(1);
     engine.evaluate('this.deletePages(1)');
     expect(engine.evaluate('this.numPages')).toBe(1);
     expect(engine.evaluate('this.getField("P1.Extra.Note")')).toBeNull();
