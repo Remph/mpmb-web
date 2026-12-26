@@ -1,0 +1,1094 @@
+{
+ "databases": [
+  {
+   "name": "mpmb-web-dm",
+   "version": 4,
+   "stores": [
+    {
+     "name": "campaigns",
+     "keyPath": "id",
+     "records": [
+      {
+       "id": "camp:293aa3fd-3705-4609-ab4d-c250b0dfaa82",
+       "name": "The Night Mail",
+       "party": [
+        "Ysolde Marr",
+        "Fenn"
+       ],
+       "start": "none",
+       "created": "2026-12-26T16:09:34.522Z"
+      },
+      {
+       "id": "camp:2c3922f4-a5db-4466-bf06-70581a26b5a7",
+       "name": "The Drowned Bell",
+       "party": [
+        "Tolan"
+       ],
+       "start": "all",
+       "created": "2026-12-26T16:09:30.794Z",
+       "sync": {
+        "id": 1,
+        "name": "Ashfall"
+       },
+       "out": [
+        "Moss"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "encounters",
+     "keyPath": "id",
+     "records": [
+      {
+       "id": "enc:404ee005-eb70-40b6-adcc-ae70481f16e7",
+       "campaignId": "camp:2c3922f4-a5db-4466-bf06-70581a26b5a7",
+       "party": {
+        "start": "all",
+        "except": []
+       },
+       "name": "Bandits at the landing",
+       "notes": "",
+       "monsters": [
+        {
+         "monsterId": "srd:bandit",
+         "count": 1
+        }
+       ],
+       "npcs": [],
+       "treasure": [],
+       "terrain": [],
+       "left": [],
+       "changed": "2026-12-26T16:09:34.108Z"
+      },
+      {
+       "id": "enc:b1d00672-e759-45e0-aa58-86b19e499409",
+       "campaignId": "camp:293aa3fd-3705-4609-ab4d-c250b0dfaa82",
+       "party": {
+        "start": "none",
+        "except": [
+         "Fenn"
+        ]
+       },
+       "name": "The mail coach",
+       "notes": "",
+       "monsters": [
+        {
+         "monsterId": "own:020c62c5-41fc-454b-8415-f826ebd3fa8c",
+         "count": 1
+        }
+       ],
+       "npcs": [],
+       "treasure": [
+        {
+         "id": "2164649b-7e87-45bb-bc42-760961c129d1",
+         "name": "New treasure",
+         "kind": "coins",
+         "count": 4,
+         "from": null
+        },
+        {
+         "id": "c3db7c18-9638-484f-82ed-36a505056723",
+         "name": "Sealed letter",
+         "kind": "magic",
+         "count": 1,
+         "from": null,
+         "picture": "icon:diamond"
+        }
+       ],
+       "terrain": [],
+       "left": [
+        {
+         "id": "c3db7c18-9638-484f-82ed-36a505056723",
+         "name": "Sealed letter",
+         "kind": "magic",
+         "count": 1,
+         "source": "",
+         "sent": false,
+         "picture": "icon:diamond",
+         "fight": "fight:83ba964b-25e3-407d-9011-191c880ed787"
+        }
+       ],
+       "changed": "2026-12-26T16:09:35.977Z"
+      },
+      {
+       "id": "enc:ba61d31c-5abd-4aed-8535-e8a7f54fcbc9",
+       "campaignId": "camp:2c3922f4-a5db-4466-bf06-70581a26b5a7",
+       "party": {
+        "start": "all",
+        "except": [
+         "Tolan"
+        ]
+       },
+       "name": "The drowned chapel",
+       "notes": "The water is knee-deep.\nThe rope is rotten.",
+       "monsters": [
+        {
+         "monsterId": "own:c8f61ef5-1574-4b36-8dac-a019d0ba9e9b",
+         "count": 1
+        },
+        {
+         "monsterId": "srd:goblin-warrior",
+         "count": 2
+        }
+       ],
+       "npcs": [
+        {
+         "id": "55253ecf-b9b2-4d12-8369-5999feaaa001",
+         "monsterId": "srd:guard",
+         "name": "Sergeant Harrow",
+         "role": "fights",
+         "picture": "icon:raven"
+        },
+        {
+         "id": "a7965da3-46db-4b3b-a5fb-dadee3710793",
+         "monsterId": "srd:commoner",
+         "name": "Old Pim",
+         "role": "escorted",
+         "picture": "data:image/webp;base64,UklGRsAAAABXRUJQVlA4ILQAAAAwEQCdASoAAQABPlEokkcjoqGhICgAcAoJaW7hdrEe3AAAFpbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99qwAD+/2qW//1ERBSSw///r0f/no//PR/nAAAAAAAAAAAAAAA="
+        }
+       ],
+       "treasure": [
+        {
+         "id": "4eb9bbff-948f-4f7d-bffc-641308f334a5",
+         "name": "Lantern of Low Tide",
+         "kind": "magic",
+         "count": 1,
+         "from": null,
+         "picture": "data:image/webp;base64,UklGRsAAAABXRUJQVlA4ILQAAAAwEQCdASoAAQABPlEokkcjoqGhICgAcAoJaW7hdrEe3AAAFpbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99qwAD+/2qW//1ERBSSw///r0f/no//PR/nAAAAAAAAAAAAAAA="
+        },
+        {
+         "id": "d597298b-bc20-4571-88b9-cdbfbdb0ab39",
+         "name": "New treasure",
+         "kind": "coins",
+         "count": 70,
+         "from": null
+        },
+        {
+         "id": "e35d9a98-6c66-4ae3-93a5-2644eb89e1a4",
+         "name": "Potion of Healing",
+         "kind": "magic",
+         "count": 2,
+         "from": "srd:goblin-warrior"
+        },
+        {
+         "id": "c986d593-0905-4152-843a-630cc31c0b00",
+         "name": "River pearl",
+         "kind": "material",
+         "count": 3,
+         "from": "srd:goblin-warrior"
+        },
+        {
+         "id": "094cad79-14de-461a-ab1f-ad2392877d2c",
+         "name": "Bronze Clapper",
+         "kind": "magic",
+         "count": 1,
+         "from": "own:c8f61ef5-1574-4b36-8dac-a019d0ba9e9b",
+         "picture": "icon:diamond"
+        }
+       ],
+       "terrain": [
+        {
+         "id": "2a30b9ff-1a87-4d44-8936-4a2b21278173",
+         "name": "Rising water",
+         "at": 20,
+         "when": "every",
+         "round": 1,
+         "text": "DC 13 Strength save or Prone."
+        },
+        {
+         "id": "ecaeaa11-dee7-4b1c-bff8-457210998828",
+         "name": "Falling stones",
+         "at": 5,
+         "when": "from",
+         "round": 2,
+         "text": "10 (3d6) damage."
+        },
+        {
+         "id": "e2e3ea9c-8a34-4df9-bf08-4bda0beb1b42",
+         "name": "The bell tolls",
+         "at": 15,
+         "when": "once",
+         "round": 2,
+         "text": "Everyone is Deafened."
+        }
+       ],
+       "left": [],
+       "changed": "2026-12-26T16:09:43.027Z"
+      }
+     ]
+    },
+    {
+     "name": "fights",
+     "keyPath": "id",
+     "records": [
+      {
+       "id": "fight:27efcda2-dfdc-4e56-b324-3ade8913c01b",
+       "encounterId": "enc:ba61d31c-5abd-4aed-8535-e8a7f54fcbc9",
+       "campaignId": "camp:2c3922f4-a5db-4466-bf06-70581a26b5a7",
+       "name": "The drowned chapel",
+       "round": 2,
+       "turn": 3,
+       "order": [
+        {
+         "initiative": 21,
+         "conditions": [
+          {
+           "key": "poisoned",
+           "untilRound": 3
+          }
+         ],
+         "used": {},
+         "phases": [],
+         "key": "p:Wren, the Bold",
+         "kind": "player",
+         "name": "Wren, the Bold",
+         "monsterId": null,
+         "hp": null,
+         "maxHp": null
+        },
+        {
+         "initiative": 18,
+         "conditions": [
+          {
+           "key": "concentrating",
+           "untilRound": null
+          }
+         ],
+         "used": {
+          "traits:legendary resistance": 1,
+          "actions:black water": 1,
+          "legendary": 1
+         },
+         "phases": [
+          {
+           "id": "phase:4aa616d7-b5d2-4dd2-b2e8-5d4b3858ec8a",
+           "round": 1,
+           "before": {
+            "name": "The Bellkeeper",
+            "hp": 36,
+            "maxHp": 136
+           },
+           "hp": 80
+          }
+         ],
+         "key": "m:own:c8f61ef5-1574-4b36-8dac-a019d0ba9e9b:1",
+         "kind": "monster",
+         "name": "The Bell Wraith",
+         "monsterId": "own:c8f61ef5-1574-4b36-8dac-a019d0ba9e9b",
+         "hp": 80,
+         "maxHp": 136
+        },
+        {
+         "initiative": 17,
+         "conditions": [],
+         "used": {},
+         "phases": [],
+         "key": "m:srd:goblin-warrior:1",
+         "kind": "monster",
+         "name": "Goblin Warrior 1",
+         "monsterId": "srd:goblin-warrior",
+         "hp": 0,
+         "maxHp": 10
+        },
+        {
+         "initiative": 16,
+         "conditions": [],
+         "used": {},
+         "phases": [],
+         "key": "m:srd:goblin-warrior:2",
+         "kind": "monster",
+         "name": "Goblin Warrior 2",
+         "monsterId": "srd:goblin-warrior",
+         "hp": 6,
+         "maxHp": 10
+        },
+        {
+         "initiative": 10,
+         "conditions": [],
+         "used": {},
+         "phases": [],
+         "key": "n:55253ecf-b9b2-4d12-8369-5999feaaa001",
+         "kind": "npc",
+         "name": "Sergeant Harrow",
+         "monsterId": "srd:guard",
+         "hp": 11,
+         "maxHp": 11,
+         "picture": "icon:raven"
+        },
+        {
+         "initiative": 7,
+         "conditions": [],
+         "used": {},
+         "phases": [],
+         "key": "p:Pip",
+         "kind": "player",
+         "name": "Pip",
+         "monsterId": null,
+         "hp": null,
+         "maxHp": null
+        }
+       ],
+       "escorted": [
+        {
+         "initiative": null,
+         "conditions": [],
+         "used": {},
+         "phases": [],
+         "key": "n:a7965da3-46db-4b3b-a5fb-dadee3710793",
+         "kind": "npc",
+         "name": "Old Pim",
+         "monsterId": "srd:commoner",
+         "hp": 3,
+         "maxHp": 4,
+         "picture": "data:image/webp;base64,UklGRsAAAABXRUJQVlA4ILQAAAAwEQCdASoAAQABPlEokkcjoqGhICgAcAoJaW7hdrEe3AAAFpbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99qwAD+/2qW//1ERBSSw///r0f/no//PR/nAAAAAAAAAAAAAAA="
+        }
+       ],
+       "carried": [
+        {
+         "id": "094cad79-14de-461a-ab1f-ad2392877d2c",
+         "name": "Bronze Clapper",
+         "kind": "magic",
+         "count": 1,
+         "from": "own:c8f61ef5-1574-4b36-8dac-a019d0ba9e9b",
+         "picture": "icon:diamond"
+        }
+       ],
+       "loot": [
+        {
+         "id": "4eb9bbff-948f-4f7d-bffc-641308f334a5",
+         "name": "Lantern of Low Tide",
+         "kind": "magic",
+         "count": 1,
+         "source": "",
+         "sent": false,
+         "picture": "data:image/webp;base64,UklGRsAAAABXRUJQVlA4ILQAAAAwEQCdASoAAQABPlEokkcjoqGhICgAcAoJaW7hdrEe3AAAFpbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99qwAD+/2qW//1ERBSSw///r0f/no//PR/nAAAAAAAAAAAAAAA=",
+         "offer": 1
+        },
+        {
+         "id": "d597298b-bc20-4571-88b9-cdbfbdb0ab39",
+         "name": "New treasure",
+         "kind": "coins",
+         "count": 70,
+         "source": "",
+         "sent": false
+        },
+        {
+         "id": "e35d9a98-6c66-4ae3-93a5-2644eb89e1a4",
+         "name": "Potion of Healing",
+         "kind": "magic",
+         "count": 2,
+         "source": "Goblin Warrior 1",
+         "sent": true,
+         "lager": "Ashfall"
+        },
+        {
+         "id": "c986d593-0905-4152-843a-630cc31c0b00",
+         "name": "River pearl",
+         "kind": "material",
+         "count": 3,
+         "source": "Goblin Warrior 1",
+         "sent": false
+        }
+       ],
+       "terrain": [
+        {
+         "id": "2a30b9ff-1a87-4d44-8936-4a2b21278173",
+         "name": "Rising water",
+         "at": 20,
+         "when": "every",
+         "round": 1,
+         "text": "DC 13 Strength save or Prone."
+        },
+        {
+         "id": "ecaeaa11-dee7-4b1c-bff8-457210998828",
+         "name": "Falling stones",
+         "at": 5,
+         "when": "from",
+         "round": 2,
+         "text": "10 (3d6) damage."
+        },
+        {
+         "id": "e2e3ea9c-8a34-4df9-bf08-4bda0beb1b42",
+         "name": "The bell tolls",
+         "at": 15,
+         "when": "once",
+         "round": 2,
+         "text": "Everyone is Deafened."
+        }
+       ],
+       "reminders": [
+        "2a30b9ff-1a87-4d44-8936-4a2b21278173",
+        "e2e3ea9c-8a34-4df9-bf08-4bda0beb1b42"
+       ],
+       "history": [
+        {
+         "round": 1,
+         "turn": 0,
+         "expired": {},
+         "refilled": {},
+         "came": [
+          "2a30b9ff-1a87-4d44-8936-4a2b21278173"
+         ]
+        },
+        {
+         "round": 1,
+         "turn": 1,
+         "expired": {},
+         "refilled": {},
+         "came": []
+        },
+        {
+         "round": 1,
+         "turn": 2,
+         "expired": {},
+         "refilled": {},
+         "came": []
+        },
+        {
+         "round": 1,
+         "turn": 3,
+         "expired": {},
+         "refilled": {},
+         "came": []
+        },
+        {
+         "round": 1,
+         "turn": 4,
+         "expired": {},
+         "refilled": {},
+         "came": []
+        },
+        {
+         "round": 1,
+         "turn": 5,
+         "expired": {
+          "p:Pip": [
+           {
+            "key": "frightened",
+            "untilRound": 1
+           }
+          ]
+         },
+         "refilled": {},
+         "came": []
+        },
+        {
+         "round": 2,
+         "turn": 0,
+         "expired": {},
+         "refilled": {
+          "m:own:c8f61ef5-1574-4b36-8dac-a019d0ba9e9b:1": 1
+         },
+         "came": [
+          "2a30b9ff-1a87-4d44-8936-4a2b21278173"
+         ]
+        },
+        {
+         "round": 2,
+         "turn": 1,
+         "expired": {},
+         "refilled": {},
+         "came": [
+          "e2e3ea9c-8a34-4df9-bf08-4bda0beb1b42"
+         ]
+        }
+       ],
+       "early": {
+        "round": 2,
+        "ids": [
+         "e2e3ea9c-8a34-4df9-bf08-4bda0beb1b42"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "monsters",
+     "keyPath": "id",
+     "records": [
+      {
+       "name": "Mill Shade",
+       "kind": "Medium Undead",
+       "cr": "1",
+       "ac": 12,
+       "hp": null,
+       "hpDice": "",
+       "speed": "9 m",
+       "initiative": null,
+       "scores": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+       ],
+       "saves": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+       ],
+       "defences": {},
+       "notes": [],
+       "groups": [],
+       "id": "own:020c62c5-41fc-454b-8415-f826ebd3fa8c",
+       "source": "own"
+      },
+      {
+       "name": "The Bellkeeper",
+       "kind": "Large Undead (Drowned)",
+       "cr": "6",
+       "ac": 15,
+       "hp": 136,
+       "hpDice": "16d10+48",
+       "speed": "9 m, swim 12 m",
+       "initiative": 5,
+       "scores": [
+        19,
+        12,
+        17,
+        10,
+        14,
+        15
+       ],
+       "saves": [
+        null,
+        null,
+        6,
+        null,
+        5,
+        null
+       ],
+       "defences": {
+        "resist": "Cold",
+        "immune": "Poison",
+        "never": "Poisoned, Exhaustion",
+        "vulnerable": "Thunder"
+       },
+       "notes": [
+        "Senses darkvision 18 m",
+        "Languages the ones it knew in life"
+       ],
+       "groups": [
+        {
+         "kind": "traits",
+         "entries": [
+          {
+           "name": "Legendary Resistance (2/Day)",
+           "text": "It chooses to succeed."
+          }
+         ]
+        },
+        {
+         "kind": "actions",
+         "entries": [
+          {
+           "name": "Anchor Chain",
+           "text": "+7 to hit, reach 4.5 m. Hit: 13 (2d8+4) bludgeoning damage."
+          },
+          {
+           "name": "Black Water (Recharge 5–6)",
+           "text": "DC 15 Constitution save, 18 (4d8) cold damage and Restrained."
+          }
+         ]
+        },
+        {
+         "kind": "bonus",
+         "entries": [
+          {
+           "name": "Undertow",
+           "text": "It moves up to its swim speed."
+          }
+         ]
+        },
+        {
+         "kind": "reactions",
+         "entries": [
+          {
+           "name": "Toll",
+           "text": "When it is hit, one creature it can see is Deafened."
+          }
+         ]
+        },
+        {
+         "kind": "legendary",
+         "uses": 3,
+         "entries": [
+          {
+           "name": "Drag",
+           "text": "One creature it grapples moves 3 m."
+          }
+         ]
+        },
+        {
+         "kind": "lair",
+         "entries": [
+          {
+           "name": "Rising Tide",
+           "text": "The water rises by 30 cm."
+          }
+         ]
+        },
+        {
+         "kind": "other",
+         "title": "Bronze Echoes",
+         "entries": [
+          {
+           "name": "Echo (1/Day)",
+           "text": "Every creature in the tower hears its own name."
+          }
+         ]
+        }
+       ],
+       "id": "own:c8f61ef5-1574-4b36-8dac-a019d0ba9e9b",
+       "source": "own",
+       "phases": [
+        {
+         "id": "phase:4aa616d7-b5d2-4dd2-b2e8-5d4b3858ec8a",
+         "name": "The Bell Cracks",
+         "hp": 80,
+         "block": {
+          "name": "The Bell Wraith",
+          "kind": "Large Undead (Drowned)",
+          "cr": "6",
+          "ac": 13,
+          "hp": 136,
+          "hpDice": "16d10+48",
+          "speed": "9 m, swim 12 m",
+          "initiative": 5,
+          "scores": [
+           19,
+           12,
+           17,
+           10,
+           14,
+           15
+          ],
+          "saves": [
+           null,
+           null,
+           6,
+           null,
+           5,
+           null
+          ],
+          "defences": {
+           "resist": "Cold",
+           "immune": "Poison",
+           "never": "Poisoned, Exhaustion",
+           "vulnerable": "Thunder"
+          },
+          "notes": [
+           "Senses darkvision 18 m",
+           "Languages the ones it knew in life"
+          ],
+          "groups": [
+           {
+            "kind": "traits",
+            "entries": [
+             {
+              "name": "Legendary Resistance (2/Day)",
+              "text": "It chooses to succeed."
+             }
+            ]
+           },
+           {
+            "kind": "actions",
+            "entries": [
+             {
+              "name": "Anchor Chain",
+              "text": "+7 to hit, reach 4.5 m. Hit: 13 (2d8+4) bludgeoning damage."
+             },
+             {
+              "name": "Black Water (Recharge 5–6)",
+              "text": "DC 15 Constitution save, 18 (4d8) cold damage and Restrained."
+             }
+            ]
+           },
+           {
+            "kind": "bonus",
+            "entries": [
+             {
+              "name": "Undertow",
+              "text": "It moves up to its swim speed."
+             }
+            ]
+           },
+           {
+            "kind": "reactions",
+            "entries": [
+             {
+              "name": "Toll",
+              "text": "When it is hit, one creature it can see is Deafened."
+             }
+            ]
+           },
+           {
+            "kind": "legendary",
+            "uses": 3,
+            "entries": [
+             {
+              "name": "Drag",
+              "text": "One creature it grapples moves 3 m."
+             }
+            ]
+           },
+           {
+            "kind": "lair",
+            "entries": [
+             {
+              "name": "Rising Tide",
+              "text": "The water rises by 30 cm."
+             }
+            ]
+           },
+           {
+            "kind": "other",
+            "title": "Bronze Echoes",
+            "entries": [
+             {
+              "name": "Echo (1/Day)",
+              "text": "Every creature in the tower hears its own name."
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "id": "phase:d3f9cc9e-67af-4aee-875f-3ca050bf99c1",
+         "name": "Low Tide",
+         "hp": "stay",
+         "block": {
+          "name": "The Bell Wraith",
+          "kind": "Large Undead (Drowned)",
+          "cr": "6",
+          "ac": 13,
+          "hp": 136,
+          "hpDice": "16d10+48",
+          "speed": "9 m, swim 12 m",
+          "initiative": 5,
+          "scores": [
+           19,
+           12,
+           17,
+           10,
+           14,
+           15
+          ],
+          "saves": [
+           null,
+           null,
+           6,
+           null,
+           5,
+           null
+          ],
+          "defences": {
+           "resist": "Cold",
+           "immune": "Poison",
+           "vulnerable": "Thunder",
+           "never": "Poisoned, Exhaustion"
+          },
+          "notes": [
+           "Senses darkvision 18 m",
+           "Languages the ones it knew in life"
+          ],
+          "groups": [
+           {
+            "kind": "traits",
+            "entries": [
+             {
+              "name": "Legendary Resistance (2/Day)",
+              "text": "It chooses to succeed."
+             }
+            ]
+           },
+           {
+            "kind": "actions",
+            "entries": [
+             {
+              "name": "Anchor Chain",
+              "text": "+7 to hit, reach 4.5 m. Hit: 13 (2d8+4) bludgeoning damage."
+             },
+             {
+              "name": "Black Water (Recharge 5–6)",
+              "text": "DC 15 Constitution save, 18 (4d8) cold damage and Restrained."
+             }
+            ]
+           },
+           {
+            "kind": "bonus",
+            "entries": [
+             {
+              "name": "Undertow",
+              "text": "It moves up to its swim speed."
+             }
+            ]
+           },
+           {
+            "kind": "reactions",
+            "entries": [
+             {
+              "name": "Toll",
+              "text": "When it is hit, one creature it can see is Deafened."
+             }
+            ]
+           },
+           {
+            "kind": "legendary",
+            "uses": 3,
+            "entries": [
+             {
+              "name": "Drag",
+              "text": "One creature it grapples moves 3 m."
+             }
+            ]
+           },
+           {
+            "kind": "lair",
+            "entries": [
+             {
+              "name": "Rising Tide",
+              "text": "The water rises by 30 cm."
+             }
+            ]
+           },
+           {
+            "kind": "other",
+            "title": "Bronze Echoes",
+            "entries": [
+             {
+              "name": "Echo (1/Day)",
+              "text": "Every creature in the tower hears its own name."
+             }
+            ]
+           }
+          ]
+         }
+        },
+        {
+         "id": "phase:b3f71085-a484-49e5-a7a3-c09bc8ed5bff",
+         "name": "",
+         "hp": "full",
+         "block": {
+          "name": "The Bell Wraith",
+          "kind": "Large Undead (Drowned)",
+          "cr": "6",
+          "ac": 13,
+          "hp": 136,
+          "hpDice": "16d10+48",
+          "speed": "9 m, swim 12 m",
+          "initiative": 5,
+          "scores": [
+           19,
+           12,
+           17,
+           10,
+           14,
+           15
+          ],
+          "saves": [
+           null,
+           null,
+           6,
+           null,
+           5,
+           null
+          ],
+          "defences": {
+           "resist": "Cold",
+           "immune": "Poison",
+           "vulnerable": "Thunder",
+           "never": "Poisoned, Exhaustion"
+          },
+          "notes": [
+           "Senses darkvision 18 m",
+           "Languages the ones it knew in life"
+          ],
+          "groups": [
+           {
+            "kind": "traits",
+            "entries": [
+             {
+              "name": "Legendary Resistance (2/Day)",
+              "text": "It chooses to succeed."
+             }
+            ]
+           },
+           {
+            "kind": "actions",
+            "entries": [
+             {
+              "name": "Anchor Chain",
+              "text": "+7 to hit, reach 4.5 m. Hit: 13 (2d8+4) bludgeoning damage."
+             },
+             {
+              "name": "Black Water (Recharge 5–6)",
+              "text": "DC 15 Constitution save, 18 (4d8) cold damage and Restrained."
+             }
+            ]
+           },
+           {
+            "kind": "bonus",
+            "entries": [
+             {
+              "name": "Undertow",
+              "text": "It moves up to its swim speed."
+             }
+            ]
+           },
+           {
+            "kind": "reactions",
+            "entries": [
+             {
+              "name": "Toll",
+              "text": "When it is hit, one creature it can see is Deafened."
+             }
+            ]
+           },
+           {
+            "kind": "legendary",
+            "uses": 3,
+            "entries": [
+             {
+              "name": "Drag",
+              "text": "One creature it grapples moves 3 m."
+             }
+            ]
+           },
+           {
+            "kind": "lair",
+            "entries": [
+             {
+              "name": "Rising Tide",
+              "text": "The water rises by 30 cm."
+             }
+            ]
+           },
+           {
+            "kind": "other",
+            "title": "Bronze Echoes",
+            "entries": [
+             {
+              "name": "Echo (1/Day)",
+              "text": "Every creature in the tower hears its own name."
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "sessions",
+     "keyPath": "id",
+     "records": [
+      {
+       "id": "about:camp:2c3922f4-a5db-4466-bf06-70581a26b5a7",
+       "campaignId": "camp:2c3922f4-a5db-4466-bf06-70581a26b5a7",
+       "title": "",
+       "date": "",
+       "parts": [
+        {
+         "id": "64f458c7-c51a-4de9-9af6-b976f76d25c4",
+         "title": "People",
+         "text": "#Mayor Holt# lies badly.",
+         "encounters": []
+        }
+       ],
+       "created": "1970-01-01T00:00:00.000Z"
+      },
+      {
+       "id": "sess:42e2864d-a962-4835-9805-618a5306b8da",
+       "campaignId": "camp:2c3922f4-a5db-4466-bf06-70581a26b5a7",
+       "title": "Session 1: Three rings",
+       "date": "2024-01-09",
+       "parts": [
+        {
+         "id": "08b1d4b8-ba6e-42e0-b162-450e48ea5064",
+         "title": "Notes",
+         "text": "",
+         "encounters": []
+        },
+        {
+         "id": "b69cfae3-4e8a-40ac-b0f7-ed511edb5196",
+         "title": "The ferry",
+         "text": "#Goal:# cross the lake.\n> Fog lies on the water.\n> Ilsa: \"Two silver each.\"",
+         "encounters": [
+          "enc:404ee005-eb70-40b6-adcc-ae70481f16e7"
+         ]
+        }
+       ],
+       "created": "2026-12-26T16:09:33.492Z"
+      },
+      {
+       "id": "sess:b1ae10f3-da40-4dc3-a493-332e7b9ec4aa",
+       "campaignId": "camp:2c3922f4-a5db-4466-bf06-70581a26b5a7",
+       "title": "Session 2: The tower",
+       "date": "",
+       "parts": [
+        {
+         "id": "98c708a9-fbc8-48a6-854b-f293b1b7f276",
+         "title": "Notes",
+         "text": "",
+         "encounters": []
+        }
+       ],
+       "created": "2026-12-26T16:09:34.341Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mpmb-web-dm-pictures",
+   "version": 1,
+   "stores": [
+    {
+     "name": "pictures",
+     "keyPath": "id",
+     "records": [
+      {
+       "id": "own:c8f61ef5-1574-4b36-8dac-a019d0ba9e9b",
+       "picture": "data:image/webp;base64,UklGRsAAAABXRUJQVlA4ILQAAAAwEQCdASoAAQABPlEokkcjoqGhICgAcAoJaW7hdrEe3AAAFpbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99qwAD+/2qW//1ERBSSw///r0f/no//PR/nAAAAAAAAAAAAAAA="
+      },
+      {
+       "id": "srd:goblin-warrior",
+       "picture": "icon:wolf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mpmb-web-dm-scripts",
+   "version": 1,
+   "stores": [
+    {
+     "name": "scripts",
+     "keyPath": "id",
+     "records": [
+      {
+       "id": "bb2b8c32-87a9-45dc-9eba-3e572175b6ba",
+       "name": "Drowned gear.js",
+       "text": "var iFileName = \"Drowned gear.js\";\nRequiredSheetVersion(\"24.0.0\");\nSourceList[\"DG\"] = { name : \"Drowned gear\", abbreviation : \"DG\", group : \"Samples\" };\nMagicItemsList[\"lantern of low tide\"] = {\n  name : \"Lantern of Low Tide\",\n  source : [\"DG\", 0],\n  type : \"Wondrous Item\",\n  rarity : \"rare\",\n  description : \"Its light shows what the water hides.\",\n  descriptionFull : [\"Its light shows what the water hides.\"]\n};",
+       "added": "2026-12-26T16:09:39.320Z"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "localStorage": {
+  "mpmb-web.dm": "{\"units\":\"ft\",\"dice\":true,\"firstEvening\":\"done\",\"openCampaign\":\"camp:2c3922f4-a5db-4466-bf06-70581a26b5a7\",\"openPage\":\"#/dm/session\",\"openMonster\":\"srd:goblin-warrior\",\"openEncounter\":\"enc:ba61d31c-5abd-4aed-8535-e8a7f54fcbc9\",\"party\":[],\"blocks\":\"all\",\"rollEach\":true,\"rollHp\":true,\"syncCampaigns\":{\"camp:293aa3fd-3705-4609-ab4d-c250b0dfaa82\":2},\"files\":{\"camp:2c3922f4-a5db-4466-bf06-70581a26b5a7\":{\"saved\":\"2026-12-26T16:09:48.634Z\",\"changed\":false}},\"turns\":{\"on\":true,\"campaign\":1,\"by\":{\"1\":true},\"cast\":{\"1\":{\"Wren, the Bold\":\"Bram\",\"Pip\":\" \"}}}}",
+  "mpmb-web.dm-sync-party": "{\"1\":[{\"name\":\"Wren, the Bold\",\"player\":\"Bram\"},{\"name\":\"Moss\",\"player\":\"Cora\"},{\"name\":\"Pip\",\"player\":\"Cora\"}],\"2\":[]}"
+ }
+}

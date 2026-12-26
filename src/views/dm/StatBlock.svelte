@@ -5,8 +5,14 @@
   they carry lang="en" for screen readers.
 -->
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import { fill } from '../../i18n.ts';
+  import { untrack, type Snippet } from 'svelte';
+  import { fill, type Texts } from '../../i18n.ts';
+  import { dmItems } from '../../dm/items.svelte.ts';
+  import { castingOf, castsSpells, hasSpells, type Casting, type SpellPiece } from '../../dm/spells.ts';
+  import Modal from '../../popups/Modal.svelte';
+  import { schoolName, spellLevelName } from '../../play/labels.ts';
+  import SpellText from './SpellText.svelte';
+  import type { ListedSpell } from '../../engine/spell-text.ts';
   import { ABILITIES, DEFENCES, abilityMod, initiativeOf, saveOf, signed } from '../../dm/monster.ts';
   import type { Entry, Group, Monster } from '../../dm/monster.ts';
   import type { DmTexts } from '../../dm/texts.ts';
@@ -39,9 +45,11 @@
     };
     /** In a fight, in a later phase: the block before, to mark what is new or changed. */
     before?: Monster | null;
+    /** The app's texts: with them the spells it casts can be tapped and read. */
+    t?: Texts;
   }
 
-  let { monster, d, locale, units, dice, face, head, hp, uses, before = null }: Props = $props();
+  let { monster, d, locale, units, dice, face, head, hp, uses, before = null, t }: Props = $props();
 
   /**
    * Feet shown in the units picked: the SRD's monsters, and own ones pasted in feet (a 2014 book, a website).
@@ -57,9 +65,39 @@
       return text ? [{ key, text }] : [];
     }),
   );
+  // The names of spells come with MPMB's list, read once. A read that failed isn't tried again on every turn.
+  $effect(() => {
+    if (t && hasSpells(monster)) untrack(() => dmItems.failed || void dmItems.need());
+  });
+  /** The spell being read. Whose it is stays with it: another tab can go on to the next creature meanwhile. */
+  let open: { by: string; spell: ListedSpell; level?: number; casting: Casting } | null = $state.raw(null);
+  function read(entry: Entry, { spell, level }: SpellPiece) {
+    if (spell) open = { by: monster.name, spell, casting: castingOf(monster, entry), ...(level ? { level } : {}) };
+  }
+  const kindOf = ({ spell, level }: { spell: ListedSpell; level?: number }) =>
+    [
+      spell.level === 0 ? t!.ownSpellCantrip : spellLevelName(spell.level, t!),
+      schoolName(spell.school, t!),
+      level && level !== spell.level ? fill(d.spellCastAt, { level }) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
   /** "9 m" as "9" and a smaller "m", like the play view's speed tile; longer speeds stay whole. */
   const speed = $derived(shown(monster.speed));
 </script>
+
+{#snippet run(entry: Entry, text: string)}
+  {#if t && castsSpells(entry)}
+    {#each dmItems.spellsIn(text) as piece, p (p)}{#if piece.spell}<button
+          type="button"
+          class="spellname"
+          aria-haspopup="dialog"
+          onclick={() => read(entry, piece)}
+        >
+          <span>{piece.text}</span>
+        </button>{:else}<MarkedText text={piece.text} {dice} />{/if}{/each}
+  {:else}<MarkedText {text} {dice} />{/if}
+{/snippet}
 
 {#snippet dots(of: Uses)}
   {#if uses}
@@ -72,18 +110,19 @@
   {const list = $derived(uses ? listUses(group, entry, written) : null)}
   {#if list}
     <span class="spells">
-      <span><MarkedText text={list.lead} {dice} /></span>
+      <span>{@render run(entry, list.lead)}</span>
       {#if list.shared}{@render dots(list.shared)}{/if}
       {#each list.spells as spell, s (s)}
         <span class="spell">
-          <!-- With dots of its own a spell needs no comma after it; in a line that shares them it does. -->
-          <MarkedText text={shown(spell.text)} {dice} />{#if spell.uses}{@render dots(
+          <!-- With dots of its own a spell needs no comma after it; in a line that shares them it does. In a span of
+               its own: beside a name's button the flex box would swallow the space before "(level 5 version)". -->
+          <span>{@render run(entry, shown(spell.text))}</span>{#if spell.uses}{@render dots(
               spell.uses,
             )}{:else if s < list.spells.length - 1},{/if}
         </span>
       {/each}
     </span>
-  {:else}<MarkedText text={shown(written)} {dice} />{/if}
+  {:else}{@render run(entry, shown(written))}{/if}
 {/snippet}
 
 <article class="block">
@@ -191,6 +230,18 @@
     <p class="notes" lang={textLang}>{monster.notes.map(shown).join(' · ')}</p>
   {/if}
 </article>
+
+{#if open && t}
+  <Modal
+    title={open.spell.name}
+    eyebrow={open.by}
+    sub={kindOf(open)}
+    onescape={() => (open = null)}
+    closeLabel={d.close}
+  >
+    <SpellText spell={open.spell} casting={open.casting} {units} {d} {t} {locale} />
+  </Modal>
+{/if}
 
 <style>
   .change {
@@ -509,6 +560,40 @@
   .spell {
     display: inline-flex;
     align-items: center;
+  }
+
+  /* A spell's name in the running text, to tap. Its tap area is 44 px high and at least as wide, over the lines above
+     and below; there the words lie on top, so a tap on a name always reads that one. */
+  .spellname {
+    display: inline;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.1875rem;
+  }
+
+  .spellname::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: calc(100% + 0.25rem);
+    min-width: var(--tap);
+    height: max(100%, var(--tap));
+    translate: -50% -50%;
+  }
+
+  .spellname span {
+    position: relative;
+    z-index: 1;
   }
 
   .entry p + p {

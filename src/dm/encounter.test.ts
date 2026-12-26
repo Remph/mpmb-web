@@ -33,6 +33,7 @@ import {
   withoutReminder,
   withOffer,
   withSent,
+  withStartHp,
   withUsed,
   type Combatant,
   type Encounter,
@@ -176,6 +177,28 @@ describe('initiative', () => {
     expect(sortOrder(missing).at(-1)?.name).toBe('Ana');
     const ten: Combatant[] = ['Goblin 10', 'Goblin 2'].map((name) => ({ ...all[1]!, key: name, name, initiative: 5 }));
     expect(sortOrder(ten).map((c) => c.name)).toEqual(['Goblin 2', 'Goblin 10']);
+  });
+});
+
+describe('the hit points monsters start with', () => {
+  const rolling: Monster = { ...sprite, hpDice: '4d6+8' };
+  const known = (id: string) => (id === sprite.id ? rolling : find(id));
+  const npc = { id: 'pim', monsterId: sprite.id, name: 'Old Pim', role: 'fights' as const };
+  const all = combatantsFor({ ...encounter, npcs: [npc] }, known, ['Ana']);
+  const hp = (list: readonly Combatant[]) => list.map((c) => [c.name, c.hp, c.maxHp]);
+
+  it('are a roll each; players, NPCs and a block without dice keep theirs', () => {
+    const rolled = withStartHp(all, known, true, dice(1, 1, 1, 1, 6, 6, 6, 6, 3, 3, 3, 3));
+    expect(hp(rolled)).toEqual([
+      ['Ana', null, null],
+      ['Old Pim', 22, 22],
+      ['Mill Sprite 1', 12, 12],
+      ['Mill Sprite 2', 32, 32],
+      ['Mill Sprite 3', 20, 20],
+      ['Mother Grist', 220, 220],
+    ]);
+    // Switched off again: the average.
+    expect(withStartHp(rolled, known, false)).toEqual(all);
   });
 });
 

@@ -28,6 +28,8 @@ export interface DmSettings {
   blocks: 'one' | 'all';
   /** Initiative: one roll for each monster instead of one per kind. */
   rollEach: boolean;
+  /** Monsters start a fight with hit points of their own, rolled from the stat block's dice. */
+  rollHp: boolean;
   /**
    * Which of the sync service's campaigns one of the campaigns here is, by the id here, where the game master was asked:
    * for a campaign that takes no characters from Sync (sync-campaign.ts).
@@ -102,6 +104,7 @@ export const DEFAULT_SETTINGS: DmSettings = {
   party: [],
   blocks: 'one',
   rollEach: false,
+  rollHp: false,
   syncCampaigns: {},
   files: {},
   turns: NO_TURNS,
@@ -128,6 +131,7 @@ export function parseSettings(stored: string | null): DmSettings {
       party: names(record['party']),
       blocks: record['blocks'] === 'all' ? 'all' : 'one',
       rollEach: record['rollEach'] === true,
+      rollHp: record['rollHp'] === true,
       syncCampaigns: entriesOf(record['syncCampaigns'], isId),
       files: entriesOf(record['files'], isFileSave),
       turns: turnsOf(record['turns']),

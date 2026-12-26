@@ -29,6 +29,7 @@ describe('what the engine answers', () => {
     });
     expect(readItems({ items: [lamp, listed('Rod')], broken: ['b'] })).toEqual({
       items: [lamp, listed('Rod')],
+      spells: [],
       broken: ['b'],
     });
   });
@@ -60,6 +61,7 @@ describe('what the engine answers', () => {
           versions: { Lit: {}, constructor: {} },
         }),
       ],
+      spells: [],
       broken: [],
     });
     expect(readItems({ items: [{ name: 'Rod', choices: 'many', versions: [] }] }).items).toEqual([listed('Rod')]);

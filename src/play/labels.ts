@@ -18,6 +18,23 @@ export function recoveryText(recovery: string, t: Texts): string {
 export const spellLevelName = (level: number, t: Texts): string =>
   level === 0 ? t.cantrips : fill(t.slotLevel, { count: level });
 
+const SCHOOLS = [
+  'Abjuration',
+  'Conjuration',
+  'Divination',
+  'Enchantment',
+  'Evocation',
+  'Illusion',
+  'Necromancy',
+  'Transmutation',
+] as const;
+
+/** A school of magic in the page's language; one of an add-on script's own as it is. */
+export function schoolName(school: string, t: Texts): string {
+  const known = SCHOOLS.find((one) => one === school);
+  return known ? t[`school_${known}`] : school;
+}
+
 /** The kind of action a casting time is, for its name and its colour; null for "1 min" and the like. */
 export const CASTING_KINDS = { Act: 'action', Bns: 'bonus', React: 'reaction' } as const;
 const CASTING_NAMES = { Act: 'action', Bns: 'bonusAction', React: 'reaction' } as const satisfies Record<

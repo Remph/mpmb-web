@@ -6,7 +6,7 @@
 // conditions with timers. Monsters of one kind share one initiative roll unless the game master asks for one each,
 // and they take their turns one after another (DM view plan, "Claude's calls").
 import { partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
-import { initiativeOf, type Monster } from './monster.ts';
+import { initiativeOf, rolledHp, type Monster } from './monster.ts';
 import type { Picture } from './pictures.ts';
 import { comesUp, startsWith, type Terrain } from './terrain.ts';
 import { LEGENDARY } from './uses.ts';
@@ -355,6 +355,27 @@ export function rollMonsters(
     return { ...c, initiative: die + bonus };
   });
 }
+
+/** What a monster starts a fight with: its own roll of the stat block's dice, or the number the block prints. */
+export const startHp = (
+  { hp, hpDice }: Pick<Monster, 'hp' | 'hpDice'>,
+  rolled: boolean,
+  roll?: (sides: number) => number,
+): number | null => (rolled ? rolledHp(hpDice, roll) : null) ?? hp;
+
+/** The monsters with the hit points they start with. NPCs keep the average: the party knows them, and they come back. */
+export const withStartHp = (
+  combatants: readonly Combatant[],
+  find: (id: string) => Monster | undefined,
+  rolled: boolean,
+  roll?: (sides: number) => number,
+): Combatant[] =>
+  combatants.map((c) => {
+    const monster = c.kind === 'monster' && c.monsterId ? find(c.monsterId) : undefined;
+    if (!monster) return c;
+    const hp = startHp(monster, rolled, roll);
+    return { ...c, hp, maxHp: hp };
+  });
 
 /** One combatant's initiative changed (typed in, or a monster's roll changed by hand). */
 export const withInitiative = (combatants: readonly Combatant[], key: string, initiative: number | null): Combatant[] =>

@@ -58,7 +58,10 @@
 </span>
 
 <style>
+  /* Over the tap area of a spell's name in the next line (StatBlock). */
   .uses {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;

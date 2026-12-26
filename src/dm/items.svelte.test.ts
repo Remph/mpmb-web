@@ -2,14 +2,30 @@
 // The game master's add-on scripts and the list read from them, with a stand-in for the engine.
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import type { ListedSpell } from '../engine/spell-text.ts';
 import type { ScriptItems } from '../engine/script-items.ts';
 import { DmItems } from './items.svelte.ts';
 import { ScriptStore, type DmScript } from './script-store.ts';
 
 const named = (name: string, version = 1) => `var iFileName = "${name}";\n// ${version}`;
-/** Each script brings one item, named as the script. */
+const spell = (name: string): ListedSpell => ({
+  name,
+  alt: '',
+  level: 1,
+  school: 'Evocation',
+  time: 'Act',
+  range: '60 ft',
+  components: 'V,S',
+  duration: 'Instantaneous',
+  concentration: false,
+  save: '',
+  text: 'It works.',
+  added: true,
+});
+/** Each script brings one item and one spell, both named as the script. */
 const itemsOf = (scripts: readonly DmScript[]): ScriptItems => ({
   items: scripts.map(({ name }) => ({ name, added: true, choices: [], versions: {}, version: null })),
+  spells: scripts.map(({ name }) => spell(name)),
   broken: [],
 });
 
@@ -92,7 +108,7 @@ describe('the list', () => {
     await vi.waitFor(() => expect(waiting).toHaveLength(1));
     await items.add([{ name: 'a.js', text: 'a' }]);
     await vi.waitFor(() => expect(waiting).toHaveLength(2));
-    waiting[0]!({ items: [], broken: ['old'] });
+    waiting[0]!({ items: [], spells: [], broken: ['old'] });
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(items.items).toBeNull();
     expect(items.reading).toBe(true);
@@ -118,6 +134,24 @@ describe('the list', () => {
     await asked;
     expect(names(items)).toEqual(['b.js']);
     expect(items.reading).toBe(false);
+  });
+
+  test("a script's spells are found in a text, and stay so while a changed set of scripts is read", async () => {
+    const waiting: ((items: ScriptItems) => void)[] = [];
+    const items = new DmItems(() => new Promise((resolve) => waiting.push(resolve)), open);
+    const found = () => items.spellsIn('At Will: Mill Song').flatMap(({ spell: one }) => (one ? [one.name] : []));
+    await items.add([{ name: 'Mill Song', text: 'a' }]);
+    expect(found()).toEqual([]);
+    const asked = items.need();
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    waiting[0]!(itemsOf(items.scripts));
+    await asked;
+    expect(found()).toEqual(['Mill Song']);
+    await items.remove(items.scripts[0]!.id);
+    await vi.waitFor(() => expect(waiting).toHaveLength(2));
+    expect(found()).toEqual(['Mill Song']);
+    waiting[1]!(itemsOf([]));
+    await vi.waitFor(() => expect(found()).toEqual([]));
   });
 
   test('a read that failed says so and can be asked for again', async () => {

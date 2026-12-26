@@ -108,17 +108,37 @@ export function initiativeOf(monster: Monster): number | null {
  */
 const DICE = /^(\d*)[dw](\d+)(?:\s*([+−-])\s*(\d+))?$/i;
 
-/** The average of dice, rounded down as stat blocks do: "2d8+4" gives 13. Null when it isn't dice. */
-export function averageOf(dice: string): number | null {
+/** "2d8+4" in its numbers; null when it isn't dice. */
+function diceIn(dice: string): { count: number; die: number; bonus: number } | null {
   const match = DICE.exec(dice.trim());
   if (!match) return null;
   const count = match[1] ? Number(match[1]) : 1;
   const die = Number(match[2]);
   if (!count || !die) return null;
-  const bonus = match[4] ? Number(match[4]) * (match[3] === '+' ? 1 : -1) : 0;
+  return { count, die, bonus: match[4] ? Number(match[4]) * (match[3] === '+' ? 1 : -1) : 0 };
+}
+
+/** The average of dice, rounded down as stat blocks do: "2d8+4" gives 13. Null when it isn't dice. */
+export function averageOf(dice: string): number | null {
+  const parts = diceIn(dice);
+  if (!parts) return null;
   // A die's average is (1 + sides) / 2: a d8 averages 4.5.
   const HALF = 2;
-  return Math.floor((count * (die + 1)) / HALF) + bonus;
+  return Math.floor((parts.count * (parts.die + 1)) / HALF) + parts.bonus;
+}
+
+/** A whole number from 1 to `sides`. */
+export const rollDie = (sides: number): number => Math.floor(Math.random() * sides) + 1;
+
+/** No monster has more dice; a typing mistake ("99999999d8") would keep the page busy for seconds. */
+const MOST_DICE = 1000;
+
+/** Hit points rolled from a stat block's dice, at least 1. Null when it has none that can be rolled. */
+export function rolledHp(dice: string, roll: (sides: number) => number = rollDie): number | null {
+  const parts = diceIn(dice);
+  if (!parts || parts.count > MOST_DICE) return null;
+  const sum = Array.from({ length: parts.count }, () => roll(parts.die)).reduce((a, b) => a + b, 0);
+  return Math.max(1, sum + parts.bonus);
 }
 
 /**
