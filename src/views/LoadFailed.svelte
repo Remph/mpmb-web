@@ -23,13 +23,14 @@
 
 <style>
   p {
-    margin: 0;
+    display: grid;
+    justify-items: start;
+    margin: 0.5rem 0 0;
     /* The reason names the script's address, one long word. */
     overflow-wrap: anywhere;
   }
 
   button {
     min-height: var(--tap);
-    margin-inline-start: 0.5rem;
   }
 </style>
