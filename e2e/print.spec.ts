@@ -274,6 +274,33 @@ test.describe('before the print sheet is loaded', () => {
     await page.evaluate(beforePrint);
     await expect(page.locator('.print-sheet .part.features')).toHaveCount(1);
   });
+
+  test("the message's Reload asks before it loses a change that couldn't be saved", async ({ page }) => {
+    await page.setViewportSize(LAPTOP);
+    await page.route(SCRIPT, (route) => route.abort());
+    await openWizard(page);
+    // The browser's storage is full from now on.
+    await page.evaluate(`{
+      const open = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode, ...rest) {
+        if (mode === 'readwrite') throw new DOMException('The storage is full', 'QuotaExceededError');
+        return open.call(this, stores, mode, ...rest);
+      };
+      window.oldPage = true;
+    }`);
+    await page.getByRole('button', { name: 'Inspiration', exact: true }).click();
+    await page.getByRole('button', { name: /^☰/ }).click();
+    await page.getByRole('button', { name: /^Print/ }).click();
+    const printWindow = page.getByRole('dialog', { name: 'Print' });
+    await printWindow.getByRole('button', { name: 'Print …' }).click();
+    const message = printWindow.getByRole('alert');
+    await message.getByRole('button', { name: 'Reload' }).click();
+    await expect(message).toContainText('Last change not saved');
+    expect(await page.evaluate('window.oldPage')).toBe(true);
+    await message.getByRole('button', { name: 'Reload anyway' }).click();
+    await expect(page.locator('.top .status:not(.busy)')).toBeVisible({ timeout: STARTUP });
+    expect(await page.evaluate('window.oldPage')).toBeUndefined();
+  });
 });
 
 test('the paper size is left to the print dialog', async ({ page }) => {
