@@ -75,7 +75,7 @@ pnpm test:db
 
 ## Routes
 
-Bodies and answers are JSON. An error is `{error: "…"}`. Paths may also start with `/api`.
+Bodies and answers are JSON, except for the two pages. An error is `{error: "…"}`. Paths may also start with `/api`.
 
 **Without signing in**
 
@@ -86,6 +86,7 @@ Bodies and answers are JSON. An error is `{error: "…"}`. Paths may also start 
 | `POST /invite` | `{invite}`         | `{player, expires, campaigns}`: what the link is for; `401`, `429` |
 | `POST /join`   | `{invite, device}` | `{code, token, player, device, campaigns}`; `401`, `429`           |
 | `/admin`       | a form             | The admin page, as HTML                                            |
+| `GET /`        |                    | The front page, as HTML: a button to the app (`APP_URL`)           |
 
 Everything below needs `Authorization: Bearer <token>`.
 

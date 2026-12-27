@@ -84,11 +84,11 @@ export function sendJson(
 }
 
 /** A week, in seconds: the admin page's fonts change only with a new service build. */
-const FONT_CACHE_SECONDS = 604_800;
+const FILE_CACHE_SECONDS = 604_800;
 
-/** A font file for the admin page; browsers may keep it, unlike every other answer. */
-export function sendFont(res: ServerResponse, bytes: Buffer): void {
-  res.writeHead(OK, { ...COMMON, 'Content-Type': 'font/woff2', 'Cache-Control': `max-age=${FONT_CACHE_SECONDS}` });
+/** A file the pages load (a font, the logo); browsers may keep it, unlike every other answer. */
+export function sendFile(res: ServerResponse, bytes: Buffer, type: 'font/woff2' | 'image/svg+xml'): void {
+  res.writeHead(OK, { ...COMMON, 'Content-Type': type, 'Cache-Control': `max-age=${FILE_CACHE_SECONDS}` });
   res.end(bytes);
 }
 

@@ -1,5 +1,5 @@
-// The admin page's letters, served by the service itself at /admin/fonts/<name>.woff2: the page may load nothing
-// from elsewhere (ADMIN_HEADERS), and inlining them would send about 200 kB with every button press. The same files
+// The letters of the admin page and the front page, served by the service itself at /admin/fonts/<name>.woff2: the pages
+// may load nothing from elsewhere (ADMIN_HEADERS), and inlining them would send about 200 kB with every button press. The same files
 // the app uses (Atkinson Hyperlegible Next for text, Recursive's Casual Latin subset for headings), so the admin
 // page looks like the app.
 //

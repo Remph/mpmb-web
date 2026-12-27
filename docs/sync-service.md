@@ -46,7 +46,7 @@ The service reads its settings from environment variables:
 | `DB_PORT`                           | Its port, if it isn't 3306                                                                |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | The database from step 1                                                                  |
 | `ADMIN_PASSWORD`                    | A long password for the admin page                                                        |
-| `APP_URL`                           | Your app's address, such as `https://example.org/mpmb/`. Invite links start with it       |
+| `APP_URL`                           | Your app's address, such as `https://example.org/mpmb/`. For invites and the front page   |
 | `ALLOWED_ORIGINS`                   | Your app's origin, such as `https://example.org`. Separate several with commas            |
 | `PORT`                              | Where the service listens, if not on 3000. A Node.js manager such as Plesk's sets it      |
 | `BEHIND_PROXY`                      | `0` if no web server stands in front of the service (step 4)                              |
@@ -102,6 +102,9 @@ Open `https://sync.example.org/health`:
 | `connected`      | It works, and the tables are built                                                      |
 | `not configured` | `DB_HOST`, `DB_NAME`, `DB_USER` or `DB_PASSWORD` is missing                             |
 | `unreachable`    | `databaseError` names the kind of problem, see [below](#if-the-database-doesnt-connect) |
+
+The address without a path, `https://sync.example.org/`, shows a front page with a button to your app. If your host's
+placeholder page is there instead, delete its `index.html` from the web folder.
 
 ## 6. Connect the app
 

@@ -1,7 +1,7 @@
 // MPMB Web's sync service. Plain node:http, no framework; esbuild bundles it with its two libraries
 // (mysql2, the code word list) into one file, so the webspace needs no npm install (server/README.md).
 //
-// The routes, all JSON except the admin page:
+// The routes, all JSON except the front page and the admin page:
 //   GET    /health                    how the service runs; no login
 //   POST   /login                     {code, device} -> {token, player, device}
 //   POST   /invite                    {invite} -> {player, expires, campaigns}: what a link is for; no login
@@ -27,20 +27,24 @@
 //   GET    /turns                     where the player has the turn or is next, in the game master's fights
 //   PUT    /turns/:campaign           {round, now, nowName, next, nextName} the game master, after each turn
 //   DELETE /turns/:campaign           the fight ended
+//   GET    /                          the front page: what this is, and the way to the app
+//   GET    /logo/:name.svg            the logo in the front page's credits
 //   GET    /admin, POST /admin        the admin page (groups, campaigns, players and their invite links)
-//   GET    /admin/fonts/:name.woff2   the admin page's letters
+//   GET    /admin/fonts/:name.woff2   the letters of both pages
 // Without a campaign, /lager means the player's oldest campaign (apps from before campaigns).
-// Everything but /health, /login, /invite, /join and /admin needs "Authorization: Bearer <token>".
+// Everything but /, /logo, /health, /login, /invite, /join and /admin needs "Authorization: Bearer <token>".
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
 import { adminFont } from './admin-fonts.ts';
+import { FRONT_HEADERS, frontPage } from './front-page.ts';
 import { forgetOldTries } from './attempts.ts';
 import { campaignFor, campaignParam, campaignsWithCast, invitePreview, join } from './campaigns.ts';
 import { endTurns, myTurns, sendTurn } from './turns.ts';
 import { news } from './news.ts';
 import { answerOffer, decideOffer, forgetEndedOffers, listOffers, makeOffer, rollOffer, takeOffer } from './offers.ts';
 import { connect, migrate, type Db } from './db.ts';
+import { logo } from './logo.ts';
 import { changeLager, forgetOldRequests, readLager, sinceOf } from './lager.ts';
 import { databaseDebug, health, type ConnectedDebug, type DatabaseDebug, type DatabaseState } from './health.ts';
 import {
@@ -57,7 +61,7 @@ import {
   readJson,
   readText,
   Refusal,
-  sendFont,
+  sendFile,
   sendHtml,
   sendJson,
   SERVER_ERROR,
@@ -94,6 +98,7 @@ const FORM_LIMIT = 4096;
 const ADMIN_FORM_LIMIT = 16_384;
 
 const FONT_SUFFIX = '.woff2';
+const LOGO_SUFFIX = '.svg';
 /** Paths may start with /api, in case the service ends up mounted under it. */
 const PREFIX = '/api';
 
@@ -283,6 +288,16 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
     try {
       const parts = partsOf(req.url);
       if (req.method === 'OPTIONS') return sendJson(res, NO_CONTENT, undefined, cors);
+      if (!parts.length && (req.method === 'GET' || req.method === 'HEAD')) {
+        const page = frontPage(langOf(req.headers['accept-language']), env.APP_URL);
+        return sendHtml(res, OK, page, FRONT_HEADERS);
+      }
+      if (parts[0] === 'logo' && parts.length === 2 && req.method === 'GET') {
+        const file = parts[1] ?? '';
+        const picture = file.endsWith(LOGO_SUFFIX) ? logo(file.slice(0, -LOGO_SUFFIX.length)) : null;
+        if (!picture) throw new Refusal(NOT_FOUND, 'not found');
+        return sendFile(res, picture, 'image/svg+xml');
+      }
       if (parts[0] === 'health' && parts.length === 1) {
         const { state, error, debug } = await databaseState();
         return sendJson(res, OK, health(env, process.uptime(), new Date(clock()), state, error, debug), cors);
@@ -292,7 +307,7 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
         const file = parts[2] ?? '';
         const font = file.endsWith(FONT_SUFFIX) ? adminFont(file.slice(0, -FONT_SUFFIX.length)) : null;
         if (!font) throw new Refusal(NOT_FOUND, 'not found');
-        return sendFont(res, font);
+        return sendFile(res, font, 'font/woff2');
       }
       await ready();
       // `ready` rejects without a database, so it is there from here on.
