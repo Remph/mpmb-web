@@ -203,14 +203,14 @@ type Texts = (typeof TEXT)[Lang];
 export const langOf = (acceptLanguage: string | undefined): Lang =>
   (acceptLanguage ?? '').trim().toLowerCase().startsWith('de') ? 'de' : 'en';
 
-/** The page allows no scripts, nothing from elsewhere (its fonts come from the service), and posts only to itself. */
+/** No scripts, nothing from elsewhere (the fonts and pictures come from the service), and forms post only to it. */
 export const ADMIN_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   'Referrer-Policy': 'no-referrer',
 };
 
-const escapeHtml = (text: string) =>
+export const escapeHtml = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 /** Compares two passwords in a time that doesn't depend on how much of them matches. */
@@ -688,7 +688,8 @@ const SOURCE = 'https://github.com/Remph/mpmb-web/tree/';
  * Which build runs: the short commit, linked to its source unless the bundle was built from changed
  * files, and when it was built. /health has the same in full.
  */
-function buildLine(build: BuildInfo, lang: Lang, t: Texts): string {
+export function buildLine(build: BuildInfo, lang: Lang): string {
+  const t = TEXT[lang];
   if (!build.commit) return `<p class="foot num">${t.build}: ${t.unknownBuild}</p>`;
   const [hash = ''] = build.commit.split('-');
   const short = escapeHtml(build.commit.replace(hash, hash.slice(0, SHORT_HASH)));
@@ -745,22 +746,32 @@ function questionOf({ removing, recoding }: AdminView, t: Texts): Question | nul
   };
 }
 
-const head = (lang: Lang, t: Texts) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+/** The page up to its body. `style`: a page's own rules after the shared ones (front-page.ts). */
+export const head = (
+  lang: Lang,
+  title: string,
+  style = '',
+) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-    <title>${t.title}</title><style>${ADMIN_FONT_FACES}${STYLE}</style></head>`;
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <title>${title}</title><style>${ADMIN_FONT_FACES}${STYLE}${style}</style></head>`;
 
 /** Free seats drawn along the table's sides: enough for a high window, a lower one cuts them off. */
 const FREE_SEATS = 48;
 
+/** The table below its head: the seats already taken (the front page's), then free ones. */
+export const freeSeats = (taken = '') =>
+  `<div class="freeSeats" aria-hidden="true">${taken}${'<i></i>'.repeat(FREE_SEATS)}</div>`;
+
 /** Before the password: the table waits, and the admin sits down at its head. */
 function signIn(lang: Lang, view: AdminView, build: BuildInfo, t: Texts): string {
   const message = view.message ? `<p class="message" role="alert">${escapeHtml(view.message)}</p>` : '';
-  return `${head(lang, t)}<body><main class="sign"><form method="post" action="/admin">
+  return `${head(lang, t.title)}<body><main class="sign"><form method="post" action="/admin">
     <h1>${t.heading}</h1><p>${t.signNote}</p>${message}
     <div class="headSeat"><label><span class="sr">${t.password}</span><input type="password" name="password" required
       placeholder="${t.password}" autocomplete="current-password"></label>
     <button name="action" value="list">${t.open}</button></div></form>
-    <div class="freeSeats" aria-hidden="true">${'<i></i>'.repeat(FREE_SEATS)}</div>${buildLine(build, lang, t)}</main>
+    ${freeSeats()}${buildLine(build, lang)}</main>
     </body></html>`;
 }
 
@@ -783,7 +794,7 @@ export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = B
   const message = view.message ? `<p class="note" role="status">${escapeHtml(view.message)}</p>` : '';
   // "Refresh" sits in the bar but belongs to the main form (form="main"), and it comes first in the page: it is the
   // button Enter presses. "Lock" is a plain link back to the sign-in page, which drops the password.
-  return `${head(lang, t)}<body><header class="bar"><h1><small>${t.app}</small>${t.heading}</h1>
+  return `${head(lang, t.title)}<body><header class="bar"><h1><small>${t.app}</small>${t.heading}</h1>
     <div class="tools"><button form="main" name="action" value="list">${t.refresh}</button>
     <a class="btn" href="/admin">${t.lock}</a></div></header>
     <main class="page">${message}${view.link ? ticket(view.link, lang, t) : ''}${view.code ? codeTicket(view.code, t) : ''}${ask}
@@ -792,7 +803,7 @@ export function adminPage(lang: Lang, view: AdminView = {}, build: BuildInfo = B
       <details class="newGroup"><summary>+ ${t.newGroup}</summary><label for="groupName" class="sr">${t.newGroup}</label>
         <div><input id="groupName" name="groupName" maxlength="80" autocomplete="off" placeholder="${t.name}">
         <button name="action" value="addGroup">${t.add}</button></div></details>
-    </form></main>${buildLine(build, lang, t)}</body></html>`;
+    </form></main>${buildLine(build, lang)}</body></html>`;
 }
 
 /** Every group with its campaigns and players, for the page. */

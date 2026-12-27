@@ -1,12 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { de } from '../src/texts/de.ts';
 import { en } from '../src/texts/en.ts';
 import { adminPage, appUrlOf, langOf } from './admin.ts';
+import { frontPage } from './front-page.ts';
 import { errorCode, partsOf, service } from './app.ts';
 import { databaseDebug, health } from './health.ts';
 import { allowedOrigins, corsHeaders, OK } from './http.ts';
+import { PICTURE_FILES } from './pictures.ts';
 
 const NOW = new Date('2026-11-15T10:00:00.000Z');
 const UPTIME = 12.4;
@@ -162,6 +165,50 @@ describe('requests', () => {
     const allowed = allowedOrigins({});
     expect(allowed.size).toBe(0);
     expect(corsHeaders('https://remph.de', allowed)).toEqual({ Vary: 'Origin' });
+  });
+});
+
+describe('the front page', () => {
+  it('leads to the app, in the browser’s language, and stays out of search engines', () => {
+    const page = frontPage('en', 'https://example.org/mpmb');
+    expect(page).toContain('<a class="toApp" href="https://example.org/mpmb/">Open MPMB Web</a>');
+    expect(page).toContain('<meta name="robots" content="noindex">');
+    expect(page).not.toContain('<form');
+    expect(frontPage('de', 'https://example.org/mpmb/')).toContain('MPMB Web öffnen');
+  });
+
+  it('leaves the seat at the head free without a usable APP_URL', () => {
+    for (const url of [undefined, '', 'example.org/mpmb', 'javascript:alert(1)']) {
+      const page = frontPage('en', url);
+      expect(page).not.toContain('<a class="toApp"');
+      expect(page).toContain('toApp free');
+    }
+  });
+
+  it('answers at / without a database, and only when read', async () => {
+    const { handle } = service({ APP_URL: 'https://example.org/mpmb/' }, null);
+    const server = createServer((req, res) => void handle(req, res));
+    await new Promise<void>((done) => server.listen(0, done));
+    try {
+      const base = `http://localhost:${(server.address() as AddressInfo).port}`;
+      const page = await fetch(base, { headers: { 'Accept-Language': 'de-DE,de;q=0.9' } });
+      expect(page.status).toBe(OK);
+      expect(page.headers.get('content-type')).toContain('text/html');
+      expect(page.headers.get('content-security-policy')).toContain("default-src 'none'");
+      expect(await page.text()).toContain('href="https://example.org/mpmb/"');
+      expect((await fetch(base, { method: 'HEAD' })).status).toBe(OK);
+      expect((await fetch(base, { method: 'POST' })).status).not.toBe(OK);
+      expect((await fetch(`${base}/nothing`)).status).not.toBe(OK);
+      for (const [address, file] of Object.entries(PICTURE_FILES)) {
+        const picture = await fetch(`${base}/${address}`);
+        expect(picture.headers.get('content-type')).toBe('image/svg+xml');
+        expect(await picture.text()).toBe(readFileSync(file, 'utf8'));
+        expect((await fetch(`${base}/${address}`, { method: 'HEAD' })).status).toBe(OK);
+      }
+      expect((await fetch(`${base}/constructor`)).status).not.toBe(OK);
+    } finally {
+      await new Promise((done) => server.close(done));
+    }
   });
 });
 

@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { ADMIN_FONT_FILES } from './admin-fonts.ts';
+import { PICTURE_FILES } from './pictures.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MODULES = 'node_modules/';
@@ -53,6 +54,14 @@ const fonts = Object.fromEntries(
   ]),
 );
 
+// The pages' pictures too (server/pictures.ts).
+const pictures = Object.fromEntries(
+  Object.entries(PICTURE_FILES).map(([address, file]) => [
+    address,
+    readFileSync(join(here, '..', file)).toString('base64'),
+  ]),
+);
+
 const result = await build({
   entryPoints: [join(here, 'main.ts')],
   outfile: join(here, 'dist/app.cjs'),
@@ -69,6 +78,7 @@ const result = await build({
     __SYNC_COMMIT__: JSON.stringify(commit),
     __SYNC_BUILT__: JSON.stringify(built),
     __ADMIN_FONTS__: JSON.stringify(fonts),
+    __PICTURES__: JSON.stringify(pictures),
   },
 });
 
