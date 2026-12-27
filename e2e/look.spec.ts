@@ -8,6 +8,9 @@ test('a theme picked in the Look window shows at once and after a reload', async
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme', 'purple');
   await expect(html).toHaveAttribute('data-mode', 'light');
+  // The browser's own bar goes with the theme.
+  const browserBar = page.locator('meta[name="theme-color"]');
+  await expect(browserBar).toHaveAttribute('content', '#4b3fa0');
 
   await page.getByRole('button', { name: 'Look' }).click();
   const look = page.getByRole('dialog', { name: 'Look' });
@@ -17,6 +20,9 @@ test('a theme picked in the Look window shows at once and after a reload', async
   await expect(html).toHaveAttribute('data-mode', 'dark');
   await expect(look.getByRole('button', { name: 'Light', exact: true })).toBeDisabled();
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await expect(browserBar).toHaveAttribute('content', '#000'); // As the build shortens it.
+  // The maker's logo at the page's end has a file for light grounds and one for dark ones.
+  await expect(page.locator('main img[src*="logo-for-dark"]')).toBeVisible();
 
   await look.getByRole('button', { name: 'Campfire' }).click();
   await look.getByRole('button', { name: 'Dark', exact: true }).click();
@@ -34,8 +40,10 @@ test('a theme picked in the Look window shows at once and after a reload', async
   await page.getByRole('button', { name: 'Look' }).click();
   await page.getByRole('dialog', { name: 'Look' }).getByRole('button', { name: 'Like the device' }).click();
   await expect(html).toHaveAttribute('data-mode', 'light');
+  await expect(browserBar).toHaveAttribute('content', '#48309a');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(html).toHaveAttribute('data-mode', 'dark');
+  await expect(browserBar).toHaveAttribute('content', '#0b0720');
 });
 
 // A character on MPMB's default purple sheet: the Look window names its colour with a small dot (the dot's

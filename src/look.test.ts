@@ -222,6 +222,15 @@ describe('theme colours in app.css', () => {
     }),
   );
 
+  // The sky of Campfire's top bar goes on in the browser's bar above it, so the two meet in the same colour.
+  (['light', 'dark'] as const).forEach((mode) =>
+    it(`starts Campfire's sky with the browser bar's colour (${mode})`, () => {
+      const tokens = themeTokens('campfire', mode);
+      const [, stops = ''] = [...tokens['--bar']!.matchAll(LINEAR_GRADIENT)].at(-1) ?? [];
+      expect(stops.match(HEX_COLOR)?.[0]).toBe(tokens['--browser-bar']);
+    }),
+  );
+
   SHOWN.forEach(({ theme, mode }) => {
     const tokens = themeTokens(theme, mode);
     const c = (name: string): string => color(tokens, name);

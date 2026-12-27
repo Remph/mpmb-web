@@ -13,6 +13,9 @@ export const BUILD = {
 
 export const SOURCE_URL = 'https://github.com/Remph/mpmb-web';
 
+/** The site of the app's maker. */
+export const MAKER_URL = 'https://remph.de';
+
 /** The source tree of this build on GitHub, or the repo when the commit is unknown. */
 export function sourceUrl(commit: string): string {
   return commit ? `${SOURCE_URL}/tree/${commit}` : SOURCE_URL;
