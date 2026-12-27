@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ui } from '../src/texts/both.ts';
 import { withDefaultTheme } from '../tools/default-theme-plugin.ts';
 import { pageToHost, withoutComments } from '../tools/small-page-plugin.ts';
 
@@ -24,6 +25,10 @@ describe('the built page', () => {
     expect(() => pageToHost(page(1001))).toThrow('index.html is 1001 bytes');
     // Bytes, as the host counts them.
     expect(() => pageToHost('ä'.repeat(501))).toThrow('index.html is 1002 bytes');
+  });
+
+  it('has the title the app gives the start page, so a search result never shows another one', () => {
+    expect(readFileSync('index.html', 'utf8')).toContain(`<title>${ui.en.tabTitle}</title>`);
   });
 
   it('stays well below the size at which the host drops its headers', () => {

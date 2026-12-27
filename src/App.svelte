@@ -9,6 +9,7 @@
   import CharacterView from './views/CharacterView.svelte';
   import HomebrewWindow from './views/HomebrewWindow.svelte';
   import LookWindow from './views/LookWindow.svelte';
+  import MadeBy from './views/MadeBy.svelte';
   import AboutWindow from './views/AboutWindow.svelte';
   import SettingsWindow from './views/SettingsWindow.svelte';
   import JoinWindow from './views/sync/JoinWindow.svelte';
@@ -66,7 +67,7 @@
       ? `${t.dmLineTitle} · ${t.title}`
       : session.current?.meta.name
         ? `${session.current.meta.name} · ${t.title}`
-        : t.title;
+        : t.tabTitle;
   });
 
   /** The tap that asked last: two quick taps on the switch end on the language of the second, whichever loads first. */
@@ -333,6 +334,7 @@
           <a href={sourceUrl(BUILD.commit)}>{fill(t.version, { commit: BUILD.commit.slice(0, 7), date: builtOn })}</a>
         {/if}
       </p>
+      <MadeBy {t} />
     </section>
   </main>
 {/if}

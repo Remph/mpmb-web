@@ -11,6 +11,7 @@
   import { MPMB_DOWNLOAD, MPMB_PATREON } from '../mpmb-links.ts';
   import type { Back } from '../popups/back.ts';
   import Modal from '../popups/Modal.svelte';
+  import MadeBy from './MadeBy.svelte';
   import { privacyUrl } from '../privacy.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from '../version.ts';
 
@@ -72,6 +73,7 @@
       </li>
     {/if}
   </ul>
+  <MadeBy {t} />
 </Modal>
 
 <style>

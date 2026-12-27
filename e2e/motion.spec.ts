@@ -228,6 +228,48 @@ test.describe('with motion', () => {
   });
 });
 
+/** A companion entered by hand on the reference wizard's empty companion page. */
+const GUARDIAN = 'P4.AScomp.';
+const GUARDIAN_HP = 40;
+
+test.describe('with motion, a companion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('counts and glows like the character, but not when another companion is shown', async ({ page }) => {
+    const data = currentCharacter('wizard10-evoker');
+    data.fields[`${GUARDIAN}Comp.Desc.Name`] = { value: 'Shield Guardian' };
+    data.fields[`${GUARDIAN}Comp.Use.HP.Max`] = { value: String(GUARDIAN_HP) };
+    await openRestored(page, { id: 'motion-companion', name: 'Test Wizard', classes: 'Wizard 10', data });
+    const bar = page.getByRole('navigation', { name: 'Character and companions' });
+    await bar.locator('button[aria-expanded]').click();
+    await bar.getByRole('button', { name: 'Shield Guardian' }).click();
+    const now = page.locator('section.hp .now');
+    const glow = page.locator('section.hp .flash');
+    await expect(now).toHaveText(String(GUARDIAN_HP));
+    await expect(glow).toHaveCount(0);
+
+    await page.evaluate(WATCH_HP);
+    await takeDamage(page, DAMAGE);
+    await expect(now).toHaveText(String(GUARDIAN_HP - DAMAGE));
+    await expect(page.locator('section.hp .flash.hurt')).toBeAttached();
+    const seen = (await page.evaluate('window.hpSeen')) as number[];
+    expect(seen.some((n) => n < GUARDIAN_HP && n > GUARDIAN_HP - DAMAGE)).toBe(true);
+
+    // The next companion comes on screen in its place: more hit points because it is another creature are no healing.
+    await page.getByRole('button', { name: /Sheet menu/ }).click();
+    await page.getByRole('button', { name: /^Companion Add/ }).click();
+    const add = page.getByRole('dialog', { name: 'Add a companion' });
+    await add.getByText('Otherworldly Steed', { exact: true }).click({ timeout: STARTUP });
+    await add.getByRole('button', { name: 'Add Otherworldly Steed' }).click();
+    const question = page.getByRole('dialog').filter({ hasText: 'Celestial' });
+    await question.getByText('Fey', { exact: true }).click();
+    await question.getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('heading', { name: 'Otherworldly Steed' })).toBeVisible({ timeout: STARTUP });
+    await expect(now).toHaveText(/^[1-9]/);
+    await expect(glow).toHaveCount(0);
+  });
+});
+
 test.describe('with motion, opening things', () => {
   test.use({ reducedMotion: 'no-preference' });
 

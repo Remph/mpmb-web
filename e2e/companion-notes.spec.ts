@@ -107,3 +107,19 @@ test('a companion at 0 HP ticks its death saves, and healing clears them', async
   await expect(bar(page)).toContainText('5/40 HP');
   await expect(saves).toBeHidden();
 });
+
+test('the menu that changes the creature gives the keyboard back to its button', async ({ page }) => {
+  const data = currentCharacter('wizard10-evoker');
+  data.fields[`${PAGE}Comp.Race`] = { value: 'Owl' };
+  data.fields[`${PAGE}Comp.Desc.Name`] = { value: 'Hoot' };
+  await openRestored(page, { id: 'companion-menu', name: 'Test Wizard', classes: 'Wizard 10', data });
+  await showCompanion(page, 'Hoot');
+
+  // Another creature, or none as here, gets a new hit points card. Once the button went with it, and its focus too.
+  const options = page.getByRole('button', { name: 'Companion options' });
+  await options.focus();
+  await options.press('Enter');
+  await page.getByRole('menuitem', { name: 'Reset this companion page' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Empty page' })).toBeVisible();
+  await expect(options).toBeFocused();
+});
