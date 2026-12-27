@@ -13,6 +13,7 @@
   import SettingsWindow from './views/SettingsWindow.svelte';
   import JoinWindow from './views/sync/JoinWindow.svelte';
   import OfferLayer from './views/offers/OfferLayer.svelte';
+  import LoadFailed from './views/LoadFailed.svelte';
   import NewVersionBar from './views/NewVersionBar.svelte';
   import TurnBar from './views/turns/TurnBar.svelte';
   import { look } from './look.svelte.ts';
@@ -20,6 +21,7 @@
   import { sheetColor } from './look.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
   import { dmPlace, type DmPlace } from './dm/route.ts';
+  import { loadSrdMonsters } from './dm/srd-monsters.ts';
   import { inviteOf } from './sync/invite-link.ts';
   import { safeReload } from './reload.svelte.ts';
   import { leave } from './leave.svelte.ts';
@@ -193,9 +195,12 @@
     });
     return buildView;
   }
-  /** The game master's area, a script of its own like the Build screen: most players never open it. */
+  /** The game master's area, scripts of its own like the Build screen: most players never open it. */
   let dmView: ReturnType<typeof loadDmView> | null = null;
-  const loadDmView = () => import('./views/dm/DmView.svelte');
+  const loadDmView = async () => {
+    const [view] = await Promise.all([import('./views/dm/DmView.svelte'), loadSrdMonsters()]);
+    return view;
+  };
   function dmViewModule() {
     dmView ??= loadDmView().catch((err: unknown) => {
       dmView = null;
@@ -203,7 +208,6 @@
     });
     return dmView;
   }
-  const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
   /**
    * An error nothing else caught, shown as a note instead of only in the console.
@@ -256,10 +260,7 @@
       {t}
     />
   {:catch err}
-    <p class="load-failed" role="alert">
-      {fill(t.unexpectedError, { reason: reasonOf(err) })}
-      <button type="button" onclick={() => location.reload()}>{t.reload}</button>
-    </p>
+    <div class="load-failed"><LoadFailed {err} {t} /></div>
   {/await}
 {:else if session.current}
   <!-- The play view brings its own top bar and uses the whole width; the language sits in its menu. -->
@@ -267,10 +268,7 @@
     {#await buildViewModule() then { default: BuildView }}
       <BuildView {session} open={session.current} choice={choiceOf} at={stepOf} {toggleLanguage} {t} />
     {:catch err}
-      <p class="load-failed" role="alert">
-        {fill(t.unexpectedError, { reason: reasonOf(err) })}
-        <button type="button" onclick={() => location.reload()}>{t.reload}</button>
-      </p>
+      <div class="load-failed"><LoadFailed {err} {t} /></div>
     {/await}
   {:else}
     <CharacterView {session} open={session.current} {toggleLanguage} {t} />
@@ -348,11 +346,6 @@
     max-width: var(--page-max);
     margin: 2rem auto;
     padding: 0 1rem;
-  }
-
-  .load-failed button {
-    min-height: var(--tap);
-    margin-inline-start: 0.5rem;
   }
 
   header {

@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { counted, fill } from '../../i18n.ts';
-  import srdCreatures from '../../dm/data/srd-creatures.json';
+  import { srdMonsters } from '../../dm/srd-monsters.ts';
   import type { FileChanges } from '../../dm/file-changes.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import Modal from '../../popups/Modal.svelte';
@@ -35,7 +35,7 @@
   ]);
   /** A monster of the free rules is here only for its picture. */
   const monsters = $derived(
-    changes.monsters.map(({ id, name }) => name || (srdCreatures.find((one) => one.id === id)?.name ?? id)),
+    changes.monsters.map(({ id, name }) => name || (srdMonsters.find((one) => one.id === id)?.name ?? id)),
   );
   let keep = $state<boolean | undefined>(undefined);
 </script>

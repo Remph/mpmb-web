@@ -1722,6 +1722,7 @@ export const de = {
   printBlank: 'Für Bleistift frei lassen',
   printBlankLine: 'Aktuelle Trefferpunkte, verbrauchte Nutzungen und Zauberplätze bleiben leer',
   printButton: 'Drucken …',
+  printNotLoaded: 'Das Drucklayout ist noch nicht geladen. Brich ab und drucke gleich noch einmal.',
   hpCurrent: 'Aktuell',
   printTempHp: 'Temporär',
   printReady: 'Heute bereit',

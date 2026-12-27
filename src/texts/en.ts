@@ -1688,6 +1688,7 @@ export const en = {
   printBlank: 'Leave blank for a pencil',
   printBlankLine: 'Current hit points, used uses and spell slots stay empty',
   printButton: 'Print …',
+  printNotLoaded: 'The print layout isn’t loaded yet. Cancel, and print again in a moment.',
   hpCurrent: 'Current',
   printTempHp: 'Temporary',
   printReady: 'Ready today',

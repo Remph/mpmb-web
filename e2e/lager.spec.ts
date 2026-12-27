@@ -298,3 +298,38 @@ test('the Lager: open it from the Inventory tab, add, move, count, and see what 
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test("the Lager's panel is loaded when it opens, and a load that fails says so", async ({ browser }) => {
+  const service = new FakeSync();
+  service.addPlayer('Anna', CODE);
+  // The service worker would answer in place of the network.
+  const context = await browser.newContext({ storageState: NO_GUIDE, serviceWorkers: 'block' });
+  await routeSync(context, service);
+  const page = await context.newPage();
+  const script = /\/assets\/LagerPanel-[^/]*\.js$/;
+  let asked = 0;
+  await page.route(script, async (route) => {
+    asked += 1;
+    await route.abort();
+  });
+  await connect(page, 'Laptop');
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page
+    .getByRole('dialog', { name: 'Source selection' })
+    .getByRole('button', { name: 'Apply' })
+    .click({ timeout: STARTUP });
+  await page.getByRole('link', { name: 'Done: to the play view' }).click({ timeout: STARTUP });
+  let line = await openInventory(page);
+  expect(asked).toBe(0);
+  await line.getByRole('button', { name: 'Open the Lager' }).click();
+  await expect(line.getByRole('alert')).toContainText('Something went wrong on this page');
+  await expect(page.getByRole('dialog', { name: 'Lager' })).toHaveCount(0);
+
+  await page.unroute(script);
+  await line.getByRole('button', { name: 'Reload' }).click();
+  await expect(line).toHaveCount(0);
+  line = await openInventory(page, STARTUP);
+  await line.getByRole('button', { name: 'Open the Lager' }).click();
+  await expect(page.getByRole('dialog', { name: 'Lager' }).getByText('The Lager is empty.')).toBeVisible();
+  await context.close();
+});

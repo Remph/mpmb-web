@@ -9,8 +9,27 @@ const COMMENT = /(?:\n[ ]*)?<!--[\s\S]*?-->/g;
 
 export const withoutComments = (html: string): string => html.replace(COMMENT, '');
 
+/** The size scripts/deploy.sh still uploads (page_max there): a little under the host's limit. */
+const PAGE_MAX = 1000;
+
+/**
+ * The page as it goes online. A page that got too big fails the build and not only the deploy, which comes after the
+ * merge. It grows without anybody touching it: the bundler can put what two scripts share into files of their own, and
+ * each gets a tag on the page.
+ */
+export function pageToHost(html: string): string {
+  const page = withoutComments(html);
+  const size = Buffer.byteLength(page);
+  if (size > PAGE_MAX)
+    throw new Error(
+      `index.html is ${size} bytes; above ${PAGE_MAX} the host may send it without its security headers. ` +
+        'If the build added <link> tags, see which scripts share code now.',
+    );
+  return page;
+}
+
 export const smallPage = (): Plugin => ({
   name: 'mpmb-small-page',
   apply: 'build',
-  transformIndexHtml: { order: 'post', handler: withoutComments },
+  transformIndexHtml: { order: 'post', handler: pageToHost },
 });

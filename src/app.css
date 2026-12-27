@@ -839,6 +839,18 @@ input {
   }
 }
 
+/* A line that is only on paper, where the print sheet isn't there. */
+.print-only {
+  display: none;
+  color: #000;
+}
+
+@media print {
+  .print-only {
+    display: block;
+  }
+}
+
 /*
  * Motion: short movements that show what a tap just did. Every one sits
  * inside prefers-reduced-motion: no-preference, so a device set to reduce motion gets the app without them; the

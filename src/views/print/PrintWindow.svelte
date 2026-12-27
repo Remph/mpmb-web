@@ -7,6 +7,7 @@
   import type { Back } from '../../popups/back.ts';
   import Modal from '../../popups/Modal.svelte';
   import type { PrintPart } from '../../play/print.ts';
+  import LoadFailed from '../LoadFailed.svelte';
 
   interface Props {
     /** The parts this character has something for (no Spells part for a fighter). */
@@ -16,7 +17,8 @@
     prepares: boolean;
     ready: boolean;
     blank: boolean;
-    onprint: (parts: PrintPart[], choices: { ready: boolean; blank: boolean }) => void;
+    /** Fails when what it prints with couldn't be loaded. */
+    onprint: (parts: PrintPart[], choices: { ready: boolean; blank: boolean }) => Promise<void>;
     onclose: () => void;
     /** The menu it was opened from, to go back to. */
     back?: Back;
@@ -41,6 +43,17 @@
   let blank = $state(startBlank);
   // svelte-ignore state_referenced_locally
   let ready = $state(startReady);
+
+  let failed = $state.raw<unknown>(null);
+
+  async function print(): Promise<void> {
+    failed = null;
+    try {
+      await onprint(picked, { ready, blank });
+    } catch (err) {
+      failed = err;
+    }
+  }
 
   const LABELS = $derived<Record<PrintPart, [string, string]>>({
     main: [t.printMain, t.printMainLine],
@@ -80,10 +93,11 @@
     <input type="checkbox" bind:checked={blank} />
     <span>{t.printBlank}<small>{t.printBlankLine}</small></span>
   </label>
+  {#if failed}<LoadFailed err={failed} {t} />{/if}
 
   {#snippet actions()}
     <button type="button" onclick={onclose}>{t.cancel}</button>
-    <button type="button" class="primary" disabled={!picked.length} onclick={() => onprint(picked, { ready, blank })}>
+    <button type="button" class="primary" disabled={!picked.length} onclick={() => void print()}>
       {t.printButton}
     </button>
   {/snippet}

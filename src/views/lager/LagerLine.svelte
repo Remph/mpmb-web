@@ -2,15 +2,23 @@
   The Lager's line at the end of the Inventory tab: what the group has in storage, and the button that opens the side
   panel. The numbers stay fresh while the tab is shown.
 -->
+<script module lang="ts">
+  import { OnDemand } from '../../on-demand.svelte.ts';
+
+  /** The panel, in a script of its own: most visits to the tab don't open it. */
+  const panel = new OnDemand(() => import('./LagerPanel.svelte'));
+</script>
+
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import { goldText, placeCounts } from '../../lager/lager.ts';
   import { weakLine } from './when.ts';
-  import LagerPanel from './LagerPanel.svelte';
   import type { MpmbMagicItems } from '../../lager/mpmb-item.ts';
   import type { LagerSheet } from '../../lager/take-store.ts';
+  import { slow } from '../../slow.svelte.ts';
+  import LoadFailed from '../LoadFailed.svelte';
 
   interface Props {
     store: LagerStore;
@@ -23,6 +31,25 @@
 
   let { store, mpmb, sheet, t }: Props = $props();
   let open = $state(false);
+  let loading = $state(false);
+  let failed = $state.raw<unknown>(null);
+  const wait = slow(() => loading);
+
+  async function show(): Promise<void> {
+    failed = null;
+    if (!panel.shown) {
+      loading = true;
+      try {
+        await panel.load();
+      } catch (err) {
+        failed = err;
+        return;
+      } finally {
+        loading = false;
+      }
+    }
+    open = true;
+  }
 
   $effect(() => store.watch());
 
@@ -42,19 +69,20 @@
     <h2 id="lager-title">{t.lagerTitle}</h2>
     <p>{line}</p>
     <!-- The panel may be closed while changes still wait. -->
-    <p class="weak" role="status">{store.unsent ? weakLine(store, t) : ''}</p>
+    <p class="weak" role="status">{store.unsent ? weakLine(store, t) : wait.now ? t.lagerLoading : ''}</p>
+    {#if failed}<LoadFailed err={failed} {t} />{/if}
   </div>
   <button
     type="button"
     disabled={!store.on || store.status === 'none' || store.status === 'outside'}
-    onclick={() => (open = true)}
+    onclick={() => void show()}
   >
     {t.lagerOpen}
   </button>
 </section>
 
-{#if open}
-  <LagerPanel {store} {mpmb} {sheet} onclose={() => (open = false)} {t} />
+{#if open && panel.shown}
+  <panel.shown {store} {mpmb} {sheet} onclose={() => (open = false)} {t} />
 {/if}
 
 <style>
