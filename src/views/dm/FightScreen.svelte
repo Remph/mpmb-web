@@ -16,7 +16,6 @@
     nextTurn,
     nextUp,
     previousTurn,
-    roundsLeft,
     withCondition,
     withFallen,
     withHarm,
@@ -36,23 +35,25 @@
   import { blockAt, blockOf, blocksIn, phaseAt, withoutPhase, withPhase } from '../../dm/phases.ts';
   import { dmHref } from '../../dm/route.ts';
   import { hasNoOwner, isFree } from '../../dm/loot.ts';
-  import { turnsOnFor } from '../../dm/settings.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { syncPlaceOf } from '../../dm/sync-campaign.ts';
-  import { linesAt, stillComes, type Terrain } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
+  import { turnNews } from '../../dm/turn-news.ts';
   import { inUnits } from '../../dm/units.ts';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
-  import { appliesOnLeaving, typing } from '../../typed.svelte.ts';
+  import { typing } from '../../typed.svelte.ts';
   import AddToFight from './AddToFight.svelte';
   import Choice from './Choice.svelte';
   import CastWindow from './CastWindow.svelte';
+  import CombatantPicture from './CombatantPicture.svelte';
   import Conditions from './Conditions.svelte';
   import DragonSlab from './DragonSlab.svelte';
   import FightNotes from './FightNotes.svelte';
+  import FightOrder from './FightOrder.svelte';
+  import FightRow from './FightRow.svelte';
   import HitPoints from './HitPoints.svelte';
   import LeftLoot from './LeftLoot.svelte';
   import { lootText } from './loot-text.ts';
@@ -62,7 +63,6 @@
   import StatBlock from './StatBlock.svelte';
   import Switch from './Switch.svelte';
   import TerrainReminder from './TerrainReminder.svelte';
-  import { whenText } from './terrain-text.ts';
 
   interface Props {
     /** Everything that can join a fight. */
@@ -144,24 +144,22 @@
 
   // "Your turn": whose turn it is goes to the players' devices of the fight's campaign, if that is switched on under "Who
   // plays whom". It is sent from the area (dm/fight-turns.svelte.ts); here it says where the turns go, or why not.
-  const turnSettings = $derived(dmSettings.current.turns);
-  /** Where the turns are meant to go, also while the service hasn't said yet that this player leads it. */
-  const turnTarget = $derived(typeof led === 'number' && turnsOnFor(turnSettings, led) ? led : null);
-  const turnCampaign = $derived(turnTarget !== null && campaigns?.named(turnTarget)?.leads ? turnTarget : null);
-  let casting = $state(false);
-  /** Why the players don't see this turn though they should; null while all is well, or it is switched off. */
-  const turnProblem = $derived.by(() => {
-    if (led === 'ask') return turnSettings.on ? d.turnsAsk : null;
-    if (turnTarget === null && !(turnSettings.on && campaigns?.list === null)) return null;
-    const unread = campaigns?.list === null && (campaigns.status === 'offline' || campaigns.status === 'error');
-    if (unread || (turnCampaign !== null && turns?.sent === 'offline')) return d.turnsOffline;
-    return turnCampaign !== null && turns?.sent === 'refused' ? d.turnsRefused : null;
-  });
+  const news = $derived(
+    turnNews({
+      led,
+      turns: dmSettings.current.turns,
+      list: campaigns?.list ?? null,
+      status: campaigns?.status ?? 'off',
+      sent: turns?.sent ?? null,
+    }),
+  );
   const turnLine = $derived.by(() => {
-    if (turnProblem !== null) return turnProblem;
-    if (turnCampaign === null) return d.turnsOff;
-    return fill(d.turnsOn, { campaign: campaigns?.named(turnCampaign)?.name ?? '' });
+    if (news.is === 'on') return fill(d.turnsOn, { campaign: news.campaign });
+    return { off: d.turnsOff, ask: d.turnsAsk, offline: d.turnsOffline, refused: d.turnsRefused }[news.is];
   });
+  /** The players don't see this turn though they should. */
+  const turnProblem = $derived(news.is !== 'on' && news.is !== 'off');
+  let casting = $state(false);
 
   const change = (next: Fight) => encounters.setFight(next);
   function next() {
@@ -191,28 +189,12 @@
   const removeCondition = (key: string, condition: ConditionKey) =>
     fight && change(withoutCondition(fight, key, condition));
 
-  const conditionText = (c: Combatant) =>
-    c.conditions
-      .map((x) => {
-        const left = fight ? roundsLeft(x, fight.round) : null;
-        const name = d[`cond_${x.key}`];
-        if (left === null) return name;
-        return `${name} · ${left === 1 ? d.roundOne : fill(d.roundMany, { count: left })}`;
-      })
-      .join(', ');
   const use = (key: string, ability: string, used: number) => fight && change(withUsed(fight, key, ability, used));
 
   /** The terrain that is up, the first to come first. */
   const reminders = $derived(
     fight ? fight.reminders.flatMap((id) => fight.terrain.find((terrain) => terrain.id === id) ?? []) : [],
   );
-  /** The terrain's lines before a row of the order (after the last for its length), without what is over for good. */
-  const terrainAt = (index: number): Terrain[] =>
-    fight
-      ? linesAt(fight.terrain, fight.order, index).filter(
-          (terrain) => stillComes(terrain, fight.round) || fight.reminders.includes(terrain.id),
-        )
-      : [];
   let screen: HTMLElement | undefined = $state();
   async function doneWith(id: string) {
     if (!fight) return;
@@ -223,8 +205,6 @@
     (left ?? screen?.querySelector<HTMLElement>('.turn .primary'))?.focus({ preventScroll: true });
   }
 
-  /** Whose number in the order is being changed. */
-  let numbering: string | null = $state(null);
   /**
    * The number typed for someone. It counts, and moves their row, only once the box is left (appliesOnLeaving): a row that
    * moved with every digit would run away from the finger. An emptied box is no number, as before one was typed; what
@@ -236,39 +216,6 @@
     if (!fight || (!empty && Number.isNaN(number))) return false;
     change(withNumber(fight, key, empty ? null : number));
     return true;
-  }
-  async function numberKey(event: KeyboardEvent & { currentTarget: HTMLInputElement }, key: string) {
-    if (event.key !== 'Enter' && event.key !== 'Escape') return;
-    event.preventDefault();
-    if (event.key === 'Enter') typing.flush();
-    else typing.dropLeaving(event.currentTarget);
-    numbering = null;
-    // The box is gone, and its row may stand elsewhere: the focus goes along.
-    await tick();
-    screen?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"] .init`)?.focus();
-  }
-  function leaveNumber(key: string) {
-    if (numbering === key) numbering = null;
-  }
-  /**
-   * With a number being typed, a press on another row leaves the cursor where it is, as on an iPad. Leaving the box moves
-   * its row, and under a mouse button still held down the rows would shift: the click went to nobody or to a neighbour.
-   */
-  function stayInBox(event: MouseEvent) {
-    if (numbering !== null) event.preventDefault();
-  }
-  function changeNumber(key: string) {
-    typing.flush();
-    numbering = key;
-  }
-  /** Tapped in the order. The number being typed counts now, and its box closes. */
-  async function look(key: string, row: HTMLElement) {
-    show(key);
-    if (numbering === null) return;
-    typing.flush();
-    numbering = null;
-    await tick();
-    row.focus({ preventScroll: true });
   }
 
   /** The fight that someone is being added to: a window left open doesn't add to the next one. */
@@ -302,33 +249,7 @@
     await focusNoFight();
     await ended;
   }
-
-  const PERCENT = 100;
-  const filled = (c: Combatant) => (c.hp !== null && c.maxHp ? Math.round((c.hp / c.maxHp) * PERCENT) : 0);
 </script>
-
-<!-- An NPC's own picture, else its monster's; the icon speaks of the monster, not of the name it goes by here. -->
-{#snippet picture(c: Combatant)}
-  {const monster = $derived(c.monsterId ? find(c.monsterId) : undefined)}
-  <Picture
-    picture={c.picture ?? monsterPictures.of(c.monsterId)}
-    icon={monsterIcon(monster?.name ?? c.name, monster?.kind ?? '')}
-    player={c.kind === 'player' ? c.name : undefined}
-    down={isDown(c)}
-  />
-{/snippet}
-
-{#snippet terrainLines(index: number)}
-  {#each terrainAt(index) as terrain (terrain.id)}
-    <li class={['terrain', { up: fight?.reminders.includes(terrain.id) }]}>
-      <b class="count">{terrain.at}</b>
-      <span>
-        <span class="sr">{d.terrain}: </span>{terrain.name}
-        {#if terrain.when !== 'every'}<small>{whenText(terrain, d)}</small>{/if}
-      </span>
-    </li>
-  {/each}
-{/snippet}
 
 {#if !encounters.ready}
   <!-- A moment while the fight is read. -->
@@ -365,74 +286,7 @@
       </section>
 
       <section class="panel line-up" aria-label={d.order}>
-        <ol class="order">
-          {#each fight.order as c, i (c.key)}
-            {const down = $derived(isDown(c))}
-            {@render terrainLines(i)}
-            <li
-              class={['place', { now: i === fight.turn, shown: c.key === shown.key && i !== fight.turn, down }]}
-              data-key={c.key}
-            >
-              {#if numbering === c.key}
-                <!-- svelte-ignore a11y_autofocus -->
-                <input
-                  class="init"
-                  inputmode="numeric"
-                  enterkeyhint="done"
-                  autocomplete="off"
-                  autofocus
-                  aria-label={fill(d.initiativeOf, { name: c.name })}
-                  onfocus={(event) => event.currentTarget.select()}
-                  onblur={() => leaveNumber(c.key)}
-                  onkeydown={(event) => numberKey(event, c.key)}
-                  {@attach appliesOnLeaving(
-                    () => String(c.initiative ?? ''),
-                    (text) => takeNumber(c.key, text),
-                  )}
-                />
-              {:else}
-                <button
-                  type="button"
-                  class="init"
-                  aria-label={fill(d.changeInitiative, { name: c.name, number: c.initiative ?? d.notTyped })}
-                  onmousedown={stayInBox}
-                  onclick={() => changeNumber(c.key)}
-                >
-                  {c.initiative ?? '–'}
-                </button>
-              {/if}
-              <button
-                type="button"
-                class="row"
-                aria-current={i === fight.turn ? 'step' : undefined}
-                aria-pressed={c.key === shown.key}
-                onmousedown={stayInBox}
-                onclick={(event) => look(c.key, event.currentTarget)}
-              >
-                {@render picture(c)}
-                <span class="who">
-                  <span class="name">{c.name}</span>
-                  {#if down}
-                    <small>{d.slain}</small>
-                  {:else if c.kind === 'player'}
-                    <small>{d.player}</small>
-                  {:else if c.kind === 'npc'}
-                    <small>{d.npcFights}</small>
-                  {/if}
-                  {#if c.conditions.length}<small class="cond">{conditionText(c)}</small>{/if}
-                </span>
-                {#if c.hp !== null && c.maxHp !== null}
-                  <span class="hp">
-                    <span class="sr">{fill(d.hpOf, { hp: c.hp, max: c.maxHp })}</span>
-                    <span aria-hidden="true"><b>{c.hp}</b>/{c.maxHp}</span>
-                    <span class="bar" aria-hidden="true"><span style:width="{filled(c)}%"></span></span>
-                  </span>
-                {/if}
-              </button>
-            </li>
-          {/each}
-          {@render terrainLines(fight.order.length)}
-        </ol>
+        <FightOrder {fight} shown={shown.key} {find} onlook={show} onnumber={takeNumber} {d} />
         <button type="button" class="flush add" onclick={() => (adding = fight.id)}>{d.addToFight}</button>
       </section>
     </div>
@@ -476,7 +330,7 @@
               turn: `${shown.key} ${fight.round} ${fight.turn} ${phase}`,
             }}
           >
-            {#snippet face()}{@render picture(shown)}{/snippet}
+            {#snippet face()}<CombatantPicture c={shown} {find} />{/snippet}
             {#snippet head()}
               <Switch label={d.diceSwitch} on={dmSettings.current.dice} onchange={(dice) => dmSettings.set({ dice })} />
             {/snippet}
@@ -566,7 +420,7 @@
         <p class="players">{players.join(', ') || d.castNoParty}</p>
         {#if turns && campaigns && turns.player() !== null}
           <div class="turns">
-            <p class={{ problem: turnProblem !== null }}>{turnLine}</p>
+            <p class={{ problem: turnProblem }}>{turnLine}</p>
             <button type="button" class="flush" onclick={() => (casting = true)}>{d.castButton}</button>
           </div>
         {/if}
@@ -574,26 +428,16 @@
           <ul class="npcs">
             {#each npcs as c (c.key)}
               <li>
-                <button
-                  type="button"
-                  class={['row npc', { shown: c.key === shown.key, down: isDown(c) }]}
-                  aria-pressed={c.key === shown.key}
-                  onclick={() => show(c.key)}
-                >
-                  {@render picture(c)}
-                  <span class="who">
-                    <span class="name">{c.name}</span>
-                    <small>{npcSub(c)}</small>
-                    {#if c.conditions.length}<small class="cond">{conditionText(c)}</small>{/if}
-                  </span>
-                  {#if c.hp !== null && c.maxHp !== null}
-                    <span class="hp">
-                      <span class="sr">{fill(d.hpOf, { hp: c.hp, max: c.maxHp })}</span>
-                      <span aria-hidden="true"><b>{c.hp}</b>/{c.maxHp}</span>
-                      <span class="bar" aria-hidden="true"><span style:width="{filled(c)}%"></span></span>
-                    </span>
-                  {/if}
-                </button>
+                <FightRow
+                  {c}
+                  round={fight.round}
+                  sub={npcSub(c)}
+                  shown={c.key === shown.key}
+                  alone
+                  {find}
+                  onpress={() => show(c.key)}
+                  {d}
+                />
               </li>
             {/each}
           </ul>
@@ -773,84 +617,6 @@
     font-size: 1.0625rem;
   }
 
-  .order {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .order li + li {
-    border-top: 1px solid var(--line);
-  }
-
-  /* The number to change and the row to look at, side by side on one ground. */
-  .place {
-    display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr);
-    border-radius: 0.5rem;
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    min-height: 3.25rem;
-    padding: 0.25rem 0.5rem;
-    border: 0;
-    border-radius: 0.5rem;
-    background: none;
-    color: var(--ink);
-    /* Only names and numbers are bold, on the picked row too. */
-    font-weight: 400;
-    text-align: left;
-  }
-
-  /* Whoever has the turn: the chosen one's ground and colour. The one looked at: a grey ground only. */
-  .place.now {
-    background: var(--accent-soft);
-  }
-
-  .place.now .name {
-    color: var(--accent);
-    font-weight: 800;
-  }
-
-  .place.shown,
-  .row.npc.shown {
-    background: color-mix(in srgb, var(--ink) 7%, transparent);
-  }
-
-  /* Terrain between two turns: a thin line, never as strong as someone's turn. */
-  .terrain {
-    display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.25rem;
-    padding: 0.125rem 0.5rem;
-    background: var(--stat-pp-soft);
-    color: var(--stat-pp);
-    font-size: 0.875rem;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  .terrain.up {
-    box-shadow: inset 0 0 0 2px var(--stat-pp);
-  }
-
-  .terrain .count {
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-
-  .terrain small {
-    font-size: 0.8125rem;
-    font-weight: 400;
-  }
-
   .reminders {
     display: grid;
     grid-column: 1 / -1;
@@ -862,90 +628,8 @@
     position: absolute;
   }
 
-  .init {
-    color: var(--stat-init);
-    font-size: 1.25rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-
-  button.init {
-    padding: 0;
-  }
-
-  input.init {
-    align-self: center;
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    font-family: inherit;
-    text-align: center;
-  }
-
   .add {
     margin-top: 0.375rem;
-  }
-
-  .who {
-    display: grid;
-    min-width: 0;
-  }
-
-  .name {
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  .who small {
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-  }
-
-  .who .cond {
-    color: var(--stat-dc);
-    font-weight: 700;
-  }
-
-  .down .name {
-    color: var(--ink-muted);
-    text-decoration: line-through;
-  }
-
-  .down .init {
-    color: var(--ink-muted);
-  }
-
-  .hp {
-    display: grid;
-    justify-items: end;
-    gap: 0.125rem;
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .hp b {
-    color: var(--hp);
-    font-size: 1.0625rem;
-  }
-
-  .bar {
-    width: 4rem;
-    height: 0.25rem;
-    border-radius: 0.125rem;
-    background: var(--hp-soft);
-    overflow: hidden;
-  }
-
-  .bar span {
-    display: block;
-    height: 100%;
-    background: var(--hp);
   }
 
   .blocks {
@@ -1066,6 +750,7 @@
   }
 
   .npcs {
+    container: rows / inline-size;
     margin: 0.375rem 0 0;
     padding: 0;
     list-style: none;
@@ -1073,32 +758,6 @@
 
   .npcs li {
     border-top: 1px solid var(--line);
-  }
-
-  .order,
-  .npcs {
-    container: rows / inline-size;
-  }
-
-  /* A narrow order (small laptops, iPads): the hit points go under the name, which needs the room more. */
-  @container rows (width < 17rem) {
-    .row {
-      --pic: 2rem;
-
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 0 0.5rem;
-    }
-
-    .row > :global(:not(.who, .hp)) {
-      grid-row: 1 / span 2;
-    }
-
-    .row .hp {
-      display: flex;
-      grid-column: -2;
-      align-items: center;
-      gap: 0.5rem;
-    }
   }
 
   .player {
@@ -1109,15 +768,6 @@
 
   .note {
     color: var(--ink-muted);
-  }
-  /* Read aloud, not shown: the numbers say "of" in words for a screen reader. */
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* Phones: one column, the block after the order. Down here because it takes the columns' own grids away again. */
