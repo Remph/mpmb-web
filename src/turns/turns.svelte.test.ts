@@ -188,6 +188,20 @@ describe('TurnStore sending', () => {
     expect(store.sent).toBe('sent');
   });
 
+  it('doesn’t end again what has ended before the other tab’s fight in another campaign', async () => {
+    const { api, calls, release } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    void store.end(1);
+    await release();
+    store.forget(2);
+    expect(store.sent).toBeNull();
+    void store.send(2, 'tower', turn(1));
+    await release();
+    await release();
+    // Another device may show a fight of its own in the first campaign by now.
+    expect(calls).toEqual(['end 1', 'send 2 1']);
+  });
+
   it('isn’t held up by a campaign that refuses, and says so', async () => {
     const { api, calls, release, refused } = slowApi();
     const store = new TurnStore(api, () => 'Mara');

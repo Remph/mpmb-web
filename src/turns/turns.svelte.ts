@@ -92,17 +92,20 @@ export class TurnStore {
    * sends nothing there, and the players' bars would never go.
    */
   forget(at: number | 'unknown' | null = 'unknown'): void {
+    // Only one that still waits: an end the service has already would count as new without its mark, and go out again.
+    const staying = [...this.wanted.values()].filter(
+      (wanted) => !wanted.turn && at !== 'unknown' && wanted.campaign !== at && !this.isDone(wanted),
+    );
     this.done.clear();
-    [...this.wanted.values()]
-      .filter(({ campaign, turn }) => turn || at === 'unknown' || campaign === at)
-      .forEach(({ campaign }) => this.wanted.delete(campaign));
-    if (!this.sending && !this.wanted.size) this.sent = null;
+    this.wanted.clear();
+    staying.forEach((wanted) => this.wanted.set(wanted.campaign, wanted));
+    if (!this.sending && !staying.length) this.sent = null;
   }
 
   private push(wanted: Wanted): Promise<void> {
     this.wanted.set(wanted.campaign, wanted);
     // Back to the turn the service still has, after it refused the one between: nothing to send, all is well again.
-    if (!this.sending && this.done.get(wanted.campaign) === keyOf(wanted)) this.sent = 'sent';
+    if (!this.sending && this.isDone(wanted)) this.sent = 'sent';
     return this.flush();
   }
 
@@ -148,6 +151,11 @@ export class TurnStore {
 
   /** A campaign whose newest turn the service doesn't have yet. */
   private waiting(): Wanted | undefined {
-    return [...this.wanted.values()].find((wanted) => this.done.get(wanted.campaign) !== keyOf(wanted));
+    return [...this.wanted.values()].find((wanted) => !this.isDone(wanted));
+  }
+
+  /** Whether the service has it already, as far as this tab knows. */
+  private isDone(wanted: Wanted): boolean {
+    return this.done.get(wanted.campaign) === keyOf(wanted);
   }
 }
