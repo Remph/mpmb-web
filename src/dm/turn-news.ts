@@ -13,7 +13,7 @@ import type { SyncPlace } from './sync-campaign.ts';
 export const turnTarget = (led: SyncPlace['led'], turns: TurnSettings): number | null =>
   typeof led === 'number' && turnsOnFor(turns, led) ? led : null;
 
-export type TurnNews =
+type TurnNews =
   /** They go to this campaign, by its name. */
   | { is: 'on'; campaign: string }
   /** Switched off, or nothing to say yet. */
