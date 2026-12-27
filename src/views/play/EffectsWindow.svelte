@@ -13,6 +13,7 @@
   import { ABILITIES, SKILLS } from '../../play/read.ts';
   import { ARROW } from '../../play/edge.ts';
   import type { Edge } from '../../play/edge.ts';
+  import { namesToStart } from '../../play/effect-names.ts';
   import {
     MAX_AC_NUMBER,
     MAX_BONUS,
@@ -74,6 +75,24 @@
 
   function add() {
     list.push(newEffect(crypto.randomUUID(), ''));
+  }
+
+  const known = untrack(() => new Set(effects.map((e) => e.id)));
+  /**
+   * The names from the sheet a new effect can take. They stay while the player types a name of their own, so nothing
+   * below the box moves then, and go once the box holds one of them.
+   */
+  function suggested(effect: Effect): string[] {
+    if (known.has(effect.id)) return [];
+    const others = list.filter((e) => e.id !== effect.id).map((e) => e.name);
+    const names = namesToStart(fields, others);
+    return names.length === namesToStart(fields, [...others, effect.name]).length ? names : [];
+  }
+  /** The name's button goes with the tap: the keyboard's place moves on to the next question, not to the page. */
+  function take(effect: Effect, name: string, event: MouseEvent & { currentTarget: HTMLElement }) {
+    const next = event.currentTarget.closest('fieldset')?.querySelector<HTMLElement>('.choice');
+    effect.name = name;
+    next?.focus({ preventScroll: true });
   }
 
   const named = (effects: Effect[]): Effect[] => effects.map((e) => ({ ...e, name: e.name.trim() || t.addEffect }));
@@ -196,6 +215,7 @@
     {#each list as effect, i (effect.id)}
       {const on = $derived(effectOn(effect))}
       {const rows = $derived(weaponRows(fields, effect.weaponAbility))}
+      {const names = $derived(suggested(effect))}
       <fieldset class="effect" disabled={on}>
         <legend class="sr">{effect.name || t.addEffect}</legend>
         <label class="name">
@@ -206,6 +226,14 @@
             bind:value={effect.name}
           />
         </label>
+        {#if names.length}
+          <div class="from-sheet" role="group" aria-labelledby={`names-${effect.id}`}>
+            <span id={`names-${effect.id}`}>{t.effectNamesOnSheet}</span>
+            {#each names as name (name)}
+              <button type="button" class="flush" onclick={(event) => take(effect, name, event)}>{name}</button>
+            {/each}
+          </div>
+        {/if}
         {#if on}<p class="note">{t.effectIsOn}</p>{/if}
         <div class="part">
           <span class="label" id={`ac-${effect.id}`}>{t.effectAc}</span>
@@ -327,6 +355,19 @@
   /* Quiet and at the block's end, on its own line on the right: not the main action of the window. */
   .remove {
     justify-self: end;
+  }
+
+  /* Words, each a finger high, right under the box they fill. */
+  .from-sheet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.25rem;
+    margin-top: -0.375rem;
+  }
+
+  .from-sheet span {
+    color: var(--ink-muted);
   }
 
   .part {

@@ -18,6 +18,8 @@ export const en = {
   creditsAppIcon: 'The app’s own icon is Delapouite’s d20 with the numbers left out.',
   creditsGear: 'The gear on the Settings button is from',
   creditsGearLicence: 'MIT licence',
+  // The maker's name follows, as a link.
+  madeBy: 'MPMB Web is made by',
   source: 'Source code (GPL\u20113.0)',
   privacy: 'Privacy policy',
   version: 'Version {commit} of {date}',
@@ -801,6 +803,7 @@ export const en = {
     'For a feature that works only while it’s on, like Rage. Switched on, it writes its changes into the sheet; switched off, it takes them out again.',
   effectName: 'Name',
   effectNamePlaceholder: 'e.g. Rage',
+  effectNamesOnSheet: 'On your sheet:',
   effectAc: 'AC bonus',
   effectAcNumber: 'Number',
   effectWeapon: 'Weapon attacks on Strength or Dexterity use instead',

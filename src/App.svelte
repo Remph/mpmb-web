@@ -9,6 +9,7 @@
   import CharacterView from './views/CharacterView.svelte';
   import HomebrewWindow from './views/HomebrewWindow.svelte';
   import LookWindow from './views/LookWindow.svelte';
+  import MadeBy from './views/MadeBy.svelte';
   import AboutWindow from './views/AboutWindow.svelte';
   import SettingsWindow from './views/SettingsWindow.svelte';
   import JoinWindow from './views/sync/JoinWindow.svelte';
@@ -335,6 +336,7 @@
           <a href={sourceUrl(BUILD.commit)}>{fill(t.version, { commit: BUILD.commit.slice(0, 7), date: builtOn })}</a>
         {/if}
       </p>
+      <MadeBy {t} />
     </section>
   </main>
 {/if}

@@ -2,6 +2,8 @@
 // before the page has drawn the one before) still switch the effect on and off, and its AC bonus goes into
 // the sheet once. Before the fix each such tap saw the switch as off and added the bonus again.
 import { expect, test } from '@playwright/test';
+import { currentCharacter } from './reference.ts';
+import { openRestored } from './restore.ts';
 
 /** Loading MPMB's scripts on a blank sheet takes a while in a fresh browser. */
 const STARTUP = 120_000;
@@ -76,4 +78,35 @@ test('quick taps on an effect switch add its AC bonus once', async ({ page }) =>
   await expect(armorClass).toContainText('16');
   await expect(armorClass.locator('.badge')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("a new effect takes its name from the sheet's rows that start something", async ({ page }) => {
+  const data = currentCharacter('paladin8-warlock2');
+  data.fields['Bonus Action 4'] = { value: 'Rage (start/extend)' };
+  data.fields['Bonus Action 5'] = { value: 'Boots of Speed (start/stop)' };
+  await openRestored(page, { id: 'effect-names', name: 'Test Paladin', classes: 'Paladin 8, Warlock 2', data });
+  const card = page.locator('section[aria-labelledby=now-title]');
+  await card.getByRole('button', { name: '+ Effect' }).click();
+  const window = page.getByRole('dialog', { name: 'Effects' });
+  const names = window.getByRole('group', { name: 'On your sheet:' });
+  const box = window.getByLabel('Name');
+  await expect(names.getByRole('button')).toHaveText(['Rage', 'Boots of Speed']);
+
+  // A name of the player's own leaves them there: nothing moves while they type.
+  await box.fill('My own');
+  await expect(names).toBeVisible();
+  await names.getByRole('button', { name: 'Rage' }).click();
+  await expect(box).toHaveValue('Rage');
+  await expect(names).toBeHidden();
+  await expect(window.getByRole('group', { name: 'AC bonus' }).getByRole('button', { name: 'none' })).toBeFocused();
+
+  // The next one gets what is left, and an effect that has its name isn't asked again.
+  await window.getByRole('button', { name: '+ Add effect' }).click();
+  await expect(names.getByRole('button')).toHaveText(['Boots of Speed']);
+  await names.getByRole('button').click();
+  await window.getByRole('button', { name: 'Apply' }).click();
+  await expect(card.getByRole('button', { name: 'Boots of Speed' })).toBeVisible();
+  await card.getByRole('button', { name: 'Change effects' }).click();
+  await expect(box).toHaveCount(2);
+  await expect(names).toBeHidden();
 });
