@@ -12,6 +12,21 @@ function readStored(): string | null {
 
 const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
+/**
+ * Gives the browser's own bar the theme's colour: Chrome on a phone, and the title bar of the installed app. Firefox has
+ * no such bar, and Safari from version 26 on takes the page's ground instead. The tag comes from here and not from
+ * index.html: a fixed colour there would show for a moment before every other theme's.
+ */
+function showBrowserBar(color: string): void {
+  let tag = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!tag) {
+    tag = document.createElement('meta');
+    tag.name = 'theme-color';
+    document.head.append(tag);
+  }
+  tag.content = color;
+}
+
 class LookState {
   current: Look = $state(parseLook(readStored()));
   /** Whether the device asks for dark right now. */
@@ -41,6 +56,7 @@ class LookState {
     const root = document.documentElement;
     root.dataset['theme'] = theme;
     root.dataset['mode'] = mode;
+    showBrowserBar(getComputedStyle(root).getPropertyValue('--browser-bar').trim());
   }
 }
 

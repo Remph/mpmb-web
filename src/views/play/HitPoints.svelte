@@ -3,12 +3,8 @@
   (CharacterView makes the column `display: contents`, so the strip sticks to the whole page), with AC in it.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
-  import { Tween } from 'svelte/motion';
-  import { cubicOut } from 'svelte/easing';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
-  import { motionOn } from '../../motion.ts';
   import type { AcShown } from '../../play/ac.ts';
   import { readHitPoints } from '../../play/read.ts';
   import { maxNow } from '../../play/rules.ts';
@@ -26,6 +22,8 @@
   import type { FieldViews } from '../../worker/views.ts';
   import DeathSaves from './DeathSaves.svelte';
   import HitDice from './HitDice.svelte';
+  import HpFlash from './HpFlash.svelte';
+  import { HpMotion } from './hp-motion.svelte.ts';
   import NumberPad from './NumberPad.svelte';
 
   interface Props {
@@ -55,31 +53,8 @@
   const top = $derived(maxNow(hp));
   const current = $derived(currentHp(hp));
 
-  /*
-   * Motion: the big number counts to its new value and the card turns its colour once, red for damage and green
-   * for healing, so everyone at the table sees that the hit points changed and by how much. Only the number on
-   * screen counts; every rule still reads `current`. The first value the sheet brings and a device set to reduce
-   * motion jump at once.
-   */
-  const shownHp = new Tween(0, { duration: 450, easing: cubicOut });
-  let flash: 'hurt' | 'healed' | null = $state(null);
-  let flashKey = $state(0);
-  let hpBefore: number | null = null;
-  $effect(() => {
-    if (!filledIn) return;
-    const now = current;
-    // Only `current` is tracked: the flash counter and the tween's own state would re-run this and stop the count.
-    untrack(() => {
-      const animate = hpBefore !== null && now !== hpBefore && motionOn();
-      if (animate) {
-        flash = now < (hpBefore ?? now) ? 'hurt' : 'healed';
-        flashKey++;
-      }
-      void shownHp.set(now, { duration: animate ? 450 : 0 });
-      hpBefore = now;
-    });
-  });
-  const hpOnScreen = $derived(filledIn ? String(Math.round(shownHp.current)) : '–');
+  const motion = new HpMotion(() => (filledIn ? current : null));
+  const hpOnScreen = $derived(filledIn ? String(motion.shown) : '–');
   const temp = $derived(hp.temp ?? 0);
   /** The bar shows hit points of the whole maximum; a lowered part is hatched at its end. */
   const percent = (n: number): string => `${hp.max ? Math.min(100, (n / hp.max) * 100) : 0}%`;
@@ -160,7 +135,7 @@
 {#if phone}
   <!-- Phones: one band with what every turn needs, sticky over every tab. -->
   <section class="strip" aria-labelledby="hp-title">
-    {#key flashKey}{#if flash}<span class="flash {flash}" aria-hidden="true"></span>{/if}{/key}
+    <HpFlash {motion} />
     <h2 id="hp-title" class="sr">{form ? t.formHpTitle : t.hpTitle}</h2>
     <p class="numbers">
       <span class="now">{hpOnScreen}</span>
@@ -223,7 +198,7 @@
   </section>
 {:else}
   <section class="hp" aria-labelledby="hp-title">
-    {#key flashKey}{#if flash}<span class="flash {flash}" aria-hidden="true"></span>{/if}{/key}
+    <HpFlash {motion} />
     <div class="head">
       <h2 id="hp-title">{form ? t.formHpTitle : t.hpTitle}</h2>
       {#if temp > 0}<span class="temp">{fill(t.tempHp, { count: temp })}</span>{/if}
@@ -320,44 +295,13 @@
     font-weight: 800;
   }
 
-  /*
-   * Motion: the glow after a change (the strip on a phone is sticky, so already placed). It lies on the card's own
-   * colour but under its text and buttons, and it is opaque: a see-through green over the red card made grey, and it
-   * dimmed the buttons.
-   */
+  /* The glow after a change lies in the card, under its text (HpFlash; the strip on a phone is sticky, so already placed). */
   .hp {
     position: relative;
     isolation: isolate;
   }
 
-  .flash {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-  }
-
-  .flash.hurt {
-    background: color-mix(in srgb, var(--hp) 34%, var(--surface));
-  }
-
-  .flash.healed {
-    background: color-mix(in srgb, var(--ok) 30%, var(--surface));
-  }
-
   @media (prefers-reduced-motion: no-preference) {
-    .flash {
-      animation: hp-flash 900ms ease-in;
-    }
-
-    @keyframes hp-flash {
-      from {
-        opacity: 1;
-      }
-    }
-
     .bar i {
       transition: width 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }

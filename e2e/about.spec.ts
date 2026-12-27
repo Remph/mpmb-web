@@ -4,6 +4,11 @@ import { expect, test } from '@playwright/test';
 
 test('the About window opens from the start page and the sheet menu', async ({ page }) => {
   await page.goto('./');
+  // The maker's mark ends the credits on the start page too, its picture loaded.
+  const signature = page.locator('main').getByText('MPMB Web is made by Remph');
+  await expect(signature.getByRole('link', { name: 'Remph' })).toHaveAttribute('href', 'https://remph.de');
+  await expect(page.locator('main img[src*="logo-for-light"]')).toHaveJSProperty('complete', true);
+  await expect(page.locator('main img[src*="logo-for-light"]')).not.toHaveJSProperty('naturalWidth', 0);
   const opener = page.getByRole('button', { name: 'About MPMB Web' });
   await opener.click();
   const about = page.getByRole('dialog', { name: 'About MPMB Web' });
@@ -22,6 +27,7 @@ test('the About window opens from the start page and the sheet menu', async ({ p
     'href',
     /github\.com\/Remph\/mpmb-web/,
   );
+  await expect(about.getByText('MPMB Web is made by Remph')).toBeVisible();
   // Escape closes it and gives the focus back to the link that opened it (the shared Modal does that).
   await page.keyboard.press('Escape');
   await expect(about).toBeHidden();

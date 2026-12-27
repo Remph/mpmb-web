@@ -6,6 +6,7 @@ export const de = {
   /** For numbers ("70,3"); not shown. */
   locale: 'de',
   title: 'MPMB Web',
+  tabTitle: 'MPMB Web: Charakterbogen für D&D 5.5e (2024)',
   lead: 'Eine Web-Version von MPMBs Charakterbogen für D&D 5.5e (2024).',
   status: 'In Entwicklung: Charaktere importieren, bauen, sichern und am Tisch spielen.',
   switchLanguage: 'English',
@@ -19,6 +20,7 @@ export const de = {
   creditsAppIcon: 'Das Symbol der App ist der W20 von Delapouite ohne seine Zahlen.',
   creditsGear: 'Das Zahnrad auf dem Knopf für die Einstellungen ist von',
   creditsGearLicence: 'MIT-Lizenz',
+  madeBy: 'MPMB Web ist ein Projekt von',
   source: 'Quellcode (GPL\u20113.0)',
   privacy: 'Datenschutz',
   version: 'Version {commit} vom {date}',
@@ -830,6 +832,7 @@ export const de = {
     'Für ein Merkmal, das nur wirkt, solange es an ist, wie Kampfrausch. Eingeschaltet trägt es seine Änderungen in den Bogen ein, ausgeschaltet nimmt es sie wieder heraus.',
   effectName: 'Name',
   effectNamePlaceholder: 'z. B. Kampfrausch',
+  effectNamesOnSheet: 'Auf deinem Bogen:',
   effectAc: 'Bonus auf die RK',
   effectAcNumber: 'Zahl',
   effectWeapon: 'Waffenangriffe mit Stärke oder Geschicklichkeit nutzen stattdessen',
