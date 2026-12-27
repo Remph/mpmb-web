@@ -179,9 +179,10 @@
   }
 
   /*
-   * More: the rests side by side, then the three places as rows. Side by side while they fit; German "Morgengrauen" needs about 7.5 rem, so below that the third button takes a
-   * row of its own at full width. `max-content` keeps the longest word whole: with a basis alone,
-   * three buttons still shared a row at 408-420 px (Android's 412) and clipped "Morgengrauen".
+   * More: the rests side by side, then the three places as rows. The rests share a row while they fit; German
+   * "Morgengrauen" needs about 7.5 rem, so below that the third button takes a row of its own at full width.
+   * `max-content` keeps the longest word whole: with a basis alone, three buttons still shared a row at 408-420 px
+   * (Android's 412) and clipped "Morgengrauen".
    */
   .rests {
     display: flex;
