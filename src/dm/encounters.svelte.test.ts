@@ -103,6 +103,23 @@ describe('the encounters state', () => {
   });
 });
 
+describe('where the running fight’s turns go', () => {
+  it('is kept with it, and doesn’t make this the tab that sends them', async () => {
+    const encounters = await fresh();
+    await encounters.load();
+    expect(await encounters.keepTurnsAt(7)).toBe(true);
+    expect(encounters.fight).toBeNull();
+    await encounters.setFight(startFight('fight:1', newEncounter('enc:1', 'The mill', new Date(), CAMPAIGN), []));
+    encounters.fightFromElsewhere = true;
+    await encounters.keepTurnsAt(7);
+    expect(encounters.fightFromElsewhere).toBe(true);
+    vi.resetModules();
+    const again = await fresh();
+    await again.load();
+    expect(again.fight).toMatchObject({ id: 'fight:1', turnsAt: 7 });
+  });
+});
+
 describe('loot nobody has when the fight ends', () => {
   const row = (id: string): Loot => ({ id, name: id, kind: 'magic', count: 1, source: '', sent: false });
   /** A fight at the mill with two things in its pile, the lantern handed out already. */
@@ -132,6 +149,27 @@ describe('loot nobody has when the fight ends', () => {
     expect(again.fight).toBeNull();
     expect(leftAt(again.list)).toEqual(['bell of fight:1']);
     expect(again.list.map((e) => e.id)).toEqual(['enc:next', 'enc:mill']);
+  });
+
+  it('leaves the encounter in its place when it goes to the Lager or is cleared later', async () => {
+    const { encounters } = await fought();
+    const before = encounters.list[1]!.changed;
+    await encounters.endFight(open);
+    await encounters.changeLoot('fight:1', withSent(['bell'], 'Ashfall'));
+    expect(encounters.list[1]).toMatchObject({ id: 'enc:mill', changed: before, left: [{ id: 'bell', sent: true }] });
+    await encounters.setLeft('enc:mill', []);
+    expect(encounters.list[1]).toMatchObject({ id: 'enc:mill', changed: before, left: [] });
+    vi.resetModules();
+    const again = await fresh();
+    await again.load();
+    expect(again.list.map((e) => [e.id, e.left.length])).toEqual([
+      ['enc:next', 0],
+      ['enc:mill', 0],
+    ]);
+    // Its encounter deleted meanwhile: nothing comes back.
+    await encounters.remove('enc:mill');
+    await encounters.setLeft('enc:mill', []);
+    expect(encounters.list.map((e) => e.id)).toEqual(['enc:next']);
   });
 
   it('stays too when another fight takes the place of its own', async () => {

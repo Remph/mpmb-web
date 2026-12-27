@@ -64,6 +64,40 @@ test('without a sync code the loot can still be read after the fight, until it i
   await expect(pile(page)).toHaveCount(0);
 });
 
+test('clearing an old fight’s pile leaves its encounter where it is, and deleting the campaign names the loot', async ({
+  page,
+}) => {
+  await page.goto('./#/dm/encounters');
+  await encounter(page, 'The mill', 'Wolf');
+  await party(page, 'Ana');
+  await find(page, 'Silver key');
+  await begin(page, { Ana: 20, Wolf: 5 });
+  await endFight(page);
+  await encounter(page, 'The bridge', 'Wolf');
+  await encounter(page, 'The tower', 'Wolf');
+
+  await go(page, 'Session');
+  await press(page, 'Delete campaign');
+  await expect(page.getByRole('alert')).toContainText('3 encounters. Nobody has this loot yet: Silver key.');
+  await press(page, 'Keep');
+
+  const names = page.locator('a[href*="encounters/enc"]');
+  await go(page, 'Encounters');
+  await expect(names).toHaveText([/The tower/, /The bridge/, /The mill/]);
+  await go(page, 'Fight');
+  await press(page, 'Clear the pile');
+  await press(pile(page), 'Clear the pile');
+  await expect(pile(page)).toHaveCount(0);
+  await go(page, 'Encounters');
+  await expect(names).toHaveText([/The tower/, /The bridge/, /The mill/]);
+
+  // Nothing is left to be named.
+  await go(page, 'Session');
+  await press(page, 'Delete campaign');
+  await expect(page.getByRole('alert')).toContainText('3 encounters.');
+  await expect(page.getByRole('alert')).not.toContainText('Nobody has this loot yet');
+});
+
 test('a hand-out goes on past the end of the fight, and what is left is handed out afterwards', async ({ browser }) => {
   const service = table();
   const mara = await device(browser, service, 'Mara');

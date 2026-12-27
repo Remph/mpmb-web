@@ -17,9 +17,11 @@ import {
   previousTurn,
   rollD20,
   rollMonsters,
+  rollsHp,
   roundsLeft,
   sortOrder,
   startFight,
+  startHp,
   usesOf,
   withCondition,
   withCount,
@@ -40,6 +42,7 @@ import {
   type Fight,
   type Treasure,
 } from './encounter.ts';
+import srdCreatures from './data/srd-creatures.json';
 import type { Monster } from './monster.ts';
 import { newTerrain } from './terrain.ts';
 import { LEGENDARY } from './uses.ts';
@@ -199,6 +202,17 @@ describe('the hit points monsters start with', () => {
     ]);
     // Switched off again: the average.
     expect(withStartHp(rolled, known, false)).toEqual(all);
+  });
+
+  it('are the number typed over the average of the dice, and a roll where the block has only dice', () => {
+    const start = (hp: number | null) => startHp({ hp, hpDice: '7d10+21' }, true, () => 1);
+    // 7d10+21 averages 59.
+    expect([start(150), start(12), start(59), start(null)]).toEqual([150, 12, 28, 28]);
+    expect(startHp({ hp: 150, hpDice: '7d10+21' }, false)).toBe(150);
+  });
+
+  it('can be rolled for every monster that comes with the app', () => {
+    expect(srdCreatures.filter((one) => !rollsHp(one)).map((one) => one.name)).toEqual([]);
   });
 });
 

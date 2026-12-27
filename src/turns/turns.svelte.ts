@@ -88,11 +88,15 @@ export class TurnStore {
    * Another tab changed the fight, and sends its turns itself: which one the service has is unknown here from now on,
    * and one still waiting here is older than the other tab's. Without this, "Back" to the turn sent last from here, or
    * the end of a second fight, would count as there already and never go out.
+   * `at`: where that tab's turns go (Fight.turnsAt). A fight's end that still waits for another campaign stays: that tab
+   * sends nothing there, and the players' bars would never go.
    */
-  forget(): void {
+  forget(at: number | 'unknown' | null = 'unknown'): void {
     this.done.clear();
-    this.wanted.clear();
-    if (!this.sending) this.sent = null;
+    [...this.wanted.values()]
+      .filter(({ campaign, turn }) => turn || at === 'unknown' || campaign === at)
+      .forEach(({ campaign }) => this.wanted.delete(campaign));
+    if (!this.sending && !this.wanted.size) this.sent = null;
   }
 
   private push(wanted: Wanted): Promise<void> {

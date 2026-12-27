@@ -132,3 +132,22 @@ test("a switch rolls every monster's hit points before round 1, and those of one
   await page.reload();
   await expect(page.getByText('Hit points are rolled when the fight starts.')).toBeVisible();
 });
+
+test('hit points typed over the average of the dice count, also with the switch on', async ({ page }) => {
+  await page.goto('./#/dm/new');
+  await page.getByLabel('Stat block').fill('Mill Ogre\nLarge Giant, CR 5\nAC 14, HP 150 (7d10+21), Speed 9 m');
+  await press(page, 'Save monster');
+  await expect(page).toHaveURL(/#\/dm\/monsters\/own/);
+  await encounter(page, 'The mill', 'Mill Ogre', 'Goblin Warrior');
+  await party(page, 'Ana');
+  await press(page, 'Start the fight');
+  const window = initiative(page);
+  await loadDice(page, true);
+  await window.getByRole('switch', { name: 'Roll hit points' }).click();
+  // Both are named, and only the rolled ones look rolled.
+  await expect(window.locator('.hp')).toHaveText(['150 hit points', '18 hit points']);
+  await expect(window.locator('.hp.rolled')).toHaveText(['18 hit points']);
+  await window.getByLabel('Initiative of Ana').fill('1');
+  await press(window, 'Begin round 1');
+  await expect(page.locator('.order .row').filter({ hasText: 'Mill Ogre' })).toContainText('150/150');
+});

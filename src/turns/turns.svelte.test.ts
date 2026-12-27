@@ -169,6 +169,25 @@ describe('TurnStore sending', () => {
     expect(calls).toEqual(['send 1 1']);
   });
 
+  it('still ends the turns of another campaign than the one the other tab sends to', async () => {
+    const { api, calls, release, fail } = slowApi();
+    const store = new TurnStore(api, () => 'Mara');
+    fail(true);
+    void store.end(1);
+    await release();
+    void store.end(2);
+    await release();
+    calls.length = 0;
+    store.forget(2);
+    expect(store.sent).toBe('offline');
+    fail(false);
+    void store.refresh();
+    await release();
+    await release();
+    expect(calls).toEqual(['end 1']);
+    expect(store.sent).toBe('sent');
+  });
+
   it('isn’t held up by a campaign that refuses, and says so', async () => {
     const { api, calls, release, refused } = slowApi();
     const store = new TurnStore(api, () => 'Mara');

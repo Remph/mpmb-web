@@ -8,6 +8,7 @@
   import {
     combatantsFor,
     rollMonsters,
+    rollsHp,
     sortOrder,
     startFight,
     withInitiative,
@@ -42,14 +43,22 @@
   let fields: HTMLElement | undefined = $state();
 
   const players = $derived(combatants.filter((c) => c.kind === 'player'));
-  /** The hit points just rolled, one after another; '' while they are the average. */
-  const hpText = (list: readonly Combatant[]) =>
-    dmSettings.current.rollHp && list[0]?.kind === 'monster'
-      ? `${list.map((c) => c.hp ?? '–').join(', ')} ${d.hpUnit}`
-      : '';
+  /**
+   * With the switch on, the monsters' hit points, one after another, and whether they were rolled: a number typed over the
+   * dice counts as it is. Null while all have the number of their block.
+   */
+  const hpOf = (list: readonly Combatant[]) => {
+    const [first] = list;
+    if (!dmSettings.current.rollHp || first?.kind !== 'monster') return null;
+    const monster = find(first.monsterId ?? '');
+    return {
+      text: `${list.map((c) => c.hp ?? '–').join(', ')} ${d.hpUnit}`,
+      rolled: Boolean(monster && rollsHp(monster)),
+    };
+  };
   /** The monsters' fields: one per kind while they share a roll, one per creature otherwise; one per NPC. */
   const monsterFields = $derived.by(() => {
-    const one = (c: Combatant) => ({ keys: [c.key], name: c.name, value: c.initiative, hp: hpText([c]) });
+    const one = (c: Combatant) => ({ keys: [c.key], name: c.name, value: c.initiative, hp: hpOf([c]) });
     // NPCs that fight roll on their own, like a monster rolled alone.
     const npcs = combatants.filter((c) => c.kind === 'npc').map(one);
     const monsters = combatants.filter((c) => c.kind === 'monster');
@@ -64,7 +73,7 @@
           keys: all.map((c) => c.key),
           name: all.length > 1 ? `${name} × ${all.length}` : name,
           value: all[0]?.initiative ?? null,
-          hp: hpText(all),
+          hp: hpOf(all),
         };
       }),
     ];
@@ -172,7 +181,7 @@
       {#each monsterFields as field (field.keys.join())}
         <label class="row">
           <span>
-            {field.name}{#if field.hp}<small class="hp">{field.hp}</small>{/if}
+            {field.name}{#if field.hp}<small class={['hp', { rolled: field.hp.rolled }]}>{field.hp.text}</small>{/if}
           </span>
           <input
             inputmode="numeric"
@@ -319,9 +328,13 @@
 
   .hp {
     display: block;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hp.rolled {
     color: var(--hp);
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
 
   /* Over the buttons, in a row of its own; no room of it while nothing is said. */

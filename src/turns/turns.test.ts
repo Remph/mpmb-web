@@ -21,6 +21,7 @@ const fight = (turn: number, order: Combatant[]): Fight => ({
   id: 'f',
   encounterId: null,
   campaignId: '',
+  turnsAt: null,
   name: 'Ambush',
   round: 3,
   turn,

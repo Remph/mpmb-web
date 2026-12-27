@@ -160,6 +160,72 @@ test('Your turn goes to the players of the campaign that is being played, each w
   });
 });
 
+const turnsOf = (service: FakeSync) => service.turns.turns.map((turn) => `${turn.campaign} ${turn.nowName}`);
+
+/** Two campaigns on Sync; Ashfall's fight runs with "Your turn" on, and Wren has the turn. */
+async function ashfallRuns(page: Page, context: BrowserContext): Promise<FakeSync> {
+  const service = table(['Ashfall', 'Anna', ['Bram']], ['Moonwell', 'Anna', ['Cora']]);
+  plays(service, 2, 'Wren', 1);
+  plays(service, 3, 'Pip', 2);
+  await open(page, context, service);
+  await page.getByLabel('Take them from').selectOption('Sync: Ashfall');
+  await fight(page, 'Wren');
+  await page.getByRole('button', { name: 'Who plays whom' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => turnsOf(service)).toEqual(['1 Wren']);
+  return service;
+}
+
+async function anotherCampaign(page: Page): Promise<void> {
+  await go(page, 'Session');
+  await page.getByRole('button', { name: '+ Campaign' }).click();
+  await expect(page.getByLabel('Take them from')).toHaveValue('');
+}
+
+test('Your turn goes from the players whose fight another campaign’s fight takes the place of', async ({
+  page,
+  context,
+}) => {
+  const service = await ashfallRuns(page, context);
+  await anotherCampaign(page);
+  // Opened again on another page: which campaign the turns went to is kept with the fight.
+  await page.reload();
+  await page.getByLabel('Take them from').selectOption('Sync: Moonwell');
+  await fight(page, 'Pip');
+  await expect.poll(() => turnsOf(service)).toEqual(['2 Pip']);
+  await endFight(page);
+  await expect.poll(() => turnsOf(service)).toEqual([]);
+});
+
+test('Your turn goes from the players when the campaign of the running fight is deleted', async ({ page, context }) => {
+  const service = await ashfallRuns(page, context);
+  // Two others stay: with a single one left, that one is the fight's.
+  await anotherCampaign(page);
+  await page.getByRole('button', { name: '+ Campaign' }).click();
+  const campaigns = page.getByLabel('Campaign', { exact: true });
+  await expect(campaigns.getByRole('option')).toHaveCount(3);
+  await campaigns.selectOption({ index: 0 });
+  await expect(page.getByLabel('Take them from')).toHaveValue(/.+/);
+  await page.getByRole('button', { name: 'Delete campaign' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  // Without a visit to the fight.
+  await expect.poll(() => turnsOf(service)).toEqual([]);
+});
+
+test('Your turn moves along when the fight’s campaign takes its characters from another one', async ({
+  page,
+  context,
+}) => {
+  const service = await ashfallRuns(page, context);
+  await go(page, 'Session');
+  await page.getByLabel('Take them from').selectOption('Sync: Moonwell');
+  await expect.poll(() => turnsOf(service)).toEqual([]);
+  await go(page, 'Fight');
+  await expect.poll(() => turnsOf(service)).toEqual(['2 Wren']);
+  await endFight(page);
+  await expect.poll(() => turnsOf(service)).toEqual([]);
+});
+
 test('a campaign with typed names is asked for once, with the first loot, and can be changed', async ({
   page,
   context,
