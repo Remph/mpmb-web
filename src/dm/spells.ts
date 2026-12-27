@@ -124,13 +124,25 @@ function placesOf(any: RegExp, text: string): RegExpExecArray[] {
   }
 }
 
-/** A finder for the spells of a list. Of two with the same name the add-on script's counts. */
+/**
+ * The letters of all names together that go into one search, several thousand spells: the browser reads the pattern
+ * at the first search, and the page stands still meanwhile.
+ */
+const NAMES_MAX = 60_000;
+
+/**
+ * A finder for the spells of a list. Of two with the same name the add-on script's counts. Names past NAMES_MAX stay
+ * plain text.
+ */
 export function spellFinder(spells: readonly ListedSpell[]): SpellFinder {
   const byName = new Map<string, { spell: ListedSpell; name: string }>();
+  let letters = 0;
   [...spells.filter((spell) => spell.added), ...spells.filter((spell) => !spell.added)].forEach((spell) =>
     [spell.name, spell.alt].forEach((name) => {
       const key = plainName(name);
-      if (key && !byName.has(key)) byName.set(key, { spell, name });
+      if (!key || byName.has(key) || letters + key.length > NAMES_MAX) return;
+      letters += key.length;
+      byName.set(key, { spell, name });
     }),
   );
   if (!byName.size) return (text) => [{ text }];

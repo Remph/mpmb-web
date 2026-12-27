@@ -96,8 +96,16 @@ describe('the spells in a text', () => {
   });
 
   it('are none when the list is more than the browser can search for: the text stays as it is', () => {
-    const list = [...LIST, spell('Ab '.repeat(100_000).trim())];
+    const list = [...LIST, spell('Ab '.repeat(15_000).trim())];
     expect(spellFinder(list)('casts Fly')).toEqual([{ text: 'casts Fly' }]);
+  });
+
+  it('are found among as many names as one search takes, and quickly; names past that stay plain text', () => {
+    const many = Array.from({ length: 50_000 }, (_, i) => spell(`Spell ${i}`.padEnd(100, 'x')));
+    const find = spellFinder([...LIST, ...many]);
+    expect(find('casts Fly')[1]?.spell?.name).toBe('Fly');
+    expect(find(many[0]?.name ?? '')[0]?.spell).toBe(many[0]);
+    expect(find(many.at(-1)?.name ?? '')).toEqual([{ text: many.at(-1)?.name }]);
   });
 });
 
