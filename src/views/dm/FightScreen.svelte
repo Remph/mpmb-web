@@ -7,7 +7,7 @@
   order. Foundry stays the map: nothing here draws one. While no fight runs: what the last ones left in their loot piles.
 -->
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
   import {
     combatantIn,
@@ -39,7 +39,6 @@
   import { turnsOnFor } from '../../dm/settings.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
   import { syncPlaceOf } from '../../dm/sync-campaign.ts';
-  import { syncParty } from '../../dm/sync-party.svelte.ts';
   import { linesAt, stillComes, type Terrain } from '../../dm/terrain.ts';
   import type { DmTexts } from '../../dm/texts.ts';
   import { inUnits } from '../../dm/units.ts';
@@ -48,7 +47,6 @@
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
   import { appliesOnLeaving, typing } from '../../typed.svelte.ts';
-  import { castFor, turnToSend } from '../../turns/turns.ts';
   import AddToFight from './AddToFight.svelte';
   import Choice from './Choice.svelte';
   import CastWindow from './CastWindow.svelte';
@@ -144,31 +142,12 @@
   );
   const led = $derived(fight ? place.led : null);
 
-  // "Your turn": after each turn (and when the fight opens), whose turn it is goes to the players' devices of the
-  // fight's campaign, if that is switched on under "Who plays whom". The store sends only a turn the service doesn't
-  // have yet.
+  // "Your turn": whose turn it is goes to the players' devices of the fight's campaign, if that is switched on under "Who
+  // plays whom". It is sent from the area (dm/fight-turns.svelte.ts); here it says where the turns go, or why not.
   const turnSettings = $derived(dmSettings.current.turns);
   /** Where the turns are meant to go, also while the service hasn't said yet that this player leads it. */
   const turnTarget = $derived(typeof led === 'number' && turnsOnFor(turnSettings, led) ? led : null);
   const turnCampaign = $derived(turnTarget !== null && campaigns?.named(turnTarget)?.leads ? turnTarget : null);
-  /** The campaign the last turn went to: switched off or moved to another, its players' bars go. */
-  let sentTo: number | null = null;
-  $effect(() => {
-    if (turns && sentTo !== null && sentTo !== turnCampaign) void untrack(() => turns.end(sentTo!));
-    sentTo = turnCampaign;
-    if (!turns || !fight || turnCampaign === null || encounters.fightFromElsewhere) return;
-    // As the window shows it: a new party name that is a player's name counts, a player who left the campaign doesn't
-    // (the service would refuse the whole turn).
-    const seated = campaigns?.named(turnCampaign)?.players ?? [];
-    const turn = turnToSend(
-      fight,
-      castFor(players, seated, turnSettings.cast[String(turnCampaign)] ?? {}, syncParty.players(turnCampaign)),
-    );
-    const store = turns;
-    const campaign = turnCampaign;
-    const { id } = fight;
-    void untrack(() => store.send(campaign, id, turn));
-  });
   let casting = $state(false);
   /** Why the players don't see this turn though they should; null while all is well, or it is switched off. */
   const turnProblem = $derived.by(() => {
@@ -319,8 +298,6 @@
   }
   async function endFight() {
     ending = false;
-    // The players' bars go with the fight.
-    if (turns && turnTarget !== null) void turns.end(turnTarget);
     const ended = encounters.endFight((row) => hasNoOwner(row, offers));
     await focusNoFight();
     await ended;

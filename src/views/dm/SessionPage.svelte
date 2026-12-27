@@ -10,6 +10,7 @@
   import { campaignName, type DmCampaign } from '../../dm/campaign.ts';
   import { canStart } from '../../dm/encounter.ts';
   import { encounters } from '../../dm/encounters.svelte.ts';
+  import { isFree } from '../../dm/loot.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { ABOUT, dmHref } from '../../dm/route.ts';
   import { dayText, isAbout, movedPart, newPart, plannedCount, withoutPart, type DmSession } from '../../dm/session.ts';
@@ -25,6 +26,7 @@
   import { addEncounter } from './add-encounter.ts';
   import CampaignFile from './CampaignFile.svelte';
   import FirstSteps from './FirstSteps.svelte';
+  import { lootText } from './loot-text.ts';
   import PartyPart from './PartyPart.svelte';
   import SessionPart from './SessionPart.svelte';
 
@@ -234,7 +236,10 @@
       ...(written ? [counted(d.sessionOne, d.sessionMany, written)] : []),
       ...(count ? [counted(d.loadedEncounterOne, d.loadedEncounterMany, count)] : []),
     ];
-    return what.length ? fill(d.deleteCampaignAsk, { name, what: what.join(', ') }) : fill(d.deleteAsk, { name });
+    const ask = what.length ? fill(d.deleteCampaignAsk, { name, what: what.join(', ') }) : fill(d.deleteAsk, { name });
+    const loot = encounters.of(asked.id).flatMap((e) => e.left.filter((row) => isFree(row, offers)));
+    if (!loot.length) return ask;
+    return `${ask} ${fill(d.leftLoot, { items: loot.map((row) => lootText(row, d)).join(', ') })}`;
   }
 
   function removeCampaign(id: string) {

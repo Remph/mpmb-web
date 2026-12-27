@@ -216,6 +216,11 @@ describe('someone who joins a running fight', () => {
     ]);
   });
 
+  it('comes with the number typed over its dice, also when they are rolled', () => {
+    const f = joined(fight(), [some({ ...grist, hp: 300, hpDice: '21d10+84' }, 1, 12)], true, () => 1);
+    expect(f.order.find((c) => c.name === 'Mother Grist')).toMatchObject({ hp: 300, maxHp: 300 });
+  });
+
   it('comes as an NPC under a name of its own, with the hit points of its block', () => {
     const f = joined(fight(), [{ id: 'n1', kind: 'npc', name: 'Old Hob', monster: sprite, initiative: 30 }]);
     expect(f.order[0]).toMatchObject({ key: 'n:n1', kind: 'npc', name: 'Old Hob', hp: 22, maxHp: 22 });

@@ -53,7 +53,7 @@
   function clear() {
     // On an iPad the tap leaves the cursor in a box of the encounter: saved after this, it would bring the pile back.
     typing.flush();
-    void encounters.save({ ...encounter, left: [] });
+    void encounters.setLeft(encounter.id, []);
     oncleared();
   }
 </script>

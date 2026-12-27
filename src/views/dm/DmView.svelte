@@ -19,6 +19,7 @@
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
   import { ownMonsters } from '../../dm/own.svelte.ts';
   import { statBlockText } from '../../dm/parse.ts';
+  import { followFight } from '../../dm/fight-turns.svelte.ts';
   import { firstEveningOf } from '../../dm/first-evening.ts';
   import { ABOUT, dmHref, dmPlace, namesNoPlace, type DmPlace } from '../../dm/route.ts';
   import { dmSettings } from '../../dm/settings.svelte.ts';
@@ -101,10 +102,18 @@
   });
   const find = (id: string): Monster | undefined => monsters.find((m) => m.id === id);
 
-  // Here and not in the fight screen: the turns another tab sends count also while this one shows its notes. Before the
-  // page is drawn, so that the fight screen sends its turn only afterwards.
+  // Here and not in the fight screen: the turns another tab sends count also while this one shows its notes, and a fight
+  // can end from every page. Forgotten before the page is drawn, so that this tab's own turn goes out only afterwards.
   $effect.pre(() => {
-    if (encounters.fightsElsewhere) untrack(() => turns?.forget());
+    if (encounters.fightsElsewhere) untrack(() => turns?.forget(encounters.fight ? encounters.fight.turnsAt : null));
+  });
+  untrack(() => {
+    if (turns)
+      followFight(
+        turns,
+        () => campaigns,
+        () => place.place === 'fight',
+      );
   });
 
   /*

@@ -402,6 +402,16 @@ class EncountersState {
     return this.write({ fight: $state.snapshot(fight) as Fight });
   }
 
+  /**
+   * Where the running fight's turns go from now on, kept with it (Fight.turnsAt). Not a turn of its own: which tab the
+   * fight was last changed in, and so which one tells the players, stays as it is.
+   */
+  keepTurnsAt(at: number | null): Promise<boolean> {
+    if (!this.fight) return Promise.resolve(true);
+    this.fight = { ...this.fight, turnsAt: at };
+    return this.write({ fight: $state.snapshot(this.fight) as Fight });
+  }
+
   /** Another fight than the one so far, or none: the one so far is over. */
   private runs(fight: Fight | null): void {
     if (this.fight && this.fight.id !== fight?.id) this.over.add(this.fight.id);
@@ -417,10 +427,23 @@ class EncountersState {
     const fight = this.fight;
     const encounter = fight && this.list.find((e) => e.id === fight.encounterId);
     if (!encounter || !(encounter.left.length || fight.loot.some(open))) return [];
-    const kept = $state.snapshot(withLeft(encounter, fight, open)) as Encounter;
-    // In its place in the list: nobody changed the encounter itself.
+    return [this.inPlace(withLeft(encounter, fight, open))];
+  }
+
+  /**
+   * An encounter with other loot left at it, as a plain copy to write. It stays in its place in the list: nobody changed
+   * the encounter itself, and the one being prepared stays on top.
+   */
+  private inPlace(encounter: Encounter): Encounter {
+    const kept = $state.snapshot(encounter) as Encounter;
     this.list = this.list.map((e) => (e.id === kept.id ? kept : e));
-    return [kept];
+    return kept;
+  }
+
+  /** The loot that an encounter's fights left there, changed or cleared. */
+  async setLeft(id: string, left: Encounter['left']): Promise<boolean> {
+    const encounter = this.list.find((e) => e.id === id);
+    return !encounter || this.write({ encounters: [this.inPlace({ ...encounter, left })] });
   }
 
   /** With a fight behind them, or a campaign brought along, someone knows their way: the first steps go for good. */
@@ -454,7 +477,7 @@ class EncountersState {
     if (!encounter) return true;
     const mine = change(encounter.left.filter((row) => row.fight === fight));
     const left = encounter.left.map((row) => mine.find((one) => one.id === row.id) ?? row);
-    return this.save({ ...encounter, left });
+    return this.setLeft(encounter.id, left);
   }
 
   /** Waits until every change so far is in the database, those that couldn't be written before too; false when one isn't. */

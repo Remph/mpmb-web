@@ -6,7 +6,7 @@
 // conditions with timers. Monsters of one kind share one initiative roll unless the game master asks for one each,
 // and they take their turns one after another (DM view plan, "Claude's calls").
 import { partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
-import { initiativeOf, rolledHp, type Monster } from './monster.ts';
+import { averageOf, initiativeOf, rolledHp, type Monster } from './monster.ts';
 import type { Picture } from './pictures.ts';
 import { comesUp, startsWith, type Terrain } from './terrain.ts';
 import { LEGENDARY } from './uses.ts';
@@ -167,6 +167,11 @@ export interface Fight {
   encounterId: string | null;
   /** The game master's campaign it is fought in; '' when it isn't known. Its loot goes to that campaign's Lager. */
   campaignId: string;
+  /**
+   * The campaign on Sync whose players see its turns ("Your turn"), by the service's id; null: none does. Kept so that
+   * whatever ends the fight can tell them. 'unknown': stored before this was kept.
+   */
+  turnsAt: number | 'unknown' | null;
   name: string;
   round: number;
   /** The index in `order` of whoever has the turn. */
@@ -233,10 +238,14 @@ export const encounterOf = (stored: Encounter): Encounter => ({
 
 const filledIn = (c: Combatant): Combatant => ({ ...c, used: c.used ?? {}, phases: c.phases ?? [] });
 
-/** A fight as stored: one started before NPCs, loot, limited uses, terrain and phases existed gets empty lists. */
+/**
+ * A fight as stored: one started before NPCs, loot, limited uses, terrain and phases existed gets empty lists, and one from
+ * before it was kept where its turns go says so.
+ */
 export const fightOf = (stored: Fight, campaignId: string): Fight => ({
   ...stored,
   campaignId: stored.campaignId ?? campaignId,
+  turnsAt: stored.turnsAt === undefined ? 'unknown' : stored.turnsAt,
   order: stored.order.map(filledIn),
   escorted: (stored.escorted ?? []).map(filledIn),
   carried: stored.carried ?? [],
@@ -356,12 +365,21 @@ export function rollMonsters(
   });
 }
 
+/**
+ * Whether a monster's hit points can be rolled: from its dice, unless the block prints another number than their average.
+ * That one was typed over the old to make the monster tougher or weaker, and the dice know nothing of it.
+ */
+export const rollsHp = ({ hp, hpDice }: Pick<Monster, 'hp' | 'hpDice'>): boolean => {
+  const average = averageOf(hpDice);
+  return average !== null && (hp === null || hp === average);
+};
+
 /** What a monster starts a fight with: its own roll of the stat block's dice, or the number the block prints. */
 export const startHp = (
-  { hp, hpDice }: Pick<Monster, 'hp' | 'hpDice'>,
+  monster: Pick<Monster, 'hp' | 'hpDice'>,
   rolled: boolean,
   roll?: (sides: number) => number,
-): number | null => (rolled ? rolledHp(hpDice, roll) : null) ?? hp;
+): number | null => (rolled && rollsHp(monster) ? rolledHp(monster.hpDice, roll) : null) ?? monster.hp;
 
 /** The monsters with the hit points they start with. NPCs keep the average: the party knows them, and they come back. */
 export const withStartHp = (
@@ -434,6 +452,7 @@ export function startFight(
     id,
     encounterId: encounter.id,
     campaignId: encounter.campaignId,
+    turnsAt: null,
     name: encounter.name,
     round: 1,
     turn: 0,
