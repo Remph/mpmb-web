@@ -5,7 +5,7 @@
  * without asking. Firefox asks the player once; others decide by themselves. False when refused or
  * unknown, then backups matter even more.
  */
-export async function keepStorage(): Promise<boolean> {
+async function keepStorage(): Promise<boolean> {
   try {
     if (await navigator.storage?.persisted?.()) return true;
     return (await navigator.storage?.persist?.()) ?? false;
