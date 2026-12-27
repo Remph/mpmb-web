@@ -83,7 +83,7 @@ export function sendJson(
   res.end(body === undefined ? undefined : JSON.stringify(body));
 }
 
-/** A week, in seconds: the admin page's fonts change only with a new service build. */
+/** A week, in seconds: the pages' fonts and pictures change only with a new service build. */
 const FILE_CACHE_SECONDS = 604_800;
 
 /** A file the pages load (a font, the logo); browsers may keep it, unlike every other answer. */

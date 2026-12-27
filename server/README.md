@@ -88,6 +88,8 @@ Bodies and answers are JSON, except for the two pages. An error is `{error: "…
 | `/admin`       | a form             | The admin page, as HTML                                            |
 | `GET /`        |                    | The front page, as HTML: a button to the app (`APP_URL`)           |
 
+The two pages load their letters from `/admin/fonts/` and their pictures from `/favicon.svg` and `/logo/`.
+
 Everything below needs `Authorization: Bearer <token>`.
 
 **Player and devices**

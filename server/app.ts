@@ -28,7 +28,7 @@
 //   PUT    /turns/:campaign           {round, now, nowName, next, nextName} the game master, after each turn
 //   DELETE /turns/:campaign           the fight ended
 //   GET    /                          the front page: what this is, and the way to the app
-//   GET    /favicon.svg, /logo/…       the pages' pictures (pictures.ts)
+//   GET    /favicon.svg, /logo/…      the pages' pictures (pictures.ts)
 //   GET    /admin, POST /admin        the admin page (groups, campaigns, players and their invite links)
 //   GET    /admin/fonts/:name.woff2   the letters of both pages
 // Without a campaign, /lager means the player's oldest campaign (apps from before campaigns).
@@ -287,11 +287,12 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
     try {
       const parts = partsOf(req.url);
       if (req.method === 'OPTIONS') return sendJson(res, NO_CONTENT, undefined, cors);
-      if (!parts.length && (req.method === 'GET' || req.method === 'HEAD')) {
+      const reads = req.method === 'GET' || req.method === 'HEAD';
+      if (!parts.length && reads) {
         const page = frontPage(langOf(req.headers['accept-language']), env.APP_URL);
         return sendHtml(res, OK, page, ADMIN_HEADERS);
       }
-      const image = req.method === 'GET' ? picture(parts.join('/')) : null;
+      const image = reads ? picture(parts.join('/')) : null;
       if (image) return sendFile(res, image, 'image/svg+xml');
       if (parts[0] === 'health' && parts.length === 1) {
         const { state, error, debug } = await databaseState();

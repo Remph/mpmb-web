@@ -203,6 +203,7 @@ describe('the front page', () => {
         const picture = await fetch(`${base}/${address}`);
         expect(picture.headers.get('content-type')).toBe('image/svg+xml');
         expect(await picture.text()).toBe(readFileSync(file, 'utf8'));
+        expect((await fetch(`${base}/${address}`, { method: 'HEAD' })).status).toBe(OK);
       }
       expect((await fetch(`${base}/constructor`)).status).not.toBe(OK);
     } finally {
