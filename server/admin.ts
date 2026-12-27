@@ -203,10 +203,10 @@ type Texts = (typeof TEXT)[Lang];
 export const langOf = (acceptLanguage: string | undefined): Lang =>
   (acceptLanguage ?? '').trim().toLowerCase().startsWith('de') ? 'de' : 'en';
 
-/** The page allows no scripts, nothing from elsewhere (its fonts come from the service), and posts only to itself. */
+/** No scripts, nothing from elsewhere (the fonts and pictures come from the service), and forms post only to it. */
 export const ADMIN_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   'Referrer-Policy': 'no-referrer',
 };
 
@@ -753,6 +753,7 @@ export const head = (
   style = '',
 ) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <title>${title}</title><style>${ADMIN_FONT_FACES}${STYLE}${style}</style></head>`;
 
 /** Free seats drawn along the table's sides: enough for a high window, a lower one cuts them off. */

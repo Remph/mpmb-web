@@ -28,23 +28,23 @@
 //   PUT    /turns/:campaign           {round, now, nowName, next, nextName} the game master, after each turn
 //   DELETE /turns/:campaign           the fight ended
 //   GET    /                          the front page: what this is, and the way to the app
-//   GET    /logo/:name.svg            the logo in the front page's credits
+//   GET    /favicon.svg, /logo/…       the pages' pictures (pictures.ts)
 //   GET    /admin, POST /admin        the admin page (groups, campaigns, players and their invite links)
 //   GET    /admin/fonts/:name.woff2   the letters of both pages
 // Without a campaign, /lager means the player's oldest campaign (apps from before campaigns).
-// Everything but /, /logo, /health, /login, /invite, /join and /admin needs "Authorization: Bearer <token>".
+// Everything but /, the pictures, /health, /login, /invite, /join and /admin needs "Authorization: Bearer <token>".
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ADMIN_HEADERS, adminPage, adminPost, langOf, noDatabaseView } from './admin.ts';
 import { adminFont } from './admin-fonts.ts';
-import { FRONT_HEADERS, frontPage } from './front-page.ts';
+import { frontPage } from './front-page.ts';
 import { forgetOldTries } from './attempts.ts';
 import { campaignFor, campaignParam, campaignsWithCast, invitePreview, join } from './campaigns.ts';
 import { endTurns, myTurns, sendTurn } from './turns.ts';
 import { news } from './news.ts';
 import { answerOffer, decideOffer, forgetEndedOffers, listOffers, makeOffer, rollOffer, takeOffer } from './offers.ts';
 import { connect, migrate, type Db } from './db.ts';
-import { logo } from './logo.ts';
+import { picture } from './pictures.ts';
 import { changeLager, forgetOldRequests, readLager, sinceOf } from './lager.ts';
 import { databaseDebug, health, type ConnectedDebug, type DatabaseDebug, type DatabaseState } from './health.ts';
 import {
@@ -98,7 +98,6 @@ const FORM_LIMIT = 4096;
 const ADMIN_FORM_LIMIT = 16_384;
 
 const FONT_SUFFIX = '.woff2';
-const LOGO_SUFFIX = '.svg';
 /** Paths may start with /api, in case the service ends up mounted under it. */
 const PREFIX = '/api';
 
@@ -290,14 +289,10 @@ export function service(env: Env, db: Db | null, clock: () => number = Date.now)
       if (req.method === 'OPTIONS') return sendJson(res, NO_CONTENT, undefined, cors);
       if (!parts.length && (req.method === 'GET' || req.method === 'HEAD')) {
         const page = frontPage(langOf(req.headers['accept-language']), env.APP_URL);
-        return sendHtml(res, OK, page, FRONT_HEADERS);
+        return sendHtml(res, OK, page, ADMIN_HEADERS);
       }
-      if (parts[0] === 'logo' && parts.length === 2 && req.method === 'GET') {
-        const file = parts[1] ?? '';
-        const picture = file.endsWith(LOGO_SUFFIX) ? logo(file.slice(0, -LOGO_SUFFIX.length)) : null;
-        if (!picture) throw new Refusal(NOT_FOUND, 'not found');
-        return sendFile(res, picture, 'image/svg+xml');
-      }
+      const image = req.method === 'GET' ? picture(parts.join('/')) : null;
+      if (image) return sendFile(res, image, 'image/svg+xml');
       if (parts[0] === 'health' && parts.length === 1) {
         const { state, error, debug } = await databaseState();
         return sendJson(res, OK, health(env, process.uptime(), new Date(clock()), state, error, debug), cors);

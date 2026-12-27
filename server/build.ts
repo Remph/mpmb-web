@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { ADMIN_FONT_FILES } from './admin-fonts.ts';
-import { LOGO_FILES } from './logo.ts';
+import { PICTURE_FILES } from './pictures.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MODULES = 'node_modules/';
@@ -54,11 +54,11 @@ const fonts = Object.fromEntries(
   ]),
 );
 
-// The front page's logo too (server/logo.ts).
-const logo = Object.fromEntries(
-  Object.entries(LOGO_FILES).map(([name, file]) => [
-    name,
-    readFileSync(join(here, '../src/logo', file)).toString('base64'),
+// The pages' pictures too (server/pictures.ts).
+const pictures = Object.fromEntries(
+  Object.entries(PICTURE_FILES).map(([address, file]) => [
+    address,
+    readFileSync(join(here, '..', file)).toString('base64'),
   ]),
 );
 
@@ -78,7 +78,7 @@ const result = await build({
     __SYNC_COMMIT__: JSON.stringify(commit),
     __SYNC_BUILT__: JSON.stringify(built),
     __ADMIN_FONTS__: JSON.stringify(fonts),
-    __LOGO__: JSON.stringify(logo),
+    __PICTURES__: JSON.stringify(pictures),
   },
 });
 

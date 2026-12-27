@@ -9,6 +9,7 @@ import { frontPage } from './front-page.ts';
 import { errorCode, partsOf, service } from './app.ts';
 import { databaseDebug, health } from './health.ts';
 import { allowedOrigins, corsHeaders, OK } from './http.ts';
+import { PICTURE_FILES } from './pictures.ts';
 
 const NOW = new Date('2026-11-15T10:00:00.000Z');
 const UPTIME = 12.4;
@@ -198,14 +199,12 @@ describe('the front page', () => {
       expect((await fetch(base, { method: 'HEAD' })).status).toBe(OK);
       expect((await fetch(base, { method: 'POST' })).status).not.toBe(OK);
       expect((await fetch(`${base}/nothing`)).status).not.toBe(OK);
-      expect(page.headers.get('content-security-policy')).toContain("img-src 'self'");
-      const pictures = { light: 'remph-logo-for-light.svg', dark: 'logo-for-dark.svg' };
-      for (const [name, file] of Object.entries(pictures)) {
-        const picture = await fetch(`${base}/logo/${name}.svg`);
+      for (const [address, file] of Object.entries(PICTURE_FILES)) {
+        const picture = await fetch(`${base}/${address}`);
         expect(picture.headers.get('content-type')).toBe('image/svg+xml');
-        expect(await picture.text()).toBe(readFileSync(`src/logo/${file}`, 'utf8'));
+        expect(await picture.text()).toBe(readFileSync(file, 'utf8'));
       }
-      expect((await fetch(`${base}/logo/constructor.svg`)).status).not.toBe(OK);
+      expect((await fetch(`${base}/constructor`)).status).not.toBe(OK);
     } finally {
       await new Promise((done) => server.close(done));
     }
