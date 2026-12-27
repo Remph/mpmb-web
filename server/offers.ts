@@ -16,7 +16,7 @@ import {
 } from '../src/offers/protocol.ts';
 import type { Queries } from './db.ts';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, isRecord, NOT_FOUND, Refusal } from './http.ts';
-import { applyOps, nextVersion } from './lager.ts';
+import { applyOps, nextVersion, noteFits } from './lager.ts';
 import type { Context, Device } from './sync.ts';
 
 /** A roll-off needs two who want the item: with one, they simply get it. */
@@ -272,7 +272,7 @@ async function playerId(db: Queries, name: string): Promise<number> {
  * The offer's item as a new entry in its campaign's Lager, in the first magic item group (made when there is none):
  * in the Lager itself, or with the character the winner put it into (`place`, and the name the sheet gave it). In the
  * transaction that moves the offer on: both count or neither, and only one request moves it on, so the item is there
- * exactly once.
+ * exactly once. With no room left for its note it goes in without: refused, the offer could never end.
  */
 async function toLager(
   { now }: Context,
@@ -298,7 +298,7 @@ async function toLager(
     name,
     count: 1,
     place,
-    note: offer.note,
+    note: (await noteFits(tx, offer.note, offer.campaign)) ? offer.note : '',
     rarity: offer.rarity,
   });
   await applyOps(tx, ops, stamp, offer.campaign);

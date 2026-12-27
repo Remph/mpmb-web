@@ -5,6 +5,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { LAGER_LIMITS } from '../src/lager/protocol.ts';
 import { OFFER_KEEP_MS, OFFER_LIMITS, WON_COUNTS_MS, type Offer } from '../src/offers/protocol.ts';
 import { TURN_KEEP_MS, type TurnNews } from '../src/turns/protocol.ts';
 import { service } from './app.ts';
@@ -215,6 +216,18 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('hand-outs on a real dat
     const groups = (await call('GET', '/lager?campaign=1', undefined, anna)).body.groups as unknown[];
     expect(groups).toHaveLength(1);
     expect(await lagerItems(anna)).toHaveLength(2);
+  });
+
+  it('ends an offer in a Lager without room for its note: the item goes in, its note doesn’t', async () => {
+    const { anna, bram, cora, dana } = await table();
+    const first = (await offer(anna, { name: 'Wand of Web' })).body as unknown as Offer;
+    await decide(anna, first.id, { lager: true });
+    await db.change('UPDATE lager_items SET note = ?', ['x'.repeat(LAGER_LIMITS.notes)]);
+    const { id } = (await offer(anna, { name: 'Rope of Climbing', note: 'Knotted' })).body as unknown as Offer;
+    await answer(bram, id, false);
+    await answer(cora, id, false);
+    expect(await answer(dana, id, false)).toMatchObject({ status: OK, body: { state: 'lager' } });
+    expect(await lagerItems(anna)).toContainEqual(expect.objectContaining({ name: 'Rope of Climbing', note: '' }));
   });
 
   it('lands in the Lager once when the game master sends it there just as the last answer comes in', async () => {

@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { service } from './app.ts';
 import { connect, migrate, type Db } from './db.ts';
+import { NOTES_FULL } from '../src/lager/protocol.ts';
 import { LIMITS, parseOp, parseOps, sinceOf } from './lager.ts';
 
 const OK = 200;
@@ -367,6 +368,63 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ version: 0, copper: 0, groups: [] });
   });
 
+  /** Items with a note of the longest size, as many as `bytes` needs, straight into the table; their ids. */
+  async function fillNotes(bytes: number): Promise<string[]> {
+    const note = 'x'.repeat(LIMITS.note);
+    const ids = Array.from({ length: Math.ceil(bytes / LIMITS.note) }, (_, index) => `long-${index}`);
+    await db.change(
+      `INSERT INTO lager_items (id, campaign_id, group_id, name, count, place, note, position, updated)
+       VALUES ${ids.map(() => '(?, 1, ?, ?, 1, ?, ?, 1, 0)').join(', ')}`,
+      ids.flatMap((id) => [id, G1, id, 'Lager', note]),
+    );
+    return ids;
+  }
+
+  it('keeps all notes of a Lager together under their limit, counted in bytes', async () => {
+    const token = await player('Aria');
+    await change(token, { op: 'addGroup', id: G1, name: 'Magic items', kind: 'place' });
+    await fillNotes(LIMITS.notes - LIMITS.note);
+    // Room for one more of the longest size, but not for as many letters of two bytes each.
+    const add = (note: string) => ({ op: 'add', id: I1, group: G1, name: 'Rope of Climbing', note });
+    const refused = await change(token, { op: 'gold', to: GOLD }, add('é'.repeat(LIMITS.note)));
+    expect(refused).toMatchObject({ status: BAD_REQUEST, body: { error: NOTES_FULL, max: LIMITS.notes } });
+    expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ version: 1, copper: 0 });
+    expect((await change(token, add('x'.repeat(LIMITS.note)))).status).toBe(OK);
+    // Full: an item without a note still goes in, a longer note doesn't.
+    expect((await change(token, { op: 'add', id: I2, group: G1, name: 'Ore' })).status).toBe(OK);
+    expect((await change(token, { op: 'set', id: I2, note: 'red' })).body.error).toBe(NOTES_FULL);
+    // Shorter in one place makes room in another, also within one request.
+    const swapped = await change(token, { op: 'set', id: I2, note: 'red' }, { op: 'set', id: I1, note: 'knotted' });
+    expect(item(swapped.body, I2)).toMatchObject({ note: 'red' });
+  });
+
+  it('opens a Lager with more in its notes than the limit, and lets it get smaller', async () => {
+    const token = await player('Aria');
+    await change(token, { op: 'addGroup', id: G1, name: 'Magic items', kind: 'place' });
+    const ids = await fillNotes(LIMITS.notes * 2);
+    const { status, body } = await call('GET', '/lager', undefined, token);
+    expect([status, items(body).length]).toEqual([OK, ids.length]);
+    const [first, second] = ids;
+    expect((await change(token, { op: 'set', id: first, place: 'Aria' }, { op: 'gold', by: 1 })).status).toBe(OK);
+    expect((await change(token, { op: 'set', id: first, note: 'short' })).status).toBe(OK);
+    expect((await change(token, { op: 'remove', id: second })).status).toBe(OK);
+    expect((await change(token, { op: 'set', id: first, note: 'longer again' })).body.error).toBe(NOTES_FULL);
+  });
+
+  it('counts the notes of each campaign on their own', async () => {
+    const token = await player('Aria');
+    await change(token, { op: 'addGroup', id: G1, name: 'Magic items', kind: 'place' });
+    await fillNotes(LIMITS.notes);
+    await db.change("INSERT INTO campaigns (id, group_id, name, created) VALUES (2, 1, 'Second', 0)");
+    await db.change('INSERT INTO campaign_players (campaign_id, player_id) SELECT 2, id FROM players');
+    await db.change("INSERT INTO lager (id, version, copper, gold_note, updated) VALUES (2, 0, 0, '', 0)");
+    const ops = [
+      { op: 'addGroup', id: G2, name: 'Magic items', kind: 'place' },
+      { op: 'add', id: I1, group: G2, name: 'Rope of Climbing', note: 'knotted' },
+    ];
+    expect((await call('POST', '/lager', { campaign: 2, ops }, token)).status).toBe(OK);
+  });
+
   it('applies a request sent again (a retry after a lost answer) only once', async () => {
     const token = await player('Aria');
     await change(
@@ -468,7 +526,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     // A live database from before the Lager: schema version 1, no Lager tables.
     await db.change('DROP TABLE lager_requests, lager_items, lager_groups, lager');
     await db.change('UPDATE schema_version SET version = 1');
-    expect(await migrate(db)).toBe(6);
+    expect(await migrate(db)).toBe(7);
     expect(await db.rows('SELECT name FROM players')).toEqual([{ name: 'Aria' }]);
     expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ version: 0, copper: 0, items: [] });
     // Run again (a second process starting): nothing changes.
@@ -488,7 +546,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     // The live database before this step: schema version 2, no rarity column.
     await db.change('ALTER TABLE lager_items DROP COLUMN rarity');
     await db.change('UPDATE schema_version SET version = 2');
-    expect(await migrate(db)).toBe(6);
+    expect(await migrate(db)).toBe(7);
     expect(item((await call('GET', '/lager', undefined, token)).body, I1)).toMatchObject({ rarity: '' });
     now += STEP;
     const { body } = await change(
@@ -507,7 +565,7 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     expect(item(none.body, I1)).toMatchObject({ rarity: '' });
     // Run the step again (a second process starting): the column is there, nothing fails.
     await db.change('UPDATE schema_version SET version = 2');
-    expect(await migrate(db)).toBe(6);
+    expect(await migrate(db)).toBe(7);
   });
 
   it('refuses a request with one bad op without applying any of it', async () => {
@@ -649,10 +707,10 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the Lager on a real dat
     await db.change('ALTER TABLE lager_items DROP INDEX lager_items_campaign, DROP COLUMN campaign_id');
     await db.change('ALTER TABLE lager MODIFY id TINYINT UNSIGNED NOT NULL');
     await db.change('UPDATE schema_version SET version = 3');
-    expect(await migrate(db)).toBe(6);
+    expect(await migrate(db)).toBe(7);
     // Run again from the start of the step (a second process, or a step that stopped halfway): nothing changes.
     await db.change('UPDATE schema_version SET version = 3');
-    expect(await migrate(db)).toBe(6);
+    expect(await migrate(db)).toBe(7);
     expect((await call('GET', '/lager', undefined, token)).body).toMatchObject({ copper: GOLD, groups: [{ id: G1 }] });
     expect((await call('GET', '/campaigns', undefined, token)).body.campaigns).toMatchObject([
       { id: 1, group: 'Group', players: ['Aria'] },

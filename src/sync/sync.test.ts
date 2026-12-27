@@ -564,6 +564,23 @@ describe('two devices', () => {
     expect(laptop.sync.state).toBe('synced');
   });
 
+  test('a lost answer, then deleted on another device that had that save: it goes here too', async () => {
+    const [laptop, ipad] = [await Device.on(service), await Device.on(service)];
+    await laptop.store.put(character('a', '20'));
+    await laptop.sync.connect(CODE, 'Laptop');
+    await ipad.sync.connect(CODE, 'iPad');
+    await laptop.store.put(character('a', '15', (await laptop.store.get('a'))!));
+    const found = loseAnswers();
+    await laptop.sync.round(false);
+    found();
+    await ipad.sync.round(true);
+    await ipad.store.delete('a', (await ipad.store.syncRecords()).get('a'));
+    await ipad.sync.round(false);
+    await laptop.sync.round(true);
+    expect(await laptop.store.get('a')).toBeUndefined();
+    expect(service.characters.get(1)?.get('a')?.deleted).toBe(true);
+  });
+
   test('a lost answer while the character is open: what is played on still reaches the service', async () => {
     const laptop = await Device.on(service);
     await laptop.store.put(character('a', '20'));

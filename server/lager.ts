@@ -10,7 +10,15 @@ import type { Param, Queries } from './db.ts';
 import { BAD_REQUEST, isRecord, Refusal } from './http.ts';
 import type { Context, Device } from './sync.ts';
 // The ops, the Lager's shape and the limits are shared with the app (src/lager/protocol.ts), so they can't drift.
-import { LAGER_LIMITS, RARITIES, type GroupKind, type Lager, type Op, type Rarity } from '../src/lager/protocol.ts';
+import {
+  LAGER_LIMITS,
+  NOTES_FULL,
+  RARITIES,
+  type GroupKind,
+  type Lager,
+  type Op,
+  type Rarity,
+} from '../src/lager/protocol.ts';
 
 /**
  * How long the service remembers a request's id, so the same request sent again changes nothing. A retry comes
@@ -388,6 +396,36 @@ export async function nextVersion(tx: Queries, stamp: Param[], campaign: number)
   ]);
 }
 
+/** The bytes of all notes in a campaign's Lager. */
+async function noteBytes(db: Queries, campaign: number): Promise<number> {
+  // SUM comes back as a DECIMAL, which mysql2 hands over as a string.
+  const [row] = await db.rows<{ bytes: number | string | null }>(
+    'SELECT SUM(LENGTH(note)) AS bytes FROM lager_items WHERE campaign_id = ?',
+    [campaign],
+  );
+  return Number(row?.bytes ?? 0);
+}
+
+/** Whether one more note fits into a campaign's Lager, inside a transaction that called nextVersion. */
+export async function noteFits(tx: Queries, note: string, campaign: number): Promise<boolean> {
+  return !note || (await noteBytes(tx, campaign)) + Buffer.byteLength(note) <= LIMITS.notes;
+}
+
+const writesNote = (op: Op): boolean => (op.op === 'add' || op.op === 'set') && Boolean(op.note);
+
+/**
+ * Applies a request's ops one after the other, in the order the player made them. Refused as a whole when they leave
+ * more in the notes than a Lager may hold. One that holds more already takes every change that adds nothing to it.
+ */
+async function applyWithin(tx: Queries, ops: readonly Op[], stamp: Param[], campaign: number): Promise<void> {
+  const notes = ops.some(writesNote);
+  const before = notes ? await noteBytes(tx, campaign) : 0;
+  for (const op of ops) await apply(tx, op, stamp, campaign);
+  if (!notes) return;
+  const after = await noteBytes(tx, campaign);
+  if (after > LIMITS.notes && after > before) throw new Refusal(BAD_REQUEST, NOTES_FULL, { max: LIMITS.notes });
+}
+
 /** Checks and applies ops in order, inside a transaction that called nextVersion. */
 export async function applyOps(tx: Queries, ops: readonly unknown[], stamp: Param[], campaign: number): Promise<void> {
   for (const op of ops.map(parseOp)) await apply(tx, op, stamp, campaign);
@@ -406,7 +444,7 @@ export async function forgetOldRequests(db: Queries): Promise<void> {
 
 /**
  * POST /lager {ops, request?}: applies the ops in order and answers with the Lager as it is now. A request counts
- * whole or not at all (an op can still fail while it is applied, "too many items"), and one with an id the service
+ * whole or not at all (it can still fail while it is applied, "too many items"), and one with an id the service
  * has seen counts once, so the app may send it again when the answer got lost.
  */
 export async function changeLager(
@@ -430,8 +468,7 @@ export async function changeLager(
         ]);
         if (!affected) throw new Repeated();
       }
-      // One after the other, in the order the player made them.
-      for (const op of ops) await apply(tx, op, stamp, campaign);
+      await applyWithin(tx, ops, stamp, campaign);
     });
   } catch (error) {
     if (!(error instanceof Repeated)) throw error;

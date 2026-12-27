@@ -6,6 +6,7 @@
 import { localDay } from '../local-day.ts';
 import {
   LAGER_LIMITS,
+  NOTES_FULL,
   RARITIES,
   type GroupKind,
   type Lager,
@@ -16,7 +17,7 @@ import {
 } from './protocol.ts';
 
 export type { GroupKind, Lager, LagerGroup, LagerItem, Op, Rarity };
-export { LAGER_LIMITS, RARITIES };
+export { LAGER_LIMITS, NOTES_FULL, RARITIES };
 
 /** Gold has at most two decimals: copper is a hundredth of a gold piece. */
 const GOLD_DECIMALS = 2;
@@ -427,6 +428,12 @@ export function importOps(value: unknown, newId: () => string): Op[] | null {
   const fits = file.groups.length <= LAGER_LIMITS.groups && items <= LAGER_LIMITS.items;
   return ops.length && fits ? ops : null;
 }
+
+const utf8 = new TextEncoder();
+
+/** The bytes of these notes together, as the service counts them against `LAGER_LIMITS.notes`. */
+export const noteBytes = (entries: readonly { note: string }[]): number =>
+  entries.reduce((sum, { note }) => sum + utf8.encode(note).length, 0);
 
 /**
  * The most text one request of a long list carries: with letters that take three bytes each it still stays under what

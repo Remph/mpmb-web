@@ -8,7 +8,7 @@
 // for the campaign's game master (campaigns.ts castOf).
 import { clearSignInTries, takeSignInTry } from './attempts.ts';
 import { codeMatches, hashToken, newToken, normalCode } from './codes.ts';
-import type { Db, Param } from './db.ts';
+import type { Db, Param, Queries } from './db.ts';
 import { BAD_REQUEST, CONFLICT, FORBIDDEN, isRecord, LOCKED, NOT_FOUND, Refusal, UNAUTHORIZED } from './http.ts';
 
 /** A device holds a character this long after its last renewal; the app renews well before (every 45 s or so). */
@@ -24,12 +24,13 @@ const ID_MAX = 64;
  * What one player may keep at the service, so a code that got out (or a bug in the app) can't fill the database's
  * quota and stop sync and the Lager for everyone. Far above what a group
  * uses (a handful of characters and devices each). `characters`: ones not deleted; `rows`: with the marks deleted ones
- * leave (each keeps its list entry), so deleting and adding again can't grow without end. `megabytes`: the saves of
- * all its characters together (a save may be up to 12 MiB, so the counts alone would let one code keep over a
- * gigabyte; a character with a portrait is a few megabytes).
+ * leave, so deleting and adding again can't grow without end. `megabytes`: the saves of all its characters together (a
+ * save may be up to 12 MiB, so the counts alone would let one code keep over a gigabyte; a character with a portrait is
+ * a few megabytes). `listMegabytes`: their list entries (`meta`) together, which every device reads in one go; one with
+ * a portrait is some ten kilobytes.
  * Over a cap the service answers 403 with `max`, and the app says so (src/sync/sync.svelte.ts).
  */
-export const CAPS = { characters: 100, rows: 1000, devices: 30, megabytes: 200 };
+export const CAPS = { characters: 100, rows: 1000, devices: 30, megabytes: 200, listMegabytes: 10 };
 const MEGABYTE = 1024 * 1024;
 
 export interface Device {
@@ -243,36 +244,68 @@ export async function saveCharacter(
   if (!isVersion(version) || !isRecord(meta) || typeof data !== 'string') throw new Refusal(BAD_REQUEST, 'bad body');
   const metaText = JSON.stringify(meta);
   if (metaText.length > META_LIMIT) throw new Refusal(BAD_REQUEST, 'meta too large');
-  await checkCaps(db, device, id, version, Buffer.byteLength(metaText) + Buffer.byteLength(data));
-  return write(db, device, id, now, version, { deleted: 0, meta: metaText, data });
+  const saved = await db.transaction(async (tx) => {
+    // A player's saves run one after the other, so each counts the ones before it.
+    await tx.rows('SELECT id FROM players WHERE id = ? FOR UPDATE', [device.playerId]);
+    await checkCaps(tx, device, id, version, { meta: Buffer.byteLength(metaText), data: Buffer.byteLength(data) });
+    return write(tx, device, id, now, version, { deleted: 0, meta: metaText, data });
+  });
+  if (!saved) throw await refusalFor(db, device, id, now);
+  return saved;
 }
 
 /**
  * Refuses a save that would take the player over CAPS: one more character that isn't deleted (a new one, or one
- * brought back), a new row past `rows`, or more bytes than `megabytes` with this save in place of the character's
- * old one. Saving a character that is already there and not deleted works unless it grew past the bytes cap.
- * Two new characters saved at the same moment can both pass at the cap and end one over it; a cap, not a count.
+ * brought back), a new row past `rows`, or more bytes than `megabytes` or `listMegabytes` with this save in place of the
+ * character's old one. Saving a character that is already there and not deleted works unless it grew past a bytes cap.
  */
-async function checkCaps(db: Db, device: Device, id: string, from: number, bytes: number): Promise<void> {
+async function checkCaps(
+  db: Queries,
+  device: Device,
+  id: string,
+  from: number,
+  bytes: { meta: number; data: number },
+): Promise<void> {
   // SUM comes back as a DECIMAL, which mysql2 hands over as a string: hence Number(). LENGTH counts bytes.
   const [row] = await db.rows<{
     live: number | string | null;
     total: number | string;
     others: number | string | null;
+    other_metas: number | string | null;
+    own_meta: number | string | null;
   }>(
     `SELECT SUM(deleted = 0 AND id <> ?) AS live, COUNT(*) AS total,
-       SUM(IF(id <> ?, LENGTH(meta) + LENGTH(data), 0)) AS others
+       SUM(IF(id <> ?, LENGTH(meta) + LENGTH(data), 0)) AS others,
+       SUM(IF(id <> ?, LENGTH(meta), 0)) AS other_metas, SUM(IF(id = ?, LENGTH(meta), 0)) AS own_meta
      FROM characters WHERE player_id = ?`,
-    [id, id, device.playerId],
+    [id, id, id, id, device.playerId],
   );
   const live = Number(row?.live ?? 0);
   const total = Number(row?.total ?? 0);
   if (live >= CAPS.characters || (from === 0 && total >= CAPS.rows)) {
     throw new Refusal(FORBIDDEN, 'too many characters', { max: CAPS.characters });
   }
-  if (Number(row?.others ?? 0) + bytes > CAPS.megabytes * MEGABYTE) {
+  if (Number(row?.others ?? 0) + bytes.meta + bytes.data > CAPS.megabytes * MEGABYTE) {
     throw new Refusal(FORBIDDEN, 'too much data', { max: CAPS.megabytes });
   }
+  // The same words as above: what helps is the same too (delete one, or take out a picture).
+  const metas = Number(row?.other_metas ?? 0) + bytes.meta;
+  if (metas > CAPS.listMegabytes * MEGABYTE && bytes.meta > Number(row?.own_meta ?? 0)) {
+    throw new Refusal(FORBIDDEN, 'too much data', { max: CAPS.listMegabytes });
+  }
+}
+
+/** An ISO date is 24 characters. */
+const UPDATED_MAX = 64;
+
+/**
+ * What stays of a deleted character's `meta`: when its copy changed last. A device whose save got through without an
+ * answer knows by it that the deleted copy was its own (src/sync/plan.ts `landed`).
+ */
+function metaOfDeleted(metaText: string): string {
+  const meta = JSON.parse(metaText) as unknown;
+  const updated = isRecord(meta) ? meta.updated : undefined;
+  return JSON.stringify(typeof updated === 'string' && updated.length <= UPDATED_MAX ? { updated } : {});
 }
 
 /** DELETE /characters/:id {version}: marks the character deleted (the row stays, so other devices learn of it). */
@@ -284,17 +317,21 @@ export async function deleteCharacter(
 ): Promise<{ version: number; updated: number }> {
   if (!isVersion(body.version) || body.version === 0) throw new Refusal(BAD_REQUEST, 'bad body');
   const row = await rowOf(db, device, id, 'meta');
-  return write(db, device, id, now, body.version, { deleted: 1, meta: row?.meta ?? '{}', data: '' });
+  const meta = metaOfDeleted(row?.meta ?? '{}');
+  const deleted = await write(db, device, id, now, body.version, { deleted: 1, meta, data: '' });
+  if (!deleted) throw await refusalFor(db, device, id, now);
+  return deleted;
 }
 
+/** Writes a character over version `from`; null when that didn't take (refusalFor says why). */
 async function write(
-  db: Db,
+  db: Queries,
   device: Device,
   id: string,
   now: number,
   from: number,
   values: { deleted: number; meta: string; data: string },
-): Promise<{ version: number; updated: number }> {
+): Promise<{ version: number; updated: number } | null> {
   const version = from + 1;
   const { deleted, meta, data } = values;
   if (from === 0) {
@@ -304,8 +341,7 @@ async function write(
        VALUES (?, ?, 1, ?, ?, ?, ?, ?)`,
       [device.playerId, id, deleted, meta, data, now, device.id],
     );
-    if (!affected) throw await refusalFor(db, device, id, now);
-    return { version, updated: now };
+    return affected ? { version, updated: now } : null;
   }
   // A deleted character also lets go of its lease.
   const leaseReset = deleted ? ', lease_device = NULL, lease_since = NULL, lease_until = NULL' : '';
@@ -315,8 +351,7 @@ async function write(
      WHERE player_id = ? AND id = ? AND version = ? AND ${FREE}`,
     params,
   );
-  if (!affected) throw await refusalFor(db, device, id, now);
-  return { version, updated: now };
+  return affected ? { version, updated: now } : null;
 }
 
 /**

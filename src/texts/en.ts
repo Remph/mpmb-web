@@ -1030,6 +1030,8 @@ export const en = {
   lagerError: 'The sync service didn’t answer as expected. Try again later.',
   lagerFailed: 'The last change may not have got through (no connection). Check before you do it again.',
   lagerRefused: 'The sync didn’t accept the last change, so it was taken back.',
+  lagerFull:
+    'The last change was taken back: the notes in this Lager are too long all together. Shorten some, or remove items you no longer need.',
   lagerGold: 'Gold in the Lager',
   lagerGoldNote: 'Note on the gold',
   lagerGoldBad: 'Type a number, or + or − and an amount.',

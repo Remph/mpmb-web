@@ -130,6 +130,8 @@ describe('the spells', () => {
   test("every spell of MPMB's has its text", () => {
     expect(spells.length).toBeGreaterThan(300);
     expect(spells.filter((spell) => !spell.text.trim())).toEqual([]);
+    // All of them, and none of it cut: the limits for odd scripts are far away.
+    expect(spells).toEqual(answer.spells);
   });
 
   test("every spell in the lists of the SRD's monsters is found, and none left over", () => {

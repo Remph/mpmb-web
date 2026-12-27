@@ -75,6 +75,11 @@ const ITEM_NAME_MAX = 200;
 const PLACE_MAX = 80;
 /** Item texts (a magic item's description) run to a few hundred words. */
 const NOTE_MAX = 20_000;
+/**
+ * All notes of one Lager together, in bytes: opening it reads them all, and every change answers with them. Hundreds
+ * of magic items with their whole text stay far below.
+ */
+const NOTES_MAX = 3_000_000;
 const GOLD_NOTE_MAX = 200;
 const COUNT_MAX = 1_000_000;
 /** Gold in copper (1 gp = 100 cp, so "1234.5 gp" is exact); a trillion copper is plenty. */
@@ -91,8 +96,12 @@ export const LAGER_LIMITS = {
   itemName: ITEM_NAME_MAX,
   place: PLACE_MAX,
   note: NOTE_MAX,
+  notes: NOTES_MAX,
   goldNote: GOLD_NOTE_MAX,
   count: COUNT_MAX,
   copper: COPPER_MAX,
   id: ID_MAX,
 } as const;
+
+/** The `error` of a refusal because of `LAGER_LIMITS.notes`, which the app has words for. */
+export const NOTES_FULL = 'too much in notes';
