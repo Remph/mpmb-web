@@ -47,7 +47,7 @@ function git(...args: string[]): string {
 const FONT_FILE = /\.woff2?$/;
 
 /**
- * How big a script may get before the build fails, in kB. The app's own script is about 665 kB (217 kB gzip), and nobody
+ * How big a script may get before the build fails, in kB. The app's own script is about 665 kB (220 kB gzip), and nobody
  * waits long for it; the limit is there for something big that slips in by mistake, such as the PDF library, which belongs
  * in the engine worker. Don't raise it to get a build through: find what grew (a build with source maps) and load what
  * play doesn't need at once on demand, as App.svelte does with the Build screen and LagerLine.svelte with the Lager.
