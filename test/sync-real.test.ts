@@ -182,6 +182,23 @@ describe.skipIf(!settings.DB_HOST || !settings.DB_NAME)('the app’s sync on the
     ipad.sync.release(ID);
   });
 
+  it('brings a character back that another device changed before it heard of the delete', async () => {
+    const code = await addPlayer('Anna');
+    const laptop = await device();
+    const ipad = await device();
+    await laptop.store.put(anna('20'));
+    await laptop.sync.connect(code, 'Laptop');
+    await ipad.sync.connect(code, 'iPad');
+    await laptop.store.delete(ID, (await laptop.store.syncRecords()).get(ID));
+    await laptop.sync.round(false);
+    await ipad.store.put(anna('7', (await ipad.store.get(ID))!));
+    await ipad.sync.round(true);
+    await laptop.sync.round(true);
+    expect(await hpOf(laptop.store)).toEqual({ value: '7' });
+    expect((await laptop.store.get(ID))?.meta.name).toBe('Anna');
+    expect([laptop.sync.state, ipad.sync.state]).toEqual(['synced', 'synced']);
+  });
+
   it('deletes on the other device, and forgets this one', async () => {
     const code = await addPlayer('Anna');
     const laptop = await device();

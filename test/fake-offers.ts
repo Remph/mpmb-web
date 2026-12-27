@@ -1,7 +1,7 @@
 // Hand-outs for the sync service stand-in (test/fake-sync.ts), as server/offers.ts answers them: the same routes,
 // states and refusals, in memory. What the answers lead to comes from the shared `settle`, so only the bookkeeping is
 // written twice. server/offers.test.ts tests the real one; when the two disagree, the real one is right.
-import { applyOps, type Lager, type Op } from '../src/lager/lager.ts';
+import { applyOps, noteBytes, type Lager, type Op } from '../src/lager/lager.ts';
 import { LAGER_LIMITS } from '../src/lager/protocol.ts';
 import {
   OFFER_KEEP_MS,
@@ -233,7 +233,7 @@ export class FakeOffers {
       name,
       count: 1,
       place,
-      note: offer.note,
+      note: noteBytes([...lager.items, offer]) <= LAGER_LIMITS.notes ? offer.note : '',
       rarity: offer.rarity,
     });
     const next = applyOps(lager, ops, offer.by, this.host.clock());

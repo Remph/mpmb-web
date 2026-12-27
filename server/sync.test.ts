@@ -35,7 +35,7 @@ const FIRST = 1;
 const SECOND = 2;
 const THIRD = 3;
 /** The schema's newest version (db.ts STEPS): the sync tables, the Lager, then its items' rarity. */
-const LATEST = 6;
+const LATEST = 7;
 const ID = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
 const TABLES = [
   'turns',
@@ -462,6 +462,32 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     }
   });
 
+  it('keeps each player’s list entries under their cap, also when many come at once', async () => {
+    const token = await signIn(await addPlayer('Aria'), 'Laptop');
+    const kept = CAPS.listMegabytes;
+    CAPS.listMegabytes = 1;
+    try {
+      const put = (id: string, version: number, kib: number) =>
+        call('PUT', `/characters/${id}`, { version, meta: { portrait: 'x'.repeat(kib * 1024) }, data: '' }, token);
+      const many = await Promise.all(Array.from({ length: 12 }, (_, index) => put(`c-${index}`, 0, 200)));
+      const saved = many.flatMap(({ status }, index) => (status === OK ? [`c-${index}`] : []));
+      expect(saved).toHaveLength(5);
+      expect(many.find(({ status }) => status === FORBIDDEN)?.body).toEqual({ error: 'too much data', max: 1 });
+      const [one = '', other = ''] = saved;
+      // One that is there saves on as long as its entry doesn't grow, also in a list over the cap.
+      CAPS.listMegabytes = 0.5;
+      expect((await put(one, FIRST, 200)).body.version).toBe(SECOND);
+      expect((await put(one, SECOND, 201)).status).toBe(FORBIDDEN);
+      CAPS.listMegabytes = 1;
+      expect((await put(one, SECOND, 240)).status).toBe(FORBIDDEN);
+      // A deleted one makes room.
+      expect((await call('DELETE', `/characters/${other}`, { version: FIRST }, token)).status).toBe(OK);
+      expect((await put(one, SECOND, 240)).status).toBe(OK);
+    } finally {
+      CAPS.listMegabytes = kept;
+    }
+  });
+
   it('names, with DB_DEBUG=1, who the database sees the service as', async () => {
     const { handle } = service({ ...settings, DB_DEBUG: '1' }, db, () => now);
     const debugServer = createServer((req, res) => void handle(req, res));
@@ -567,12 +593,48 @@ describe.skipIf(!settings.DB_HOST)('the sync service on a real database', () => 
     await save(laptop, 0, 'first');
     expect((await call('DELETE', `/characters/${ID}`, { version: FIRST }, laptop)).body.version).toBe(SECOND);
     const { body } = await call('GET', `/characters/${ID}`, undefined, laptop);
-    expect(body).toMatchObject({ deleted: true, data: '', meta: { name: 'Paladin' } });
+    expect(body).toMatchObject({ deleted: true, data: '', meta: {} });
     expect((await save(laptop, FIRST, 'from before the delete')).body).toMatchObject({
       error: 'newer version',
       deleted: true,
     });
     expect((await call('POST', `/characters/${ID}/lease`, {}, laptop)).status).toBe(CONFLICT);
+  });
+
+  it('keeps of a deleted character’s list entry only when it changed last, and takes a newer copy over it', async () => {
+    const token = await signIn(await addPlayer('Aria'), 'Laptop');
+    const updated = new Date(START).toISOString();
+    const meta = { name: 'Paladin', portrait: 'data:image/png;base64,AAAA', updated };
+    const put = (version: number) => call('PUT', `/characters/${ID}`, { version, meta, data: 'sheet' }, token);
+    const listed = async () => ((await call('GET', '/characters', undefined, token)).body.characters as object[])[0];
+    await put(0);
+    await call('DELETE', `/characters/${ID}`, { version: FIRST }, token);
+    expect(await listed()).toMatchObject({ deleted: true, version: SECOND, meta: { updated } });
+    expect(await db.rows('SELECT meta FROM characters')).toEqual([{ meta: JSON.stringify({ updated }) }]);
+    // Changed on another device meanwhile: its copy goes over the mark, whole.
+    expect((await put(SECOND)).body.version).toBe(THIRD);
+    expect(await listed()).toMatchObject({ deleted: false, version: THIRD, meta });
+    // An odd date isn't kept.
+    await call('PUT', `/characters/${ID}`, { version: THIRD, meta: { updated: 'x'.repeat(1000) }, data: '' }, token);
+    await call('DELETE', `/characters/${ID}`, { version: THIRD + 1 }, token);
+    expect(await listed()).toMatchObject({ deleted: true, meta: {} });
+  });
+
+  it('empties the list entries of characters deleted before, and leaves the others', async () => {
+    const token = await signIn(await addPlayer('Aria'), 'Laptop');
+    await save(token, 0, 'sheet', 'old');
+    await save(token, 0, 'sheet', 'here');
+    await db.change("UPDATE characters SET deleted = 1, data = '' WHERE id = 'old'");
+    await db.change('UPDATE schema_version SET version = 6');
+    expect(await migrate(db)).toBe(LATEST);
+    const { body } = await call('GET', '/characters', undefined, token);
+    expect(body.characters).toHaveLength(2);
+    expect(body.characters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'old', deleted: true, version: FIRST, meta: {} }),
+        expect.objectContaining({ id: 'here', deleted: false, meta: { name: 'Paladin' } }),
+      ]),
+    );
   });
 
   it('keeps players apart, forgets devices, and signs everyone out with a new code', async () => {

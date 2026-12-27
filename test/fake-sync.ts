@@ -5,7 +5,7 @@
 // test/sync-real.test.ts checks against the real service. Campaigns (server/campaigns.ts) are set by the tests with
 // addCampaign and addInvite; a fake with none keeps one Lager that every player shares, as the service did before
 // campaigns.
-import { applyOps, EMPTY_LAGER, LAGER_LIMITS, type Lager, type Op } from '../src/lager/lager.ts';
+import { applyOps, EMPTY_LAGER, LAGER_LIMITS, noteBytes, NOTES_FULL, type Lager, type Op } from '../src/lager/lager.ts';
 import { FIRST_CAMPAIGN } from '../src/news/protocol.ts';
 import { FakeOffers } from './fake-offers.ts';
 import { FakeTurns } from './fake-turns.ts';
@@ -435,6 +435,8 @@ export class FakeSync {
       Object.assign(c, {
         version: version + 1,
         deleted: true,
+        // All that stays of its list entry (server/sync.ts metaOfDeleted).
+        meta: { updated: (c.meta as { updated?: string }).updated },
         data: '',
         updated: this.now,
         device: device.id,
@@ -489,9 +491,13 @@ export class FakeSync {
     // A request sent again (after a lost answer) changes nothing the second time, as server/lager.ts.
     const request = typeof input.request === 'string' ? input.request : null;
     if (request !== null && this.requests.has(request)) return answer(OK, lager);
-    if (request !== null) this.requests.add(request);
     const player = this.players.find((p) => p.id === device.player)?.name ?? '';
     const next = { ...applyOps(lager, ops as Op[], player, this.now), version: lager.version + 1 };
+    const notes = noteBytes(next.items);
+    if (notes > LAGER_LIMITS.notes && notes > noteBytes(lager.items)) {
+      return refuse(BAD_REQUEST, NOTES_FULL, { max: LAGER_LIMITS.notes });
+    }
+    if (request !== null) this.requests.add(request);
     if (campaign) campaign.lager = next;
     else this.lager = next;
     return answer(OK, next);

@@ -1053,6 +1053,8 @@ export const de = {
   lagerError: 'Der Sync-Dienst hat nicht wie erwartet geantwortet. Versuch es später noch einmal.',
   lagerFailed: 'Die letzte Änderung kam vielleicht nicht an (keine Verbindung). Schau nach, bevor du sie wiederholst.',
   lagerRefused: 'Der Sync hat die letzte Änderung nicht angenommen. Sie ist wieder zurückgenommen.',
+  lagerFull:
+    'Die letzte Änderung ist wieder zurückgenommen: Die Notizen in diesem Lager sind zusammen zu lang. Kürze ein paar oder entferne Gegenstände, die ihr nicht mehr braucht.',
   lagerGold: 'Gold im Lager',
   lagerGoldNote: 'Notiz zum Gold',
   lagerGoldBad: 'Gib eine Zahl ein, oder + bzw. − und einen Betrag.',

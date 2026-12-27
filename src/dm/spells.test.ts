@@ -94,6 +94,11 @@ describe('the spells in a text', () => {
     expect(spellFinder([spell('Boom! (big) [x]*'), spell('  ')])('Boom! (big) [x]*, Fly')[0]?.spell).toBeDefined();
     expect(spellsIn('')).toEqual([{ text: '' }]);
   });
+
+  it('are none when the list is more than the browser can search for: the text stays as it is', () => {
+    const list = [...LIST, spell('Ab '.repeat(100_000).trim())];
+    expect(spellFinder(list)('casts Fly')).toEqual([{ text: 'casts Fly' }]);
+  });
 });
 
 const entry = (name: string, text: string): Entry => ({ name, text });
@@ -143,6 +148,12 @@ describe("a spell's text", () => {
   });
 });
 
+it("a spell's text with a table of many thousand rows is read at once", () => {
+  const rows = 60_000;
+  const [table] = spellBlocks('1\tRed\n'.repeat(rows));
+  expect(table?.rows).toHaveLength(rows);
+});
+
 describe('what the engine answers', () => {
   it('passes when it is a spell; one without a name is left out, and odd fields are empty', () => {
     const fly = spell('Fly');
@@ -152,5 +163,18 @@ describe('what the engine answers', () => {
       spell('Odd', { level: 0, school: '', time: '', range: '', components: '', duration: '', text: '' }),
     ]);
     expect(readSpells(undefined)).toEqual([]);
+  });
+
+  it('leaves out a spell with a name far too long, and keeps the others', () => {
+    const fly = spell('Fly');
+    const long = 'Ab '.repeat(50).trim();
+    const read = readSpells([spell(long), fly, spell('Light', { alt: long })]);
+    expect(read).toEqual([fly, spell('Light')]);
+    expect(spellFinder(read)('casts Fly')[1]?.spell).toEqual(fly);
+  });
+
+  it('cuts a text far longer than any spell', () => {
+    const [read] = readSpells([spell('Fly', { text: 'x'.repeat(30_000), range: 'y'.repeat(30_000) })]);
+    expect([read?.text.length, read?.range.length]).toEqual([20_000, 500]);
   });
 });

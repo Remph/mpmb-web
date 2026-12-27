@@ -61,11 +61,13 @@ pnpm test:db
   (`attempts.ts`).
 - **Characters.** A character is two parts the service never reads: `meta` (for the character list) and `data` (the sheet,
   gzipped). Every save names the version it started from. If a newer one exists, the answer is `409` and the app keeps the
-  losing copy as a restore point.
+  losing copy as a restore point. A deleted one stays as a mark without its content.
 - **"Open on another device".** An open character is held with a lease, renewed every 45 seconds and gone 2 minutes after
   the last renewal. Another device gets `423` and can read the character or take it over.
 - **The Lager.** Changes come as small steps (`ops`). Counts and gold move by differences, so two players' "+1" at the same
   moment both count. For a name, place or note, the last change wins. A request counts as a whole or not at all.
+- **Limits.** What one player and one Lager may keep has limits, far above what a group uses (`CAPS` in `sync.ts`,
+  `LAGER_LIMITS` in `src/lager/protocol.ts`). Whatever is over one already still opens and can get smaller.
 - **Hand-outs.** The game master offers an item to a campaign or gives it to one player. At most 20 may wait for answers.
 - **Asking for news.** An open page asks `GET /news` every 5 seconds and reads the Lager again only when its version is new.
 - **Retries are safe.** The app gives a Lager change or a new hand-out an id (`request`) and sends the same one again. The

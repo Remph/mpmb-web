@@ -106,6 +106,24 @@ function isName(before: string, after: string, exact: boolean): boolean {
   return word === undefined || SMALL_WORDS.has(word.toLowerCase());
 }
 
+/** The names as one pattern, or null for more than the browser takes. */
+function anyOf(names: readonly string[]): RegExp | null {
+  try {
+    return new RegExp(String.raw`(?<![\p{L}\d])(?:${names.join('|')})(?![\p{L}\d])`, 'giu');
+  } catch {
+    return null;
+  }
+}
+
+/** Every place where the pattern matches. None when it is too big: some browsers say so only at the first search. */
+function placesOf(any: RegExp, text: string): RegExpExecArray[] {
+  try {
+    return [...text.matchAll(any)];
+  } catch {
+    return [];
+  }
+}
+
 /** A finder for the spells of a list. Of two with the same name the add-on script's counts. */
 export function spellFinder(spells: readonly ListedSpell[]): SpellFinder {
   const byName = new Map<string, { spell: ListedSpell; name: string }>();
@@ -117,11 +135,11 @@ export function spellFinder(spells: readonly ListedSpell[]): SpellFinder {
   );
   if (!byName.size) return (text) => [{ text }];
   // The longest name first: "Mass Cure Wounds" is no "Cure Wounds".
-  const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(pattern);
-  const any = new RegExp(String.raw`(?<![\p{L}\d])(?:${names.join('|')})(?![\p{L}\d])`, 'giu');
+  const any = anyOf([...byName.keys()].sort((a, b) => b.length - a.length).map(pattern));
+  if (!any) return (text) => [{ text }];
 
   return (text) => {
-    const found = [...text.matchAll(any)].flatMap(({ index, 0: written }) => {
+    const found = placesOf(any, text).flatMap(({ index, 0: written }) => {
       const known = byName.get(plainName(written));
       const end = index + written.length;
       const after = text.slice(end);
@@ -183,34 +201,49 @@ const TABS = /\t+/;
 
 /** The text in its paragraphs and tables. MPMB's ***bold italics*** become plain bold, as the stat block writes it. */
 export function spellBlocks(text: string): SpellBlock[] {
-  return text
-    .replaceAll('***', '**')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .reduce<SpellBlock[]>((blocks, line) => {
-      if (!line.includes('\t')) return [...blocks, { rows: null, text: line }];
+  const blocks: SpellBlock[] = [];
+  const lines = text.replaceAll('***', '**').split('\n');
+  for (const line of lines.map((one) => one.trim()).filter(Boolean)) {
+    if (line.includes('\t')) {
       const row = line.split(TABS).map((cell) => cell.trim());
       const last = blocks.at(-1);
-      return last?.rows ? [...blocks.slice(0, -1), { rows: [...last.rows, row] }] : [...blocks, { rows: [row] }];
-    }, []);
+      if (last?.rows) last.rows.push(row);
+      else blocks.push({ rows: [row] });
+    } else blocks.push({ rows: null, text: line });
+  }
+  return blocks;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+/** Names of spells are a few words, and all of a list's go into one search. */
+const NAME_MAX = 100;
+/** Longer than any spell's rules, and than what a spell says of its range, its materials and the like. */
+const TEXT_MAX = 20_000;
+const FACT_MAX = 500;
+
 const TEXTS = ['alt', 'school', 'time', 'range', 'components', 'duration', 'save', 'text'] as const;
 
-/** The spells the engine answered: a script can write anything, so each field is what it should be or empty. */
+/**
+ * The spells the engine answered: a script can write anything, so each field is what it should be or empty, and no
+ * longer than it can sensibly be. One with an odd name is left out, the others stay.
+ */
 export function readSpells(answer: unknown): ListedSpell[] {
   if (!Array.isArray(answer)) return [];
   return answer.filter(isRecord).flatMap((spell) => {
     const { name, level } = spell;
-    if (typeof name !== 'string' || !name.trim()) return [];
+    if (typeof name !== 'string' || !name.trim() || name.length > NAME_MAX) return [];
     const texts = Object.fromEntries(
-      TEXTS.map((key) => [key, typeof spell[key] === 'string' ? spell[key] : '']),
+      TEXTS.map((key) => {
+        const value = typeof spell[key] === 'string' ? spell[key] : '';
+        return [key, value.slice(0, key === 'text' ? TEXT_MAX : FACT_MAX)];
+      }),
     ) as Record<(typeof TEXTS)[number], string>;
     return [
       {
         ...texts,
+        // A name cut short is no name.
+        alt: texts.alt.length > NAME_MAX ? '' : texts.alt,
         name,
         level: typeof level === 'number' && Number.isInteger(level) ? level : 0,
         concentration: spell.concentration === true,

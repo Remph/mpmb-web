@@ -10,7 +10,17 @@
 import type { KeyValues } from '../sync/account.ts';
 import { NewsFeed } from '../news/feed.ts';
 import { CAP_REACHED, SIGNED_OUT, SyncOffline, SyncRefused, type SyncApi } from '../sync/api.ts';
-import { applyOps, inRequests, isLager, withRarities, type Lager, type Op } from './lager.ts';
+import {
+  applyOps,
+  inRequests,
+  isLager,
+  LAGER_LIMITS,
+  noteBytes,
+  NOTES_FULL,
+  withRarities,
+  type Lager,
+  type Op,
+} from './lager.ts';
 import { canGrow, dropUnsent, keepUnsent, loadUnsent, type Unsent } from './unsent.ts';
 
 /** After a second try without an answer: the wait before the next one, doubled each time up to RETRY_MAX_MS. */
@@ -58,9 +68,10 @@ export class LagerStore {
   weak = $state(false);
   /**
    * The last change was dropped again: no answer to something that needed one (it may have arrived all the same), or
-   * the service refused it. Stays until the player's next change, so another one arriving doesn't hide it.
+   * the service refused it (`full`: the Lager has no room for more notes). Stays until the player's next change, so
+   * another one arriving doesn't hide it.
    */
-  failed: 'offline' | 'refused' | null = $state(null);
+  failed: 'offline' | 'refused' | 'full' | null = $state(null);
   /**
    * When the service last confirmed this device's changes with none still on their way (ms since 1970), or null
    * before the first one: the panel's "Synced" line, so a player can see their change arrived.
@@ -323,13 +334,18 @@ export class LagerStore {
    * guard this; two devices importing in the same second would still double it. Resolves true when it was sent.
    *
    * A long list goes in several requests, all in line at once. Those are changes, not a question (ask): taken back
-   * for want of an answer, the list would be there in part, and a Lager that isn't empty takes no import.
+   * for want of an answer, the list would be there in part, and a Lager that isn't empty takes no import. For the same
+   * reason one with too much in its notes isn't sent at all.
    */
   async importList(ops: readonly Op[]): Promise<boolean> {
     if (this.importing) return false;
     this.importing = true;
     try {
       if (!(await this.refresh()) || this.sending || !this.lager || this.lager.groups.length) return false;
+      if (noteBytes(ops.filter((op) => op.op === 'add')) > LAGER_LIMITS.notes) {
+        this.failed = 'full';
+        return false;
+      }
       const requests = inRequests(ops);
       if (requests.length <= 1) return await this.ask(ops);
       return (await Promise.all(requests.map((part) => this.change(part)))).every(Boolean);
@@ -393,7 +409,7 @@ export class LagerStore {
           }
           return false;
         } else {
-          this.failed = 'refused';
+          this.failed = error instanceof SyncRefused && error.message === NOTES_FULL ? 'full' : 'refused';
           this.drop([entry]);
         }
       }

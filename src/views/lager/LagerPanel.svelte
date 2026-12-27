@@ -156,7 +156,7 @@
   const weakText = $derived(weakLine(store, t));
   const failedText = $derived.by(() => {
     if (!store.failed || store.status !== 'ready') return '';
-    return store.failed === 'offline' ? t.lagerFailed : t.lagerRefused;
+    return { offline: t.lagerFailed, refused: t.lagerRefused, full: t.lagerFull }[store.failed];
   });
 
   /**

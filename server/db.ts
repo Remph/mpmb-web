@@ -299,6 +299,10 @@ const STEPS: readonly (readonly string[])[] = [
       FOREIGN KEY (next_player_id) REFERENCES players (id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   ],
+  // Version 7: characters deleted before this kept their whole list entry, picture included. The devices need the mark
+  // and its version. (`updated`, which sync.ts keeps of a new one, only spares a character coming back after a lost
+  // answer: not worth taking it out of old entries here.)
+  ["UPDATE characters SET meta = '{}' WHERE deleted = 1"],
 ];
 
 /** Brings the tables up to the newest schema; safe to run on every start. Returns the version it ended at. */

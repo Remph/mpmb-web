@@ -642,6 +642,35 @@ describe('the store', () => {
     expect(laptop.failed).toBeNull();
     expect(laptop.lager?.copper).toBe(700);
   });
+
+  test('a note the Lager has no more room for is taken back, and the store says why', async () => {
+    const service = serviceWithPlayer();
+    const laptop = await device(service, 'Laptop');
+    await laptop.refresh();
+    const long = 'x'.repeat(LAGER_LIMITS.note);
+    const full = Math.floor(LAGER_LIMITS.notes / LAGER_LIMITS.note);
+    const list = longList(full).map((op) => (op.op === 'add' ? { ...op, note: long } : op));
+    expect(await laptop.importList(list)).toBe(true);
+    const one = { op: 'add', id: 'more', group: 'g', name: 'Rope', count: 1, place: '', note: 'knotted' } as const;
+    expect(await laptop.change([one])).toBe(false);
+    expect(laptop.failed).toBe('full');
+    expect(laptop.lager?.items).toHaveLength(full);
+    expect(await laptop.change([{ op: 'set', id: 'i0', note: '' }, one])).toBe(true);
+    expect(laptop.failed).toBeNull();
+  });
+
+  test('a list with too much in its notes is not imported in part', async () => {
+    const service = serviceWithPlayer();
+    const laptop = await device(service, 'Laptop');
+    await laptop.refresh();
+    // Of two bytes each: as letters alone they would fit.
+    const long = 'é'.repeat(LAGER_LIMITS.note);
+    const count = Math.ceil(LAGER_LIMITS.notes / LAGER_LIMITS.note);
+    const list = longList(count).map((op) => (op.op === 'add' ? { ...op, note: long } : op));
+    expect(await laptop.importList(list)).toBe(false);
+    expect(laptop.failed).toBe('full');
+    expect(service.lager.groups).toEqual([]);
+  });
 });
 
 /** A localStorage in memory. */
