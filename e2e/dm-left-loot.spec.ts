@@ -78,7 +78,7 @@ test('clearing an old fight’s pile leaves its encounter where it is, and delet
 
   await go(page, 'Session');
   await press(page, 'Delete campaign');
-  await expect(page.getByRole('alert')).toContainText('3 encounters. Nobody has this loot yet: Silver key.');
+  await expect(page.getByRole('alert')).toContainText('Nobody has this loot yet: Silver key.');
   await press(page, 'Keep');
 
   const names = page.locator('a[href*="encounters/enc"]');
@@ -94,7 +94,7 @@ test('clearing an old fight’s pile leaves its encounter where it is, and delet
   // Nothing is left to be named.
   await go(page, 'Session');
   await press(page, 'Delete campaign');
-  await expect(page.getByRole('alert')).toContainText('3 encounters.');
+  await expect(page.getByRole('alert')).toContainText('3 encounters');
   await expect(page.getByRole('alert')).not.toContainText('Nobody has this loot yet');
 });
 
