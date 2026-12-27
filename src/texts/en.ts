@@ -5,6 +5,8 @@
 export const en = {
   locale: 'en',
   title: 'MPMB Web',
+  // The start page's title in the tab and in search results. The same as in index.html: a test compares them.
+  tabTitle: 'MPMB Web: character sheet for D&D 5.5e (2024)',
   lead: "A web version of MPMB's character sheet for D&D 5.5e (2024).",
   status: 'In development: import, build, back up and play characters at the table.',
   switchLanguage: 'Deutsch',

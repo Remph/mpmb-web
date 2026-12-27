@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ui } from '../src/texts/both.ts';
 import { withDefaultTheme } from '../tools/default-theme-plugin.ts';
 import { withoutComments } from '../tools/small-page-plugin.ts';
 
@@ -16,6 +17,10 @@ describe('the built page', () => {
   it('has no comments, and nothing else changed', () => {
     const page = '<head>\n    <!-- One\n    or two lines -->\n    <title>A</title>\n    <!-- B --> <p>x</p>\n  </head>';
     expect(withoutComments(page)).toBe('<head>\n    <title>A</title> <p>x</p>\n  </head>');
+  });
+
+  it('has the title the app gives the start page, so a search result never shows another one', () => {
+    expect(readFileSync('index.html', 'utf8')).toContain(`<title>${ui.en.tabTitle}</title>`);
   });
 
   it('stays well below the size at which the host drops its headers', () => {

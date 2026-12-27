@@ -6,6 +6,7 @@ export const de = {
   /** For numbers ("70,3"); not shown. */
   locale: 'de',
   title: 'MPMB Web',
+  tabTitle: 'MPMB Web: Charakterbogen für D&D 5.5e (2024)',
   lead: 'Eine Web-Version von MPMBs Charakterbogen für D&D 5.5e (2024).',
   status: 'In Entwicklung: Charaktere importieren, bauen, sichern und am Tisch spielen.',
   switchLanguage: 'English',

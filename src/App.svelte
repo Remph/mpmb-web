@@ -65,7 +65,7 @@
       ? `${t.dmLineTitle} · ${t.title}`
       : session.current?.meta.name
         ? `${session.current.meta.name} · ${t.title}`
-        : t.title;
+        : t.tabTitle;
   });
 
   /** The tap that asked last: two quick taps on the switch end on the language of the second, whichever loads first. */
