@@ -128,7 +128,7 @@ export function averageOf(dice: string): number | null {
 }
 
 /** A whole number from 1 to `sides`. */
-export const rollDie = (sides: number): number => Math.floor(Math.random() * sides) + 1;
+const rollDie = (sides: number): number => Math.floor(Math.random() * sides) + 1;
 
 /** No monster has more dice; a typing mistake ("99999999d8") would keep the page busy for seconds. */
 const MOST_DICE = 1000;

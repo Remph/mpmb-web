@@ -41,6 +41,10 @@ pnpm exec playwright install --no-shell chromium
 - **One command at a time:** they all use the same port.
 - **A small or busy machine:** run `pnpm e2e` and `pnpm e2e:chrome` one after the other instead of `pnpm e2e:both`.
 
+**The build fails when a script grows over 700 kB.** Then something big slipped in, or the app's own script needs a part
+less: find what grew, and load a part that isn't needed at once on demand. The Lager's panel shows how
+(`src/views/lager/LagerLine.svelte`).
+
 ### Slow mode
 
 Some tests fail only on a slow machine, where a tap comes before the engine's answer or a load finishes after a change.

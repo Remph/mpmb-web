@@ -5,7 +5,7 @@ import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ui } from '../src/texts/both.ts';
 import { withDefaultTheme } from '../tools/default-theme-plugin.ts';
-import { withoutComments } from '../tools/small-page-plugin.ts';
+import { pageToHost, withoutComments } from '../tools/small-page-plugin.ts';
 
 /** From this size on, the host sends a file without the headers of public/.htaccess. */
 const HEADERS_LOST_AT = 1024;
@@ -17,6 +17,14 @@ describe('the built page', () => {
   it('has no comments, and nothing else changed', () => {
     const page = '<head>\n    <!-- One\n    or two lines -->\n    <title>A</title>\n    <!-- B --> <p>x</p>\n  </head>';
     expect(withoutComments(page)).toBe('<head>\n    <title>A</title> <p>x</p>\n  </head>');
+  });
+
+  it('fails the build when it got too big for the host', () => {
+    const page = (size: number) => `<!-- ${'c'.repeat(HEADERS_LOST_AT)} -->${'x'.repeat(size)}`;
+    expect(pageToHost(page(1000))).toHaveLength(1000);
+    expect(() => pageToHost(page(1001))).toThrow('index.html is 1001 bytes');
+    // Bytes, as the host counts them.
+    expect(() => pageToHost('ä'.repeat(501))).toThrow('index.html is 1002 bytes');
   });
 
   it('has the title the app gives the start page, so a search result never shows another one', () => {

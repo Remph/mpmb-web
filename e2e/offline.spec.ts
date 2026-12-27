@@ -10,6 +10,10 @@ const STARTUP = 120_000;
 const SERVED_BY_WORKER = 'navigator.serviceWorker.controller !== null';
 /** Shared memory for the engine's pop-ups works only on an isolated page. */
 const ISOLATED = 'crossOriginIsolated';
+/** The names of the files the service worker stored. */
+const STORED = `caches.keys()
+  .then((names) => Promise.all(names.map((name) => caches.open(name).then((cache) => cache.keys()))))
+  .then((lists) => lists.flat().map(({ url }) => url.split('/').pop()))`;
 
 async function newFighter(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'New character' }).click();
@@ -41,6 +45,11 @@ test('after one visit the app opens and makes a new character without network', 
   await expect(page.getByRole('button', { name: 'New character' })).toBeVisible();
   await page.waitForFunction(SERVED_BY_WORKER, null, { timeout: STARTUP });
 
+  // The parts that load only once something needs them, before anything here did.
+  const stored = (await page.evaluate(STORED)) as string[];
+  for (const part of ['BuildView', 'DmView', 'srd-creatures', 'LagerPanel', 'PrintSheet'])
+    expect(stored, part).toContainEqual(expect.stringMatching(new RegExp(`^${part}-.*\\.js$`)));
+
   await context.setOffline(true);
 
   // A reload: the page comes from the stored copy, with its isolation headers.
@@ -56,6 +65,9 @@ test('after one visit the app opens and makes a new character without network', 
   await again.goto('./');
   await expect(again.getByText('Fighter 1').first()).toBeVisible();
   expect(await again.evaluate(ISOLATED)).toBe(true);
+  // The game master's area with the SRD's monsters, a script beside its own.
+  await again.goto('./#/dm/monsters');
+  await expect(again.getByRole('link', { name: /^Aboleth/ })).toBeVisible();
 
   expect(errors).toEqual([]);
 });

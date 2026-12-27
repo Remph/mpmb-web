@@ -13,7 +13,7 @@
   import type { OfferStore } from '../../offers/offers.svelte.ts';
   import type { CampaignList } from '../../sync/campaigns.svelte.ts';
   import type { TurnStore } from '../../turns/turns.svelte.ts';
-  import srdCreatures from '../../dm/data/srd-creatures.json';
+  import { srdMonsters } from '../../dm/srd-monsters.ts';
   import { campaignName } from '../../dm/campaign.ts';
   import type { Monster } from '../../dm/monster.ts';
   import { monsterPictures } from '../../dm/monster-pictures.svelte.ts';
@@ -63,10 +63,8 @@
   }: Props = $props();
   const d = $derived(dmTexts[lang]);
 
-  /** The SRD's monsters, made into the app's own data by tools/make-srd-monsters.ts. */
-  const srd = srdCreatures as Monster[];
   /** The game master's own first, then the SRD's: the list sorts by name either way. */
-  const monsters = $derived([...ownMonsters.list, ...srd].sort((a, b) => a.name.localeCompare(b.name, lang)));
+  const monsters = $derived([...ownMonsters.list, ...srdMonsters].sort((a, b) => a.name.localeCompare(b.name, lang)));
 
   // The own monsters are read when the area opens (and again when it opens another time: another tab may have
   // changed them).

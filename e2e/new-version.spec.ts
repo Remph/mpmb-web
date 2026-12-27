@@ -31,8 +31,13 @@ const COME_BACK = `document.dispatchEvent(new Event('visibilitychange'))`;
 
 const strip = (page: Page) => page.getByRole('status').filter({ hasText: 'New app version' });
 
+/** Asks for a new version and waits for the answer, which is also that of an ask still under way. */
+const ASKED = `navigator.serviceWorker.getRegistration().then((worker) => worker.update()).then(() => true)`;
+
 /** Puts a new version online, and has the open page find it. */
 async function release(page: Page, releases: Releases): Promise<void> {
+  // Chrome gives an ask that starts during another one the other's answer, which here would be "nothing new".
+  await page.evaluate(ASKED);
   releases.release();
   await page.evaluate(COME_BACK);
 }

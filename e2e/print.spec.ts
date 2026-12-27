@@ -222,6 +222,87 @@ test('the fonts of the sheet are there before it prints', async ({ page }) => {
   await expect.poll(() => page.evaluate(missing)).toEqual([]);
 });
 
+test.describe('before the print sheet is loaded', () => {
+  // The service worker would answer in place of the network.
+  test.use({ serviceWorkers: 'block' });
+  /** The print sheet's script; its stylesheet isn't in it. */
+  const SCRIPT = /\/assets\/PrintSheet-[^/]*\.js$/;
+
+  test("Ctrl+P says to print again instead of giving an empty page, and the app's Print waits", async ({ page }) => {
+    await page.setViewportSize(LAPTOP);
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route(SCRIPT, async (route) => {
+      await arrived;
+      await route.continue();
+    });
+    await openWizard(page);
+    const note = page.getByText('The print layout isn’t loaded yet.');
+    await expect(note).toBeHidden();
+    await page.emulateMedia({ media: 'print' });
+    await page.evaluate(beforePrint);
+    await expect(note).toBeVisible();
+    await page.evaluate(afterPrint);
+    await page.emulateMedia({ media: 'screen' });
+
+    await page.evaluate("window.print = () => window.dispatchEvent(new Event('beforeprint'))");
+    await page.getByRole('button', { name: /^☰/ }).click();
+    await page.getByRole('button', { name: /^Print/ }).click();
+    await page.getByRole('dialog', { name: 'Print' }).getByRole('button', { name: 'Print …' }).click();
+    const sheet = page.locator('.print-sheet');
+    await expect(sheet).toHaveCount(0);
+    arrive();
+    await expect(sheet.locator('.part.features')).toHaveCount(1);
+    await expect(note).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Print' })).toHaveCount(0);
+  });
+
+  test("the print window says when the sheet can't be loaded", async ({ page }) => {
+    await page.setViewportSize(LAPTOP);
+    await page.route(SCRIPT, (route) => route.abort());
+    await openWizard(page);
+    await page.evaluate('window.print = () => (window.printed = true)');
+    await page.getByRole('button', { name: /^☰/ }).click();
+    await page.getByRole('button', { name: /^Print/ }).click();
+    const printWindow = page.getByRole('dialog', { name: 'Print' });
+    await printWindow.getByRole('button', { name: 'Print …' }).click();
+    await expect(printWindow.getByRole('alert')).toContainText('Something went wrong on this page');
+    expect(await page.evaluate('window.printed')).toBeUndefined();
+    await page.unroute(SCRIPT);
+    await printWindow.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.locator('.top .status:not(.busy)')).toBeVisible({ timeout: STARTUP });
+    await page.evaluate(beforePrint);
+    await expect(page.locator('.print-sheet .part.features')).toHaveCount(1);
+  });
+
+  test("the message's Reload asks before it loses a change that couldn't be saved", async ({ page }) => {
+    await page.setViewportSize(LAPTOP);
+    await page.route(SCRIPT, (route) => route.abort());
+    await openWizard(page);
+    // The browser's storage is full from now on.
+    await page.evaluate(`{
+      const open = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode, ...rest) {
+        if (mode === 'readwrite') throw new DOMException('The storage is full', 'QuotaExceededError');
+        return open.call(this, stores, mode, ...rest);
+      };
+      window.oldPage = true;
+    }`);
+    await page.getByRole('button', { name: 'Inspiration', exact: true }).click();
+    await page.getByRole('button', { name: /^☰/ }).click();
+    await page.getByRole('button', { name: /^Print/ }).click();
+    const printWindow = page.getByRole('dialog', { name: 'Print' });
+    await printWindow.getByRole('button', { name: 'Print …' }).click();
+    const message = printWindow.getByRole('alert');
+    await message.getByRole('button', { name: 'Reload' }).click();
+    await expect(message).toContainText('Last change not saved');
+    expect(await page.evaluate('window.oldPage')).toBe(true);
+    await message.getByRole('button', { name: 'Reload anyway' }).click();
+    await expect(page.locator('.top .status:not(.busy)')).toBeVisible({ timeout: STARTUP });
+    expect(await page.evaluate('window.oldPage')).toBeUndefined();
+  });
+});
+
 test('the paper size is left to the print dialog', async ({ page }) => {
   await page.goto('./');
   const sizes = (await page.evaluate(

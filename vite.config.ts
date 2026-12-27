@@ -4,6 +4,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { defaultTheme } from './tools/default-theme-plugin.ts';
 import { offline } from './tools/offline-plugin.ts';
+import { scriptSize } from './tools/script-size-plugin.ts';
 import { smallPage } from './tools/small-page-plugin.ts';
 
 // Cross-origin isolation: the engine worker waits for the answer to a pop-up with Atomics.wait on
@@ -46,13 +47,12 @@ function git(...args: string[]): string {
 const FONT_FILE = /\.woff2?$/;
 
 /**
- * When the build warns that a script is big, in kB. The app's own script is about 640 kB (193 kB gzip), above Vite's
- * default of 500. 700 still warns when something big slips in by mistake, such as the PDF library, which belongs in the
- * engine worker; two scripts are over it on purpose and always named: the engine worker and the bundled sheet's form.
- * Don't raise it to silence the warning: find what grew (a build with source maps) and load what play doesn't need on
- * demand, as App.svelte does with the Build screen.
+ * How big a script may get before the build fails, in kB. The app's own script is about 665 kB (220 kB gzip), and nobody
+ * waits long for it; the limit is there for something big that slips in by mistake, such as the PDF library, which belongs
+ * in the engine worker. Don't raise it to get a build through: find what grew (a build with source maps) and load what
+ * play doesn't need at once on demand, as App.svelte does with the Build screen and LagerLine.svelte with the Lager.
  */
-const SCRIPT_WARNING_KB = 700;
+const SCRIPT_LIMIT_KB = 700;
 
 /**
  * What the print sheet is made of (the components in src/views/print/ and the text they share with the screen). It is drawn while the
@@ -71,6 +71,8 @@ export default defineConfig({
   base: './',
   // offline(): the service worker that keeps the built app usable without network (src/offline/sw.ts).
   // defaultTheme(): the host's default theme on index.html for public/look.js (VITE_DEFAULT_THEME).
+  // scriptSize(): no script over the limit above. Not in the browser tests' build: its older sheet (src/sheet-versions.ts)
+  // brings all of MPMB's scripts along as one file.
   // smallPage(): index.html without its comments, small enough for the host to send its headers.
   plugins: [
     svelte({
@@ -81,6 +83,7 @@ export default defineConfig({
     }),
     defaultTheme(),
     smallPage(),
+    process.env['VITE_TEST_OLD_VERSION'] ? null : scriptSize(SCRIPT_LIMIT_KB),
     offline(),
   ],
   server: { headers: ISOLATION_HEADERS },
@@ -90,7 +93,8 @@ export default defineConfig({
     // Fonts always as their own files: Vite would inline a font subset under 4 KB (Recursive's Cyrillic-ext)
     // as a data: URL, which the site's CSP (font-src 'self') blocks. Everything else keeps Vite's default.
     assetsInlineLimit: (file) => (FONT_FILE.test(file) ? false : undefined),
-    chunkSizeWarningLimit: SCRIPT_WARNING_KB,
+    // scriptSize() does that, and knows what may be big.
+    chunkSizeWarningLimit: Infinity,
   },
   test: {
     include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'server/**/*.test.ts'],

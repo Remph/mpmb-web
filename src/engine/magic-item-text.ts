@@ -103,7 +103,7 @@ ${DETAIL}
  * Runs in the sheet and returns the names of the items the chosen sources allow, and of their versions, as JSON
  * (KnownName[]), to find the one a player's own spelling means (similar-names.ts).
  */
-export const MAGIC_ITEM_NAMES_SCRIPT = `(function () {
+const MAGIC_ITEM_NAMES_SCRIPT = `(function () {
   var out = [];
   for (var key in MagicItemsList) {
     var mi = MagicItemsList[key];

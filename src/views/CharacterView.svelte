@@ -56,8 +56,8 @@
   import { motionOn } from '../motion.ts';
   import { dice, spokenOf } from '../play/dice.svelte.ts';
   import DiceCard from './play/DiceCard.svelte';
-  import PrintSheet from './print/PrintSheet.svelte';
   import { loadPrintFonts } from './print/fonts.ts';
+  import { printSheet } from './print/print-sheet.svelte.ts';
   import { loadPictures, NO_PICTURES } from './print/pictures.ts';
   import { choosesSpells, printableParts } from '../play/print.ts';
   import type { PrintPart } from '../play/print.ts';
@@ -275,7 +275,13 @@
   /** Read only while the print window is open or the browser prints: it reads every part of the sheet. */
   const printable = $derived(printWindow || printing ? printableParts(open.fields) : []);
 
-  function print(parts: PrintPart[], choices: { ready: boolean; blank: boolean }) {
+  /** Fails when the print sheet can't be loaded; the print window says so. */
+  async function print(parts: PrintPart[], choices: { ready: boolean; blank: boolean }): Promise<void> {
+    if (!printSheet.shown) {
+      await printSheet.load();
+      // Closed while it loaded: the player doesn't want to print any more.
+      if (!printWindow) return;
+    }
     printParts = parts;
     printReady = choices.ready;
     printBlank = choices.blank;
@@ -289,10 +295,21 @@
     printPictures = loadPictures(open.images);
   });
   onMount(loadPrintFonts);
+  onMount(loadPrintSheet);
+
+  function loadPrintSheet() {
+    // Without the network, and not stored yet: the next print tries again.
+    printSheet.load().catch(() => {});
+  }
 
   // The browser's own Print (Ctrl+P) works too: the sheet is drawn just before the browser lays out the pages.
   function beforePrint() {
     flushSync(() => (printing = true));
+  }
+
+  function afterPrint() {
+    printing = false;
+    loadPrintSheet();
   }
 
   // The top bar folds away for more room on a 13-inch laptop in a browser window. Kept per browser, like the language.
@@ -371,7 +388,7 @@
   }
 </script>
 
-<svelte:window bind:innerWidth={width} onbeforeprint={beforePrint} onafterprint={() => (printing = false)} />
+<svelte:window bind:innerWidth={width} onbeforeprint={beforePrint} onafterprint={afterPrint} />
 
 {#snippet switcher()}
   <button
@@ -854,8 +871,11 @@
   {/if}
 </div>
 
-{#if printing}
-  <PrintSheet
+{#if !printSheet.shown}
+  <!-- Printed before the sheet was there, which would give an empty page. On the page all along: Chrome draws nothing new then. -->
+  <p class="print-only">{t.printNotLoaded}</p>
+{:else if printing}
+  <printSheet.shown
     fields={open.fields}
     pictures={printPictures}
     face={open.meta.homebrew?.face}

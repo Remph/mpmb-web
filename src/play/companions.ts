@@ -128,8 +128,8 @@ const EQUIPMENT_SECTION = 'comp.eqp';
  * are on and cover the right column, and each section's own notes box shows only while the other section is off. `room`:
  * the equipment section is empty and can go, as a player does it in Acrobat. `covered`: it isn't, so it stays.
  */
-export type NotesOnSheet = 'shown' | 'room' | 'covered';
-export function notesOnSheet(fields: FieldViews, prefix: string): NotesOnSheet {
+type NotesOnSheet = 'shown' | 'room' | 'covered';
+function notesOnSheet(fields: FieldViews, prefix: string): NotesOnSheet {
   const f = companionFields(prefix);
   if ([f.notes, f.appearanceNotes, f.equipmentNotes].some((box) => isShown(fields, box))) return 'shown';
   const gear = `${prefix}Comp.eqp.Gear Row `;
