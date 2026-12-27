@@ -162,7 +162,7 @@
             }}
           >
             <input
-              class="quick"
+              class="text-box quick"
               type="text"
               name="name"
               placeholder={t.lagerAddLine}
@@ -179,18 +179,6 @@
 {/each}
 
 <style>
-  input[type='text'] {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-  }
-
   .quick {
     margin-top: 0.25rem;
   }

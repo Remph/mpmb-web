@@ -492,15 +492,6 @@
     color: var(--ok);
   }
 
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /*
    * Phones: the strip. Sticky at the top of the page, full width (the play view's padding is
    * cancelled with negative margins), the hit points on the left, AC, Damage and Heal on the right.

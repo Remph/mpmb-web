@@ -91,7 +91,7 @@
   </div>
 {/snippet}
 
-<section class="card">
+<section class="panel step-card">
   <h2>{t.buildModifiers}</h2>
   <p class="line">{t.buildModifiersLine}</p>
   <div class="tiles">
@@ -147,14 +147,6 @@
 </section>
 
 <style>
-  .card {
-    min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-  }
-
   h2 {
     margin: 0;
     font-size: 1.5rem;

@@ -72,6 +72,7 @@
 <div class="gold">
   <label class="coin">
     <input
+      class="text-box"
       type="text"
       inputmode="decimal"
       value={goldText(lager.copper, t.locale)}
@@ -90,8 +91,9 @@
     <span>{t.lagerGold}</span>
   </label>
   <label class="gold-note">
-    <span class="sr-only">{t.lagerGoldNote}</span>
+    <span class="sr">{t.lagerGoldNote}</span>
     <input
+      class="text-box"
       type="text"
       placeholder={t.lagerGoldNote}
       maxlength={LAGER_LIMITS.goldNote}
@@ -123,12 +125,8 @@
   }
 
   .coin input {
-    width: 100%;
-    min-height: var(--tap);
     border: 0;
     background: transparent;
-    color: var(--ink);
-    font: inherit;
     font-size: 1.375rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
@@ -145,39 +143,10 @@
     flex: 1 1 10rem;
   }
 
-  input[type='text'] {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-  }
-
-  /* Repeats the size and weight: `input[type='text']` above is as specific as `.coin input` and comes later. */
-  .coin input[type='text'] {
-    border: 0;
-    background: transparent;
-    font-size: 1.375rem;
-    font-weight: 800;
-  }
-
   .gold-bad {
     flex: 1 1 100%;
     margin: 0;
     color: var(--ink-muted);
     font-size: 0.875rem;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

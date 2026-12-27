@@ -411,15 +411,6 @@
     text-overflow: ellipsis;
   }
 
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   .v {
     font-size: 1.375rem;
     font-weight: 800;

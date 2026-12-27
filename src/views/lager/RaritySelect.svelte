@@ -17,7 +17,7 @@
 </script>
 
 <LagerField label={t.lagerRarity}>
-  <select bind:value {disabled}>
+  <select class="text-box" bind:value {disabled}>
     <option value="">{rarityWord('', t)}</option>
     {#each RARITIES as rarity (rarity)}
       <option value={rarity}>{rarityWord(rarity, t)}</option>

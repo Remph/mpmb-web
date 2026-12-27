@@ -188,12 +188,12 @@
         <div class="grid two phase">
           <label class="field">
             <span>{d.phaseName}</span>
-            <input bind:value={draft.phase.name} bind:this={phaseName} autocomplete="off" />
+            <input class="text-box" bind:value={draft.phase.name} bind:this={phaseName} autocomplete="off" />
           </label>
           <div class="start">
             <label class="field">
               <span>{d.phaseHp}</span>
-              <select bind:value={draft.phase.hp}>
+              <select class="text-box" bind:value={draft.phase.hp}>
                 {#each ['stay', 'full', 'own'] as const as choice (choice)}
                   <option value={choice}>{d[`hp_${choice}`]}</option>
                 {/each}
@@ -202,7 +202,7 @@
             {#if draft.phase.hp === 'own'}
               <label class="field number">
                 <span>{d.phaseHpNumber}</span>
-                <input bind:value={draft.phase.number} inputmode="numeric" autocomplete="off" />
+                <input class="text-box" bind:value={draft.phase.number} inputmode="numeric" autocomplete="off" />
               </label>
             {/if}
           </div>
@@ -220,8 +220,12 @@
       {#if draft.mode === 'paste'}
         <label class="field">
           <span>{d.statBlock}</span>
-          <textarea bind:value={draft.text} rows="18" spellcheck="false" aria-describedby="paste-hint paste-report"
-          ></textarea>
+          <textarea
+            class="text-box"
+            bind:value={draft.text}
+            rows="18"
+            spellcheck="false"
+            aria-describedby="paste-hint paste-report"></textarea>
         </label>
         <p class="hint" id="paste-hint">{d.pasteHint}</p>
         <div class="report" id="paste-report" aria-live="polite">
@@ -251,24 +255,28 @@
       {:else}
         <label class="field">
           <span>{d.name}</span>
-          <input bind:value={draft.form.name} autocomplete="off" />
+          <input class="text-box" bind:value={draft.form.name} autocomplete="off" />
         </label>
 
         <fieldset>
           <legend>{d.basics}</legend>
           <div class="grid basics">
-            <label class="field wide"><span>{d.kindField}</span><input bind:value={draft.form.kind} /></label>
-            <label class="field">
-              <span>{d.challenge}</span><input bind:value={draft.form.cr} inputmode="decimal" />
+            <label class="field wide">
+              <span>{d.kindField}</span><input class="text-box" bind:value={draft.form.kind} />
             </label>
             <label class="field">
-              <span>{d.acField}</span><input bind:value={draft.form.ac} inputmode="numeric" />
+              <span>{d.challenge}</span><input class="text-box" bind:value={draft.form.cr} inputmode="decimal" />
             </label>
-            <label class="field"><span>{d.initiative}</span><input bind:value={draft.form.initiative} /></label>
-            <label class="field"><span>{d.speed}</span><input bind:value={draft.form.speed} /></label>
+            <label class="field">
+              <span>{d.acField}</span><input class="text-box" bind:value={draft.form.ac} inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span>{d.initiative}</span><input class="text-box" bind:value={draft.form.initiative} />
+            </label>
+            <label class="field"><span>{d.speed}</span><input class="text-box" bind:value={draft.form.speed} /></label>
             <label class="field wide">
               <span>{d.hpField}</span>
-              <input bind:value={draft.form.hp} />
+              <input class="text-box" bind:value={draft.form.hp} />
             </label>
             <p class="average" aria-live="polite">
               {#if hpAverage !== null}{fill(d.average, { value: hpAverage })}{/if}
@@ -282,7 +290,12 @@
             {#each ABILITIES as ability, i (ability)}
               <label class="field">
                 <span title={d[`${ability}Name`]}>{d[ability]}</span>
-                <input bind:value={draft.form.scores[i]} inputmode="numeric" aria-label={d[`${ability}Name`]} />
+                <input
+                  class="text-box"
+                  bind:value={draft.form.scores[i]}
+                  inputmode="numeric"
+                  aria-label={d[`${ability}Name`]}
+                />
               </label>
             {/each}
           </div>
@@ -291,7 +304,11 @@
             {#each ABILITIES as ability, i (ability)}
               <label class="field">
                 <span aria-hidden="true">{d[ability]}</span>
-                <input bind:value={draft.form.saves[i]} aria-label={`${d.saves}: ${d[`${ability}Name`]}`} />
+                <input
+                  class="text-box"
+                  bind:value={draft.form.saves[i]}
+                  aria-label={`${d.saves}: ${d[`${ability}Name`]}`}
+                />
               </label>
             {/each}
           </div>
@@ -303,13 +320,13 @@
             {#each DEFENCES as key (key)}
               <label class="field">
                 <span>{key === 'never' ? d.neverField : d[key]}</span>
-                <input bind:value={draft.form.defences[key]} />
+                <input class="text-box" bind:value={draft.form.defences[key]} />
               </label>
             {/each}
           </div>
           <label class="field">
             <span>{d.notesField}</span>
-            <textarea bind:value={draft.form.notes} rows="3"></textarea>
+            <textarea class="text-box" bind:value={draft.form.notes} rows="3"></textarea>
           </label>
         </fieldset>
 
@@ -319,11 +336,11 @@
             <div class="row">
               <label class="field">
                 <span>{d.box}</span>
-                <select bind:value={row.box}>
+                <select class="text-box" bind:value={row.box}>
                   {#each boxes as box (box.key)}<option value={box.key}>{box.label}</option>{/each}
                 </select>
               </label>
-              <label class="field"><span>{d.name}</span><input bind:value={row.name} /></label>
+              <label class="field"><span>{d.name}</span><input class="text-box" bind:value={row.name} /></label>
               <button
                 type="button"
                 class="quiet remove"
@@ -335,7 +352,8 @@
               <label class="field text">
                 <span>{d.entryText}</span>
                 <!-- As high as its lines (a die table's rows), so nothing typed hides behind a scroll bar. -->
-                <textarea bind:value={row.text} rows={Math.max(2, row.text.split('\n').length)}></textarea>
+                <textarea class="text-box" bind:value={row.text} rows={Math.max(2, row.text.split('\n').length)}
+                ></textarea>
               </label>
             </div>
           {/each}
@@ -344,7 +362,7 @@
             {#if hasLegendary}
               <label class="field uses">
                 <span>{d.usesField}</span>
-                <input bind:value={draft.form.uses} inputmode="numeric" />
+                <input class="text-box" bind:value={draft.form.uses} inputmode="numeric" />
               </label>
             {/if}
           </div>
@@ -497,21 +515,6 @@
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-
-  input,
-  select,
-  textarea {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   textarea {

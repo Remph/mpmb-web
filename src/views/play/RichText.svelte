@@ -203,15 +203,6 @@
     background: var(--accent);
   }
 
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* The tap area reaches above and below the line to 44 px: a block of its own, so the link never splits over two lines. */
   .choose {
     display: inline-block;

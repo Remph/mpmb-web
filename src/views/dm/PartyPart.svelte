@@ -92,7 +92,11 @@
     {#if sources.length}
       <label class="from">
         <span>{d.takeFrom}</span>
-        <select value={String(campaign.sync?.id ?? '')} onchange={(event) => takeFrom(event.currentTarget.value)}>
+        <select
+          class="text-box"
+          value={String(campaign.sync?.id ?? '')}
+          onchange={(event) => takeFrom(event.currentTarget.value)}
+        >
           <option value="">{d.onlyTyped}</option>
           {#each sources as source (source.id)}
             <option value={String(source.id)}>{fill(d.fromSync, { campaign: source.name })}</option>
@@ -212,19 +216,6 @@
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-
-  select {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   .out {

@@ -65,6 +65,7 @@
           <label class="name">
             <span>{d.terrainName}</span>
             <input
+              class="text-box"
               autocomplete="off"
               {@attach savesTyped(
                 () => row.name,
@@ -85,6 +86,7 @@
             <label class="number">
               <span>{d.initiative}</span>
               <input
+                class="text-box"
                 inputmode="numeric"
                 autocomplete="off"
                 {@attach appliesOnLeaving(
@@ -95,7 +97,11 @@
             </label>
             <label class="when">
               <span>{d.terrainWhen}</span>
-              <select value={row.when} onchange={(event) => setWhen(row.id, event.currentTarget.value as TerrainWhen)}>
+              <select
+                class="text-box"
+                value={row.when}
+                onchange={(event) => setWhen(row.id, event.currentTarget.value as TerrainWhen)}
+              >
                 {#each TERRAIN_WHEN as when (when)}<option value={when}>{d[`when_${when}`]}</option>{/each}
               </select>
             </label>
@@ -103,6 +109,7 @@
               <label class="number">
                 <span>{d.round}</span>
                 <input
+                  class="text-box"
                   inputmode="numeric"
                   autocomplete="off"
                   {@attach appliesOnLeaving(
@@ -116,6 +123,7 @@
           <label class="text">
             <span>{d.terrainText}</span>
             <textarea
+              class="text-box"
               rows="3"
               maxlength={MAX_NOTES}
               {@attach savesTyped(
@@ -198,21 +206,6 @@
 
   .when {
     flex: 0 1 14rem;
-  }
-
-  input,
-  select,
-  textarea {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   .name input {

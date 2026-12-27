@@ -191,8 +191,13 @@
       </div>
     {/if}
     <LagerField label={t.lagerNote}>
-      <textarea rows="6" bind:this={noteBox} bind:value={note} maxlength={LAGER_LIMITS.note} disabled={readonly}
-      ></textarea>
+      <textarea
+        class="text-box"
+        rows="6"
+        bind:this={noteBox}
+        bind:value={note}
+        maxlength={LAGER_LIMITS.note}
+        disabled={readonly}></textarea>
     </LagerField>
 
     {#if kind === 'place'}
@@ -204,6 +209,7 @@
     {:else}
       <LagerField label={t.lagerCount}>
         <input
+          class="text-box"
           type="text"
           inputmode="numeric"
           bind:value={countText}
@@ -214,10 +220,17 @@
     {/if}
 
     <LagerField label={t.lagerName}>
-      <input type="text" bind:value={name} maxlength={LAGER_LIMITS.itemName} required disabled={readonly} />
+      <input
+        class="text-box"
+        type="text"
+        bind:value={name}
+        maxlength={LAGER_LIMITS.itemName}
+        required
+        disabled={readonly}
+      />
     </LagerField>
     <LagerField label={t.lagerGroup}>
-      <select bind:value={groupId} disabled={readonly}>
+      <select class="text-box" bind:value={groupId} disabled={readonly}>
         {#each lager.groups as group (group.id)}
           <option value={group.id}>{group.name}</option>
         {/each}

@@ -113,7 +113,7 @@ Rules are plain functions with their tests beside them. The `.svelte` files only
 | `src/start/`                 | The start page's line-up of characters                                                |
 | `src/homebrew/`              | House rules, one folder each, behind a switch ([how to add one](house-rules.md))      |
 | `src/offline/`               | The service worker: the app without network, and word of a new version                |
-| `src/app.css`, `src/look.ts` | The themes. Components use the colour tokens in `app.css`, never colours of their own |
+| `src/app.css`, `src/look.ts` | The themes: components use their colour tokens only. Shared looks (card, text box, …) |
 | `src/texts/`                 | Every visible text, in English and German (a house rule's own are in its folder)      |
 
 **The game master's area** (the DM view, at `#/dm`)

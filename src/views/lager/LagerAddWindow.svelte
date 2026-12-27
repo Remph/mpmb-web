@@ -158,6 +158,7 @@
           {#if fromMpmb.choices.length}
             <LagerField label={t.lagerVersion}>
               <select
+                class="text-box"
                 bind:value={version}
                 onchange={() => {
                   if (fromMpmb) fillFrom(fromMpmb, version);
@@ -182,12 +183,19 @@
     {/if}
 
     <LagerField label={t.lagerName}>
-      <input type="text" bind:this={nameInput} bind:value={name} maxlength={LAGER_LIMITS.itemName} required />
+      <input
+        class="text-box"
+        type="text"
+        bind:this={nameInput}
+        bind:value={name}
+        maxlength={LAGER_LIMITS.itemName}
+        required
+      />
     </LagerField>
     {#if same}<p class="hint" role="status">{fill(t.lagerSameName, { name: same.name, count: same.count })}</p>{/if}
 
     <LagerField label={t.lagerGroup}>
-      <select bind:value={groupId}>
+      <select class="text-box" bind:value={groupId}>
         {#each lager.groups as entry (entry.id)}
           <option value={entry.id}>{entry.name}</option>
         {/each}
@@ -197,7 +205,7 @@
 
     {#if groupId === NEW_GROUP}
       <LagerField label={t.lagerNewGroupName}>
-        <input type="text" bind:value={groupName} maxlength={LAGER_LIMITS.groupName} required />
+        <input class="text-box" type="text" bind:value={groupName} maxlength={LAGER_LIMITS.groupName} required />
       </LagerField>
       <fieldset>
         <legend>{t.lagerKind}</legend>
@@ -215,6 +223,7 @@
     {:else}
       <LagerField label={t.lagerCount}>
         <input
+          class="text-box"
           type="text"
           inputmode="numeric"
           bind:value={countText}
@@ -225,7 +234,7 @@
 
     {#if !same}
       <LagerField label={t.lagerNote}>
-        <textarea rows={fromMpmb ? 6 : 3} bind:value={note} maxlength={LAGER_LIMITS.note}></textarea>
+        <textarea class="text-box" rows={fromMpmb ? 6 : 3} bind:value={note} maxlength={LAGER_LIMITS.note}></textarea>
         <small>{t.lagerNoteHint}</small>
       </LagerField>
     {/if}

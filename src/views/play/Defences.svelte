@@ -80,15 +80,6 @@
     white-space: nowrap;
   }
 
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   ul {
     display: flex;
     flex-wrap: wrap;

@@ -100,6 +100,7 @@
 <div class="find">
   <span class="search">
     <input
+      class="text-box"
       bind:this={searchInput}
       type="search"
       placeholder={t.lagerSearch}
@@ -133,7 +134,7 @@
           onclick={() => (filterOpen = !filterOpen)}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>{t.lagerFilter}
-          {#if filtering}<span class="badge" aria-hidden="true">{filterSize(filter)}</span><span class="sr-only">
+          {#if filtering}<span class="badge" aria-hidden="true">{filterSize(filter)}</span><span class="sr">
               {fill(t.lagerFilterOn, { count: filterSize(filter) })}
             </span>{/if}
         </button>
@@ -241,18 +242,6 @@
 {/if}
 
 <style>
-  input[type='search'] {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-  }
-
   .search {
     position: relative;
     display: block;
@@ -445,14 +434,5 @@
     margin: 0 0 0.5rem;
     color: var(--ink-muted);
     font-size: 0.875rem;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

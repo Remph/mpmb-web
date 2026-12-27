@@ -234,7 +234,7 @@
   const holderOf = (value: number, ability: number): number => base.findIndex((n, i) => n === value && i !== ability);
 </script>
 
-<section class="card">
+<section class="panel step-card">
   <header class="head">
     <div>
       {#if !guided}<h2>{t.buildAbilities}</h2>{/if}
@@ -451,14 +451,6 @@
 </section>
 
 <style>
-  .card {
-    min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-  }
-
   .head {
     display: flex;
     flex-wrap: wrap;

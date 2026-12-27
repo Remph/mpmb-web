@@ -150,6 +150,7 @@
       <label>
         <span>{d.partTitle}</span>
         <input
+          class="text-box"
           bind:this={titleBox}
           autocomplete="off"
           {@attach savesTyped(
@@ -181,6 +182,7 @@
       {/each}
     </div>
     <textarea
+      class="text-box"
       bind:this={box}
       rows="13"
       maxlength={MAX_NOTES}
@@ -277,20 +279,6 @@
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-
-  input,
-  textarea {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   input {

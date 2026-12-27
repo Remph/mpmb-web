@@ -122,7 +122,7 @@
     {#if item?.choices.length}
       <label class="version">
         <span>{d.handOutVersion}</span>
-        <select bind:value={() => version, (choice) => (picked = choice)}>
+        <select class="text-box" bind:value={() => version, (choice) => (picked = choice)}>
           <option value="">{d.handOutVersionNone}</option>
           {#each item.choices as choice (choice)}<option value={choice}>{choice}</option>{/each}
         </select>
@@ -210,18 +210,6 @@
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-
-  select {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   .part {

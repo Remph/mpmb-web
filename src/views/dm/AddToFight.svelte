@@ -179,7 +179,7 @@
       />
       <label class="search">
         <span>{d.search}</span>
-        <input bind:value={query} placeholder={d.searchHint} autocomplete="off" spellcheck="false" />
+        <input class="text-box" bind:value={query} placeholder={d.searchHint} autocomplete="off" spellcheck="false" />
       </label>
       <ul class="found">
         {#each found as monster (monster.id)}
@@ -219,7 +219,7 @@
               <span class="who">
                 {#if c.kind === 'npc'}
                   <input
-                    class="name"
+                    class="text-box name"
                     aria-label={d.npcName}
                     value={c.name}
                     autocomplete="off"
@@ -232,7 +232,7 @@
               </span>
               <span class="steps">
                 <input
-                  class="number"
+                  class="text-box number"
                   inputmode="numeric"
                   autocomplete="off"
                   aria-label={fill(d.initiativeOf, { name: c.name })}
@@ -384,19 +384,6 @@
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-
-  input {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   .name {

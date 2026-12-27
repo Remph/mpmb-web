@@ -132,7 +132,7 @@
 </script>
 
 <div class="split">
-  <section class="card">
+  <section class="panel step-card">
     {#if !guided}<h2>{t.buildChoices}</h2>{/if}
     <p class="line">{t.buildChoicesLine}</p>
     {#each groups as group, g (g)}
@@ -159,7 +159,7 @@
   </section>
 
   {#if selected}
-    <section class="card detail" bind:this={detailCard} aria-label={titleOf(selected)}>
+    <section class="panel step-card detail" bind:this={detailCard} aria-label={titleOf(selected)}>
       <h3>
         {titleOf(selected)} <small>· {selected.owner || t.buildChoiceBonus} · {howMany(selected)}</small>
       </h3>
@@ -246,14 +246,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     gap: 0.75rem;
     align-items: start;
-  }
-
-  .card {
-    min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
   }
 
   h2 {

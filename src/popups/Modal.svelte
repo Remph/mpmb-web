@@ -301,7 +301,7 @@
   onclose={closed}
 >
   <h2 id={titleId}>
-    {#if spoken}<span class="sr-only">{spoken}: </span>{/if}{#if eyebrow}<span class="eyebrow">
+    {#if spoken}<span class="sr">{spoken}: </span>{/if}{#if eyebrow}<span class="eyebrow">
         {eyebrow}
       </span>{/if}{title}
   </h2>
@@ -456,15 +456,6 @@
     font-weight: 700;
   }
 
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* Without a sheet colour (purple, or switched off) the window keeps its plain ground, like the top bar. */
   :global([data-sheet]) dialog.glow {
     background:
@@ -606,7 +597,7 @@
 
     /*
      * The More sheet sits on the tab bar, so the bar and its lit More stay in view under the
-     * dimmed backdrop. The bar's height: CharacterView's .tabbar (its places plus the border and the home bar).
+     * dimmed backdrop. The bar's height: PhoneBar's .tabbar (its places plus the border and the home bar).
      */
     dialog.above-bar {
       --bar: calc(var(--tab-bar-height) + 1px + env(safe-area-inset-bottom));

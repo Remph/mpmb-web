@@ -161,7 +161,7 @@
   {/if}
 
   <!-- Always here: a live region that comes with its text is often not read out. -->
-  <p class="sr-only" role="status">
+  <p class="sr" role="status">
     {openingName === null ? '' : fill(t.cardOpeningName, { name: openingName })}
   </p>
 </div>
@@ -337,15 +337,6 @@
     flex: 1;
     min-width: min(14rem, 100%);
     margin: 0;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .rows {

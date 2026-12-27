@@ -189,7 +189,7 @@
   }
 </script>
 
-<section class="card" aria-labelledby="armour-title">
+<section class="panel step-card" aria-labelledby="armour-title">
   <header class="head">
     <div>
       <h2 id="armour-title">{t.gearArmourTitle}</h2>
@@ -246,7 +246,7 @@
   <p class="note">{t.gearMagicNote}</p>
 </section>
 
-<section class="card" aria-labelledby="weapons-title">
+<section class="panel step-card" aria-labelledby="weapons-title">
   <header class="head">
     <div>
       <h2 id="weapons-title">{t.gearWeaponsTitle}</h2>
@@ -339,14 +339,6 @@
 {/if}
 
 <style>
-  .card {
-    min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-  }
-
   .head {
     display: flex;
     align-items: flex-start;

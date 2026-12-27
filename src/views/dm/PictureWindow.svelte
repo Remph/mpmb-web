@@ -133,7 +133,14 @@
 
   <label class="search">
     <span>{d.pictureIcons}</span>
-    <input type="search" bind:value={query} placeholder={d.pictureSearch} autocomplete="off" spellcheck="false" />
+    <input
+      class="text-box"
+      type="search"
+      bind:value={query}
+      placeholder={d.pictureSearch}
+      autocomplete="off"
+      spellcheck="false"
+    />
   </label>
   {#each groups as { group, icons } (group)}
     <section aria-labelledby="icons-{group}">
@@ -205,18 +212,6 @@
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-
-  .search input {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   h3 {

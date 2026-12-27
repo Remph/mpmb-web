@@ -26,7 +26,7 @@ const OK_TINT = 0.18;
 /** The share of --accent in the companion bar while the character is in a form (CompanionBar's `.bar.in-form`). */
 const FORM_TINT = 0.12;
 
-/** The share of --ink in the ground of the row looked at in a fight (FightScreen's `.row.shown`). */
+/** The share of --ink in the ground of the row looked at in a fight (FightOrder's `.place.shown`). */
 const LOOKED_AT_TINT = 0.07;
 
 // The colour stops of a linear gradient: "linear-gradient(100deg, #48309a, #7448ad 55%)" matches with the stops
@@ -319,7 +319,7 @@ describe('theme colours in app.css', () => {
       // The plain glow of an item nobody knows the rarity of.
       expect(contrast(c('ink-muted'), c('accent-soft'))).toBeGreaterThanOrEqual(READABLE);
     });
-    // The fight's order (FightScreen's `.row`): its small print on the row that has the turn and on the one looked at.
+    // The fight's order (FightRow): its small print on the row that has the turn and on the one looked at.
     it(`keeps the fight's marked rows readable (${theme}, ${mode})`, () => {
       const lookedAt = mix(c('ink'), LOOKED_AT_TINT, c('surface'));
       expect(contrast(c('accent'), c('accent-soft')), 'the name of whose turn it is').toBeGreaterThanOrEqual(READABLE);

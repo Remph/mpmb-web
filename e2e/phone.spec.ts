@@ -9,6 +9,8 @@ import { closeWhatChanged, untilWhatChanged } from './what-changed.ts';
 const STARTUP = 120_000;
 /** A small Android phone (many are 360 px wide); wider phones have more room, not less. */
 const PHONE = { width: 360, height: 800 };
+/** The same phone on its side counts as a laptop: tabs at the top, no bar. */
+const TURNED = { width: 800, height: 360 };
 /** The place of the ability scores among the ten steps. */
 const ABILITY_SCORES = 4;
 
@@ -187,8 +189,14 @@ test('on a phone, no Build step and no play tab is wider than the screen or zoom
   await addItem.press('Enter');
   await expect(page.getByRole('textbox', { name: 'Item name' })).toHaveCount(1);
   await checkPhoneView(page, 'play tab Inventory with an item');
-  // Closed without a pick, More gives the focus back to its button.
+  // An open More stays when the phone is turned, though its bar goes.
   await more.click();
+  await page.setViewportSize(TURNED);
+  await expect(places).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
+  await page.setViewportSize(PHONE);
+  await expect(places).toBeVisible();
+  // Closed without a pick, More gives the focus back to its button.
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);
   await expect(more).toBeFocused();

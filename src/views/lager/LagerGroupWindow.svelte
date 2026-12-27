@@ -64,7 +64,7 @@
     }}
   >
     <LagerField label={t.lagerGroupName}>
-      <input type="text" bind:value={name} maxlength={LAGER_LIMITS.groupName} required />
+      <input class="text-box" type="text" bind:value={name} maxlength={LAGER_LIMITS.groupName} required />
     </LagerField>
     <div class="move" role="group" aria-labelledby="lager-group-place">
       <span id="lager-group-place">{t.lagerGroupPlace}</span>

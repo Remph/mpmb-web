@@ -8,16 +8,16 @@ import type { TurnStore } from '../turns/turns.svelte.ts';
 import { castFor, turnToSend } from '../turns/turns.ts';
 import type { Fight } from './encounter.ts';
 import { encounters } from './encounters.svelte.ts';
-import { turnsOnFor } from './settings.ts';
 import { dmSettings } from './settings.svelte.ts';
 import { syncPlaceOf } from './sync-campaign.ts';
 import { syncParty } from './sync-party.svelte.ts';
+import { turnTarget } from './turn-news.ts';
 
 /** Where the fight's turns belong (FightNow.goes), by its campaign and the switch under "Who plays whom". */
 function goesTo(fight: Fight, campaigns: CampaignList | null): number | null | undefined {
   const list = campaigns?.list ?? null;
   const { led } = syncPlaceOf(fight.campaignId, encounters.campaigns, dmSettings.current, list);
-  if (typeof led === 'number') return turnsOnFor(dmSettings.current.turns, led) ? led : null;
+  if (typeof led === 'number') return turnTarget(led, dmSettings.current.turns);
   // Without the service's list nobody knows yet whether the player leads one.
   return list === null ? undefined : null;
 }

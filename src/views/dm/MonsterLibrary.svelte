@@ -133,12 +133,12 @@
     </div>
     <label class="field">
       <span>{d.search}</span>
-      <input type="search" bind:value={search} placeholder={d.searchHint} autocomplete="off" />
+      <input class="text-box" type="search" bind:value={search} placeholder={d.searchHint} autocomplete="off" />
     </label>
     <div class="filters">
       <label class="field full">
         <span>{d.filterLabel}</span>
-        <select bind:value={source}>
+        <select class="text-box" bind:value={source}>
           <option value="">{d.filterAll}</option>
           <option value="srd">{d.filterSrd}</option>
           <option value="own">{d.filterOwn} · {ownMonsters.list.length}</option>
@@ -146,14 +146,14 @@
       </label>
       <label class="field">
         <span>{d.challenge}</span>
-        <select bind:value={challenge}>
+        <select class="text-box" bind:value={challenge}>
           <option value="">{d.any}</option>
           {#each challenges as cr (cr)}<option value={cr}>{d.crShort} {cr}</option>{/each}
         </select>
       </label>
       <label class="field">
         <span>{d.type}</span>
-        <select bind:value={type}>
+        <select class="text-box" bind:value={type}>
           <option value="">{d.any}</option>
           {#each types as name (name)}<option value={name} lang="en">{name}</option>{/each}
         </select>
@@ -333,20 +333,6 @@
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-
-  input,
-  select {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   .filters {
