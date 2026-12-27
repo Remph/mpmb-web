@@ -18,13 +18,12 @@
   import FeaturesTab from './play/FeaturesTab.svelte';
   import InventoryTab from './play/InventoryTab.svelte';
   import NotesTab from './play/NotesTab.svelte';
+  import PhoneBar, { type Place } from './play/PhoneBar.svelte';
   import ProfileTab from './play/ProfileTab.svelte';
   import SheetMenu from './play/SheetMenu.svelte';
   import SpellsTab from './play/SpellsTab.svelte';
   import TopBar from './TopBar.svelte';
   import { backTo, type Back } from '../popups/back.ts';
-  import Modal from '../popups/Modal.svelte';
-  import SHEET_ICONS from '../play/sheet-icons.json' with { type: 'json' };
   import { readSpells } from '../play/spells.ts';
   import Vitals from './play/Vitals.svelte';
   import CompanionBar from './play/CompanionBar.svelte';
@@ -50,18 +49,11 @@
   import { homebrew } from '../homebrew/switches.svelte.ts';
   import { readEffects } from '../play/effects.ts';
   import { valueOf } from '../play/read.ts';
-  import { flushSync, onDestroy, onMount, tick, untrack } from 'svelte';
-  import { look } from '../look.svelte.ts';
-  import { sheetColor } from '../look.ts';
+  import { onDestroy, untrack } from 'svelte';
   import { motionOn } from '../motion.ts';
   import { dice, spokenOf } from '../play/dice.svelte.ts';
   import DiceCard from './play/DiceCard.svelte';
-  import { loadPrintFonts } from './print/fonts.ts';
-  import { printSheet } from './print/print-sheet.svelte.ts';
-  import { loadPictures, NO_PICTURES } from './print/pictures.ts';
-  import { choosesSpells, printableParts } from '../play/print.ts';
-  import type { PrintPart } from '../play/print.ts';
-  import PrintWindow from './print/PrintWindow.svelte';
+  import CharacterPrint from './print/CharacterPrint.svelte';
   import FillPdfWindow from './print/FillPdfWindow.svelte';
   import UpdateLine from './update/UpdateLine.svelte';
   import UpdateWindow from './update/UpdateWindow.svelte';
@@ -76,8 +68,7 @@
 
   let { session, open, toggleLanguage, t }: Props = $props();
 
-  type Tab = 'combat' | 'spells' | 'checks' | 'inventory' | 'features' | 'profile' | 'notes';
-  let tab = $state<Tab>('combat');
+  let tab = $state<Place>('combat');
   let menuOpen = $state(false);
   /** The Sheet menu's entry whose window is shown, or was until the way back; null when opened with the ☰. */
   let menuEntry = $state<string | null>(null);
@@ -106,27 +97,14 @@
    * 0 before the first measurement: the laptop layout, as before.
    */
   const phone = $derived(width > 0 && width < BREAKPOINTS.phone);
-  /** The bottom bar's places; Features, Profile and Notes sit behind More. */
-  const MORE_TABS: readonly Tab[] = ['features', 'profile', 'notes'];
-  /** Whether a place is in the bottom bar itself: those have an icon. */
-  const onBar = (key: Tab): key is Exclude<Tab, 'features' | 'profile' | 'notes'> => !MORE_TABS.includes(key);
-  let moreOpen = $state(false);
   /** Phones: the companions' switcher sheet, opened from the "+1 ▾" after the name. */
   let switcherOpen = $state(false);
   // Turned to a laptop width with the sheet open: the sheet isn't drawn there, so it closes rather than coming back.
   $effect(() => {
     if (!phone) switcherOpen = false;
   });
-  let moreButton: HTMLButtonElement | undefined = $state();
-  /** Closed without picking a place: back to the More button, like the other windows. */
-  async function closeMore() {
-    moreOpen = false;
-    await tick();
-    moreButton?.focus();
-  }
-  function pickTab(key: Tab) {
+  function pickPlace(key: Place) {
     tab = key;
-    moreOpen = false;
     // A new place starts at its top, under the strip.
     window.scrollTo({ top: 0 });
   }
@@ -152,8 +130,6 @@
   const hasSpells = $derived(filledIn ? readSpells(open.fields).length > 0 : open.savedSpells);
   const shownTab = $derived((wide && tab === 'checks') || (tab === 'spells' && !hasSpells) ? 'combat' : tab);
 
-  const phoneTabs = $derived(tabs.flatMap(([key, label]) => (onBar(key) ? [{ key, label }] : [])));
-
   // The bar under the top bar switches all three columns to a companion or a Wild Shape form.
   const companions = new CompanionPages(
     () => session,
@@ -168,6 +144,8 @@
   const companion = $derived(companions.shown);
   const shownForm = $derived(forms.shown);
   const formShape = $derived(forms.shape);
+  /** The character's own page, not a companion's or a form's. */
+  const onCharacter = $derived(!companion && !(shownForm && formShape));
   type CompanionTabKey = 'combat' | 'checks' | 'notes';
   let companionTab = $state<CompanionTabKey>('combat');
   const companionTabs = $derived(
@@ -266,52 +244,6 @@
 
   let printWindow = $state(false);
   let fillPdfWindow = $state(false);
-  /** The parts and the pencil choice from the print window; null until it was used (Ctrl+P prints every part). */
-  let printParts = $state<PrintPart[] | null>(null);
-  let printBlank = $state(true);
-  let printReady = $state(true);
-  /** Only while the browser prints: the print sheet reads every part, too much to redo on each tap. */
-  let printing = $state(false);
-  /** Read only while the print window is open or the browser prints: it reads every part of the sheet. */
-  const printable = $derived(printWindow || printing ? printableParts(open.fields) : []);
-
-  /** Fails when the print sheet can't be loaded; the print window says so. */
-  async function print(parts: PrintPart[], choices: { ready: boolean; blank: boolean }): Promise<void> {
-    if (!printSheet.shown) {
-      await printSheet.load();
-      // Closed while it loaded: the player doesn't want to print any more.
-      if (!printWindow) return;
-    }
-    printParts = parts;
-    printReady = choices.ready;
-    printBlank = choices.blank;
-    printWindow = false;
-    window.print();
-  }
-
-  // Loaded with the character, not when it prints: too late by then (views/print/pictures.ts).
-  let printPictures = $state.raw(NO_PICTURES);
-  $effect(() => {
-    printPictures = loadPictures(open.images);
-  });
-  onMount(loadPrintFonts);
-  onMount(loadPrintSheet);
-
-  function loadPrintSheet() {
-    // Without the network, and not stored yet: the next print tries again.
-    printSheet.load().catch(() => {});
-  }
-
-  // The browser's own Print (Ctrl+P) works too: the sheet is drawn just before the browser lays out the pages.
-  function beforePrint() {
-    flushSync(() => (printing = true));
-  }
-
-  function afterPrint() {
-    printing = false;
-    loadPrintSheet();
-  }
-
   // The top bar folds away for more room on a 13-inch laptop in a browser window. Kept per browser, like the language.
   // Only where the tab row is there to bring it back.
   const FOLD_KEY = 'mpmb-web.topBar';
@@ -388,7 +320,7 @@
   }
 </script>
 
-<svelte:window bind:innerWidth={width} onbeforeprint={beforePrint} onafterprint={afterPrint} />
+<svelte:window bind:innerWidth={width} />
 
 {#snippet switcher()}
   <button
@@ -692,101 +624,25 @@
           </div>
         {/if}
       </div>
-      {#if phone}
-        <!-- Phones: the places at the bottom, in reach of the thumb; More opens the rests and the rarer places. -->
-        <nav class="tabbar" aria-label={t.phonePlaces}>
-          {#each phoneTabs as { key, label } (key)}
-            <button
-              type="button"
-              class={['boxed', { lit: !moreOpen && shownTab === key }]}
-              aria-current={shownTab === key ? 'page' : undefined}
-              onclick={() => pickTab(key)}
-            >
-              <svg viewBox="0 0 512 512" aria-hidden="true"><path d={SHEET_ICONS[key]} /></svg>{label}
-            </button>
-          {/each}
-          <button
-            type="button"
-            class={['boxed', { lit: moreOpen || MORE_TABS.includes(shownTab) }]}
-            aria-haspopup="dialog"
-            aria-current={MORE_TABS.includes(shownTab) ? 'page' : undefined}
-            bind:this={moreButton}
-            onclick={() => (moreOpen = true)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="4.5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19.5" cy="12" r="2" />
-            </svg>{t.more}
-          </button>
-        </nav>
-      {/if}
     {/if}
+    <!-- Also where its bar isn't: a phone turned to a laptop's width keeps an open "More". -->
+    <PhoneBar
+      bar={phone && onCharacter}
+      places={tabs}
+      shown={shownTab}
+      onpick={pickPlace}
+      {disabled}
+      onrest={noClass ? undefined : (kind) => void rest(kind)}
+      ondawn={dawnList.length ? () => (dawnOpen = true) : undefined}
+      {t}
+    />
     <!-- The roll card serves the character, a companion and a Wild Shape form alike. -->
     <p class="sr" aria-live="polite">
       {#key dice.count}{spokenOf(dice.shown, t)}{/key}
     </p>
     {#if dice.shown}
-      <DiceCard
-        shown={dice.shown}
-        onTabBar={phone && !companion && !(shownForm && formShape)}
-        bind:height={cardHeight}
-        {t}
-      />
+      <DiceCard shown={dice.shown} onTabBar={phone && onCharacter} bind:height={cardHeight} {t} />
     {/if}
-  {/if}
-
-  {#if moreOpen}
-    <Modal title={t.more} onescape={() => void closeMore()} closeLabel={t.close} aboveTabBar>
-      {#if !noClass || dawnList.length}
-        <div class="rests">
-          {#if !noClass}
-            <button
-              type="button"
-              {disabled}
-              onclick={() => {
-                moreOpen = false;
-                void rest('short');
-              }}
-            >
-              {t.shortRest}
-            </button>
-            <button
-              type="button"
-              {disabled}
-              onclick={() => {
-                moreOpen = false;
-                void rest('long');
-              }}
-            >
-              {t.longRest}
-            </button>
-          {/if}
-          {#if dawnList.length}
-            <button
-              type="button"
-              {disabled}
-              onclick={() => {
-                moreOpen = false;
-                dawnOpen = true;
-              }}
-            >
-              {t.dawn}
-            </button>
-          {/if}
-        </div>
-      {/if}
-      <div class="places">
-        {#each tabs.filter(([key]) => MORE_TABS.includes(key)) as [key, label] (key)}
-          <button
-            type="button"
-            class="boxed"
-            aria-current={shownTab === key ? 'page' : undefined}
-            onclick={() => pickTab(key)}
-          >
-            {label}<span aria-hidden="true">›</span>
-          </button>
-        {/each}
-      </div>
-    </Modal>
   {/if}
 
   {#if companions.window}
@@ -855,38 +711,9 @@
       {t}
     />
   {/if}
-
-  {#if printWindow}
-    <PrintWindow
-      available={printable}
-      parts={printParts ?? printable}
-      prepares={choosesSpells(open.fields)}
-      ready={printReady}
-      blank={printBlank}
-      onprint={print}
-      onclose={() => (printWindow = false)}
-      back={backToMenu(() => (printWindow = false))}
-      {t}
-    />
-  {/if}
 </div>
 
-{#if !printSheet.shown}
-  <!-- Printed before the sheet was there, which would give an empty page. On the page all along: Chrome draws nothing new then. -->
-  <p class="print-only">{t.printNotLoaded}</p>
-{:else if printing}
-  <printSheet.shown
-    fields={open.fields}
-    pictures={printPictures}
-    face={open.meta.homebrew?.face}
-    color={look.current.sheetColors ? sheetColor(open.fields['Color.Theme']?.value) : null}
-    parts={(printParts ?? printable).filter((part) => printable.includes(part))}
-    ready={printReady}
-    blank={printBlank}
-    {rules}
-    {t}
-  />
-{/if}
+<CharacterPrint {open} {rules} bind:asking={printWindow} back={backToMenu(() => (printWindow = false))} {t} />
 
 <style>
   .notes {
@@ -955,16 +782,12 @@
   }
 
   /*
-   * Motion: a tab's page fades up as it comes in, and on phones the bar over the lit place grows from its middle. Only
-   * while it moves does the page carry a `translate` (a fixed element inside would follow it for those 180 ms).
+   * Motion: a tab's page fades up as it comes in (on phones the bar moves along, PhoneBar.svelte). Only while it moves
+   * does the page carry a `translate` (a fixed element inside would follow it for those 180 ms).
    * Not the windows a tab holds (the Lager, a potion, a spell's text): this rule would win over their own movement, so
    * the Lager faded in on the spot instead of coming in from the right.
    */
   @media (prefers-reduced-motion: no-preference) {
-    .tab-moved .tabbar button.lit::before {
-      animation: tab-lit 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
     .tab-moved #tab-panel > :global(:not(dialog)) {
       animation: tab-in 180ms ease-out;
     }
@@ -973,12 +796,6 @@
       from {
         opacity: 0;
         translate: 0 0.375rem;
-      }
-    }
-
-    @keyframes tab-lit {
-      from {
-        scale: 0 1;
       }
     }
   }
@@ -1014,63 +831,6 @@
     display: contents;
   }
 
-  .tabbar {
-    position: fixed;
-    z-index: 6;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    border-top: 1px solid var(--line);
-    background: var(--surface);
-  }
-
-  .tabbar button {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 0.125rem;
-    /* The More sheet sits on top of the bar: Modal.svelte adds the border and the home bar to this. */
-    min-height: var(--tab-bar-height);
-    padding: 0 0.125rem;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    color: var(--ink-muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    /* German "Inventar" and English "Inventory" fit 72 px; a longer word would get cut, not wrapped. */
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .tabbar svg {
-    width: 26px;
-    height: 26px;
-    fill: currentColor;
-  }
-
-  /* Lit: the place shown, or More while its sheet is open (it sits on the bar). aria-current stays the place. */
-  .tabbar button.lit {
-    color: var(--accent);
-  }
-
-  .tabbar button.lit::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 22%;
-    left: 22%;
-    height: 3px;
-    border-radius: 0 0 3px 3px;
-    background: var(--accent);
-  }
-
   /* The companions' switcher after the name: a small pill inside a 44 px target. */
   .switcher {
     flex: none;
@@ -1098,55 +858,6 @@
     background: none;
     color: var(--on-bar, var(--ink));
     font-size: 1.375rem;
-  }
-
-  /* More: the rests side by side, then the three places as rows. */
-  /*
-   * Side by side while they fit; German "Morgengrauen" needs about 7.5 rem, so below that the third button takes a
-   * row of its own at full width. `max-content` keeps the longest word whole: with a basis alone,
-   * three buttons still shared a row at 408-420 px (Android's 412) and clipped "Morgengrauen".
-   */
-  .rests {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .rests button {
-    flex: 1 1 7.5rem;
-    min-width: max-content;
-    min-height: 3.25rem;
-  }
-
-  .places {
-    display: grid;
-  }
-
-  .places button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 3.25rem;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    background: none;
-    font-weight: 700;
-    text-align: left;
-  }
-
-  .places button:first-child {
-    border-top: 0;
-  }
-
-  .places button[aria-current='page'] {
-    color: var(--accent);
-  }
-
-  .places span {
-    color: var(--ink-muted);
-    font-size: 1.25rem;
   }
 
   /* Room under the page while the roll card is up, so the last rows can scroll out from behind it: the card's
