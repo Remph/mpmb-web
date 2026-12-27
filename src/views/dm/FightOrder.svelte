@@ -223,14 +223,4 @@
     font-size: 0.8125rem;
     font-weight: 400;
   }
-
-  /* Read aloud, not shown. */
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 </style>

@@ -108,6 +108,8 @@ and fix it on its own branch and PR. Settings (repeats, delays) and how to rerun
   ones and stay zoomed (`e2e/phone.spec.ts` checks the windows it opens).
 - Colours come only from the theme tokens in `src/app.css` (every theme, light and dark); components never
   ask for `prefers-color-scheme`. `test/theme-guard.test.ts` fails otherwise.
+- Shared looks come from `src/app.css`, never copied into a component: a card (`.panel`, a Build step's `.panel.step-card`),
+  a text box (`.text-box`), text that is only read aloud (`.sr`).
 - Controls use the shared parts of `src/app.css`: words, filled (`.primary`, `.hurt`, `.heal`, `.temp-hp`) or `.boxed`
   buttons, `.line-tabs`, `.option-row`, and the one look for a chosen button (`aria-pressed`, `aria-checked`). A
   button that is pressed but means something else ("used") sets its own look. A new kind of button, tab or chosen

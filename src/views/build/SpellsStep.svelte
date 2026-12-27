@@ -1041,15 +1041,6 @@
     background: none;
   }
 
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   .panes {
     display: grid;
     gap: 1.25rem;

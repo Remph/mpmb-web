@@ -577,6 +577,39 @@ body {
   background: var(--surface);
 }
 
+/* The same with more room inside: a Build step's. */
+.step-card {
+  min-width: 0;
+  padding: 1rem 1.25rem;
+}
+
+/*
+ * A text box, select or text area as wide as its place, on a card or in a window. What one of them has otherwise (its
+ * width, large letters for a name) its component sets.
+ */
+.text-box {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+/* Only read aloud, never seen: what the screen says by its place, a sign or a colour, in words for a screen reader. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /*
  * Buttons, all with a touch target of 44 px, come in three kinds:
  * - Bold words, which is every button unless a class says otherwise. On the page they have the accent. A top bar and

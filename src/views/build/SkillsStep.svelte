@@ -112,7 +112,7 @@
   }
 </script>
 
-<section class="card" aria-labelledby="saves-title">
+<section class="panel step-card" aria-labelledby="saves-title">
   <header class="head">
     <div>
       <h2 id="saves-title">{t.savesTitle}</h2>
@@ -138,7 +138,7 @@
   </div>
 </section>
 
-<section class="card" aria-labelledby="skills-title">
+<section class="panel step-card" aria-labelledby="skills-title">
   <header class="head">
     <div>
       <h2 id="skills-title">{t.buildSkillsTitle}</h2>
@@ -194,7 +194,7 @@
 
 <div class="pair">
   {#each [['Language', languages, t.languages, t.skillsAddLanguage], ['Tool', tools, t.tools, t.skillsAddTool]] as const as [kind, rows, title, add] (kind)}
-    <section class="card" aria-label={title}>
+    <section class="panel step-card" aria-label={title}>
       <h3>{title}</h3>
       <ul class="pills">
         {#each rows as row (row.field)}
@@ -253,7 +253,7 @@
   {/each}
 </div>
 
-<section class="card" aria-labelledby="training-title">
+<section class="panel step-card" aria-labelledby="training-title">
   <h3 id="training-title">{t.skillsTraining}</h3>
   <p class="line">{t.skillsTrainingLine}</p>
   {#each [['armour', TRAINING.armour, t.profArmour, OTHER_ARMOUR, t.skillsOtherArmour], ['weapons', TRAINING.weapons, t.profWeapons, OTHER_WEAPONS, t.skillsOtherWeapons]] as const as [group, boxes, label, other, hint] (group)}
@@ -306,14 +306,6 @@
 {/if}
 
 <style>
-  .card {
-    min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-  }
-
   .head {
     display: flex;
     flex-wrap: wrap;
@@ -481,14 +473,6 @@
 
   .skill.can small {
     font-weight: 700;
-  }
-
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .pair {

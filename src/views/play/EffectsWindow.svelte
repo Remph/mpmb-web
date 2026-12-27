@@ -323,15 +323,6 @@
     border-top: 1px solid var(--line);
   }
 
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   .name {
     display: grid;
     gap: 0.25rem;

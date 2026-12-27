@@ -167,14 +167,14 @@
   }
 </script>
 
-<section class="card">
+<section class="panel step-card">
   <label class="name">
     <span class="lbl">{t.buildName}</span>
     <input type="text" {disabled} {@attach savesTyped(() => name, rename)} />
   </label>
 </section>
 
-<section class="card classes">
+<section class="panel step-card classes">
   <header class="head">
     <div>
       {#if !guided}<h2>{t.buildClassTitle}</h2>{/if}
@@ -276,7 +276,7 @@
 
 {#if !guided}
   <div class="pair">
-    <section class="card">
+    <section class="panel step-card">
       <h3>{t.buildHitPoints}</h3>
       <div class="line">
         <p>
@@ -285,7 +285,7 @@
         <button type="button" {disabled} onclick={() => change([{ click: 'Buttons.HP Max' }])}>{t.buildChange}</button>
       </div>
     </section>
-    <section class="card">
+    <section class="panel step-card">
       <h3>{t.buildExperience}</h3>
       <div class="line">
         <p>
@@ -333,14 +333,6 @@
 {/if}
 
 <style>
-  .card {
-    min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-  }
-
   h2 {
     margin: 0;
     font-size: 1.5rem;

@@ -21,7 +21,7 @@ async function openFeats(page: Page) {
   await rail.getByRole('button', { name: 'Feats', exact: false }).click();
   const picker = page.getByRole('dialog', { name: 'Add a feat' });
   return {
-    card: page.locator('section.card').filter({ has: page.getByRole('heading', { name: 'Feats', exact: true }) }),
+    card: page.locator('section.step-card').filter({ has: page.getByRole('heading', { name: 'Feats', exact: true }) }),
     picker,
     /** A feat's row in the list (its name, type line and source make the button's name). */
     row: (feat: string) => picker.locator('li button', { hasText: feat }),

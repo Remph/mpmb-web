@@ -169,14 +169,4 @@
       gap: 0.5rem;
     }
   }
-
-  /* Read aloud, not shown: the numbers say "of" in words for a screen reader. */
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 </style>

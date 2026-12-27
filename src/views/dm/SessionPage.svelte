@@ -278,7 +278,12 @@
         <label for="dm-campaign">{d.campaign}</label>
         <button type="button" class="plus" onclick={createCampaign}>{d.addCampaign}</button>
       </div>
-      <select id="dm-campaign" value={campaign.id} onchange={(event) => show(event.currentTarget.value)}>
+      <select
+        class="text-box"
+        id="dm-campaign"
+        value={campaign.id}
+        onchange={(event) => show(event.currentTarget.value)}
+      >
         {#each encounters.campaigns as one (one.id)}
           <option value={one.id}>{campaignName(one, d)}</option>
         {/each}
@@ -319,7 +324,7 @@
             <label>
               <span>{d.name}</span>
               <input
-                class="big"
+                class="text-box big"
                 bind:this={nameBox}
                 autocomplete="off"
                 spellcheck="false"
@@ -336,7 +341,7 @@
               <label class="grow">
                 <span>{d.sessionTitle}</span>
                 <input
-                  class="big"
+                  class="text-box big"
                   bind:this={titleBox}
                   autocomplete="off"
                   {@attach savesTyped(
@@ -349,6 +354,7 @@
               <label>
                 <span>{d.sessionDate}</span>
                 <input
+                  class="text-box"
                   type="date"
                   value={page.date}
                   onchange={(event) => {
@@ -543,20 +549,6 @@
 
   .grow {
     flex: 1 1 16rem;
-  }
-
-  select,
-  input {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   input.big {

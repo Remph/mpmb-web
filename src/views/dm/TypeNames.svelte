@@ -67,7 +67,14 @@
   >
     <label>
       <span>{d.namesField}</span>
-      <input bind:this={box} bind:value={text} autocomplete="off" spellcheck="false" enterkeyhint="done" />
+      <input
+        class="text-box"
+        bind:this={box}
+        bind:value={text}
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="done"
+      />
     </label>
     <button type="submit">{d.addNames}</button>
     <button type="button" onclick={finish}>{d.done}</button>
@@ -114,18 +121,5 @@
     color: var(--ink-muted);
     font-size: 0.875rem;
     font-weight: 600;
-  }
-
-  input {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 </style>

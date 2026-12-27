@@ -36,18 +36,6 @@
     font-size: 0.8125rem;
   }
 
-  label > :global(:is(input, select, textarea)) {
-    width: 100%;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-  }
-
   label > :global(textarea) {
     padding: 0.5rem 0.625rem;
     resize: vertical;

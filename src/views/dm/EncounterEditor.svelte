@@ -256,6 +256,7 @@
     <label class="title">
       <span>{d.name}</span>
       <input
+        class="text-box"
         autocomplete="off"
         spellcheck="false"
         {@attach savesTyped(
@@ -376,6 +377,7 @@
               />
               <div class="who">
                 <input
+                  class="text-box"
                   aria-label={d.npcName}
                   autocomplete="off"
                   spellcheck="false"
@@ -441,6 +443,7 @@
                   <span>{d.amount}</span>
                   <span class="gold">
                     <input
+                      class="text-box"
                       inputmode="numeric"
                       autocomplete="off"
                       {@attach appliesOnLeaving(
@@ -455,6 +458,7 @@
                 <label class="grow">
                   <span>{d.treasureName}</span>
                   <input
+                    class="text-box"
                     maxlength={LAGER_LIMITS.itemName}
                     autocomplete="off"
                     {@attach savesTyped(
@@ -478,6 +482,7 @@
                 <label class="count">
                   <span>{d.treasureCount}</span>
                   <input
+                    class="text-box"
                     inputmode="numeric"
                     {@attach appliesOnLeaving(
                       () => String(row.count),
@@ -527,6 +532,7 @@
       <label class="notes">
         <span>{d.notes}</span>
         <textarea
+          class="text-box"
           rows="4"
           maxlength={MAX_NOTES}
           {@attach savesTyped(
@@ -724,20 +730,6 @@
   .warn {
     color: var(--danger);
     font-size: 0.875rem;
-  }
-
-  input,
-  textarea {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--tap);
-    padding: 0 0.625rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
   }
 
   textarea {

@@ -147,7 +147,7 @@
             <span class="ability">{t[`short${s.ability}`]}</span>
             {#if e}<span class="edge {e}">
                 <span aria-hidden="true">{arrowOf(e, doubled(s.key, e))}<span class="word">{short(e)}</span></span><span
-                  class="sr-only"
+                  class="sr"
                 >
                   , {edgeWord(t, e, doubled(s.key, e))}
                 </span>
@@ -270,16 +270,6 @@
 
   .edge.dis {
     color: var(--hp);
-  }
-
-  /* The mark's full word for screen readers; the short word on screen is hidden from them. */
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* The word beside the arrow, a little larger than the arrow so it stays readable at the table. */

@@ -50,7 +50,7 @@
   }
 </script>
 
-<section class="card">
+<section class="panel step-card">
   {#if !guided}<h2>{title}</h2>{/if}
   <p class="line">{line}</p>
   <div class="catalog">
@@ -88,14 +88,6 @@
 </section>
 
 <style>
-  .card {
-    min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: var(--surface);
-  }
-
   h2 {
     margin: 0;
     font-size: 1.5rem;

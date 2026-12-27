@@ -932,14 +932,6 @@
     color: var(--danger);
   }
 
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
   /* The screen's way out, in words and not filled: each step has its own main button ("Choose a class"). */
   .done {
     display: flex;
