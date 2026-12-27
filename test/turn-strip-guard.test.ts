@@ -8,13 +8,13 @@ import { expect, test } from 'vitest';
 /** Rules that stick without the strip's room, and why that is right. A new one needs a reason. */
 const NEEDS_NO_ROOM: Record<string, string> = {
   'src/views/EdgeStrip.svelte .edge-strip': 'the strip itself',
-  'src/views/CharacterView.svelte .tabbar': 'phones only, below the strip: the strip sits on it',
   'src/views/dm/AddToFight.svelte .coming': 'inside a window, beside the list that scrolls',
   'src/views/dm/AddToFight.svelte .search': 'inside a window, where the list scrolls',
   'src/views/dm/MonsterPicker.svelte .search': 'inside a window, where the list scrolls',
   'src/views/play/HitPoints.svelte .strip': 'phones only, at the top: the strip is at the bottom there',
   'src/views/build/BuildView.svelte .picker': 'phones only, at the top: the strip is at the bottom there',
   'src/views/build/FeatPicker.svelte .detail': 'inside a window, over the strip',
+  'src/views/play/PhoneBar.svelte .tabbar': 'phones only, below the strip: the strip sits on it',
 };
 
 function sources(dir = 'src'): string[] {

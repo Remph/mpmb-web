@@ -101,20 +101,20 @@ Rules are plain functions with their tests beside them. The `.svelte` files only
 
 **The app**
 
-| Folder                       | What is in it                                                                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/views/`                 | The pages. `print/` is the app's own print layout                                                                                     |
-| `src/session/`               | Everything the pages do with characters, behind one object (`src/session.svelte.ts`)                                                  |
-| `src/store/`                 | Characters in the browser (IndexedDB), restore points and backup files                                                                |
-| `src/build/`                 | What the Build screen reads and writes                                                                                                |
-| `src/play/`                  | The same for the play view and for printing                                                                                           |
-| `src/dice/`                  | The dice: fair random numbers, advantage                                                                                              |
-| `src/guide/`                 | The guide for new players: its steps, and when one counts as done                                                                     |
-| `src/start/`                 | The start page's line-up of characters                                                                                                |
-| `src/homebrew/`              | House rules, one folder each, behind a switch ([how to add one](house-rules.md))                                                      |
-| `src/offline/`               | The service worker: the app without network, and word of a new version                                                                |
-| `src/app.css`, `src/look.ts` | The themes, whose colour tokens components use instead of colours of their own, and the looks they share (cards, buttons, text boxes) |
-| `src/texts/`                 | Every visible text, in English and German (a house rule's own are in its folder)                                                      |
+| Folder                       | What is in it                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `src/views/`                 | The pages. `print/` is the app's own print layout                                     |
+| `src/session/`               | Everything the pages do with characters, behind one object (`src/session.svelte.ts`)  |
+| `src/store/`                 | Characters in the browser (IndexedDB), restore points and backup files                |
+| `src/build/`                 | What the Build screen reads and writes                                                |
+| `src/play/`                  | The same for the play view and for printing                                           |
+| `src/dice/`                  | The dice: fair random numbers, advantage                                              |
+| `src/guide/`                 | The guide for new players: its steps, and when one counts as done                     |
+| `src/start/`                 | The start page's line-up of characters                                                |
+| `src/homebrew/`              | House rules, one folder each, behind a switch ([how to add one](house-rules.md))      |
+| `src/offline/`               | The service worker: the app without network, and word of a new version                |
+| `src/app.css`, `src/look.ts` | The themes: components use their colour tokens only. Shared looks (card, text box, …) |
+| `src/texts/`                 | Every visible text, in English and German (a house rule's own are in its folder)      |
 
 **The game master's area** (the DM view, at `#/dm`)
 

@@ -895,7 +895,7 @@ input {
  * Motion: short movements that show what a tap just did. Every one sits
  * inside prefers-reduced-motion: no-preference, so a device set to reduce motion gets the app without them; the
  * scripted ones ask src/motion.ts. The rest live with their components (Vitals, DiceCard, Dots, Modal, tab-ink.ts,
- * tab-page.ts, CharacterView, CombatTab).
+ * tab-page.ts, CharacterView, PhoneBar, CombatTab).
  *
  * Press: a button sinks a little under the finger or the click, which a touch screen otherwise never shows. Buttons
  * that move on their own (the dots) switch it off.

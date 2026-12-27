@@ -1,5 +1,5 @@
 <!--
-  The app's own print layout: the character on A4 paper, in the app's look, not the PDF's. CharacterView mounts it only
+  The app's own print layout: the character on A4 paper, in the app's look, not the PDF's. CharacterPrint mounts it only
   while the browser prints (`beforeprint` to `afterprint`), and `@media print` in app.css hides everything else, so the
   browser's own print dialog does the paging, the paper size and "Save as PDF".
   White paper is the ground and the colour sits in letters, numbers and thin lines: the sheet comes out of a printer at

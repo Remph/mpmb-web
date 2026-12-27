@@ -597,7 +597,7 @@
 
     /*
      * The More sheet sits on the tab bar, so the bar and its lit More stay in view under the
-     * dimmed backdrop. The bar's height: CharacterView's .tabbar (its places plus the border and the home bar).
+     * dimmed backdrop. The bar's height: PhoneBar's .tabbar (its places plus the border and the home bar).
      */
     dialog.above-bar {
       --bar: calc(var(--tab-bar-height) + 1px + env(safe-area-inset-bottom));
