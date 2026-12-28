@@ -5,9 +5,9 @@
 // starts (nothing comes from the players' sheets), and runs it: rounds, turns, hit points and
 // conditions with timers. Monsters of one kind share one initiative roll unless the game master asks for one each,
 // and they take their turns one after another (DM view plan, "Claude's calls").
+import { applyDamage, applyHealing, boxChange, endRaise, type HpChange } from '../play/rules.ts';
 import { partyOf, type DmCampaign, type EncounterParty } from './campaign.ts';
 import { averageOf, initiativeOf, rolledHp, type Monster } from './monster.ts';
-import { applyDamage, applyHealing, endRaise, type HpChange, type HpNow } from '../play/rules.ts';
 import type { Picture } from './pictures.ts';
 import { comesUp, startsWith, type Terrain } from './terrain.ts';
 import { LEGENDARY } from './uses.ts';
@@ -97,10 +97,10 @@ export interface Combatant {
   monsterId: string | null;
   /** Null while a player's number isn't typed in yet. */
   initiative: number | null;
-  /** A monster's hit points now and at full; null for players (their sheets stay theirs). */
+  /** A monster's hit points now and at most right now; null for players (their sheets stay theirs). */
   hp: number | null;
   maxHp: number | null;
-  /** The maximum without what lowered or raised it in this fight (`maxHp` is the one that counts now); missing: unchanged. */
+  /** The maximum it normally has, while something raises or lowers `maxHp`; missing otherwise. */
   normalMax?: number;
   /** Temporary hit points; missing: none. */
   temp?: number;
@@ -119,9 +119,10 @@ export interface StartedPhase {
   /** The round it started in. */
   round: number;
   /** The creature's name and hit points before. */
-  before: Pick<Combatant, 'name' | 'hp' | 'maxHp'>;
-  /** The hit points it started with. */
+  before: Pick<Combatant, 'name' | 'hp' | 'maxHp' | 'normalMax'>;
+  /** The hit points and the maximum it started with. */
   hp: number | null;
+  max: number | null;
 }
 
 /**
@@ -241,7 +242,17 @@ export const encounterOf = (stored: Encounter): Encounter => ({
   left: stored.left ?? [],
 });
 
-const filledIn = (c: Combatant): Combatant => ({ ...c, used: c.used ?? {}, phases: c.phases ?? [] });
+/**
+ * A phase kept before a maximum could be raised or lowered doesn't say which one it started with: only phases changed it
+ * then, so it is the one before the next phase, or the creature's own.
+ */
+const phasesFilledIn = ({ phases, maxHp }: Combatant): StartedPhase[] =>
+  (phases ?? []).map((started, i) => {
+    const next = phases[i + 1];
+    return { ...started, max: started.max === undefined ? (next ? next.before.maxHp : maxHp) : started.max };
+  });
+
+const filledIn = (c: Combatant): Combatant => ({ ...c, used: c.used ?? {}, phases: phasesFilledIn(c) });
 
 /**
  * A fight as stored: one started before NPCs, loot, limited uses, terrain and phases existed gets empty lists, and one from
@@ -582,59 +593,47 @@ export const changed = (fight: Fight, key: string, change: (c: Combatant) => Com
   escorted: fight.escorted.map((c) => (c.key === key ? change(c) : c)),
 });
 
-/** A creature's hit points as the sheet's own rules read them (play/rules.ts), so both count the same way. */
-function hpNow(c: Combatant): HpNow {
-  const normal = c.normalMax ?? c.maxHp;
-  const box = c.maxHp !== null && normal !== null && c.maxHp !== normal ? c.maxHp : null;
-  return {
-    current: c.hp,
-    max: normal,
-    temp: c.temp ?? null,
-    lowered: box !== null && box < normal! ? box : null,
-    raised: box !== null && box > normal! ? box : null,
-  };
+/** A creature with these hit points, the maximum it has now and the one it normally has. */
+export function withMax(c: Combatant, hp: number | null, max: number | null, normal: number | null): Combatant {
+  const { normalMax: _before, ...rest } = c;
+  return { ...rest, hp, maxHp: max, ...(normal !== null && normal !== max ? { normalMax: normal } : {}) };
 }
 
-function withHp(c: Combatant, now: HpNow, next: HpChange): Combatant {
-  const { normalMax: _normal, temp: _temp, ...rest } = c;
+/** Temporary hit points don't add up (SRD 5.2.1): the new number replaces the old one, and 0 takes them off. */
+function tempSet(c: Combatant, temp: number): Combatant {
+  const { temp: _before, ...rest } = c;
+  return temp > 0 ? { ...rest, temp } : rest;
+}
+
+/** Changes a creature's hit points by the rules that the characters' sheets follow; one without a number stays. */
+function byRules(c: Combatant, rule: (now: Parameters<typeof applyDamage>[0]) => HpChange): Combatant {
+  if (c.hp === null || c.maxHp === null) return c;
+  const max = c.normalMax ?? c.maxHp;
+  const now = { current: c.hp, max, temp: c.temp ?? null, ...boxChange(max, c.maxHp) };
+  const next = rule(now);
+  // `raised` is left out when the raise stays as it was.
   const raised = next.raised === undefined ? now.raised : next.raised;
-  const top = raised ?? next.lowered ?? now.max;
-  return {
-    ...rest,
-    hp: next.current,
-    maxHp: top,
-    ...(top !== now.max && now.max !== null ? { normalMax: now.max } : {}),
-    ...(next.temp > 0 ? { temp: next.temp } : {}),
-  };
+  return tempSet(withMax(c, next.current, raised ?? next.lowered ?? max, max), next.temp);
 }
 
 /**
- * Damage (a positive amount) or healing (negative), kept between 0 and full; damage takes temporary hit points first.
- * With `max` the maximum goes down or up by it too. A monster that falls drops what its kind carries into the loot pile,
- * named after it ("from Goblin Warrior 1"); healing it doesn't take that back.
+ * Damage (a positive amount) or healing (negative), kept between 0 and the maximum; damage takes temporary hit points
+ * first. With `max` the maximum goes down or up by the amount too. A monster that falls drops what its kind carries into
+ * the loot pile, named after it ("from Goblin Warrior 1"); healing it doesn't take that back.
  */
 export function withHarm(fight: Fight, key: string, amount: number, max = false): Fight {
-  const after = changed(fight, key, (c) => {
-    if (c.hp === null || c.maxHp === null) return c;
-    const now = hpNow(c);
-    return withHp(c, now, amount < 0 ? applyHealing(now, -amount, max) : applyDamage(now, amount, max));
-  });
+  const after = changed(fight, key, (c) =>
+    byRules(c, (now) => (amount < 0 ? applyHealing(now, -amount, max) : applyDamage(now, amount, max))),
+  );
   return withDrops(after, key);
 }
 
-/** Temporary hit points don't add up: the new number replaces the old one, and 0 takes them off. */
+/** Temporary hit points for a creature that has hit points to count; 0 takes them off. */
 export const withTemp = (fight: Fight, key: string, temp: number): Fight =>
-  changed(fight, key, (c) => {
-    const { temp: _old, ...rest } = c;
-    return temp > 0 ? { ...rest, temp } : rest;
-  });
+  changed(fight, key, (c) => (c.maxHp === null ? c : tempSet(c, temp)));
 
-/** The maximum is the normal one again; hit points above it go with a raise. */
-export const withNormalMax = (fight: Fight, key: string): Fight =>
-  changed(fight, key, (c) => {
-    const now = hpNow(c);
-    return withHp(c, now, endRaise(now));
-  });
+/** The maximum is the normal one again. Hit points above it go with a raise; a lowered one gives none back. */
+export const withNormalMax = (fight: Fight, key: string): Fight => changed(fight, key, (c) => byRules(c, endRaise));
 
 /**
  * A monster or NPC without a hit point number (one of the game master's own can have none): damage never brings it to

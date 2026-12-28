@@ -27,6 +27,8 @@ import {
   withCount,
   withFallen,
   withHarm,
+  withNormalMax,
+  withTemp,
   withInitiative,
   withoutCondition,
   withoutOffers,
@@ -272,6 +274,67 @@ describe('the fight', () => {
     // Never a player, nor a monster that has hit points to count.
     expect(withFallen(start, 'p:Ana', true)).toEqual(start);
     expect(withFallen(fight(), 'm:own:sprite:1', true)).toEqual(fight());
+  });
+
+  describe('temporary hit points and another maximum', () => {
+    const SPRITE = 'm:own:sprite:1'; // 22 hit points
+    const points = (f: Fight) => {
+      const { hp, maxHp, normalMax, temp } = combatantIn(f, SPRITE)!;
+      return { hp, maxHp, normalMax, temp };
+    };
+    const start = fight();
+
+    it('takes damage off the temporary ones first, and healing leaves them alone', () => {
+      const shielded = withTemp(start, SPRITE, 8);
+      expect(points(shielded)).toEqual({ hp: 22, maxHp: 22, temp: 8 });
+      expect(points(withHarm(shielded, SPRITE, 5))).toEqual({ hp: 22, maxHp: 22, temp: 3 });
+      const through = withHarm(shielded, SPRITE, 10);
+      expect(points(through)).toEqual({ hp: 20, maxHp: 22 });
+      expect(combatantIn(through, SPRITE)).not.toHaveProperty('temp');
+      expect(points(withHarm(withHarm(shielded, SPRITE, 10), SPRITE, -99))).toEqual({ hp: 22, maxHp: 22 });
+      expect(points(withHarm(shielded, SPRITE, -5))).toEqual({ hp: 22, maxHp: 22, temp: 8 });
+    });
+
+    it('replaces temporary ones by the new number, also a smaller one, and 0 takes them off', () => {
+      const shielded = withTemp(withTemp(start, SPRITE, 8), SPRITE, 5);
+      expect(points(shielded)).toEqual({ hp: 22, maxHp: 22, temp: 5 });
+      expect(withTemp(shielded, SPRITE, 0)).toEqual(start);
+    });
+
+    it('raises the maximum with the hit points, until that ends', () => {
+      const hurt = withHarm(start, SPRITE, 10);
+      const raised = withHarm(hurt, SPRITE, -5, true);
+      expect(points(raised)).toEqual({ hp: 17, maxHp: 27, normalMax: 22 });
+      const twice = withHarm(raised, SPRITE, -5, true);
+      expect(points(twice)).toEqual({ hp: 22, maxHp: 32, normalMax: 22 });
+      const full = withHarm(raised, SPRITE, -99);
+      expect(points(full)).toEqual({ hp: 27, maxHp: 27, normalMax: 22 });
+      expect(withNormalMax(full, SPRITE)).toEqual(start);
+      expect(points(withNormalMax(raised, SPRITE))).toEqual({ hp: 17, maxHp: 22 });
+    });
+
+    it('lowers the maximum with the damage, and healing stops there until it is restored', () => {
+      const lowered = withHarm(start, SPRITE, 6, true);
+      expect(points(lowered)).toEqual({ hp: 16, maxHp: 16, normalMax: 22 });
+      expect(points(withHarm(lowered, SPRITE, -99))).toEqual({ hp: 16, maxHp: 16, normalMax: 22 });
+      const normal = withNormalMax(lowered, SPRITE);
+      expect(points(normal)).toEqual({ hp: 16, maxHp: 22 });
+      expect(withHarm(normal, SPRITE, -99)).toEqual(start);
+      // As much raised as lowered is the normal maximum again.
+      expect(withHarm(lowered, SPRITE, -6, true)).toEqual(start);
+    });
+
+    it('slays one whose maximum goes to 0, and keeps the turn off it', () => {
+      const slain = withHarm(start, SPRITE, 99, true);
+      expect(points(slain)).toEqual({ hp: 0, maxHp: 0, normalMax: 22 });
+      expect(isDown(combatantIn(slain, SPRITE)!)).toBe(true);
+      expect(nextTurn(nextTurn(slain))).toMatchObject({ turn: 3 });
+    });
+
+    it('is nothing for a player or a monster without hit points', () => {
+      expect(withTemp(start, 'p:Ana', 5)).toEqual(start);
+      expect(withNormalMax(start, 'p:Ana')).toEqual(start);
+    });
   });
 
   it('never changes a player', () => {

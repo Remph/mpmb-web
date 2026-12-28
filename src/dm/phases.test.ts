@@ -12,6 +12,8 @@ import {
   withCount,
   withFallen,
   withHarm,
+  withNormalMax,
+  withTemp,
   withOffer,
   withSent,
   withUsed,
@@ -128,7 +130,7 @@ describe('starting a phase', () => {
     const c = boss(start(used));
     expect(c.used).toEqual({ 'actions:undertow': 1 });
     const before = { name: 'Bellkeeper', hp: 61, maxHp: 136 };
-    expect(c.phases).toEqual([{ id: 'cracks', round: 3, before, hp: 61 }]);
+    expect(c.phases).toEqual([{ id: 'cracks', round: 3, before, hp: 61, max: 136 }]);
   });
 
   it('takes the name of the phase’s block, with the creature’s number', () => {
@@ -219,6 +221,30 @@ describe('back to the phase before', () => {
     expect(hp(back(f))).toEqual([41, 136]);
     expect(hp(back(withHarm(start(hurt), KEEPER, 20)))).toEqual([41, 136]);
     expect(hp(back(withHarm(start(hurt), KEEPER, -200)))).toEqual([136, 136]);
+  });
+
+  it('gives back the maximum of before, with what changed it since', () => {
+    const points = (f: Fight) => [...hp(f), boss(f).normalMax, boss(f).temp];
+    const raised = withTemp(withHarm(hurt, KEEPER, -10, true), KEEPER, 7);
+    expect(points(raised)).toEqual([71, 146, 136, 7]);
+    // A phase that keeps the hit points keeps the raise; one with its own has none, but the temporary ones stay.
+    const same = start(raised, drowns);
+    expect(points(same)).toEqual([71, 146, 136, 7]);
+    const own = start(raised, phase('cracks', { hp: 80 }));
+    expect(points(own)).toEqual([80, 136, undefined, 7]);
+    expect(back(same)).toEqual(raised);
+    expect(back(own)).toEqual(raised);
+
+    expect(points(back(withNormalMax(same, KEEPER)))).toEqual([71, 136, undefined, 7]);
+    expect(points(back(withHarm(own, KEEPER, 20, true)))).toEqual([58, 126, 136, undefined]);
+  });
+
+  it('knows the maximum of a phase kept before one could be changed', () => {
+    const f = start(start(hurt), phase('third', { hp: 'full' }));
+    const c = boss(f);
+    const older = c.phases.map(({ max: _max, ...rest }) => rest) as Combatant['phases'];
+    const stored = { ...f, order: f.order.map((one) => (one.key === KEEPER ? { ...c, phases: older } : one)) };
+    expect(boss(fightOf(stored, 'camp:1')).phases).toEqual(c.phases);
   });
 
   it('lets one that rose too early lie again, with what it dropped', () => {

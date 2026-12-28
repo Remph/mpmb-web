@@ -11,6 +11,10 @@ interface StoredEncounter {
   left?: { name: string }[];
 }
 
+interface StoredFight {
+  order: { hp: number | null; maxHp: number | null; temp?: number }[];
+}
+
 const go = (page: Page, place: string) => page.locator('.top').getByRole('link', { name: place, exact: true }).click();
 const openName = (page: Page) => page.getByLabel('Campaign', { exact: true }).locator('option:checked');
 
@@ -128,6 +132,11 @@ samples('browser').forEach(({ file, text }) => {
     await expect(order.nth(1)).toContainText('Concentrating');
     await expect(order.nth(2)).toContainText('Slain');
     await expect(order.locator('.hp b')).toHaveText(['80', '0', '6', '11']);
+    // Temporary ones and another maximum: only the newer fights have some.
+    const [stored] = recordsIn(JSON.parse(text) as StoredBrowser, 'mpmb-web-dm', 'fights') as unknown as StoredFight[];
+    await expect(order.locator('.numbers')).toHaveText(
+      stored!.order.flatMap(({ hp, maxHp, temp }) => (hp === null ? [] : [`${temp ? `+${temp} ` : ''}${hp}/${maxHp}`])),
+    );
     await expect(page.locator('.reminders').getByRole('heading')).toHaveText(['Rising water', 'The bell tolls']);
     // "All" and the damage dice were on.
     await expect(page.locator('.blocks h2')).toContainText(['Goblin Warrior 2', 'The Bell Wraith']);
