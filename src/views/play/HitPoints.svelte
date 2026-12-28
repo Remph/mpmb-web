@@ -25,6 +25,7 @@
   import HpFlash from './HpFlash.svelte';
   import { HpMotion } from './hp-motion.svelte.ts';
   import NumberPad from './NumberPad.svelte';
+  import { lessDamage, mock, reducingFeat, word } from '../../play/mock/extras.svelte.ts';
 
   interface Props {
     fields: FieldViews;
@@ -44,6 +45,8 @@
 
   let { fields, disabled, change, form, phone, ac, acButton = $bindable(), onac, active, t }: Props = $props();
 
+  const less = $derived(lessDamage(fields));
+  let lessTicked = $state(false);
   const hp = $derived(readHitPoints(fields));
   /**
    * Whether the sheet is filled in: right after opening there are no fields for a moment. Read as numbers that was a
@@ -240,10 +243,24 @@
     title={t.damageTitle}
     applyLabel={t.damageTitle}
     danger
+    less={lessTicked ? less : 0}
     onapply={applyPad}
     onclose={() => (pad = null)}
     {t}
   >
+    {#if less && mock('hamB')}
+      <label class="lowers">
+        <input type="checkbox" bind:checked={lessTicked} />
+        <span>
+          {word(`−${less} from an attack`, `−${less} bei einem Angriff`)}<small>
+            {word(
+              `Bludgeoning, piercing, slashing · ${reducingFeat(fields)}`,
+              `Wucht, Stich, Hieb · ${reducingFeat(fields)}`,
+            )}
+          </small>
+        </span>
+      </label>
+    {/if}
     <label class="lowers">
       <input type="checkbox" bind:checked={lowersMax} />
       <span>{t.lowersMax}<small>{t.lowersMaxHint}</small></span>

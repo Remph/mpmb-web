@@ -45,6 +45,8 @@
   import ActionsEditor from './ActionsEditor.svelte';
   import AttacksEditor from './AttacksEditor.svelte';
   import NumberPad from './NumberPad.svelte';
+  import MockExtras from './MockExtras.svelte';
+  import { combinedText, extrasOf, mock, mockOn } from '../../play/mock/extras.svelte.ts';
   import Stepper from './Stepper.svelte';
 
   interface Props {
@@ -140,7 +142,9 @@
   /** An attack's damage as the dice card rolls it, or undefined when the field holds no formula ("Special"). */
   function damageOf(attack: Attack): DamageAsk | undefined {
     const formula = parseFormula(attack.damage);
-    return formula ? { name: attack.name, formula, type: attack.damageType } : undefined;
+    if (!formula) return undefined;
+    const extras = mockOn() ? extrasOf(attack, fields) : undefined;
+    return { name: attack.name, formula, type: attack.damageType, extras };
   }
 
   /** A tap on the to-hit rolls it with the attack mark; damage comes next from the card. */
@@ -304,7 +308,8 @@
                 aria-label={`${fill(t.diceDamageTitle, { name: attack.name })} ${attack.damage} ${attack.damageType}`}
                 onclick={(ev) => dice.damage(damage, { from: ev.currentTarget })}
               >
-                {attack.damage} <small>{attack.damageType}</small>
+                {damage.extras ? combinedText(damage.formula, damage.extras) : attack.damage}
+                <small>{attack.damageType}</small>
               </button>
             {:else}
               <span class="badge damage">{attack.damage} <small>{attack.damageType}</small></span>
@@ -314,6 +319,10 @@
         <span class="muted">
           {[localMeasures(attack.range, t.locale), attack.description].filter(Boolean).join(', ')}
         </span>
+        {#if mock('row')}
+          {const own = $derived(damageOf(attack))}
+          {#if own?.extras}<MockExtras extras={own.extras} small />{/if}
+        {/if}
       </div>
     {:else}
       <p class="muted">{t.noAttacks}</p>

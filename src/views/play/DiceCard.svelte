@@ -6,12 +6,16 @@
   roll out (its live region stays while the card comes and goes).
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { fill } from '../../i18n.ts';
   import { signed } from '../../signed.ts';
   import type { Texts } from '../../i18n.ts';
   import { formulaText, natural } from '../../dice/dice.ts';
   import type { RollMode } from '../../dice/dice.ts';
   import { TOP_SLOT, damageText, dice, isCritical, titleOf, totalOf } from '../../play/dice.svelte.ts';
+  import MockExtras from './MockExtras.svelte';
+  import { floorOf, gripOn, isOnNow, mock, word } from '../../play/mock/extras.svelte.ts';
+  import { byType } from '../../play/dice.svelte.ts';
   import Stepper from './Stepper.svelte';
   import Tumble from './Tumble.svelte';
   import type { HealShown, Shown } from '../../play/dice.svelte.ts';
@@ -35,6 +39,18 @@
     doubleDisadvantage: 'doubleDisadvantage',
   };
 
+  const extras = $derived.by(() => {
+    if (shown.kind === 'damage') return shown.ask.extras;
+    return shown.kind === 'd20' ? shown.ask.damage?.extras : undefined;
+  });
+  const floor = $derived(shown.kind === 'damage' ? (shown.floor ?? 0) : 0);
+  const types = $derived(shown.kind === 'damage' && shown.more ? byType(shown) : []);
+  /** The grip a damage roll was thrown with; another one needs a new roll. */
+  let rolledGrip = $state(false);
+  $effect(() => {
+    void dice.count;
+    rolledGrip = untrack(() => (extras ? gripOn(extras) : false));
+  });
   const title = $derived(titleOf(shown, t));
   const total = $derived(totalOf(shown));
   /** "+ 8", "− 1": the sign of src/signed.ts, spaced like the formula's other parts ("d20 + 8"). */
@@ -43,6 +59,11 @@
     if (shown.kind === 'd20') return shown.ask.bonus;
     return shown.roll ? shown.roll.formula.bonus : 0;
   });
+  const flat = $derived(
+    shown.kind === 'damage' && extras
+      ? bonus + extras.list.filter(isOnNow).reduce((a, e) => a + e.formula.bonus, 0)
+      : bonus,
+  );
   /** "d20 + 8 · with advantage" under the dice. */
   const line = $derived.by(() => {
     if (shown.kind === 'damage') {
@@ -76,7 +97,10 @@
   });
   const slot = $derived(dice.slot ?? upcast?.level ?? 0);
   /** A damage card whose slot was stepped: its main button rolls the new damage, not the old one again. */
-  const restepped = $derived(shown.kind === 'damage' && shown.slot !== null && shown.slot !== dice.slot);
+  const restepped = $derived(
+    (shown.kind === 'damage' && !!extras && gripOn(extras) !== rolledGrip) ||
+      (shown.kind === 'damage' && shown.slot !== null && shown.slot !== dice.slot),
+  );
 
   function again(mode?: RollMode) {
     if (shown.kind === 'd20') dice.d20(shown.ask, { mode });
@@ -159,19 +183,31 @@
               {#if group.group.sign < 0}<span aria-hidden="true">−</span>{:else if g > 0}<span aria-hidden="true">
                   +
                 </span>{/if}
-              {#each group.dice as die, i (i)}<span class="die">{die}</span>{/each}
+              {#each group.dice as die, i (i)}{@render shownDie(die)}{/each}
             {/each}
+            {#if shown.kind === 'damage' && shown.more && extras}
+              {#each extras.list.filter(isOnNow) as e (e.key)}
+                {#each shown.more[e.key]?.rolls ?? [] as group, g (g)}
+                  <span aria-hidden="true">+</span>
+                  {#each group.dice as die, i (i)}{@render shownDie(die)}{/each}
+                {/each}
+              {/each}
+            {/if}
           {/if}
-          {#if bonus && (shown.kind !== 'heal' || shown.roll)}<span>{spaced(bonus)}</span>{/if}
+          {#if flat && (shown.kind !== 'heal' || shown.roll)}<span>{spaced(flat)}</span>{/if}
         </span>
         <span class="line">
-          {line}{#if nat}
+          {line}{#if floor}{' · '}{word('1 and 2 count as 3', '1 und 2 zählen als 3')}{/if}{#if types.length > 1}<br
+            /><b class="types">
+              {types.map((p) => `${p.sum} ${p.type}`).join(' + ')}
+            </b>{/if}{#if nat}
             · <b class={nat}>{nat === 'nat20' ? t.diceNat20 : t.diceNat1}</b>{/if}
         </span>
       </span>
     </div>
   {/key}
 
+  {#if extras && mock('card')}<MockExtras {extras} />{/if}
   <div class="acts">
     {#if damage}
       <button type="button" class="primary" onclick={() => dice.damage(damage, { crit })}>
@@ -227,7 +263,30 @@
   {/if}
 </section>
 
+{#snippet shownDie(die: number)}
+  {#if die < floor}<span class="die raised"><s>{die}</s>{floor}</span>{:else}<span class="die">{die}</span>{/if}
+{/snippet}
+
 <style>
+  .die.raised {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+
+  .die.raised s {
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .types {
+    color: var(--ink);
+  }
+
   /* Floats at the bottom middle on a laptop or iPad; on a phone it sits on top of the tab bar. */
   .card {
     position: fixed;

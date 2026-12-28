@@ -1,6 +1,8 @@
 // The roll the card shows: a tap on a to-hit, a save, a skill or
 // initiative rolls at once with the mark on the sheet, and the card at the bottom of the play view shows it.
 // One roll at a time: the next tap replaces it. The rolls never leave this browser (sharing waits for sync).
+import { combinedText, isOnNow, mockOn, floorOf, baseOf } from './mock/extras.svelte.ts';
+import type { Extras } from './mock/extras.svelte.ts';
 import { critical, formulaText, natural, plus, rollD20, rollFormula } from '../dice/dice.ts';
 import type { D20Roll, Formula, FormulaRoll, RollMode } from '../dice/dice.ts';
 import { fill } from '../i18n.ts';
@@ -18,6 +20,7 @@ export interface DamageAsk {
    * adds. The card then has a slot level to step up.
    */
   upcast?: { level: number; per: Formula };
+  extras?: Extras;
 }
 
 /** The highest spell slot level. */
@@ -60,7 +63,15 @@ export interface HealShown {
 export type Shown =
   | HealShown
   | { kind: 'd20'; ask: D20Ask; roll: D20Roll; total: number }
-  | { kind: 'damage'; ask: DamageAsk; crit: boolean; slot: number | null; roll: FormulaRoll };
+  | {
+      kind: 'damage';
+      ask: DamageAsk;
+      crit: boolean;
+      slot: number | null;
+      roll: FormulaRoll;
+      more?: Record<string, FormulaRoll>;
+      floor?: number;
+    };
 
 class Dice {
   /** What the card shows, or null when it is closed. */
@@ -88,8 +99,15 @@ class Dice {
   /** Rolls an attack's damage; a critical hit throws every die twice. */
   damage(ask: DamageAsk, { crit = false, from }: { crit?: boolean; from?: HTMLElement } = {}) {
     if (from) this.slot = ask.upcast?.level ?? null;
-    const formula = formulaAt(ask, this.slot);
+    const formula = ask.extras ? baseOf(ask.formula, ask.extras) : formulaAt(ask, this.slot);
     const roll = rollFormula(crit ? critical(formula) : formula);
+    if (ask.extras) {
+      const more = Object.fromEntries(
+        ask.extras.list.map((e) => [e.key, rollFormula(crit ? critical(e.formula) : e.formula)]),
+      );
+      this.show({ kind: 'damage', ask, crit, slot: null, roll, more, floor: floorOf(ask.extras) }, from);
+      return;
+    }
     this.show({ kind: 'damage', ask, crit, slot: ask.upcast ? this.slot : null, roll }, from);
   }
 
@@ -128,7 +146,9 @@ export const formulaAt = (ask: DamageAsk, slot: number | null): Formula =>
 
 /** "2d10+4" for the card's damage button: doubled after a natural 20, grown with a higher slot. */
 export const damageText = (ask: DamageAsk, crit: boolean, slot: number | null = null): string =>
-  formulaText(crit ? critical(formulaAt(ask, slot)) : formulaAt(ask, slot));
+  mockOn() && ask.extras
+    ? combinedText(ask.formula, ask.extras, crit)
+    : formulaText(crit ? critical(formulaAt(ask, slot)) : formulaAt(ask, slot));
 
 /** The card's head: "+2 Halberd attack roll", "+2 Halberd damage", "+2 Halberd critical damage". */
 export function titleOf(shown: Shown, t: Texts): string {
@@ -139,6 +159,7 @@ export function titleOf(shown: Shown, t: Texts): string {
 }
 
 export function totalOf(shown: Shown): number {
+  if (shown.kind === 'damage' && shown.more) return byType(shown).reduce((a, b) => a + b.sum, 0);
   if (shown.kind === 'damage') return shown.roll.total;
   return shown.total;
 }
@@ -146,3 +167,20 @@ export function totalOf(shown: Shown): number {
 /** What a screen reader hears after a roll: "Stealth: 7". */
 export const spokenOf = (shown: Shown | null, t: Texts): string =>
   shown ? fill(t.diceSpoken, { title: titleOf(shown, t), total: totalOf(shown) }) : '';
+
+const summed = (roll: FormulaRoll, floor: number): number =>
+  roll.rolls.reduce((a, r) => a + r.group.sign * r.dice.reduce((x, d) => x + Math.max(d, floor), 0), 0) +
+  roll.formula.bonus;
+
+/** MOCK: the damage per type, the weapon's own first. */
+export function byType(shown: Extract<Shown, { kind: 'damage' }>): { type: string; sum: number }[] {
+  const floor = shown.floor ?? 0;
+  const sums = new Map([[shown.ask.type, summed(shown.roll, floor)]]);
+  for (const e of shown.ask.extras?.list ?? []) {
+    const roll = shown.more?.[e.key];
+    if (!roll || !isOnNow(e)) continue;
+    const type = e.type || shown.ask.type;
+    sums.set(type, (sums.get(type) ?? 0) + summed(roll, floor));
+  }
+  return [...sums].map(([type, sum]) => ({ type, sum }));
+}

@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import type { Texts } from '../../i18n.ts';
+  import { lessDamage, word } from '../../play/mock/extras.svelte.ts';
   import { readDefenses } from '../../play/read.ts';
   import type { FieldViews } from '../../worker/views.ts';
 
@@ -13,8 +14,17 @@
   const defenses = $derived(readDefenses(fields));
   const listed = (title: 'Immunities' | 'Adv vs'): string[] =>
     defenses.labelled.filter((card) => card.title === title).flatMap((card) => card.items);
+  const less = $derived(lessDamage(fields));
   const rows = $derived(
     [
+      {
+        kind: 'less',
+        label: word('Reduced', 'Abzug'),
+        long: word('Damage reduction', 'Schadensreduktion'),
+        items: less
+          ? [word(`−${less} bludgeoning, piercing, slashing from attacks`, `−${less} Wucht, Stich, Hieb aus Angriffen`)]
+          : [],
+      },
       { kind: 'res', label: t.defResistant, long: t.resistances, items: defenses.resistances },
       { kind: 'imm', label: t.defImmune, long: t.immunities, items: listed('Immunities') },
       { kind: 'adv', label: t.defAdvVs, long: t.advantageAgainst, items: listed('Adv vs') },
@@ -96,6 +106,10 @@
     background: var(--accent-soft);
     font-weight: 700;
     overflow-wrap: anywhere;
+  }
+
+  li.less {
+    background: var(--accent-soft);
   }
 
   li.res {
