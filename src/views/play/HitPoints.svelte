@@ -6,6 +6,7 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { AcShown } from '../../play/ac.ts';
+  import { readDamageReduction } from '../../play/attack-damage.ts';
   import { readHitPoints } from '../../play/read.ts';
   import { maxNow } from '../../play/rules.ts';
   import {
@@ -25,7 +26,6 @@
   import HpFlash from './HpFlash.svelte';
   import { HpMotion } from './hp-motion.svelte.ts';
   import NumberPad from './NumberPad.svelte';
-  import { lessDamage, mock, reducingFeat, word } from '../../play/mock/extras.svelte.ts';
 
   interface Props {
     fields: FieldViews;
@@ -45,8 +45,6 @@
 
   let { fields, disabled, change, form, phone, ac, acButton = $bindable(), onac, active, t }: Props = $props();
 
-  const less = $derived(lessDamage(fields));
-  let lessTicked = $state(false);
   const hp = $derived(readHitPoints(fields));
   /**
    * Whether the sheet is filled in: right after opening there are no fields for a moment. Read as numbers that was a
@@ -70,6 +68,15 @@
   let pad: 'damage' | 'heal' | 'temp' | null = $state(null);
   /** The damage window's switch: this hit lowers the maximum too (Life Drain). Off each time it opens. */
   let lowersMax = $state(false);
+  /** What heavy armour takes off an attack's damage, with the feat for it. A form wears no armour. */
+  const reduction = $derived(form ? null : readDamageReduction(fields));
+  /** The damage window's switch: take it off this hit. Off each time it opens, as not every damage is an attack's. */
+  let reduced = $state(false);
+  function openDamage() {
+    lowersMax = false;
+    reduced = false;
+    pad = 'damage';
+  }
   /** The Heal window's switch: this raises the maximum too (Aid). Off each time it opens. */
   let raisesMax = $state(false);
   function openHeal() {
@@ -168,15 +175,7 @@
           </b>
         </button>
       {/if}
-      <button
-        type="button"
-        class="hurt"
-        {disabled}
-        onclick={() => {
-          lowersMax = false;
-          pad = 'damage';
-        }}
-      >
+      <button type="button" class="hurt" {disabled} onclick={openDamage}>
         <b aria-hidden="true">−</b><small>{t.damage}</small>
       </button>
       <button type="button" class="heal" {disabled} onclick={() => openHeal()}>
@@ -214,15 +213,7 @@
     {#if lost > 0}{@render lowered()}{/if}
     {#if raisedBy > 0}{@render raised()}{/if}
     <div class="buttons">
-      <button
-        type="button"
-        class="hurt"
-        {disabled}
-        onclick={() => {
-          lowersMax = false;
-          pad = 'damage';
-        }}
-      >
+      <button type="button" class="hurt" {disabled} onclick={openDamage}>
         {t.damage}
       </button>
       <button type="button" class="heal" {disabled} onclick={() => openHeal()}>{t.heal}</button>
@@ -243,21 +234,17 @@
     title={t.damageTitle}
     applyLabel={t.damageTitle}
     danger
-    less={lessTicked ? less : 0}
+    less={reduced && reduction ? reduction.amount : 0}
     onapply={applyPad}
     onclose={() => (pad = null)}
     {t}
   >
-    {#if less && mock('hamB')}
+    {#if reduction}
       <label class="lowers">
-        <input type="checkbox" bind:checked={lessTicked} />
+        <input type="checkbox" bind:checked={reduced} />
         <span>
-          {word(`−${less} from an attack`, `−${less} bei einem Angriff`)}<small>
-            {word(
-              `Bludgeoning, piercing, slashing · ${reducingFeat(fields)}`,
-              `Wucht, Stich, Hieb · ${reducingFeat(fields)}`,
-            )}
-          </small>
+          {fill(t.lessDamage, { count: reduction.amount })}
+          <small>{fill(t.lessDamageHint, { feat: reduction.feat })}</small>
         </span>
       </label>
     {/if}

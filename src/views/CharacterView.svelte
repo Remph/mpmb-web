@@ -176,6 +176,12 @@
     dice.close();
   });
   onDestroy(() => dice.close());
+  // The extra damage switched on the card is this character's.
+  const openId = $derived(open.meta.id);
+  $effect(() => {
+    void openId;
+    return () => dice.forgetSwitches();
+  });
   /** The roll card's height: the page gets that much room at the bottom, so its last rows scroll out from behind. */
   let cardHeight = $state(0);
   const cardRoom = $derived(cardHeight ? `${cardHeight}px` : undefined);

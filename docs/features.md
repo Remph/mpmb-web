@@ -51,6 +51,8 @@ Laptops and the iPad come first. Phones have a layout of their own, with the tab
 
 - **Tap a number to roll it:** checks, saves, attacks, damage and spells.
 - **Advantage and disadvantage** are one tap more.
+- **Extra damage** has switches on the roll card: a magic weapon's dice, a versatile weapon in two hands, Sneak Attack.
+  With Great Weapon Fighting, a 1 or a 2 counts as 3.
 - **Healing potions** heal you when you drink them from the inventory.
 
 ## Print it, or go back to the PDF

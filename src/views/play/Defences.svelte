@@ -1,11 +1,13 @@
 <!--
   What the character resists, is immune to and has advantage against, right under AC, initiative and speed,
   where a player looks when a hit or a spell comes in. MPMB's own lists (the resistance fields and the
-  "Immunities" and "Adv vs" lines of the saving throw notes); no card while all three are empty.
+  "Immunities" and "Adv vs" lines of the saving throw notes), and what a feat takes off the damage while heavy armour is
+  worn; no card while all of them are empty.
 -->
 <script lang="ts">
+  import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
-  import { lessDamage, word } from '../../play/mock/extras.svelte.ts';
+  import { readDamageReduction } from '../../play/attack-damage.ts';
   import { readDefenses } from '../../play/read.ts';
   import type { FieldViews } from '../../worker/views.ts';
 
@@ -14,16 +16,14 @@
   const defenses = $derived(readDefenses(fields));
   const listed = (title: 'Immunities' | 'Adv vs'): string[] =>
     defenses.labelled.filter((card) => card.title === title).flatMap((card) => card.items);
-  const less = $derived(lessDamage(fields));
+  const reduction = $derived(readDamageReduction(fields));
   const rows = $derived(
     [
       {
         kind: 'less',
-        label: word('Reduced', 'Abzug'),
-        long: word('Damage reduction', 'Schadensreduktion'),
-        items: less
-          ? [word(`−${less} bludgeoning, piercing, slashing from attacks`, `−${less} Wucht, Stich, Hieb aus Angriffen`)]
-          : [],
+        label: t.defReduced,
+        long: t.damageReduction,
+        items: reduction ? [fill(t.defReducedBy, { count: reduction.amount })] : [],
       },
       { kind: 'res', label: t.defResistant, long: t.resistances, items: defenses.resistances },
       { kind: 'imm', label: t.defImmune, long: t.immunities, items: listed('Immunities') },
@@ -106,10 +106,6 @@
     background: var(--accent-soft);
     font-weight: 700;
     overflow-wrap: anywhere;
-  }
-
-  li.less {
-    background: var(--accent-soft);
   }
 
   li.res {

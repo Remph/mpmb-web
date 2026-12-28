@@ -14,7 +14,7 @@
     applyLabel: string;
     /** Red for damage, accent otherwise. */
     danger?: boolean;
-    /** MOCK: taken off the typed number. */
+    /** Taken off the typed number: the window shows "15 − 4 = 11" and hands on the 11. */
     less?: number;
     /** How long a number can get: 4 digits for hit points, more for experience points. */
     maxDigits?: number;
@@ -42,6 +42,7 @@
   }: Props = $props();
   let digits = $state('');
   const amount = $derived(digits === '' ? 0 : Number(digits));
+  const result = $derived(Math.max(0, amount - less));
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   function press(key: string) {
@@ -49,7 +50,7 @@
   }
 
   function apply() {
-    if (amount > 0 || digits === '0') onapply(Math.max(0, amount - less));
+    if (amount > 0 || digits === '0') onapply(result);
   }
 
   /**
@@ -78,7 +79,7 @@
   {@render top?.()}
   {#if hint}<p class="hint">{hint}</p>{/if}
   <output class={['display', { danger }]} aria-label={t.amount}>
-    {#if less && digits}<small>{digits} − {less} =</small> {Math.max(0, amount - less)}{:else}{digits || '0'}{/if}
+    {#if less && digits}<small>{digits} − {less} =</small> {result}{:else}{digits || '0'}{/if}
   </output>
   <div class="keys">
     {#each KEYS as key (key)}
