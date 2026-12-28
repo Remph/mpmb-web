@@ -18,7 +18,7 @@ import type { StoredBrowser } from '../test/stored-campaigns/stored.ts';
 const OUT = 'test/stored-campaigns';
 const PORT = 4186;
 /** Counts the samples of one version of the browser's database (browser-4.json, browser-4.1.json); 0 for a new one. */
-const REVISION = 6;
+const REVISION = 7;
 
 const KEEPER = [
   'The Bellkeeper',
@@ -338,11 +338,14 @@ const dot = (page: Page, name: string) =>
     .first()
     .click();
 
-async function harm(page: Page, amount: number): Promise<void> {
-  await press(page, '− Damage');
+/** Damage, healing or temporary hit points for the one whose block shows; `max`: with the switch for the maximum. */
+async function hitPoints(page: Page, opens: string, amount: number, max?: string): Promise<void> {
+  await press(page, opens);
   await page.getByLabel('How much').fill(String(amount));
+  if (max) await page.getByRole('switch', { name: max }).click();
   await press(page, 'Apply');
 }
+const harm = (page: Page, amount: number) => hitPoints(page, '− Damage', amount);
 
 /** Another initiative for someone, by a tap on the one in the order. */
 async function number(page: Page, name: string, initiative: number): Promise<void> {
@@ -387,6 +390,7 @@ async function fight(page: Page): Promise<void> {
   await dot(page, 'Black Water');
   await condition(page, 'concentrating');
   await harm(page, 100);
+  await hitPoints(page, '+ Heal', 20, 'Raises max HP too');
   await press(page, 'Start phase 2: The Bell Cracks');
   await press(page, 'Done: Rising water');
   await look(page, 'Pip');
@@ -397,6 +401,7 @@ async function fight(page: Page): Promise<void> {
   await harm(page, 99);
   await look(page, 'The Bell Wraith');
   await dot(page, 'Legendary actions');
+  await hitPoints(page, 'Temp HP', 12);
   for (const name of [
     'Goblin Warrior 2',
     'Sergeant Harrow',
@@ -406,7 +411,7 @@ async function fight(page: Page): Promise<void> {
     'Goblin Warrior 2',
   ])
     await next(page, name);
-  await harm(page, 4);
+  await hitPoints(page, '− Damage', 4, 'Lowers max HP too');
   // Both goblins now act before the bell, which tolled already: it doesn't toll again this round.
   await number(page, 'Goblin Warrior 1', 17);
   await number(page, 'Goblin Warrior 2', 16);

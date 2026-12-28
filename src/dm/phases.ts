@@ -1,7 +1,16 @@
 // Phases: a boss that changes in the middle of a fight. One of the game master's own monsters can hold further stat
 // blocks (Monster.phases); in a fight, each creature remembers which of them it went into (Combatant.phases). No screen
 // code here, so every rule has a test (phases.test.ts).
-import { changed, combatantIn, isDown, withDrops, type Combatant, type Fight, type StartedPhase } from './encounter.ts';
+import {
+  changed,
+  combatantIn,
+  isDown,
+  withDrops,
+  withMax,
+  type Combatant,
+  type Fight,
+  type StartedPhase,
+} from './encounter.ts';
 import type { Entry, Group, Monster, MonsterData, Phase } from './monster.ts';
 
 /** More phases than this say nothing (and a broken file could hold any number). */
@@ -36,11 +45,15 @@ export function blockAt(monster: Monster, index: number): Monster {
 export const blockOf = (monster: Monster, c: Pick<Combatant, 'phases'>): Monster =>
   blockAt(monster, phaseAt(monster, c));
 
-/** The hit points a phase starts with, now and at full. A number above the block's own is the new full. */
-function startHp(c: Combatant, { hp, block }: Phase): Pick<Combatant, 'hp' | 'maxHp'> {
-  if (hp === 'stay') return { hp: c.hp, maxHp: c.maxHp };
-  if (hp === 'full') return { hp: block.hp, maxHp: block.hp };
-  return { hp, maxHp: Math.max(hp, block.hp ?? 0) };
+/**
+ * A creature with the hit points a phase starts with. Ones of the phase's own come with a normal maximum: what raised or
+ * lowered the one before was about that one. Temporary hit points stay.
+ */
+function withStartHp(c: Combatant, { hp, block }: Phase): Combatant {
+  if (hp === 'stay') return c;
+  if (hp === 'full') return withMax(c, block.hp, block.hp, block.hp);
+  const max = Math.max(hp, block.hp ?? 0);
+  return withMax(c, hp, max, max);
 }
 
 /** "Bellkeeper 2" as "Bell Wraith 2", when the phase's block has a name of its own. An NPC keeps the name it was given. */
@@ -95,22 +108,29 @@ export function withPhase(
 ): Fight {
   const c = combatantIn(fight, key);
   if (!c) return fight;
-  const next = startHp(c, phase);
-  const { name, hp, maxHp } = c;
-  const started: StartedPhase = { id: phase.id, round: fight.round, before: { name, hp, maxHp }, hp: next.hp };
+  const next = withStartHp(c, phase);
+  const { name, hp, maxHp, normalMax } = c;
+  const before = { name, hp, maxHp, ...(normalMax === undefined ? {} : { normalMax }) };
+  const started: StartedPhase = { id: phase.id, round: fight.round, before, hp: next.hp, max: next.maxHp };
   const rises = next.hp !== 0;
   return changed(rises ? pickedUp(fight, c, underway) : fight, key, () => ({
-    ...c,
     ...next,
     name: renamed(c, monster, phase),
     phases: [...c.phases, started],
   }));
 }
 
-/** The hit points without what a phase added or took: damage and healing since its start stay. */
-function hpWithout(c: Combatant, { before, hp }: StartedPhase): number | null {
-  if (c.hp === null || hp === null || before.hp === null || before.maxHp === null) return before.hp;
-  return Math.min(before.maxHp, Math.max(0, c.hp - (hp - before.hp)));
+/** A number as it was before a phase, with what changed since its start: 61 before, 80 at the start, 70 now is 51. */
+const carried = (now: number | null, atStart: number | null, before: number | null): number | null =>
+  now === null || atStart === null || before === null ? before : Math.max(0, before + now - atStart);
+
+/** The creature without what a phase added or took: damage and healing since its start stay, and so does a changed maximum. */
+function withoutStart(c: Combatant, { before, hp, max }: StartedPhase): Combatant {
+  const top = carried(c.maxHp, max, before.maxHp);
+  const now = carried(c.hp, hp, before.hp);
+  // Without a maximum there was no number to count on: only fallen (0) or not.
+  const kept = now === null || top === null ? before.hp : Math.min(top, now);
+  return { ...withMax(c, kept, top, before.normalMax ?? before.maxHp), name: before.name };
 }
 
 /**
@@ -124,9 +144,7 @@ export function withoutPhase(fight: Fight, key: string, monster: Phased): Fight 
   const known = (started: StartedPhase) => (monster.phases ?? []).some((phase) => phase.id === started.id);
   const from = c.phases.findLastIndex(known);
   if (from === -1) return fight;
-  const earlier = c.phases
-    .slice(from)
-    .reduceRight<Combatant>((now, started) => ({ ...now, ...started.before, hp: hpWithout(now, started) }), c);
+  const earlier = c.phases.slice(from).reduceRight(withoutStart, c);
   const after = changed(fight, key, () => ({ ...earlier, phases: c.phases.slice(0, from) }));
   // Slain again: what it picked up when it rose drops again.
   return withDrops(after, key);

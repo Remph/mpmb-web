@@ -134,7 +134,8 @@ Preparing and running a fight work on one device, without sync.
 **Run the fight**
 
 - **Initiative, turns and rounds,** damage, healing and conditions.
-- **Hit points** as the stat block prints them, or rolled for each monster.
+- **Hit points** as the stat block prints them, or rolled for each monster. Temporary ones and a raised or lowered maximum
+  work as on a character's sheet.
 - **A spell's text** with a tap on its name in the stat block, with the monster's save DC.
 - **Changes on the way:** correct an initiative, or let players, monsters and NPCs join a running fight.
 - **Dots for limited uses:** Recharge, so many a day, legendary actions.

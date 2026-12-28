@@ -19,6 +19,8 @@
     withCondition,
     withFallen,
     withHarm,
+    withNormalMax,
+    withTemp,
     withoutCondition,
     withoutReminder,
     withUsed,
@@ -182,7 +184,9 @@
     if (before && after && !isDown(before) && isDown(after)) slain = { key, turn: turnNow };
     change(next);
   }
-  const harm = (key: string, amount: number) => fight && hit(key, withHarm(fight, key, amount));
+  const harm = (key: string, amount: number, max: boolean) => fight && hit(key, withHarm(fight, key, amount, max));
+  const temp = (key: string, amount: number) => fight && change(withTemp(fight, key, amount));
+  const normalMax = (key: string) => fight && change(withNormalMax(fight, key));
   const fallen = (key: string, down: boolean) => fight && hit(key, withFallen(fight, key, down));
   const addCondition = (key: string, condition: ConditionKey, rounds: number | null) =>
     fight && change(withCondition(fight, key, condition, rounds));
@@ -341,7 +345,10 @@
                 <HitPoints
                   combatant={shown}
                   {d}
-                  onharm={(amount) => harm(shown.key, amount)}
+                  {t}
+                  onharm={(amount, max) => harm(shown.key, amount, max)}
+                  ontemp={(amount) => temp(shown.key, amount)}
+                  onnormalmax={() => normalMax(shown.key)}
                   onfallen={(down) => fallen(shown.key, down)}
                 />
                 <div class="conds">
@@ -377,7 +384,10 @@
               <HitPoints
                 combatant={shown}
                 {d}
-                onharm={(amount) => harm(shown.key, amount)}
+                {t}
+                onharm={(amount, max) => harm(shown.key, amount, max)}
+                ontemp={(amount) => temp(shown.key, amount)}
+                onnormalmax={() => normalMax(shown.key)}
                 onfallen={(down) => fallen(shown.key, down)}
               />
             {/if}

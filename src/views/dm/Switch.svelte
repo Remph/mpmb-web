@@ -6,12 +6,20 @@
     label: string;
     on: boolean;
     onchange: (on: boolean) => void;
+    /** Enter sends the form around it, as from a check box, instead of turning it over. */
+    enterSends?: boolean;
   }
 
-  let { label, on, onchange }: Props = $props();
+  let { label, on, onchange, enterSends = false }: Props = $props();
+
+  function send(event: KeyboardEvent & { currentTarget: HTMLButtonElement }) {
+    if (!enterSends || event.key !== 'Enter') return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  }
 </script>
 
-<button type="button" class="switch" role="switch" aria-checked={on} onclick={() => onchange(!on)}>
+<button type="button" class="switch" role="switch" aria-checked={on} onclick={() => onchange(!on)} onkeydown={send}>
   <SwitchTrack {on} />{label}
 </button>
 

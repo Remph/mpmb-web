@@ -14,7 +14,7 @@ are what the tests open to prove it: `test/stored-campaigns.test.ts` (the stores
   changed during the fight behind a terrain that had come already, and in the settings that the first evening is over.
   `browser-4.4.json` too, with when a campaign was last saved as a file in the settings.
   `browser-4.5.json` too, with the switch for rolled hit points in the settings. `browser-4.6.json` too, with where the
-  fight's turns go ("Your turn").
+  fight's turns go ("Your turn"). `browser-4.7.json` too, with temporary hit points and a raised and a lowered maximum.
 
 Every field the app can store is filled in. All names and texts are made up, the monsters are from the SRD.
 

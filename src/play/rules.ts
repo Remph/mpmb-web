@@ -35,7 +35,7 @@ type HpNow = Pick<HitPoints, 'current' | 'max' | 'temp'> & { lowered?: number | 
  * A new "current maximum" (the box next to the maximum) split the way the sheet reads it: below the
  * maximum it is lowered, above it raised, equal to it neither.
  */
-function boxChange(max: number, box: number): Pick<HpChange, 'lowered' | 'raised'> {
+export function boxChange(max: number, box: number): Pick<HpChange, 'lowered' | 'raised'> {
   return { lowered: box < max ? box : null, raised: box > max ? box : null };
 }
 
