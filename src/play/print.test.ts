@@ -6,6 +6,7 @@ import { viewsOf } from '../worker/views.ts';
 import {
   PRINT_PARTS,
   choosesSpells,
+  filledNotes,
   firstPiece,
   itemPiece,
   listedNames,
@@ -25,6 +26,40 @@ describe('print parts', () => {
 
   it('leaves spells and notes out of a blank sheet', () => {
     expect(printableParts(viewsOf(openSheet().doc))).toEqual(['main', 'features', 'inventory', 'profile']);
+  });
+});
+
+describe('notes on paper', () => {
+  const MAIN = 'Extra.Notes';
+  const withMain = (sheet: ReturnType<typeof openSheet>, value: string) => {
+    sheet.edit(MAIN, value);
+    return viewsOf(sheet.doc);
+  };
+
+  it("prints the sheet's own notes, where MPMB writes metamagic and invocations, also without a notes page", () => {
+    const fields = withMain(openSheet(), '#◆ Quickened Spell# (Sorcerer 2)\rA Bonus Action instead.');
+    expect(printableParts(fields)).toContain('notes');
+    expect(filledNotes(fields)).toEqual([
+      {
+        prefix: '',
+        title: '',
+        page: null,
+        left: '#◆ Quickened Spell# (Sorcerer 2)\rA Bonus Action instead.',
+        right: '',
+      },
+    ]);
+  });
+
+  it('puts them before the notes pages, which keep the number they have in the app', () => {
+    const fields = withMain(openSheet(referenceSheet('paladin8-warlock2')), 'Ask the smith');
+    const [main, page] = filledNotes(fields);
+    expect(main?.left).toBe('Ask the smith');
+    expect(page?.page).toBe(1);
+    expect(page?.prefix).toMatch(/ASnotes/);
+  });
+
+  it('leaves out notes with nothing but empty lines', () => {
+    expect(filledNotes(withMain(openSheet(), ' \r\r'))).toEqual([]);
   });
 });
 
@@ -147,9 +182,14 @@ describe('the room a title keeps below it', () => {
     expect(firstPiece(`**Charges**\n${rows}`)).toBeGreaterThan(80);
   });
 
+  it('is nothing for a paragraph without a name, which breaks between its lines', () => {
+    expect(firstPiece(sentence.repeat(50))).toBe(0);
+    expect(firstPiece(`Session 12\n**◆ Lay on Hands** (Paladin 1)\n${sentence.repeat(20)}`)).toBe(0);
+  });
+
   it('is nothing without a text and never more than a sheet', () => {
     expect(firstPiece('')).toBe(0);
-    expect(firstPiece(sentence.repeat(500))).toBeLessThanOrEqual(200);
+    expect(firstPiece(`**◆ Lay on Hands** (Paladin 1)\n${sentence.repeat(500)}`)).toBe(200);
     expect(itemPiece(sentence.repeat(500))).toBeLessThanOrEqual(200);
     expect(itemPiece('')).toBeLessThan(itemPiece(sentence.repeat(5)));
   });

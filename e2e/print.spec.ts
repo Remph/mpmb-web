@@ -52,6 +52,20 @@ test('the print sheet has its parts in the order of play and leaves screen-only 
   await expect(sheet).toHaveCount(0);
 });
 
+test("the sheet's own notes print, with the features MPMB writes there", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  await openWizard(page, '', {
+    'Extra.Notes': '#◆ Quickened Spell# (Metamagic Option) #[2 Sorcery Points]#\rA Bonus Action instead of an action.',
+  });
+  await page.evaluate(beforePrint);
+  const notes = page.locator('.print-sheet .part.notes');
+  await expect(notes.first().locator('.part-title')).toContainText(/^\s*Notes\s/);
+  await expect(notes.first()).toContainText('Quickened Spell');
+  await expect(notes.first()).toContainText('A Bonus Action instead of an action.');
+  // Behind them the notes pages, by the names their tabs have in the app.
+  await expect(notes.nth(1).locator('.part-title')).toContainText('Notes page 1');
+});
+
 test('Ready today puts what can be cast first, and its switch gives the plain list', async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await openWizard(page);

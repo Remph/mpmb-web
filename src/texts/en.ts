@@ -1691,7 +1691,7 @@ export const en = {
   printSpellsLine: 'Every spell, with boxes to mark prepared ones',
   printInventoryLine: 'Coins, magic items, gear',
   printProfileLine: 'Portrait, appearance, personality, backstory',
-  printNotesLine: 'The notes pages',
+  printNotesLine: 'Your notes and the notes pages',
   printBlank: 'Leave blank for a pencil',
   printBlankLine: 'Current hit points, used uses and spell slots stay empty',
   printButton: 'Print …',

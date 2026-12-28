@@ -9,9 +9,9 @@
   import type { RuleInPlay } from '../../homebrew/parts.ts';
   import type { Texts } from '../../i18n.ts';
   import type { SheetColor } from '../../look.ts';
-  import { DEFAULT_NOTES_TITLE } from '../../play/notes.ts';
+  import { notesPageTitle } from '../../play/notes.ts';
   import type { Face } from '../../play/pictures.ts';
-  import { choosesSpells, filledNotesPages, firstPiece } from '../../play/print.ts';
+  import { choosesSpells, filledNotes, firstPiece } from '../../play/print.ts';
   import type { PrintPart } from '../../play/print.ts';
   import { readFeatures, readInventory, valueOf } from '../../play/read.ts';
   import { readSpells } from '../../play/spells.ts';
@@ -46,7 +46,7 @@
   const name = $derived(valueOf(fields, 'PC Name') || t.unnamed);
   const features = $derived(readFeatures(fields));
   const spells = $derived(readSpells(fields));
-  const notes = $derived(filledNotesPages(fields));
+  const notes = $derived(filledNotes(fields));
   const text = (field: string): string => valueOf(fields, field).replace(/\r/g, '\n').trim();
 </script>
 
@@ -78,14 +78,14 @@
   {/if}
 
   {#if has('notes')}
-    {#each notes as page (page.prefix)}
+    {#each notes as entry (entry.prefix)}
       <section class="part notes">
-        <h2 class="part-title" style:--room="{firstPiece(page.left || page.right)}mm">
-          {page.title && page.title !== DEFAULT_NOTES_TITLE ? page.title : t.notes} <small>{name}</small>
+        <h2 class="part-title" style:--room="{firstPiece(entry.left || entry.right)}mm">
+          {entry.page === null ? t.notes : notesPageTitle(entry.title, entry.page, t)} <small>{name}</small>
         </h2>
         <div class="flow">
-          <RichText text={page.left} gaps paper />
-          <RichText text={page.right} gaps paper />
+          <RichText text={entry.left} gaps paper />
+          <RichText text={entry.right} gaps paper />
         </div>
       </section>
     {/each}

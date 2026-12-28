@@ -6,15 +6,16 @@
   doesn't run MPMB's scripts on every key.
 -->
 <script lang="ts">
-  import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Step } from '../../session.svelte.ts';
   import {
     ADD_PAGE,
     DEFAULT_NOTES_TITLE,
+    MAIN_NOTES,
     REMOVE_PAGE,
     addPageButton,
     notesFields,
+    notesPageTitle,
     readNotesPages,
   } from '../../play/notes.ts';
   import type { NotesPage } from '../../play/notes.ts';
@@ -36,10 +37,9 @@
   }
 
   let { fields, disabled, change, pick, t }: Props = $props();
-  const FIELD = 'Extra.Notes';
   /** The main notes field's tab. */
   const MAIN = '';
-  const stored = $derived(valueOf(fields, FIELD).replace(/\r/g, '\n'));
+  const stored = $derived(valueOf(fields, MAIN_NOTES).replace(/\r/g, '\n'));
   const pages = $derived(readNotesPages(fields));
 
   /** The open tab: MAIN or a page's prefix. */
@@ -54,8 +54,7 @@
     }
   });
 
-  const titleOf = (p: NotesPage, i: number): string =>
-    p.title && p.title !== DEFAULT_NOTES_TITLE ? p.title : fill(t.notesPageDefault, { n: i + 1 });
+  const titleOf = (p: NotesPage, i: number): string => notesPageTitle(p.title, i + 1, t);
   /** MPMB's fields keep "\r" between lines; a textarea gives "\n". */
   const lines = (text: string): string => text.replace(/\r\n?/g, '\n');
 
@@ -169,7 +168,7 @@
       title={t.notes}
       hint={t.notesHint}
       {stored}
-      save={(text) => save(FIELD, stored, text)}
+      save={(text) => save(MAIN_NOTES, stored, text)}
       rows={16}
       {disabled}
       {t}
