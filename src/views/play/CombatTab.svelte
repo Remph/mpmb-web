@@ -43,6 +43,7 @@
   import type { DamageAsk } from '../../play/dice.svelte.ts';
   import { readDamage } from '../../play/attack-damage.ts';
   import type { DamagePart } from '../../play/attack-damage.ts';
+  import type { Effect } from '../../play/effects.ts';
   import AttackSetup from './AttackSetup.svelte';
   import ActionsEditor from './ActionsEditor.svelte';
   import AttacksEditor from './AttacksEditor.svelte';
@@ -57,6 +58,8 @@
     change: (steps: Step[] | StepsFrom) => Promise<void>;
     /** The house rules that are on: some have a tile among the actions. */
     rules?: readonly RuleInPlay[];
+    /** The character's effects: some add to the damage. */
+    effects?: readonly Effect[];
     /** An attack row's proficiency or ability (the chip's window); the session remembers it. */
     onsetup: (row: number, set: Partial<AttackSetupValues>) => void;
     /** Moves an attack row to another row (the Edit mode's arrows); resolves once the sheet shows it. */
@@ -81,6 +84,7 @@
     disabled,
     change,
     rules: houseRules = [],
+    effects = [],
     onsetup,
     onmove,
     doubles = {},
@@ -140,7 +144,7 @@
     marking = true;
   }
   /** An attack's damage as the dice card rolls it: one part, two for a cantrip that hurts a second creature too. */
-  const damageOf = (attack: Attack): DamagePart[] => readDamage(attack, { fields, row: attack.row });
+  const damageOf = (attack: Attack): DamagePart[] => readDamage(attack, { fields, row: attack.row, effects });
   /** "2d6+7" as MPMB wrote it, or with the extra damage that counts: "4d6+7". */
   const rolledText = (part: DamagePart, ask: DamageAsk): string => (ask.extras ? damageText(ask, false) : part.text);
 

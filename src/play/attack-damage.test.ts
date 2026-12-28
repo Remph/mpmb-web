@@ -4,8 +4,10 @@ import { withValues } from '../../test/fields.ts';
 import { formulaText } from '../dice/dice.ts';
 import { viewsOf } from '../worker/views.ts';
 import { readDamage, readDamageReduction } from './attack-damage.ts';
+import { newEffect } from './effects.ts';
 import { damageByType, damageText, dice, totalOf } from './dice.svelte.ts';
 import type { DamageAsk, DamageShown } from './dice.svelte.ts';
+import type { Effect } from './effects.ts';
 import { readAttacks } from './read.ts';
 
 const attack = (description: string, more: Partial<{ name: string; damage: string; damageType: string }> = {}) => ({
@@ -201,10 +203,10 @@ const THICK_PLATES = {
 
 describe('feats on the reference paladin (+2 Halberd 1d10+4, plate, Proficiency Bonus 4)', () => {
   const paladin = viewsOf(openSheet(referenceSheet('paladin8-warlock2')).doc);
-  const halberd = (values: Record<string, string>) => {
+  const halberd = (values: Record<string, string>, effects: Effect[] = []) => {
     const fields = withValues(paladin, values);
     const [first] = readAttacks(fields);
-    const ask = first && readDamage(first, { fields, row: first.row })[0]?.ask;
+    const ask = first && readDamage(first, { fields, row: first.row, effects })[0]?.ask;
     if (!ask) throw new Error('nothing to roll');
     return ask;
   };
@@ -225,9 +227,23 @@ describe('feats on the reference paladin (+2 Halberd 1d10+4, plate, Proficiency 
     ).toBeUndefined();
   });
 
-  it.each(['4', 'Prof', 'Str+Prof'])('starts off when the player typed %s into the damage bonus', (typed) => {
+  it.each(['4', '4+1', 'Prof', 'Str+Prof'])('starts off when the player typed %s into the damage bonus', (typed) => {
     const ask = halberd({ ...HEAVY_HITTER, 'BlueText.Attack.1.Damage Bonus': typed });
     expect(ask.extras?.list.map((e) => e.on)).toEqual([false]);
+  });
+
+  // An effect adds to the box the player types in, joined by a plus.
+  it.each([
+    ['4', true],
+    ['4+4', false],
+    ['Prof+4', false],
+    ['1+4', true],
+  ])('tells an effect of +4 from what the player typed: %s', (box, on) => {
+    // Recorded for the row the weapon was in when the effect went on.
+    const bonuses = [{ row: 3, weapon: '+2 Halberd', kind: 'damage' as const, before: '', value: box }];
+    const rage: Effect = { ...newEffect('rage', 'Rage'), damage: 4, applied: { attacks: [], bonuses } };
+    const ask = halberd({ ...HEAVY_HITTER, 'BlueText.Attack.1.Damage Bonus': box }, [rage]);
+    expect(ask.extras?.list.map((e) => e.on)).toEqual([on]);
   });
 
   it('reads what heavy armour takes off, only while it is worn', () => {

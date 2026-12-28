@@ -5,8 +5,9 @@
 import { averageOf, parseFormula } from '../dice/dice.ts';
 import type { Formula } from '../dice/dice.ts';
 import type { FieldViews } from '../worker/views.ts';
-import { readBonuses } from './attack-setup.ts';
 import type { DamageAsk } from './dice.svelte.ts';
+import { damageWithoutEffects } from './effects.ts';
+import type { Effect } from './effects.ts';
 import { isOn, rows, valueOf } from './read.ts';
 
 /** One thing that adds to an attack's damage. */
@@ -120,7 +121,7 @@ const SHORTEST_INITIALS = 3;
  * A feat that adds the Proficiency Bonus to the damage of Heavy weapons. MPMB counts it only for a weapon whose name
  * says so (the feat's name, its initials or "Power Attack"), and then it is in the damage already.
  */
-function heavyWeaponFeat(attack: AttackText, fields: FieldViews, row: number): ExtraDamage | null {
+function heavyWeaponFeat(attack: AttackText, { fields, row, effects = [] }: OnSheet): ExtraDamage | null {
   if (!/\bheavy\b/i.test(attack.description)) return null;
   const feat = featThatSays(fields, /Proficiency Bonus to the damage [^.]*\bHeavy\b/);
   const bonus = proficiencyBonus(fields);
@@ -128,9 +129,10 @@ function heavyWeaponFeat(attack: AttackText, fields: FieldViews, row: number): E
   const short = initials(feat);
   const names = [feat, 'power attack', ...(short.length >= SHORTEST_INITIALS ? [short] : [])];
   if (names.some((name) => attack.name.toLowerCase().includes(name.toLowerCase()))) return null;
-  // Players typed it into the row's damage bonus while the app didn't add it: off then, or it would count twice.
-  const typed = readBonuses(fields, row).damage.trim();
-  const counted = /prof/i.test(typed) || Number(typed) === bonus;
+  // Players typed it into the row's damage bonus while the app didn't add it: off then, or it would count twice. The
+  // app's effects add to the same box ("4+2"): one that happens to be as big (a rage) is not the feat's.
+  const typed = damageWithoutEffects(fields, row, effects);
+  const counted = /prof/i.test(typed) || typed.split('+').some((part) => Number(part) === bonus);
   return { key: 'feat', formula: { groups: [], bonus }, type: '', label: feat, on: !counted };
 }
 
@@ -157,11 +159,13 @@ export function readDamageReduction(fields: FieldViews): DamageReduction | null 
 interface OnSheet {
   fields: FieldViews;
   row: number;
+  /** The character's effects: those that are on may add to the row's damage bonus. */
+  effects?: readonly Effect[];
 }
 
 function readExtras(attack: AttackText, formula: Formula, sheet?: OnSheet): AttackExtras | undefined {
   const parts = attack.description.split(';').map((part) => part.trim());
-  const feat = sheet ? heavyWeaponFeat(attack, sheet.fields, sheet.row) : null;
+  const feat = sheet ? heavyWeaponFeat(attack, sheet) : null;
   const list = [...parts.map((part, i) => readExtra(part, `${i} ${part}`)), feat].filter((extra) => extra !== null);
   // "Versatile (1d10)", from add-ons also "Versatile (d10)".
   const versatile = parseFormula(/\bversatile \((\d*d\d+)\)/i.exec(attack.description)?.[1] ?? '');

@@ -488,6 +488,18 @@ function rowNow(fields: FieldViews, row: number, weapon: string, kind: BonusKind
   return rows.find((r) => valueOf(fields, bonusField(kind, r)) === value) ?? rows[0] ?? null;
 }
 
+/** What stands in a row's damage bonus box without the effects that are on: what the player or MPMB put there. */
+export const damageWithoutEffects = (fields: FieldViews, row: number, effects: readonly Effect[]): string =>
+  effects.reduce(
+    (text, { damage, applied }) => {
+      const adds = applied?.bonuses?.some(
+        (b) => b.kind === 'damage' && rowNow(fields, b.row, b.weapon, b.kind, b.value) === row,
+      );
+      return (adds ? withoutTerm(text, term(damage)) : null) ?? text;
+    },
+    valueOf(fields, damageBonusField(row)),
+  );
+
 /**
  * The "More changes" part of switching off: each change goes back as long as the sheet still shows it. A bonus
  * box the player typed more into since loses only this effect's number. The speeds: see speedsOff.
