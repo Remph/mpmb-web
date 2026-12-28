@@ -182,9 +182,14 @@ describe('the room a title keeps below it', () => {
     expect(firstPiece(`**Charges**\n${rows}`)).toBeGreaterThan(80);
   });
 
+  it('is nothing for a paragraph without a name, which breaks between its lines', () => {
+    expect(firstPiece(sentence.repeat(50))).toBe(0);
+    expect(firstPiece(`Session 12\n**◆ Lay on Hands** (Paladin 1)\n${sentence.repeat(20)}`)).toBe(0);
+  });
+
   it('is nothing without a text and never more than a sheet', () => {
     expect(firstPiece('')).toBe(0);
-    expect(firstPiece(sentence.repeat(500))).toBeLessThanOrEqual(200);
+    expect(firstPiece(`**◆ Lay on Hands** (Paladin 1)\n${sentence.repeat(500)}`)).toBe(200);
     expect(itemPiece(sentence.repeat(500))).toBeLessThanOrEqual(200);
     expect(itemPiece('')).toBeLessThan(itemPiece(sentence.repeat(5)));
   });

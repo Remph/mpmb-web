@@ -148,10 +148,14 @@ const lineHeight = ({ line, gap }: TextLine): number =>
 /**
  * About how high (mm) the first piece of a text is that stays in one piece on paper: a name with its first lines, or
  * with its table. A title has to keep that much room below it (print.css, --room): Firefox moves the piece to the next
- * sheet when it doesn't fit, and left the title behind.
+ * sheet when it doesn't fit, and left the title behind. A paragraph without a name above it (a player's own note) breaks
+ * between its lines, so it needs none: counted whole, a long one left half a sheet empty above its title.
  */
 export function firstPiece(text: string): number {
-  const height = (withTables(textBlocks(namedLines(text), true))[0] ?? []).reduce(
+  const piece = withTables(textBlocks(namedLines(text), true))[0] ?? [];
+  const [first] = piece;
+  if (piece.length === 1 && first?.kind === 'lines' && first.lines.length === 1) return 0;
+  const height = piece.reduce(
     (sum, block) =>
       sum +
       (block.kind === 'table'
