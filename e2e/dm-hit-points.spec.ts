@@ -89,6 +89,22 @@ test('healing raises the maximum and damage lowers it, each until it is taken ba
   await expect(card(page)).toContainText('Slain');
 });
 
+test('Enter applies the number after a tap on the switch too, and the focus stays in the card', async ({ page }) => {
+  await fight(page);
+  await press(card(page), '− Damage');
+  await page.getByLabel('How much').fill('8');
+  const lowers = card(page).getByRole('switch', { name: LOWERS });
+  await lowers.press('Space');
+  await expect(lowers).toBeChecked();
+  await lowers.press('Enter');
+  await expect(inOrder(page, 'Ogre')).toHaveText('60/60');
+  await expect(card(page)).toBeFocused();
+
+  await press(card(page), 'Temp HP');
+  await press(card(page), 'Cancel');
+  await expect(card(page)).toBeFocused();
+});
+
 test('the card fits a phone in German, with every button a target for a finger', async ({ page }) => {
   await fight(page);
   await type(page, 'Temp HP', 120);

@@ -128,7 +128,8 @@ const carried = (now: number | null, atStart: number | null, before: number | nu
 function withoutStart(c: Combatant, { before, hp, max }: StartedPhase): Combatant {
   const top = carried(c.maxHp, max, before.maxHp);
   const now = carried(c.hp, hp, before.hp);
-  const kept = now === null || top === null ? now : Math.min(top, now);
+  // Without a maximum there was no number to count on: only fallen (0) or not.
+  const kept = now === null || top === null ? before.hp : Math.min(top, now);
   return { ...withMax(c, kept, top, before.normalMax ?? before.maxHp), name: before.name };
 }
 

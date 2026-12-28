@@ -64,14 +64,18 @@
   function close() {
     mode = null;
     amount = '';
+    void focusCard();
   }
 
   let group: HTMLElement | undefined = $state();
-  async function backToNormal() {
-    onnormalmax();
-    // The button goes with its line: the focus stays in the card.
+  /** What was pressed goes with its form or its line: the focus stays in the card. */
+  async function focusCard() {
     await tick();
     group?.focus({ preventScroll: true });
+  }
+  function backToNormal() {
+    onnormalmax();
+    void focusCard();
   }
 </script>
 
@@ -136,7 +140,9 @@
         <button type="button" onclick={close}>{d.cancel}</button>
         {#if mode !== 'temp'}
           <div class="more">
+            <!-- After the number and a tap here, Enter still applies it. -->
             <Switch
+              enterSends
               label={mode === 'heal' ? t.raisesMax : t.lowersMax}
               on={changesMax}
               onchange={(on) => (changesMax = on)}

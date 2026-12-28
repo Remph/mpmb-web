@@ -247,6 +247,15 @@ describe('back to the phase before', () => {
     expect(boss(fightOf(stored, 'camp:1')).phases).toEqual(c.phases);
   });
 
+  it('lets one without a hit point number lie again too, whatever it was healed in the phase', () => {
+    const f = fight();
+    const order = f.order.map((c) => (c.key === KEEPER ? { ...c, hp: null, maxHp: null } : c));
+    const fallen = withFallen({ ...f, order }, KEEPER, true);
+    const risen = start(fallen, phase('cracks', { hp: 40, block: block('Bellkeeper', 90) }));
+    expect(hp(back(withHarm(risen, KEEPER, -30)))).toEqual([0, null]);
+    expect(hp(back(withHarm(risen, KEEPER, -30, true)))).toEqual([0, null]);
+  });
+
   it('lets one that rose too early lie again, with what it dropped', () => {
     const slain = withHarm(fight(), KEEPER, 200);
     expect(back(start(slain, phase('cracks', { hp: 'full' })))).toEqual(slain);
