@@ -38,9 +38,12 @@
   import AmmoPanel from './AmmoPanel.svelte';
   import Dots from './Dots.svelte';
   import EdgePopUp from './EdgePopUp.svelte';
-  import { bonusOf, modeOf, parseFormula } from '../../dice/dice.ts';
-  import { dice } from '../../play/dice.svelte.ts';
+  import { bonusOf, modeOf } from '../../dice/dice.ts';
+  import { damageText, dice } from '../../play/dice.svelte.ts';
   import type { DamageAsk } from '../../play/dice.svelte.ts';
+  import { readDamage } from '../../play/attack-damage.ts';
+  import type { DamagePart } from '../../play/attack-damage.ts';
+  import type { Effect } from '../../play/effects.ts';
   import AttackSetup from './AttackSetup.svelte';
   import ActionsEditor from './ActionsEditor.svelte';
   import AttacksEditor from './AttacksEditor.svelte';
@@ -55,6 +58,8 @@
     change: (steps: Step[] | StepsFrom) => Promise<void>;
     /** The house rules that are on: some have a tile among the actions. */
     rules?: readonly RuleInPlay[];
+    /** The character's effects: some add to the damage. */
+    effects?: readonly Effect[];
     /** An attack row's proficiency or ability (the chip's window); the session remembers it. */
     onsetup: (row: number, set: Partial<AttackSetupValues>) => void;
     /** Moves an attack row to another row (the Edit mode's arrows); resolves once the sheet shows it. */
@@ -79,6 +84,7 @@
     disabled,
     change,
     rules: houseRules = [],
+    effects = [],
     onsetup,
     onmove,
     doubles = {},
@@ -137,24 +143,25 @@
     markWeapon = weapon;
     marking = true;
   }
-  /** An attack's damage as the dice card rolls it, or undefined when the field holds no formula ("Special"). */
-  function damageOf(attack: Attack): DamageAsk | undefined {
-    const formula = parseFormula(attack.damage);
-    return formula ? { name: attack.name, formula, type: attack.damageType } : undefined;
-  }
+  /** An attack's damage as the dice card rolls it: one part, two for a cantrip that hurts a second creature too. */
+  const damageOf = (attack: Attack): DamagePart[] => readDamage(attack, { fields, row: attack.row, effects });
+  /** "2d6+7" as MPMB wrote it, or with the extra damage that counts: "4d6+7". */
+  const rolledText = (part: DamagePart, ask: DamageAsk): string => (ask.extras ? damageText(ask, false) : part.text);
 
   /** A tap on the to-hit rolls it with the attack mark; damage comes next from the card. */
   function rollAttack(attack: Attack, button: HTMLButtonElement) {
     const bonus = bonusOf(attack.toHit);
     if (bonus === null) return openMark(button, attack.name);
     const { edge, double } = markOf(attack);
+    const [damage, second] = damageOf(attack).map(({ ask }) => ask ?? undefined);
     dice.d20(
       {
         title: fill(t.attackRollsOf, { name: attack.name }),
         bonus,
         mode: modeOf(edge, double),
         mark: () => openMark(button, attack.name),
-        damage: damageOf(attack),
+        damage,
+        second,
       },
       { from: button },
     );
@@ -295,21 +302,25 @@
             <!-- A saving throw DC ("DC 14"): no attack roll, so no advantage mark and no pop-up. -->
             <span class="badge">{attack.toHit}</span>
           {/if}
-          {#if attack.damage}
-            {const damage = $derived(damageOf(attack))}
-            {#if damage}
+          {const parts = $derived(damageOf(attack))}
+          {#each parts as part, i (i)}
+            {const ask = $derived(part.ask)}
+            {#if ask}
+              {const text = $derived(rolledText(part, ask))}
               <button
                 type="button"
-                class="boxed badge damage"
-                aria-label={`${fill(t.diceDamageTitle, { name: attack.name })} ${attack.damage} ${attack.damageType}`}
-                onclick={(ev) => dice.damage(damage, { from: ev.currentTarget })}
+                class={['boxed badge damage', { half: parts.length > 1 }]}
+                aria-label={`${fill(t.diceDamageTitle, { name: attack.name })} ${text} ${attack.damageType}`}
+                onclick={(ev) => dice.damage(ask, { from: ev.currentTarget })}
               >
-                {attack.damage} <small>{attack.damageType}</small>
+                {text} <small>{attack.damageType}</small>
               </button>
             {:else}
-              <span class="badge damage">{attack.damage} <small>{attack.damageType}</small></span>
+              <span class={['badge damage', { half: parts.length > 1 }]}>
+                {part.text} <small>{attack.damageType}</small>
+              </span>
             {/if}
-          {/if}
+          {/each}
         </span>
         <span class="muted">
           {[localMeasures(attack.range, t.locale), attack.description].filter(Boolean).join(', ')}
@@ -681,6 +692,11 @@
     min-width: 6rem;
     background: var(--paper);
     color: var(--ink);
+  }
+
+  /* Two damage rolls beside each other leave a phone's name column its room. */
+  .badge.half {
+    min-width: 3.5rem;
   }
 
   .badge small {

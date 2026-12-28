@@ -1,7 +1,7 @@
 <!--
   The roll card: a tap on a to-hit, save, skill or initiative rolls at once and this card shows it at the bottom of the
   play view, above a phone's tab bar, so the sheet stays in view. An attack's damage is its main button (doubled dice
-  after a natural 20); "again with advantage or disadvantage" rolls the same thing once more that way; Mark opens the
+  after a natural 20), above it the switches for its extra damage; "again with advantage or disadvantage" rolls the same thing once more that way; Mark opens the
   advantage pop-up. Not a window: the page stays usable, and the next tap replaces the roll. The play view reads each
   roll out (its live region stays while the card comes and goes).
 -->
@@ -11,7 +11,17 @@
   import type { Texts } from '../../i18n.ts';
   import { formulaText, natural } from '../../dice/dice.ts';
   import type { RollMode } from '../../dice/dice.ts';
-  import { TOP_SLOT, damageText, dice, isCritical, titleOf, totalOf } from '../../play/dice.svelte.ts';
+  import {
+    TOP_SLOT,
+    damageByType,
+    damageText,
+    dice,
+    isCritical,
+    leastDie,
+    titleOf,
+    totalOf,
+  } from '../../play/dice.svelte.ts';
+  import ExtraDamage from './ExtraDamage.svelte';
   import Stepper from './Stepper.svelte';
   import Tumble from './Tumble.svelte';
   import type { HealShown, Shown } from '../../play/dice.svelte.ts';
@@ -37,17 +47,34 @@
 
   const title = $derived(titleOf(shown, t));
   const total = $derived(totalOf(shown));
+  /** The attack on the card, whose extra damage can be switched. */
+  const attack = $derived.by(() => {
+    if (shown.kind === 'damage') return shown.ask;
+    return shown.kind === 'd20' ? shown.ask.damage : undefined;
+  });
+  /** The rolls of the extra damage that counts, after the weapon's own. */
+  const extraRolls = $derived(
+    shown.kind === 'damage' ? dice.extrasOn(shown.ask).flatMap((extra) => shown.extra[extra.key] ?? []) : [],
+  );
+  const least = $derived(shown.kind === 'damage' ? leastDie(shown) : 1);
+  /** "10 Slashing + 9 Fire", only when there are two types: a creature may resist one of them. */
+  const types = $derived.by(() => {
+    const sums = shown.kind === 'damage' ? damageByType(shown) : [];
+    return sums.length > 1 ? sums.map(({ type, sum }) => `${sum} ${type}`.trim()).join(' + ') : '';
+  });
   /** "+ 8", "− 1": the sign of src/signed.ts, spaced like the formula's other parts ("d20 + 8"). */
   const spaced = (n: number): string => signed(n).replace(/^[+−]/, '$& ');
   const bonus = $derived.by(() => {
     if (shown.kind === 'd20') return shown.ask.bonus;
-    return shown.roll ? shown.roll.formula.bonus : 0;
+    const extra = extraRolls.reduce((sum, roll) => sum + roll.formula.bonus, 0);
+    return (shown.roll ? shown.roll.formula.bonus : 0) + extra;
   });
   /** "d20 + 8 · with advantage" under the dice. */
   const line = $derived.by(() => {
     if (shown.kind === 'damage') {
-      const formula = damageText(shown.ask, shown.crit, shown.slot);
-      return shown.slot === null ? formula : fill(t.diceSlotLine, { formula, level: shown.slot });
+      const formula = damageText(shown.ask, shown.crit, shown.slot, shown.twoHands);
+      if (shown.slot !== null) return fill(t.diceSlotLine, { formula, level: shown.slot });
+      return least > 1 ? `${formula} · ${fill(t.diceLowDice, { count: least })}` : formula;
     }
     if (shown.kind === 'heal') {
       const formula = formulaText(shown.formula);
@@ -66,17 +93,21 @@
   const nat = $derived(shown.kind === 'd20' ? natural(shown.roll) : null);
   const crit = $derived(isCritical(shown));
   const damage = $derived(shown.kind === 'd20' ? shown.ask.damage : undefined);
+  const second = $derived(shown.kind === 'd20' ? shown.ask.second : undefined);
   /**
    * A spell whose damage grows with the slot: the card steps the slot level, from the spell's own up to 9.
    * The next damage roll uses it; a roll already on the card stays as it was rolled.
    */
-  const upcast = $derived.by(() => {
-    if (shown.kind === 'damage') return shown.ask.upcast;
-    return shown.kind === 'd20' ? shown.ask.damage?.upcast : undefined;
-  });
+  const upcast = $derived(attack?.upcast);
   const slot = $derived(dice.slot ?? upcast?.level ?? 0);
-  /** A damage card whose slot was stepped: its main button rolls the new damage, not the old one again. */
-  const restepped = $derived(shown.kind === 'damage' && shown.slot !== null && shown.slot !== dice.slot);
+  /**
+   * A damage card whose slot was stepped, or whose weapon went into two hands (or back): other dice, so its main button
+   * rolls the new damage, not the old one again.
+   */
+  const restepped = $derived(
+    shown.kind === 'damage' &&
+      ((shown.slot !== null && shown.slot !== dice.slot) || shown.twoHands !== dice.twoHands(shown.ask)),
+  );
 
   function again(mode?: RollMode) {
     if (shown.kind === 'd20') dice.d20(shown.ask, { mode });
@@ -159,23 +190,38 @@
               {#if group.group.sign < 0}<span aria-hidden="true">−</span>{:else if g > 0}<span aria-hidden="true">
                   +
                 </span>{/if}
-              {#each group.dice as die, i (i)}<span class="die">{die}</span>{/each}
+              {#each group.dice as die, i (i)}{@render damageDie(die)}{/each}
+            {/each}
+            {#each extraRolls as roll, r (r)}
+              {#each roll.rolls as group, g (g)}
+                <span aria-hidden="true">+</span>
+                {#each group.dice as die, i (i)}{@render damageDie(die)}{/each}
+              {/each}
             {/each}
           {/if}
           {#if bonus && (shown.kind !== 'heal' || shown.roll)}<span>{spaced(bonus)}</span>{/if}
         </span>
         <span class="line">
-          {line}{#if nat}
-            · <b class={nat}>{nat === 'nat20' ? t.diceNat20 : t.diceNat1}</b>{/if}
+          {line}{#if types}<b class="types">{types}</b>{/if}{#if nat}{' · '}<b class={nat}>
+              {nat === 'nat20' ? t.diceNat20 : t.diceNat1}
+            </b>{/if}
         </span>
       </span>
     </div>
   {/key}
 
+  {#if attack}<ExtraDamage ask={attack} {t} />{/if}
+
   <div class="acts">
     {#if damage}
       <button type="button" class="primary" onclick={() => dice.damage(damage, { crit })}>
         {fill(crit ? t.diceCritDamage : t.diceDamage, { formula: damageText(damage, crit, dice.slot) })}
+      </button>
+    {/if}
+    {#if second}
+      <!-- The attack hit one creature; this is for the one beside it, so its dice never double. -->
+      <button type="button" onclick={() => dice.damage(second)}>
+        {fill(t.diceDamage, { formula: damageText(second, false) })}
       </button>
     {/if}
     {#if shown.kind === 'd20'}
@@ -226,6 +272,18 @@
     </div>
   {/if}
 </section>
+
+<!-- A die of a damage roll; one that counts as more than it shows has its own number struck beside that. -->
+{#snippet damageDie(die: number)}
+  {#if die < least}
+    <span class="die raised">
+      <s aria-hidden="true">{die}</s><span aria-hidden="true">{least}</span>
+      <span class="sr">{die}, {fill(t.diceCountsAs, { count: least })}</span>
+    </span>
+  {:else}
+    <span class="die">{die}</span>
+  {/if}
+{/snippet}
 
 <style>
   /* Floats at the bottom middle on a laptop or iPad; on a phone it sits on top of the tab bar. */
@@ -359,6 +417,26 @@
     color: var(--ink-muted);
     font-weight: 600;
     text-decoration: line-through;
+  }
+
+  .die.raised {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+
+  .die.raised s {
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .types {
+    display: block;
+    color: var(--ink);
   }
 
   .die.nat20,

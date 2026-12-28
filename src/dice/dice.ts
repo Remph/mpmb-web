@@ -177,9 +177,19 @@ export interface FormulaRoll {
 
 export function rollFormula(formula: Formula, random: RandomSource = randomInt): FormulaRoll {
   const rolls = formula.groups.map((group) => ({ group, dice: rollDice(group.sides, group.count, random) }));
-  const dice = rolls.reduce((sum, r) => sum + r.group.sign * r.dice.reduce((a, b) => a + b, 0), 0);
-  return { formula, rolls, total: dice + formula.bonus };
+  return { formula, rolls, total: totalAtLeast({ formula, rolls }, 1) };
 }
+
+/** A roll's total when no die counts less than `least`: with 3, a 1 or a 2 counts as 3 (Great Weapon Fighting). */
+export function totalAtLeast({ formula, rolls }: Omit<FormulaRoll, 'total'>, least: number): number {
+  const dice = rolls.flatMap(({ group, dice }) => dice.map((die) => group.sign * Math.max(die, least)));
+  return dice.reduce((sum, die) => sum + die, formula.bonus);
+}
+
+const HALF = 2;
+/** What a formula rolls on average: 1d10 is 5.5. */
+export const averageOf = (formula: Formula): number =>
+  formula.groups.reduce((sum, g) => sum + (g.sign * g.count * (g.sides + 1)) / HALF, formula.bonus);
 
 // ---- a spell cast with a higher slot ------------------------------------------------------
 

@@ -1,10 +1,13 @@
 <!--
   What the character resists, is immune to and has advantage against, right under AC, initiative and speed,
   where a player looks when a hit or a spell comes in. MPMB's own lists (the resistance fields and the
-  "Immunities" and "Adv vs" lines of the saving throw notes); no card while all three are empty.
+  "Immunities" and "Adv vs" lines of the saving throw notes), and what a feat takes off the damage while heavy armour is
+  worn; no card while all of them are empty.
 -->
 <script lang="ts">
+  import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import { readDamageReduction } from '../../play/attack-damage.ts';
   import { readDefenses } from '../../play/read.ts';
   import type { FieldViews } from '../../worker/views.ts';
 
@@ -13,8 +16,15 @@
   const defenses = $derived(readDefenses(fields));
   const listed = (title: 'Immunities' | 'Adv vs'): string[] =>
     defenses.labelled.filter((card) => card.title === title).flatMap((card) => card.items);
+  const reduction = $derived(readDamageReduction(fields));
   const rows = $derived(
     [
+      {
+        kind: 'less',
+        label: t.defReduced,
+        long: t.damageReduction,
+        items: reduction ? [fill(t.defReducedBy, { count: reduction.amount })] : [],
+      },
       { kind: 'res', label: t.defResistant, long: t.resistances, items: defenses.resistances },
       { kind: 'imm', label: t.defImmune, long: t.immunities, items: listed('Immunities') },
       { kind: 'adv', label: t.defAdvVs, long: t.advantageAgainst, items: listed('Adv vs') },

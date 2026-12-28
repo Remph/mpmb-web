@@ -6,6 +6,7 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { AcShown } from '../../play/ac.ts';
+  import { readDamageReduction } from '../../play/attack-damage.ts';
   import { readHitPoints } from '../../play/read.ts';
   import { maxNow } from '../../play/rules.ts';
   import {
@@ -67,6 +68,15 @@
   let pad: 'damage' | 'heal' | 'temp' | null = $state(null);
   /** The damage window's switch: this hit lowers the maximum too (Life Drain). Off each time it opens. */
   let lowersMax = $state(false);
+  /** What heavy armour takes off an attack's damage, with the feat for it. A form wears no armour. */
+  const reduction = $derived(form ? null : readDamageReduction(fields));
+  /** The damage window's switch: take it off this hit. Off each time it opens, as not every damage is an attack's. */
+  let reduced = $state(false);
+  function openDamage() {
+    lowersMax = false;
+    reduced = false;
+    pad = 'damage';
+  }
   /** The Heal window's switch: this raises the maximum too (Aid). Off each time it opens. */
   let raisesMax = $state(false);
   function openHeal() {
@@ -165,15 +175,7 @@
           </b>
         </button>
       {/if}
-      <button
-        type="button"
-        class="hurt"
-        {disabled}
-        onclick={() => {
-          lowersMax = false;
-          pad = 'damage';
-        }}
-      >
+      <button type="button" class="hurt" {disabled} onclick={openDamage}>
         <b aria-hidden="true">−</b><small>{t.damage}</small>
       </button>
       <button type="button" class="heal" {disabled} onclick={() => openHeal()}>
@@ -211,15 +213,7 @@
     {#if lost > 0}{@render lowered()}{/if}
     {#if raisedBy > 0}{@render raised()}{/if}
     <div class="buttons">
-      <button
-        type="button"
-        class="hurt"
-        {disabled}
-        onclick={() => {
-          lowersMax = false;
-          pad = 'damage';
-        }}
-      >
+      <button type="button" class="hurt" {disabled} onclick={openDamage}>
         {t.damage}
       </button>
       <button type="button" class="heal" {disabled} onclick={() => openHeal()}>{t.heal}</button>
@@ -240,10 +234,20 @@
     title={t.damageTitle}
     applyLabel={t.damageTitle}
     danger
+    less={reduced && reduction ? reduction.amount : 0}
     onapply={applyPad}
     onclose={() => (pad = null)}
     {t}
   >
+    {#if reduction}
+      <label class="lowers">
+        <input type="checkbox" bind:checked={reduced} />
+        <span>
+          {fill(t.lessDamage, { count: reduction.amount })}
+          <small>{fill(t.lessDamageHint, { feat: reduction.feat })}</small>
+        </span>
+      </label>
+    {/if}
     <label class="lowers">
       <input type="checkbox" bind:checked={lowersMax} />
       <span>{t.lowersMax}<small>{t.lowersMaxHint}</small></span>

@@ -14,6 +14,8 @@
     applyLabel: string;
     /** Red for damage, accent otherwise. */
     danger?: boolean;
+    /** Taken off the typed number: the window shows "15 − 4 = 11" and hands on the 11. */
+    less?: number;
     /** How long a number can get: 4 digits for hit points, more for experience points. */
     maxDigits?: number;
     onapply: (amount: number) => void;
@@ -30,6 +32,7 @@
     hint = '',
     applyLabel,
     danger = false,
+    less = 0,
     maxDigits = 4,
     onapply,
     onclose,
@@ -39,6 +42,7 @@
   }: Props = $props();
   let digits = $state('');
   const amount = $derived(digits === '' ? 0 : Number(digits));
+  const result = $derived(Math.max(0, amount - less));
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   function press(key: string) {
@@ -46,7 +50,7 @@
   }
 
   function apply() {
-    if (amount > 0 || digits === '0') onapply(amount);
+    if (amount > 0 || digits === '0') onapply(result);
   }
 
   /**
@@ -74,7 +78,9 @@
 <Modal {title} onescape={onclose} closeLabel={t.close}>
   {@render top?.()}
   {#if hint}<p class="hint">{hint}</p>{/if}
-  <output class={['display', { danger }]} aria-label={t.amount}>{digits || '0'}</output>
+  <output class={['display', { danger }]} aria-label={t.amount}>
+    {#if less && digits}<small>{digits} − {less} =</small> {result}{:else}{digits || '0'}{/if}
+  </output>
   <div class="keys">
     {#each KEYS as key (key)}
       <button type="button" class="boxed" onclick={() => press(key)}>{key}</button>
@@ -109,6 +115,12 @@
     font-size: 2.5rem;
     font-weight: 800;
     text-align: right;
+  }
+
+  .display small {
+    color: var(--ink-muted);
+    font-size: 1.25rem;
+    font-weight: 600;
   }
 
   .display.danger {

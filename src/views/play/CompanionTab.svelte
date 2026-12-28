@@ -4,9 +4,9 @@
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
   import type { Companion, CompanionAttack } from '../../play/companions.ts';
-  import { bonusOf, parseFormula } from '../../dice/dice.ts';
-  import { dice } from '../../play/dice.svelte.ts';
-  import type { DamageAsk } from '../../play/dice.svelte.ts';
+  import { bonusOf } from '../../dice/dice.ts';
+  import { readDamage } from '../../play/attack-damage.ts';
+  import { damageText, dice } from '../../play/dice.svelte.ts';
   import RichText from './RichText.svelte';
   import RollBadge from './RollBadge.svelte';
 
@@ -19,21 +19,14 @@
 
   const traits = $derived([companion.traits, companion.features].filter(Boolean).join('\r'));
 
-  /** The attack's damage as the dice card rolls it, or undefined when the field holds no formula. */
-  function damageOf(attack: CompanionAttack): DamageAsk | undefined {
-    const formula = parseFormula(attack.damage);
-    return formula ? { name: attack.name, formula, type: attack.damageType } : undefined;
-  }
-
   /**
    * A tap on the to-hit rolls it, like the character's attacks. A companion page has no advantage
    * marks, so it rolls straight; the card's "again with advantage" is there when the table says so.
    */
-  const rollAttack = (attack: CompanionAttack, bonus: number, from: HTMLButtonElement): void =>
-    dice.d20(
-      { title: fill(t.attackRollsOf, { name: attack.name }), bonus, mode: 'normal', damage: damageOf(attack) },
-      { from },
-    );
+  function rollAttack(attack: CompanionAttack, bonus: number, from: HTMLButtonElement) {
+    const [damage, second] = readDamage(attack).map(({ ask }) => ask ?? undefined);
+    dice.d20({ title: fill(t.attackRollsOf, { name: attack.name }), bonus, mode: 'normal', damage, second }, { from });
+  }
 </script>
 
 <section class="panel" aria-labelledby="companion-attacks-title">
@@ -63,23 +56,24 @@
             <span class="badge">{attack.toHit}</span>
           {/if}
         {/if}
-        {#if attack.damage}
-          {const damage = $derived(damageOf(attack))}
-          {#if damage}
+        {#each readDamage(attack) as part, i (i)}
+          {const ask = $derived(part.ask)}
+          {#if ask}
+            {const text = $derived(ask.extras ? damageText(ask, false) : part.text)}
             <RollBadge
               label={fill(t.diceRollLabel, {
                 title: fill(t.diceDamageTitle, { name: attack.name }),
-                bonus: `${attack.damage} ${attack.damageType}`,
+                bonus: `${text} ${attack.damageType}`,
               })}
-              text={attack.damage}
+              {text}
               small={attack.damageType}
               damage
-              onroll={(from) => dice.damage(damage, { from })}
+              onroll={(from) => dice.damage(ask, { from })}
             />
           {:else}
-            <span class="badge damage">{attack.damage} <small>{attack.damageType}</small></span>
+            <span class="badge damage">{part.text} <small>{attack.damageType}</small></span>
           {/if}
-        {/if}
+        {/each}
       </span>
       <span class="muted">
         {[localMeasures(attack.range, t.locale), attack.description].filter(Boolean).join(', ')}
