@@ -1723,7 +1723,7 @@ export const de = {
   printSpellsLine: 'Alle Zauber mit Vorbereitet-Kästchen',
   printInventoryLine: 'Münzen, magische Gegenstände, Ausrüstung',
   printProfileLine: 'Porträt, Aussehen, Persönlichkeit, Hintergrundgeschichte',
-  printNotesLine: 'Die Notizseiten',
+  printNotesLine: 'Deine Notizen und die Notizseiten',
   printBlank: 'Für Bleistift frei lassen',
   printBlankLine: 'Aktuelle Trefferpunkte, verbrauchte Nutzungen und Zauberplätze bleiben leer',
   printButton: 'Drucken …',

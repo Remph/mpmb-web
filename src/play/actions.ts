@@ -4,7 +4,7 @@
 // (Rallying Cry)"). The card shows the character's own actions as chips and folds the basic ones away.
 import type { FieldViews } from '../worker/views.ts';
 import type { FeatureText, TextRun } from './read.ts';
-import { readNotesPages } from './notes.ts';
+import { MAIN_NOTES, readNotesPages } from './notes.ts';
 import { featureLine, linesOf, readFeatures, readInventory, rows, textRuns, valueOf } from './read.ts';
 
 /** One action: "Gem of Brightness (light)" is the name "Gem of Brightness" with the note "light". */
@@ -164,9 +164,6 @@ function subFeature(line: string): { name: string; rest: string } | null {
 
 const trimmed = (line: string): string => line.trim();
 
-/** The Notes box on the third page, where MPMB writes a feature's text with `toNotesPage` and `page3notes`. */
-const NOTES_FIELD = 'Extra.Notes';
-
 /**
  * Every named block of rule text on the sheet: class features and species traits ("◆ Lay on Hands"),
  * feats, magic items, and what MPMB writes to the notes: the third page's Notes and the extra notes pages,
@@ -239,7 +236,7 @@ export function ruleIndex(fields: FieldViews): Map<string, ActionRule> {
     }
   }
   // The notes last: a feature written there again (a class feature's longer text) keeps the first one.
-  [valueOf(fields, NOTES_FIELD), ...readNotesPages(fields).flatMap((page) => [page.left, page.right])]
+  [valueOf(fields, MAIN_NOTES), ...readNotesPages(fields).flatMap((page) => [page.left, page.right])]
     .filter(Boolean)
     .forEach((text) => addBlock({ title: '', text }));
   // The first block keeps its place: a feature written again in the notes (a class feature's longer text) keeps

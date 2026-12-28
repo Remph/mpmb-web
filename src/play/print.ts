@@ -1,7 +1,8 @@
 // The print layout's choices: which parts a character has something to print for, and how the
 // pencil marks are drawn. Kept out of the components so they can be tested on the reference characters.
-import { readNotesPages } from './notes.ts';
-import { linesOf, textRuns } from './read.ts';
+import { MAIN_NOTES, readNotesPages } from './notes.ts';
+import type { NotesPage } from './notes.ts';
+import { linesOf, textRuns, valueOf } from './read.ts';
 import { isReady, readSpells } from './spells.ts';
 import type { Spell, SpellMark, SpellSource } from './spells.ts';
 import { namedLines, textBlocks, withTables } from './text-blocks.ts';
@@ -12,15 +13,23 @@ import type { FieldViews } from '../worker/views.ts';
 export const PRINT_PARTS = ['main', 'features', 'spells', 'inventory', 'notes', 'profile'] as const;
 export type PrintPart = (typeof PRINT_PARTS)[number];
 
-/** Notes pages with any text: an empty page would print as a heading alone. */
-export const filledNotesPages = (fields: FieldViews) =>
-  readNotesPages(fields).filter((page) => page.left.trim() !== '' || page.right.trim() !== '');
+/** Notes for the paper: the sheet's own Notes box (`page` is null), or a notes page with its number in the app. */
+export interface PaperNotes extends NotesPage {
+  page: number | null;
+}
+
+/** The sheet's own notes, then its notes pages, those with any text: empty ones would print as a heading alone. */
+export const filledNotes = (fields: FieldViews): PaperNotes[] =>
+  [
+    { prefix: '', title: '', page: null, left: valueOf(fields, MAIN_NOTES), right: '' },
+    ...readNotesPages(fields).map((page, i) => ({ ...page, page: i + 1 })),
+  ].filter((notes) => notes.left.trim() !== '' || notes.right.trim() !== '');
 
 /** Every part the character has something for: no Spells part without spell sheet pages, no Notes without notes. */
 export function printableParts(fields: FieldViews): PrintPart[] {
   return PRINT_PARTS.filter(
     (part) =>
-      (part !== 'spells' || readSpells(fields).length > 0) && (part !== 'notes' || filledNotesPages(fields).length > 0),
+      (part !== 'spells' || readSpells(fields).length > 0) && (part !== 'notes' || filledNotes(fields).length > 0),
   );
 }
 
