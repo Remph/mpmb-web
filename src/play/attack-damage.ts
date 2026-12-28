@@ -46,26 +46,34 @@ interface AttackText {
 // "Giants: +2d6 damage, DC 15 Str save or Prone", "+1d6 Necrotic dmg". Not "Sneak Attack 3d6" (below) nor "2d8 damage".
 // Try it: https://regex101.com/?regex=%5E%28.*%3F%29%5C%2B%5Cs%3F%28%5Cd*d%5Cd%2B%28%3F%3A%5B%2B-%5D%5Cd%2B%29%3F%29%5Cs%28%3F%3A%28%5BA-Z.%2F%5D%2B%29%5Cs%29%3F%28%3F%3Adamage%7Cdmg%29%5Cb%28.*%29%24&flags=i&testString=%2B2d6%20Fire%20damage%20while%20ablaze
 const EXTRA = /^(.*?)\+\s?(\d*d\d+(?:[+-]\d+)?)\s(?:([A-Z./]+)\s)?(?:damage|dmg)\b(.*)$/i;
+/** The same as players type it, with a damage type and no "damage": "+2d6 piercing". */
+const EXTRA_TYPED =
+  /^(.*?)\+\s?(\d*d\d+(?:[+-]\d+)?)\s(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)\b(.*)$/i;
 /** MPMB's words for a rogue: "Sneak Attack 3d6". */
 const SNEAK_ATTACK = /^(Sneak Attack) (\d+d\d+)$/i;
-/** Words that make the damage depend on something: "vs Dragons", "to Undead", "while ablaze", "per charge used". */
-const CONDITION = /^,?\s*((?:1\/|(?:vs|to|against|while|when|if|per|on|once|during|with)\b)[^,;(&]*)/i;
+/** Words that make the damage depend on something: "vs Dragons", "to Undead", "while ablaze", "in melee". */
+const CONDITION = /^,?\s*((?:1\/|(?:vs|to|against|while|when|if|per|on|once|during|with|in)\b)[^,;(&]*)/i;
 /** The same before the dice: "1/turn +1d8", "On crit, +3d6". A weapon's properties ("Reach, +1d6") are none. */
 const CONDITION_BEFORE = /^(?:1\/|(?:vs|against|while|when|if|on|once|as|after|during|per)\b)|\bcharges?\b/i;
 const EVERY_HIT = /^on (?:a )?hit$/i;
-/** Words between a condition and its dice: "1 charge for", "DC 15 Con save or". */
-const JOINING = /(?:[\s,:&]|\b(?:for|or|and)\b)+$/i;
+/** Words between a condition and its dice: "1 charge for", "DC 15 Con save or", "Fiends take an extra". */
+const JOINING = /(?:[\s,:&]|\b(?:for|or|and|the target|target|it|deals?|does|takes?|an|extra|additional)\b)+$/i;
+/** Before the dice, these start something new: what stands before them says nothing about the dice. */
+const NEW_START = /(?:,|&|\band)\s*$/i;
+const PROPERTY = /^(?:ammunition|finesse|heavy|light|loading|magic|reach|two-handed|versatile)\b/i;
 
-/** "Giants:" -> "Giants", "On crit," -> "On crit", "On hit:" and "Reach," -> "". */
+/** "Giants:" -> "Giants", "On crit," -> "On crit", "Fiends/Undead " -> "Fiends/Undead", "On hit:" and "Reach," -> "". */
 function conditionBefore(before: string): string {
   const colon = before.indexOf(':');
   const head = before.slice(0, Math.max(0, colon)).trim();
   if (head && !EVERY_HIT.test(head)) return head;
-  const words = before
-    .slice(colon + 1)
-    .replace(JOINING, '')
-    .trim();
-  return CONDITION_BEFORE.test(words) && !EVERY_HIT.test(words) ? words : '';
+  const rest = before.slice(colon + 1);
+  const words = rest.replace(JOINING, '').trim();
+  if (EVERY_HIT.test(words)) return '';
+  if (CONDITION_BEFORE.test(words)) return words;
+  // Right before the dice, without a comma: who or what they are for ("Fiends/Undead +2d6", "DC 15 Con save or +2d6").
+  const last = NEW_START.test(rest) ? '' : (words.split(',').at(-1) ?? '').trim();
+  return PROPERTY.test(last) || EVERY_HIT.test(last) ? '' : last;
 }
 
 /** " while ablaze" -> "while ablaze", ", DC 15 Str save or Prone" -> "": what follows a hit is no condition for it. */
@@ -80,13 +88,16 @@ function readExtra(part: string, key: string): ExtraDamage | null {
   const sneak = SNEAK_ATTACK.exec(part);
   const sneakDice = parseFormula(sneak?.[2] ?? '');
   if (sneak?.[1] && sneakDice) return { key, formula: sneakDice, type: '', label: sneak[1], on: false };
-  const [, before = '', dice = '', typeText = '', after = ''] = EXTRA.exec(part) ?? [];
+  const [, before = '', dice = '', typeText = '', after = ''] = EXTRA.exec(part) ?? EXTRA_TYPED.exec(part) ?? [];
   const formula = parseFormula(dice);
-  if (!formula) return null;
+  // "1d8 Piercing damage + 2d6 Fire damage" says what the Damage box holds already ("1d8+2d6").
+  if (!formula || /\dd\d/i.test(before)) return null;
   const type = capital(typeText);
   const first = conditionBefore(before);
   const then = conditionAfter(after);
-  const label = first ? [first, type].filter(Boolean).join(': ') : [type, then].filter(Boolean).join(' ');
+  // A staff's "Lightning: +2d6 Lightning damage" needs its word only once.
+  const named = first.toLowerCase() === type.toLowerCase() ? '' : type;
+  const label = first ? [first, named].filter(Boolean).join(': ') : [type, then].filter(Boolean).join(' ');
   return { key, formula, type, label, on: !first && !then };
 }
 
@@ -159,7 +170,8 @@ function readExtras(attack: AttackText, formula: Formula, sheet?: OnSheet): Atta
   const twoHanded =
     versatile && own && averageOf(versatile) > averageOf({ groups: [own], bonus: 0 }) ? versatile : null;
   const low = /\b1 or 2 on damage die are 3( when two-handed)?/i.exec(attack.description);
-  const lowDice = low ? (low[1] ? 'two-handed' : 'always') : null;
+  // Without two hands to switch to, the box holds their die already ("1d10" typed for a longsword): each roll counts.
+  const lowDice = low ? (low[1] && twoHanded ? 'two-handed' : 'always') : null;
   if (!list.length && !twoHanded && !lowDice) return undefined;
   return { weapon: attack.name, list, lowDice, twoHanded };
 }
@@ -176,8 +188,10 @@ export interface DamagePart {
  */
 export function readDamage(attack: AttackText, sheet?: OnSheet): DamagePart[] {
   if (!attack.damage) return [];
-  const parts = attack.damage.split('/').map((text): DamagePart => {
-    const formula = parseFormula(text);
+  // "2d10/charge" is one roll with a word behind it.
+  const texts = /\/\s*[a-z]+$/i.test(attack.damage) ? [attack.damage] : attack.damage.split('/');
+  const parts = texts.map((text): DamagePart => {
+    const formula = parseFormula(text.replace(/\/\s*[a-z]+$/i, ''));
     if (!formula) return { text: text.trim(), ask: null };
     const extras = readExtras(attack, formula, sheet);
     return { text: text.trim(), ask: { name: attack.name, formula, type: attack.damageType, extras } };

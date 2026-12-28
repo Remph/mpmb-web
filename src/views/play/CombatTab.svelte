@@ -149,7 +149,7 @@
     const bonus = bonusOf(attack.toHit);
     if (bonus === null) return openMark(button, attack.name);
     const { edge, double } = markOf(attack);
-    const [damage, second] = damageOf(attack).flatMap(({ ask }) => ask ?? []);
+    const [damage, second] = damageOf(attack).map(({ ask }) => ask ?? undefined);
     dice.d20(
       {
         title: fill(t.attackRollsOf, { name: attack.name }),

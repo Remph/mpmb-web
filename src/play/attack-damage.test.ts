@@ -72,6 +72,18 @@ describe('extra damage in the words under an attack', () => {
       '1d8 | Cold/Fire/Lightn./Thunder | 1/turn: Cold/Fire/Lightn./Thunder | off',
     ],
     ['Finesse, Light; Sneak Attack 3d6', '3d6 |  | Sneak Attack | off'],
+    ['+1d8 Radiant damage in melee', '1d8 | Radiant | Radiant in melee | off'],
+    ['Lightning: +2d6 Lightning damage', '2d6 | Lightning | Lightning | off'],
+    ['On hit: DC 15 Con save or +2d6 Poison damage', '2d6 | Poison | DC 15 Con save: Poison | off'],
+    // Words right before the dice, with no comma between, say who or what they are for.
+    ['Fiends/Undead +2d6 Radiant damage, Frightened', '2d6 | Radiant | Fiends/Undead: Radiant | off'],
+    ['Reach, Giants take an extra +2d6 damage', '2d6 |  | Giants | off'],
+    ['+1 magic & +1d4 Fire damage', '1d4 | Fire | Fire | on'],
+    // As players type it.
+    ['Finesse; target takes +2d6 piercing', '2d6 | Piercing | Piercing | on'],
+    ['Heavy, Two-Handed +2d6 damage', '2d6 |  |  | on'],
+    ['+1d8 at SL 3, 5 and 7', ''],
+    ['1d8 Piercing damage + 2d6 Fire damage', ''],
     ['Heavy, Reach, Two-Handed', ''],
     ['Melee spell attack for 1d10 Necrotic dmg; +1d10 at CL 5, 11, and 17', ''],
   ])('%s', (description, expected) => {
@@ -143,6 +155,13 @@ describe('the damage roll', () => {
     expect(totalOf(rolled())).toBe(10);
   });
 
+  it('counts a 1 as 3 when the box holds the two-handed die already', () => {
+    const ask = askOf('Versatile (1d10); 1 or 2 on damage die are 3 when two-handed', { damage: '1d10+7' });
+    everyDie(1);
+    dice.damage(ask);
+    expect(totalOf(rolled())).toBe(10);
+  });
+
   it('has no two hands to switch when the die is as big already, or the weapon is not versatile', () => {
     expect(askOf('Versatile (1d10)', { damage: '1d10+3' }).extras).toBeUndefined();
     expect(askOf('Reach').extras).toBeUndefined();
@@ -158,11 +177,12 @@ describe('a damage box with two parts', () => {
       ['2d8+4', true],
     ]);
     // A cantrip that adds nothing to the hit before level 5.
-    expect(parts('0d8/1d8')).toEqual([
-      ['0d8', false],
+    expect(parts('0/1d8')).toEqual([
+      ['0', false],
       ['1d8', true],
     ]);
     expect(parts('1d10+4')).toEqual([['1d10+4', true]]);
+    expect(parts('2d10/charge')).toEqual([['2d10/charge', true]]);
     expect(parts('Shove/Prone')).toEqual([['Shove/Prone', false]]);
     expect(parts('')).toEqual([]);
   });

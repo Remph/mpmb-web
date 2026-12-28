@@ -36,7 +36,7 @@ interface D20Ask {
   mark?: () => void;
   /** An attack's damage: the card offers it next. */
   damage?: DamageAsk;
-  /** What the attack does to a second creature, which wasn't hit: its own roll, never critical. */
+  /** The damage box's second part, for a creature beside the one hit or for one that moves: its own roll, never critical. */
   second?: DamageAsk;
 }
 

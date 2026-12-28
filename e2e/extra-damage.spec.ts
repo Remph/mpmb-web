@@ -24,6 +24,11 @@ const TEXTS = {
   'BlueText.Attack.4.Damage Die': '2d8/2d8',
   'BlueText.Attack.4.Damage Bonus': '4',
   'Attack.4.Damage Type': 'Fire',
+  'Attack.5.Weapon Selection': 'Test Lurking Blast',
+  'Attack.5.Weapon': 'test lurking blast',
+  'BlueText.Attack.5.Damage Die': '0/1d8',
+  'BlueText.Attack.5.To Hit Bonus': '1',
+  'Attack.5.Damage Type': 'Thunder',
   'Feat Name 2': 'Big Heavy Hitter',
   'Feat Description 2': 'I can add my Proficiency Bonus to the damage of weapons with the Heavy property.',
   'Feat Name 3': 'Thick Plates',
@@ -96,6 +101,12 @@ test('a versatile weapon in two hands takes a new roll, and a leaping cantrip ha
   await expect(card.locator('.total')).toHaveText('4');
   await page.getByRole('button', { name: 'Test Leaping Flame damage 2d8+4 Fire' }).click();
   await expect(card.locator('.total')).toHaveText('8');
+
+  // Nothing is added to the hit: a critical hit doesn't double what comes later, when the target moves.
+  await everyDie(page, 20);
+  await page.getByRole('button', { name: /^Test Lurking Blast attack roll/ }).click();
+  await expect(card.getByRole('button', { name: 'Damage 1d8', exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: /Critical damage/ })).toHaveCount(0);
 });
 
 test('heavy armour takes its bonus off a hit when ticked, and says so in the defences', async ({ page }) => {

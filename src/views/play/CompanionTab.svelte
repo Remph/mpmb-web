@@ -24,7 +24,7 @@
    * marks, so it rolls straight; the card's "again with advantage" is there when the table says so.
    */
   function rollAttack(attack: CompanionAttack, bonus: number, from: HTMLButtonElement) {
-    const [damage, second] = readDamage(attack).flatMap(({ ask }) => ask ?? []);
+    const [damage, second] = readDamage(attack).map(({ ask }) => ask ?? undefined);
     dice.d20({ title: fill(t.attackRollsOf, { name: attack.name }), bonus, mode: 'normal', damage, second }, { from });
   }
 </script>
