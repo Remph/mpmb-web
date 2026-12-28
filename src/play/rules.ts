@@ -29,7 +29,7 @@ export interface HpChange {
 }
 
 /** What the hit point arithmetic needs; companions have no lowered or raised maximum. */
-type HpNow = Pick<HitPoints, 'current' | 'max' | 'temp'> & { lowered?: number | null; raised?: number | null };
+export type HpNow = Pick<HitPoints, 'current' | 'max' | 'temp'> & { lowered?: number | null; raised?: number | null };
 
 /**
  * A new "current maximum" (the box next to the maximum) split the way the sheet reads it: below the

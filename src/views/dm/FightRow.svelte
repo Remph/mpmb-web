@@ -40,6 +40,8 @@
       .join(', '),
   );
 
+  const t_temp = '+{count} temp';
+  const raised = $derived(c.normalMax !== undefined && c.maxHp !== null && c.maxHp > c.normalMax);
   const PERCENT = 100;
   const filled = $derived(c.hp !== null && c.maxHp ? Math.round((c.hp / c.maxHp) * PERCENT) : 0);
 </script>
@@ -61,7 +63,10 @@
   {#if c.hp !== null && c.maxHp !== null}
     <span class="hp">
       <span class="sr">{fill(d.hpOf, { hp: c.hp, max: c.maxHp })}</span>
-      <span aria-hidden="true"><b>{c.hp}</b>/{c.maxHp}</span>
+      <span aria-hidden="true">
+        {#if c.temp}<i class="temp">+{c.temp}</i>{' '}{/if}<b>{c.hp}</b>/<span class={{ up: raised }}>{c.maxHp}</span>
+      </span>
+      {#if c.temp}<span class="sr">{fill(t_temp, { count: c.temp })}</span>{/if}
       <span class="bar" aria-hidden="true"><span style:width="{filled}%"></span></span>
     </span>
   {/if}
@@ -130,12 +135,28 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .hp > span:not(.bar, .sr) {
+    white-space: nowrap;
+  }
+
+  .hp .temp {
+    color: var(--temp);
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .hp .up {
+    color: var(--temp);
+    font-weight: 700;
+  }
+
   .hp b {
     color: var(--hp);
     font-size: 1.0625rem;
   }
 
   .bar {
+    flex: 0 1 auto;
     width: 4rem;
     height: 0.25rem;
     border-radius: 0.125rem;
