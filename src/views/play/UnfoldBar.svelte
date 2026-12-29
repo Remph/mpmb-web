@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import type { Texts } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
 
   interface Props {
     name: string;
@@ -24,7 +25,7 @@
   onclick={onunfold}
 >
   <span class={['arrow', { busy }]} aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" /></svg>
+    <svg viewBox="0 0 24 24" width="18" height="18"><path d={LINE_ICONS.down} /></svg>
   </span>
   <span class="name" aria-hidden="true">{name}</span>
 </button>

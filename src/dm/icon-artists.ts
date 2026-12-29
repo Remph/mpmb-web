@@ -16,8 +16,8 @@ export const ICON_ARTISTS = [
   'Faithtoken',
 ] as const;
 
-/** Where the start page's Settings gear (App.svelte) comes from; its MIT licence asks for the author's notice. */
-export const GEAR_CREDIT = {
+/** Where the line icons (src/line-icons.ts) come from; their MIT licence asks for the author's notice. */
+export const FEATHER_CREDIT = {
   source: 'https://feathericons.com',
   licence: 'https://github.com/feathericons/feather/blob/main/LICENSE',
   notice: '©\u00a02013-2023 Cole Bemis',

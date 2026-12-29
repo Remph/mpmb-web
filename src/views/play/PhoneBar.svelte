@@ -10,6 +10,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { Texts } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
   import SHEET_ICONS from '../../play/sheet-icons.json' with { type: 'json' };
   import Modal from '../../popups/Modal.svelte';
 
@@ -77,8 +78,8 @@
       bind:this={moreButton}
       onclick={() => (moreOpen = true)}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="4.5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19.5" cy="12" r="2" />
+      <svg class="dots" viewBox="0 0 24 24" aria-hidden="true">
+        <path d={LINE_ICONS.more} />
       </svg>{t.more}
     </button>
   </nav>
@@ -147,6 +148,12 @@
     width: 26px;
     height: 26px;
     fill: currentColor;
+  }
+
+  /* Feather's dots are small circles with a line around them. */
+  .tabbar .dots {
+    stroke: currentColor;
+    stroke-width: 2;
   }
 
   /* Lit: the place shown, or More while its sheet is open (it sits on the bar). aria-current stays the place. */

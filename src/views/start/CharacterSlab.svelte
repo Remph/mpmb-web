@@ -5,6 +5,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
   import { look } from '../../look.svelte.ts';
   import type { Session } from '../../session.svelte.ts';
   import { changedText } from '../../start/changed.ts';
@@ -94,7 +95,7 @@
     onclick={onmore}
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="4.5" cy="12" r="2.25" /><circle cx="12" cy="12" r="2.25" /><circle cx="19.5" cy="12" r="2.25" />
+      <path d={LINE_ICONS.more} />
     </svg>
   </button>
 </div>
@@ -347,6 +348,9 @@
   .more svg {
     width: 1.375rem;
     fill: currentColor;
+    /* Feather's dots are small circles with a line around them. */
+    stroke: currentColor;
+    stroke-width: 2.5;
   }
 
   /* On phones the slabs lie on top of each other, slanted along their long sides. */

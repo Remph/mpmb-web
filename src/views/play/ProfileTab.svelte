@@ -7,6 +7,7 @@
 <script lang="ts">
   import type { ImageSlot, SheetImages } from '../../engine/types.ts';
   import type { Texts, UiKey } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
   import type { Step } from '../../session.svelte.ts';
   import { pictureKind, SAFE_PICTURE, type Face } from '../../play/pictures.ts';
   import { choicesOf, valueOf } from '../../play/read.ts';
@@ -109,7 +110,7 @@
                 <option value="" disabled hidden>{t.chooseFromList}</option>
                 {#each choices as [value, shown] (value)}<option {value}>{shown}</option>{/each}
               </select>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={LINE_ICONS.down} /></svg>
             </span>
           {/if}
         </div>

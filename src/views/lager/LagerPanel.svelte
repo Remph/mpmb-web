@@ -9,6 +9,7 @@
   import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
   import Modal from '../../popups/Modal.svelte';
   import NumberPad from '../play/NumberPad.svelte';
   import type { LagerStore } from '../../lager/lager.svelte.ts';
@@ -216,7 +217,7 @@
           viewBox="0 0 24 24"
           aria-hidden="true"
         >
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
+          <path d={LINE_ICONS.tick} />
         </svg>{fill(t.lagerSynced, { when: changedWhen(store.sentAt, clock.now, t) })}{/if}
     </p>
   </div>
