@@ -82,7 +82,7 @@ turn. (Hand-outs and turns need the sync service.)
 ## Start playing
 
 1. Open **<https://remph.de/mpmb/>**. There is no account and nothing to install.
-2. Choose **New character**, or **Import PDF** for a filled sheet (Colorful or Printer Friendly, v24.2.1).
+2. Choose **New character**, or **Import PDF** for a filled sheet (Colorful or Printer Friendly, v24.2.2).
 3. Play. Your characters stay in your browser, so save a backup file now and then.
 
 It is still in development. It was built for one play group first, so it fits a few players with laptops and tablets

@@ -6,7 +6,7 @@
 // swapped its background's Alert feat for Lucky: the import added Alert back, which moved every feat down a
 // row and raised initiative; it also set the background's lifestyle again and read a species attack before
 // the species was known, so the attack lost its DC and range. Even an update onto the same version did all
-// that. When a release keeps every field (v24.2.0 to v24.2.1 changed only version texts), nothing needs the
+// that. When a release keeps every field (v24.2.1 and v24.2.2 changed only version texts), nothing needs the
 // import: the character's changes against its old blank sheet apply to the new blank sheet just the same.
 // Releases that change the form still go through the import (import-sheet.ts), which knows MPMB's renamed
 // fields.

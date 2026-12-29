@@ -1,7 +1,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- page sizes, positions and flags are the test data */
 // The writer, read back with the reader. A small sheet made here with pdf-lib checks the moves MPMB
 // makes (values, a page spawned from a template with renaming, deleting it again, the pictures). The real
-// sheet runs too when MPMB_BLANK_PDF names a blank Colorful A4 v24.2.1 PDF: the app doesn't ship MPMB's
+// sheet runs too when MPMB_BLANK_PDF names a blank Colorful A4 v24.2.2 PDF: the app doesn't ship MPMB's
 // PDF, so neither does the repo. Then both reference characters must come back field for field.
 import fs from 'node:fs';
 import {
@@ -660,7 +660,7 @@ const JPEG = Uint8Array.from(
 
 /**
  * A reference character on the real sheet's version. The references were saved in Acrobat on v24.2.0; the
- * writer checks the version, and v24.2.1 has the same fields, so only the version number moves. (MPMB's
+ * writer checks the version, and the current sheet has the same fields, so only the version number moves. (MPMB's
  * update of a character is tested in test/sheet-changes.test.ts.)
  */
 function current(name: ReferenceCharacter): SheetSnapshot {

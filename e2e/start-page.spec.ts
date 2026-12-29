@@ -46,7 +46,7 @@ async function lineUp(page: Page, last = 'Wren', ...others: string[]): Promise<v
     species: 'Dragonborn (Chromatic, Lightning)',
     created: updated,
     updated,
-    ...(more.full ? { sheetUpdate: { from: '24.2.0', to: '24.2.1', date: '', seen: false, changes: 1 } } : {}),
+    ...(more.full ? { sheetUpdate: { from: '24.2.0', to: '24.2.2', date: '', seen: false, changes: 1 } } : {}),
     ...(more.color ? { color: more.color } : {}),
     ...(more.portrait ? { portrait: more.portrait.thumb } : {}),
     data: { ...data, ...(more.portrait ? { images: { portrait: more.portrait } } : {}) },
