@@ -9,6 +9,7 @@
   import { fill } from '../../i18n.ts';
   import { signed } from '../../signed.ts';
   import type { Texts } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
   import { formulaText, natural } from '../../dice/dice.ts';
   import type { RollMode } from '../../dice/dice.ts';
   import {
@@ -165,7 +166,7 @@
     {/if}
     <button type="button" class="boxed x" aria-label={t.close} onclick={close}>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <path d={LINE_ICONS.cross} stroke="currentColor" stroke-width="2" stroke-linecap="round" />
       </svg>
     </button>
   </div>

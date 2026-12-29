@@ -7,6 +7,7 @@
   import { tick } from 'svelte';
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
   import {
     filterCounts,
     filterSize,
@@ -117,7 +118,7 @@
           searchInput?.focus();
         }}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={LINE_ICONS.cross} /></svg>
       </button>
     {/if}
   </span>
@@ -133,7 +134,7 @@
           aria-controls="lager-filter"
           onclick={() => (filterOpen = !filterOpen)}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>{t.lagerFilter}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={LINE_ICONS.filter} /></svg>{t.lagerFilter}
           {#if filtering}<span class="badge" aria-hidden="true">{filterSize(filter)}</span><span class="sr">
               {fill(t.lagerFilterOn, { count: filterSize(filter) })}
             </span>{/if}
@@ -224,7 +225,7 @@
         aria-label={fill(t.lagerFilterRemove, { name: chip.text })}
         onclick={() => void focusAfter(chip.off, () => filterButton)}
       >
-        {chip.text}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        {chip.text}<svg viewBox="0 0 24 24" aria-hidden="true"><path d={LINE_ICONS.cross} /></svg>
       </button>
     {/each}
     <button
@@ -278,6 +279,7 @@
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
+    stroke-linejoin: round;
     stroke-width: 2.25;
   }
 
@@ -372,6 +374,7 @@
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
+    stroke-linejoin: round;
     stroke-width: 2.25;
   }
 

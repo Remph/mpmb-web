@@ -120,8 +120,8 @@ Found a bug, have an idea or want to help? [Contributing](CONTRIBUTING.md) says 
   [game-icons.net](https://game-icons.net), by Lorc, Delapouite, Skoll, Sbed, Caro Asercion, Carl Olsen, Cathelineau,
   DarkZaitzev, Lucas and Faithtoken, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
   `tools/make-picture-icons.ts` says who drew which. The app's own icon is Delapouite's d20 with the numbers left out.
-- The gear on the Settings button: [Feather](https://feathericons.com), © 2013-2023 Cole Bemis,
-  [MIT](https://github.com/feathericons/feather/blob/main/LICENSE).
+- The line icons, such as the gear, the crosses and the arrows: [Feather](https://feathericons.com), © 2013-2023 Cole
+  Bemis, [MIT](https://github.com/feathericons/feather/blob/main/LICENSE).
 - The moon and flame logo in the credits is Remph's own drawing and not covered by the licence below: a copy of the app as
   it is may show it, a changed one leaves it out (`src/logo/`, `src/views/MadeBy.svelte`).
 - Font: [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute (SIL Open

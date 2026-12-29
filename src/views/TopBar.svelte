@@ -5,6 +5,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { Texts } from '../i18n.ts';
+  import { LINE_ICONS } from '../line-icons.ts';
   import type { OpenCharacter } from '../session.svelte.ts';
   import { typing } from '../typed.svelte.ts';
 
@@ -85,7 +86,7 @@
     {@render children()}
     {#if onfold}
       <button type="button" class="boxed fold" aria-label={t.foldBar} title={t.foldBar} onclick={onfold}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={LINE_ICONS.up} /></svg>
       </button>
     {/if}
   </div>

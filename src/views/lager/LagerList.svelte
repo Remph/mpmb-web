@@ -6,6 +6,7 @@
 <script lang="ts">
   import { fill } from '../../i18n.ts';
   import type { Texts } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
   import Stepper from '../play/Stepper.svelte';
   import {
     draftEnd,
@@ -99,7 +100,7 @@
             disabled={finding}
             onclick={() => (folded = toggleFolded(folded, group.id, storage))}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={LINE_ICONS.right} /></svg>
             {group.name} <small>{total}</small>
           </button>
         </h3>

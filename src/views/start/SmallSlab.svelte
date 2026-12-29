@@ -6,6 +6,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fill, type Texts } from '../../i18n.ts';
+  import { LINE_ICONS } from '../../line-icons.ts';
   import { look } from '../../look.svelte.ts';
   import type { Session } from '../../session.svelte.ts';
   import { emblemOf } from '../../start/emblems.ts';
@@ -83,7 +84,7 @@
     onclick={onmore}
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="4.5" cy="12" r="2.25" /><circle cx="12" cy="12" r="2.25" /><circle cx="19.5" cy="12" r="2.25" />
+      <path d={LINE_ICONS.more} />
     </svg>
   </button>
 </div>
@@ -304,6 +305,9 @@
     position: relative;
     width: 1.125rem;
     fill: currentColor;
+    /* Feather's dots are small circles with a line around them. */
+    stroke: currentColor;
+    stroke-width: 2.5;
   }
 
   @media (max-width: 699px) {

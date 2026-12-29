@@ -20,6 +20,7 @@
   import { look } from './look.svelte.ts';
   import { guide } from './guide/guide.svelte.ts';
   import { sheetColor } from './look.ts';
+  import { LINE_ICONS } from './line-icons.ts';
   import { BUILD, SOURCE_URL, sourceUrl } from './version.ts';
   import { dmPlace, type DmPlace } from './dm/route.ts';
   import { loadSrdMonsters } from './dm/srd-monsters.ts';
@@ -102,9 +103,6 @@
   let looks = $state(false);
   /** Phones: the one Settings window instead of the three buttons. */
   let settings = $state(false);
-  /** The Settings button's gear (Feather's "settings" icon, MIT licence), drawn as a line. */
-  const GEAR =
-    'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z';
   /** The About window: thanks, credits and the source. */
   let about = $state(false);
   let missing = $state(false);
@@ -279,7 +277,7 @@
     <a class="brand" href="#/">{t.title}</a>
     <!-- Phones (below 700 px): one Settings button; the three below need two rows at 360 px. -->
     <button type="button" class="settings" aria-haspopup="dialog" onclick={() => (settings = true)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d={GEAR} /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={LINE_ICONS.gear} /></svg>
       {t.settingsTitle}
     </button>
     <span class="end">
