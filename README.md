@@ -88,6 +88,14 @@ turn. (Hand-outs and turns need the sync service.)
 It is still in development. It was built for one play group first, so it fits a few players with laptops and tablets
 best.
 
+## Use of AI
+
+Most of the code was written with an LLM (Claude). I decide what gets built, read and review the source, test the app on
+my own devices and can change the code myself.
+
+The assets are made by humans: icons, drawings and fonts come from the artists named in the credits or from me. Some are
+adapted, for example recoloured or animated, but none are AI-generated.
+
 ## Develop and host
 
 Node 26 and pnpm 10:
