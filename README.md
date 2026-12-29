@@ -92,6 +92,8 @@ best.
 
 Most of the code was written with an LLM (Claude). I decide what gets built, read and review the source, test the app on
 my own devices and can change the code myself.
+MPMB's scripts are not part of that: they are Joost Wijnen's
+work and run unchanged.
 
 The assets are made by humans: icons, drawings and fonts come from the artists named in the credits or from me. Some are
 adapted, for example recoloured or animated, but none are AI-generated.
@@ -132,8 +134,9 @@ Found a bug, have an idea or want to help? [Contributing](CONTRIBUTING.md) says 
   [MIT](https://github.com/feathericons/feather/blob/main/LICENSE).
 - The moon and flame logo in the credits is Remph's own drawing and not covered by the licence below: a copy of the app as
   it is may show it, a changed one leaves it out (`src/logo/`, `src/views/MadeBy.svelte`).
-- Font: [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute (SIL Open
-  Font License 1.1).
+- Fonts: [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute, and
+  [Recursive](https://github.com/arrowtype/recursive) by Arrow Type for the Campfire theme's headings (both SIL Open Font
+  License 1.1).
 
 MPMB Web is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
