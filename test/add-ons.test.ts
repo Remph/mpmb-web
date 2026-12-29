@@ -13,6 +13,7 @@ import type { ScriptChanges } from '../src/engine/add-ons.ts';
 import { parseScriptFiles } from '../src/build/add-ons.ts';
 import { CHARACTER_FORMAT, FORMAT_VERSION, diffCharacter } from '../src/engine/sheet-data.ts';
 import type { CharacterData } from '../src/engine/sheet-data.ts';
+import { SHEET_ID } from '../src/engine/sheet-id.ts';
 import { blankSheet, characterSheet } from '../src/engine/sheet.ts';
 import { openSheet } from './characters.ts';
 import { ScriptedHost } from './hosts.ts';
@@ -99,12 +100,12 @@ describe('add-on scripts in a sheet', () => {
     expect(engine.doc.states.get('User_Imported_Files.Stringified')?.value).not.toContain('broken');
   });
 
-  test('an add-on made for sheet v24.2.1 runs without a complaint', () => {
+  test("an add-on made for the current sheet's version runs without a complaint", () => {
     // Newer add-ons check the sheet's version themselves and refuse to run on an older sheet (MPMB's
-    // 2026/12/13 WotC script did so on v24.2.0); RequiredSheetVersion only warns.
+    // 2026/12/13 WotC script does so before v24.2.1); RequiredSheetVersion only warns.
     const NEWER = `var iFileName = "Newer Lantern.js";
-RequiredSheetVersion("24.2.1");
-if (sheetVersion < semVersToNmbr("24.2.1")) throw "This add-on script was made for a newer version of the sheet (v24.2.1).";
+RequiredSheetVersion("${SHEET_ID.version}");
+if (sheetVersion < semVersToNmbr("${SHEET_ID.version}")) throw "This add-on script was made for a newer version of the sheet.";
 ${LANTERN.split('\n').slice(2).join('\n')}`;
     const host = new ScriptedHost();
     const engine = openSheet(characterSheet(sheetWith({ '2026/12/13 - Newer Lantern.js': NEWER })), host);

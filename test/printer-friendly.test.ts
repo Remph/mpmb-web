@@ -1,7 +1,7 @@
 // MPMB's Colorful Letter and Printer Friendly sheets (sheet-types.ts): a character moves between them and
 // the Colorful A4 sheet the app runs on with MPMB's own "Import from another sheet", as the workers do for an
 // imported PDF of another type (`importPdf` + `migrate`) and for Fill MPMB PDF on a blank of another type
-// (`migrate` with `onto`). The sheets' data in test/sheets/ comes from MPMB's blank v24.2.1 PDFs
+// (`migrate` with `onto`). The sheets' data in test/sheets/ comes from MPMB's blank v24.2.2 PDFs
 // (tools/extract-sheet.ts); the app itself ships none of it: a PDF brings its own form.
 import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';

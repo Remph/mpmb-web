@@ -35,7 +35,7 @@ export type Command =
   /** Switches the guide on or off for the open sheet (see `open`). */
   | { type: 'guide'; on: boolean }
   /**
-   * Opens a character from a filled MPMB PDF (Colorful A4 v24.2.1, or the version of `pack`). `otherType`: a
+   * Opens a character from a filled MPMB PDF (Colorful A4 v24.2.2, or the version of `pack`). `otherType`: a
    * sheet of another type (sheet-types.ts) of that version is fine too; it opens only to be served to a
    * `migrate` onto Colorful A4.
    */

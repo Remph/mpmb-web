@@ -33,21 +33,28 @@ const ANY_BOOK = String.raw`/^(#\u25C6 [^\r\n]+?# \\\()([^()\r\n]+?)(?:, [^,()\r
 // fixed upstream in 6e52aba and dropped with that update.
 export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
   {
-    // v24.2.1 (and the 2014 sheet): when ApplyWeapon recalculates an attack row (isReCalc, from ReCalcWeapons), it
-    // reads the weight back from the sheet, which is already in the sheet's unit, and converts it from pounds to
-    // kilograms again. So on a metric sheet every recalculation halves each weapon's weight (Halberd 3 kg, then 1.5,
-    // then 0.75). ReCalcWeapons runs on every import (sheet update, other sheet types) and on level and feat
-    // changes, in Acrobat too. A recalculation now writes the weight back as it is, which also keeps one typed in.
+    // When ApplyWeapon recalculates an attack row (isReCalc, from ReCalcWeapons), it reads the weight back from the
+    // sheet, which is already in the sheet's unit. Only a recalculation may leave that number as it is, which also
+    // keeps one typed in. ReCalcWeapons runs on every import (sheet update, other sheet types) and on level and feat
+    // changes, in Acrobat too.
     name: 'ApplyWeapon',
     edits: [
       {
-        find: /Value\(keyFld, RoundTo\(fields\[weaKey\] \* massMod, 0\.001, true\)\);/g,
-        replace: 'Value(keyFld, isReCalc ? fields[weaKey] : RoundTo(fields[weaKey] * massMod, 0.001, true));',
+        // v24.2.2 leaves the weight alone whenever the number is the same, for a new weapon too: on a metric sheet a
+        // Longsword (3 lb) picked where a Halberd (3 kg) was stayed at 3 kg instead of 1.5.
+        find: /if \(fields\[weaKey\] == What\(keyFld\)\) continue;/g,
+        replace: 'if (isReCalc && fields[weaKey] == What(keyFld)) continue;',
+      },
+      {
+        // Up to v24.2.1 (and the 2014 sheet) every recalculation converted it from pounds to kilograms again: a
+        // Halberd's 3 kg, then 1.5, then 0.75. The same line goes in there.
+        find: /(?<=case "Weight":\s+)(?=var massMod\b)/g,
+        replace: 'if (isReCalc && fields[weaKey] == What(keyFld)) continue;\n\t\t\t\t\t',
       },
     ],
   },
   {
-    // v24.2.1: when a magic item goes, processAddShield takes its shield off only if CurrentShield.field names it.
+    // v24.2.2: when a magic item goes, processAddShield takes its shield off only if CurrentShield.field names it.
     // MPMB fills that variable when the shield field changes, but not when a sheet opens (getDynamicFindVariables
     // finds the armour, not the shield), so after reopening a character the shield stayed on for good. It now
     // looks at the field itself.
@@ -60,7 +67,7 @@ export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
     ],
   },
   {
-    // v24.2.1: MPMB finds a feature it wrote into Class Features (or Notes) by its whole first line, book and page
+    // v24.2.2: MPMB finds a feature it wrote into Class Features (or Notes) by its whole first line, book and page
     // included: "◆ Rage (Barbarian 1, SRD'24 28)". That names the first of the player's books that has the feature, so
     // once an add-on script brings another book (or a book is switched off) MPMB looks for "(Barbarian 1, PHB'24 51)",
     // finds nothing, and the old text stays: the Barbarian's features under a Bard, a feature above a lowered level,
@@ -91,7 +98,7 @@ export const UPSTREAM_FIXES: readonly UpstreamFix[] = [
     ],
   },
   {
-    // v24.2.1: a feature's own armour goes with the feature only if MPMB knows it as the armour worn. It takes
+    // v24.2.2: a feature's own armour goes with the feature only if MPMB knows it as the armour worn. It takes
     // "Unarmored Defense (Con)" and "(Wis)" for plain "unarmored", so after a Barbarian or a Monk became something
     // else, their AC stayed. The armour field's text counts now. The field is emptied as if by the player, not reset:
     // a reset leaves the AC that came with the armour.

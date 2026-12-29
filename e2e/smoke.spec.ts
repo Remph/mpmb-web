@@ -267,7 +267,7 @@ test('a new character gets a class, a species, armour and a weapon, and the play
   await expect(sheet).toHaveCount(0);
 
   // Fill MPMB PDF: a file that isn't a PDF gets a plain answer. With MPMB_BLANK_PDF (a blank
-  // Colorful A4 v24.2.1; the repo doesn't hold MPMB's PDF) the fighter goes into it and downloads.
+  // Colorful A4 v24.2.2; the repo doesn't hold MPMB's PDF) the fighter goes into it and downloads.
   await page.getByRole('button', { name: /Sheet menu/ }).click();
   await page.getByRole('button', { name: /^Fill MPMB PDF/ }).click();
   const fillWindow = page.getByRole('dialog', { name: 'Fill MPMB PDF' });
@@ -510,49 +510,50 @@ test('a character saved on an older sheet is updated when it opens, and the vers
   expect(errors).toEqual([]);
 });
 
-test("a character saved on an older sheet of the same form moves over as it is, without MPMB's import", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  // The SRD paladin as Acrobat saved it, on the kept v24.2.0, whose fields are the current sheet's
-  // (carry-over.ts). Through MPMB's import, a character would lose its hand-made changes.
-  const paladin = savedCharacter('paladin8-warlock2');
-  const OLD = paladin.info.SheetVersion ?? '';
-  const NOW = CURRENT_SHEET.version;
-  expect(OLD).toBe('24.2.0');
-  await restore(
+for (const OLD of ['24.2.0', '24.2.1']) {
+  test(`a character saved on v${OLD}, a sheet of the same form, moves over as it is, without MPMB's import`, async ({
     page,
-    [
-      {
-        id: 'older-paladin',
-        name: 'Test Paladin / Warlock',
-        classes: 'Paladin 8, Warlock 2',
-        data: paladin,
-      },
-    ],
-    { type: CURRENT_SHEET.type, version: OLD },
-  );
-  await page.getByRole('link', { name: /Test Paladin/ }).click();
-  const line = page.getByRole('status').filter({ hasText: `Updated to MPMB's sheet v${NOW}.` });
-  await expect(line).toBeVisible({ timeout: STARTUP });
-  await expect(line).toContainText('Everything you see is as before.');
-  expect(await page.evaluate(STORED)).toMatchObject({
-    version: NOW,
-    previous: OLD,
-    update: { from: OLD, to: NOW, seen: false, changes: 0, carried: true },
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    // The SRD paladin on a kept sheet, whose fields are the current sheet's (carry-over.ts). Through MPMB's import, a
+    // character would lose its hand-made changes. Acrobat saved it on v24.2.0.
+    const paladin = savedCharacter('paladin8-warlock2');
+    paladin.info.SheetVersion = OLD;
+    const NOW = CURRENT_SHEET.version;
+    await restore(
+      page,
+      [
+        {
+          id: 'older-paladin',
+          name: 'Test Paladin / Warlock',
+          classes: 'Paladin 8, Warlock 2',
+          data: paladin,
+        },
+      ],
+      { type: CURRENT_SHEET.type, version: OLD },
+    );
+    await page.getByRole('link', { name: /Test Paladin/ }).click();
+    const line = page.getByRole('status').filter({ hasText: `Updated to MPMB's sheet v${NOW}.` });
+    await expect(line).toBeVisible({ timeout: STARTUP });
+    await expect(line).toContainText('Everything you see is as before.');
+    expect(await page.evaluate(STORED)).toMatchObject({
+      version: NOW,
+      previous: OLD,
+      update: { from: OLD, to: NOW, seen: false, changes: 0, carried: true },
+    });
+    // The window says how it moved, and MPMB's import notes aren't there: the import didn't run.
+    await line.getByRole('button', { name: 'See what changed' }).click();
+    const window = page.getByRole('dialog', { name: `Updated to MPMB's sheet v${NOW}` });
+    await expect(window).toContainText(`The new sheet has the same fields as v${OLD}`);
+    await expect(window).toContainText('Every entry you see is as before.');
+    await expect(window.getByRole('button', { name: "MPMB's notes on the import (English)" })).toHaveCount(0);
+    // The window's main button (its ✕ is named the same).
+    await window.getByText('Keep the update', { exact: true }).click();
+    await expect(line).toBeHidden();
+    expect(errors).toEqual([]);
   });
-  // The window says how it moved, and MPMB's import notes aren't there: the import didn't run.
-  await line.getByRole('button', { name: 'See what changed' }).click();
-  const window = page.getByRole('dialog', { name: `Updated to MPMB's sheet v${NOW}` });
-  await expect(window).toContainText(`The new sheet has the same fields as v${OLD}`);
-  await expect(window).toContainText('Every entry you see is as before.');
-  await expect(window.getByRole('button', { name: "MPMB's notes on the import (English)" })).toHaveCount(0);
-  // The window's main button (its ✕ is named the same).
-  await window.getByText('Keep the update', { exact: true }).click();
-  await expect(line).toBeHidden();
-  expect(errors).toEqual([]);
-});
+}
 
 test('after an undo, the line offering the update again closes, and the Sheet menu keeps the offer', async ({
   page,

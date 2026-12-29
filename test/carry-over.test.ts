@@ -15,24 +15,29 @@ import type { SourceReply, SourceRequest } from '../src/engine/source-doc.ts';
 import type { Bookmark, SheetSnapshot } from '../src/engine/types.ts';
 import { openSheet } from './characters.ts';
 import { ScriptedHost } from './hosts.ts';
-import { KEPT, keptBlank, openKept } from './kept-sheet.ts';
+import { KEPT_VERSIONS, keptBlank, openKept } from './kept-sheet.ts';
 
 /** Engines on MPMB's scripts take a while. */
 const SLOW = 120_000;
 
-const paladin = (): CharacterData =>
-  JSON.parse(fs.readFileSync(new URL('characters/paladin8-warlock2.json', import.meta.url), 'utf8')) as CharacterData;
+/** The SRD paladin marked as saved on this version (Acrobat saved it on v24.2.0): a spell sheet's line names it. */
+function paladin(kept: string): CharacterData {
+  const file = new URL('characters/paladin8-warlock2.json', import.meta.url);
+  const data = JSON.parse(fs.readFileSync(file, 'utf8')) as CharacterData;
+  data.info.SheetVersion = kept;
+  return data;
+}
 
 /**
- * The SRD paladin on the kept sheet, changed by hand after MPMB's automation, as the group's players do: the
+ * The SRD paladin on a kept sheet, changed by hand after MPMB's automation, as the group's players do: the
  * Acolyte background's Magic Initiate swapped for Alert, the background's lifestyle emptied.
  */
-function handChanged(): { data: CharacterData; values: Record<string, string> } {
-  const old = openKept(paladin());
+function handChanged(kept: string): { data: CharacterData; values: Record<string, string> } {
+  const old = openKept(kept, paladin(kept));
   old.edit('Feat Name 1', 'Alert');
   old.edit('Lifestyle', '');
   expect(old.stats.errors).toEqual([]);
-  return { data: diffCharacter(keptBlank(), old.snapshot()), values: fieldValues(old.snapshot()) };
+  return { data: diffCharacter(keptBlank(kept), old.snapshot()), values: fieldValues(old.snapshot()) };
 }
 
 /** Every bookmark, depth first. */
@@ -41,8 +46,8 @@ const findBookmark = (outline: Bookmark[], start: string): Bookmark | undefined 
   allBookmarks(outline).find((b) => b.name.startsWith(start));
 
 describe('carrying a character over to a sheet of the same form', () => {
-  test(`v${KEPT} has the same form as the current sheet`, () => {
-    expect(sameForm(keptBlank(), blankSheet())).toBe(true);
+  test.each(KEPT_VERSIONS)('v%s has the same form as the current sheet', (kept) => {
+    expect(sameForm(keptBlank(kept), blankSheet())).toBe(true);
   });
 
   test('a changed field, a missing field or another calculation order is another form; texts are not', () => {
@@ -102,38 +107,41 @@ describe('carrying a character over to a sheet of the same form', () => {
     ).toBe(false);
   });
 
-  test("takes the newer sheet's document info and bookmark names, and keeps the character's fields", () => {
-    const older = keptBlank();
-    const newer = blankSheet();
-    const data: CharacterData = { ...paladin(), outline: structuredClone(older.outline) };
-    const carried = carryOver(data, older, newer);
-    expect(carried.info.SheetVersion).toBe(SHEET_ID.version);
-    expect(carried.info.Title).toBe(newer.info.Title);
-    expect(carried.fields).toBe(data.fields);
-    expect(findBookmark(carried.outline ?? [], 'Get Latest Version')?.name).toBe(
-      `Get Latest Version (current: v${SHEET_ID.version})`,
-    );
-    // Without a saved outline the newer sheet's own applies.
-    expect(carryOver(paladin(), older, newer).outline).toBeUndefined();
-  });
+  test.each(KEPT_VERSIONS)(
+    "takes the newer sheet's document info and bookmark names, and keeps the fields (v%s)",
+    (kept) => {
+      const older = keptBlank(kept);
+      const newer = blankSheet();
+      const data: CharacterData = { ...paladin(kept), outline: structuredClone(older.outline) };
+      const carried = carryOver(data, older, newer);
+      expect(carried.info.SheetVersion).toBe(SHEET_ID.version);
+      expect(carried.info.Title).toBe(newer.info.Title);
+      expect(carried.fields).toBe(data.fields);
+      expect(findBookmark(carried.outline ?? [], 'Get Latest Version')?.name).toBe(
+        `Get Latest Version (current: v${SHEET_ID.version})`,
+      );
+      // Without a saved outline the newer sheet's own applies.
+      expect(carryOver(paladin(kept), older, newer).outline).toBeUndefined();
+    },
+  );
 
-  test(
-    "keeps everything the player changed by hand, where MPMB's import brings the automation back",
-    () => {
-      const { data, values } = handChanged();
+  test.each(KEPT_VERSIONS)(
+    "keeps everything the player changed by hand, where MPMB's import brings the automation back (v%s)",
+    (kept) => {
+      const { data, values } = handChanged(kept);
       expect(values['Feat Name 1']).toBe('Alert');
       expect(values['Lifestyle']).toBe('');
 
-      const carried = openSheet(applyCharacter(blankSheet(), carryOver(data, keptBlank(), blankSheet())));
+      const carried = openSheet(applyCharacter(blankSheet(), carryOver(data, keptBlank(kept), blankSheet())));
       expect(carried.stats.errors).toEqual([]);
       expect(carried.snapshot().info.SheetVersion).toBe(SHEET_ID.version);
       const now = fieldValues(carried.snapshot());
-      expect(sheetChanges(values, now, { from: KEPT, to: SHEET_ID.version })).toEqual([]);
+      expect(sheetChanges(values, now, { from: kept, to: SHEET_ID.version })).toEqual([]);
       // The version texts the player never changed come from the new sheet.
       expect(String(carried.snapshot().fields['SheetInformation']?.value)).toContain(`v${SHEET_ID.version}`);
 
       // Why not the import: it applies the background again, whose feat comes back first, and its lifestyle.
-      const old = openKept(data);
+      const old = openKept(kept, data);
       const host = new ImportHost(new ScriptedHost());
       const imported = openSheet(blankSheet(), host);
       const serve = serveDocument(old.tools.realm.global, old.tools.copy);

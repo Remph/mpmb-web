@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openSheet, referenceSheet } from '../../test/characters.ts';
-import { keptFolder } from '../../test/kept-sheet.ts';
+import { KEPT_VERSIONS, keptFolder } from '../../test/kept-sheet.ts';
 import { BUILDER_INFO_SCRIPT, readBuilderInfo } from '../engine/builder.ts';
 import { diffCharacter } from '../engine/sheet-data.ts';
 import { blankSheet, characterSheet } from '../engine/sheet.ts';
@@ -271,11 +271,11 @@ describe("the magic items' shields", () => {
     expect(viewsOf(engine.doc)['AC']?.value).toBe('16');
   });
 
-  // The fix rewrites MPMB's line and quietly does nothing once that text is gone; characters on the kept older
+  // The fix rewrites MPMB's line and quietly does nothing once that text is gone; characters on a kept older
   // sheet run its scripts.
   it.each([
     ['current', new URL('../../vendor/mpmb/_functions/Functions3.js', import.meta.url)],
-    ['kept', new URL('_functions/Functions3.js', keptFolder)],
+    ...KEPT_VERSIONS.map((kept): [string, URL] => [kept, new URL('_functions/Functions3.js', keptFolder(kept))]),
   ])('the fix for that finds its line in the %s scripts', (_, file) => {
     const edit = UPSTREAM_FIXES.find((fix) => fix.name === 'processAddShield')?.edits[0];
     expect(fs.readFileSync(file, 'utf8').match(edit!.find)).toHaveLength(1);

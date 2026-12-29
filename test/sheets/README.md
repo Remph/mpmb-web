@@ -1,6 +1,6 @@
 # Other sheet types' data (tests only)
 
-The blank v24.2.1 "Colorful - Letter", "Printer Friendly" and "Printer Friendly - Redesign" sheets of
+The blank v24.2.2 "Colorful - Letter", "Printer Friendly" and "Printer Friendly - Redesign" sheets of
 MorePurpleMoreBetter's D&D 5.5e (2024) Character Record Sheet, as `tools/extract-sheet.ts` packs them: field
 names, field scripts, widgets and calculation order. GPL-3.0, © Joost Wijnen (morepurplemorebetter), Flapkan Productions, like `vendor/mpmb/`.
 

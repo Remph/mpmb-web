@@ -1,7 +1,7 @@
 // MPMB's other sheet types (src/engine/sheet-types.ts) in the browser: Fill MPMB PDF on a blank Colorful
 // Letter or Printer Friendly sheet goes through MPMB's import in other workers, and the filled PDF imports
 // again onto Colorful A4. Needs MPMB's blank PDFs, which the repo doesn't hold: MPMB_LETTER_BLANK_PDF,
-// MPMB_PF_BLANK_PDF and MPMB_PFR_BLANK_PDF name a blank v24.2.1 "Colorful - Letter", "Printer Friendly" and
+// MPMB_PF_BLANK_PDF and MPMB_PFR_BLANK_PDF name a blank v24.2.2 "Colorful - Letter", "Printer Friendly" and
 // "Printer Friendly - Redesign" sheet; a run without them skips these tests.
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';

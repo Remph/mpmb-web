@@ -13,7 +13,7 @@ import { blankSheet } from '../src/engine/sheet.ts';
 import { UPSTREAM_FIXES } from '../src/engine/upstream-fixes.ts';
 import { REFERENCE_CHARACTERS, openSheet, referenceSheet } from './characters.ts';
 import { ScriptedHost } from './hosts.ts';
-import { keptBlank, keptFolder, openKept } from './kept-sheet.ts';
+import { KEPT_VERSIONS, keptBlank, keptFolder, openKept } from './kept-sheet.ts';
 
 /** MPMB's lists name the pages of this book already; a script only has to bring the book itself. */
 const BOOK = `var iFileName = "Book.js";
@@ -217,7 +217,7 @@ describe('opening a character that still has the old text', () => {
     const high = freshFeatures('Barbarian 9');
     const primal = /#◆ Primal Knowledge#[^#]*#\[[^\n]*\n[^\n]*/.exec(high)?.[0] ?? '';
     const danger = /#◆ Danger Sense#[^\n]*\n[^\n]*/.exec(low)?.[0] ?? '';
-    const rageOf = (text: string) => /#◆ Rage#[^\n]*/.exec(text)?.[0] ?? '';
+    const rageOf = (text: string) => /#◆ Rage#[^\n]*(?:\n(?!\s*\n|#)[^\n]*)*/.exec(text)?.[0] ?? '';
     expect(rageOf(high)).not.toBe(rageOf(low));
     const engine = openSheet();
     setClass(engine, 'Barbarian 2');
@@ -284,9 +284,9 @@ describe('opening a character that still has the old text', () => {
   });
 });
 
-// A character saved on the older sheet opens on that sheet's scripts, which part lines with carriage returns.
-test('the kept sheet drops the old features too, and keeps its line breaks', () => {
-  const engine = openKept(diffCharacter(keptBlank(), keptBlank()));
+// A character saved on an older sheet opens on that sheet's scripts, which part lines with carriage returns.
+test.each(KEPT_VERSIONS)('the kept sheet v%s drops the old features too, and keeps its line breaks', (kept) => {
+  const engine = openKept(kept, diffCharacter(keptBlank(kept), keptBlank(kept)));
   setClass(engine, 'Barbarian 3');
   const old = String(engine.values()[FEATURES]);
   expect(old).toContain('\r');
@@ -299,12 +299,16 @@ test('the kept sheet drops the old features too, and keeps its line breaks', () 
   expect(engine.values()[FEATURES]).toBe(own);
 });
 
-// Each fix does nothing once its text is gone. The kept sheet has no getCompareRegex: notes pages are only
-// mended on the current one.
+// Each fix does nothing once its text is gone. v24.2.0 has no getCompareRegex: notes pages are only
+// mended on the later sheets.
 const FIXED = ['applyClassFeatureText', 'processArmorOptions'];
 test.each([
   ['current', new URL('../vendor/mpmb/_functions/', import.meta.url), [...FIXED, 'getCompareRegex']],
-  ['kept', new URL('_functions/', keptFolder), FIXED],
+  ...KEPT_VERSIONS.map((kept): [string, URL, string[]] => [
+    kept,
+    new URL('_functions/', keptFolder(kept)),
+    kept === '24.2.0' ? FIXED : [...FIXED, 'getCompareRegex'],
+  ]),
 ])('the fixes find their lines in the %s scripts', (_, folder, names) => {
   const source = fs
     .readdirSync(folder)

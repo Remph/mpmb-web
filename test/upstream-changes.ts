@@ -11,7 +11,7 @@
 const SPELL_DMG_COMMA = /dmg,(?=[;,]| &)/g;
 
 /**
- * The v24.2.1 PDF was saved with a newer Acrobat: a styled label's /RV names it in its header
+ * The PDFs from v24.2.1 on were saved with a newer Acrobat: a styled label's /RV names it in its header
  * (xfa:APIVersion="Acrobat:26.3.0"; the references say 26.2.0). The app copies that header from the
  * blank sheet, so only the number differs.
  */
@@ -20,7 +20,7 @@ const RV_ACROBAT_NOW = 'xfa:APIVersion="Acrobat:26.3.0"';
 
 /** The sheet names its own version in its info lines ("… Character Record Sheet v24.2.0 (Colorful - A4)"). */
 const SHEET_VERSION = 'Character Record Sheet v24.2.0 (';
-const SHEET_VERSION_NOW = 'Character Record Sheet v24.2.1 (';
+const SHEET_VERSION_NOW = 'Character Record Sheet v24.2.2 (';
 
 /** A value from a v24.2.0 reference sheet as the current scripts write it on that same sheet. */
 export function asCurrentScripts(value: string): string {
